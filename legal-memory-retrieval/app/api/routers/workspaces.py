@@ -240,6 +240,15 @@ def place_in_folder(document_id: str, body: Target, member_id: str | None = Depe
                 _container(body.kind, body.id, member_id), body.folder)
 
 
+class RenameBody(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+
+
+@workspaces_router.patch("/documents/{document_id}/title")
+def rename_document(document_id: str, body: RenameBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(doc_svc.rename_document, member_id, document_id, body.title)
+
+
 @workspaces_router.post("/documents/{document_id}/tags")
 def add_tag(document_id: str, body: TagBody, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(doc_svc.add_tag, member_id, document_id, body.tag)

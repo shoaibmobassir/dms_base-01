@@ -288,55 +288,77 @@ export type DuplicateDecision = Record<string, "link" | "upload" | "skip">;
  * Files that already exist as documents the person can read: use the existing document (link it here) or upload a
  * second, separate document. Files already in this workspace are skipped.
  */
+/** Whether using the existing document here would leave someone out: it lives in a private library while the target
+ * is a shared workspace, or named people of the target cannot open it. */
+export function linkWouldHide(m: DuplicateMatch, targetKind: WorkspaceKind): boolean {
+  return (m.hidden_from?.length ?? 0) > 0 || (m.home.kind === "library" && targetKind !== "library");
+}
+
 export function DuplicatesDialog({
   open,
   files,
+  targetKind,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   files: { name: string; sha: string; matches: DuplicateMatch[] }[];
+  targetKind: WorkspaceKind;
   onCancel: () => void;
   onConfirm: (decision: DuplicateDecision) => void;
 }) {
   const [decision, setDecision] = useState<DuplicateDecision>({});
   useEffect(() => {
     if (open) {
-      setDecision(Object.fromEntries(files.map((f) => [f.sha, f.matches.some((m) => m.already_here) ? "skip" : "link"])));
+      // Never default to something that hides the file from the people of this workspace.
+      setDecision(Object.fromEntries(files.map((f) => [
+        f.sha,
+        f.matches.some((m) => m.already_here) ? "skip" : linkWouldHide(f.matches[0], targetKind) ? "upload" : "link",
+      ])));
     }
-  }, [open, files]);
+  }, [open, files, targetKind]);
+  const n = files.length;
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
       <DialogContent className="max-w-xl" data-testid="duplicates-dialog">
         <DialogHeader>
-          <DialogTitle>Some files are already here</DialogTitle>
+          <DialogTitle>{n === 1 ? "This file already exists" : `${n} of these files already exist`}</DialogTitle>
           <DialogDescription>
-            These files already exist as documents you can open. Using the existing document keeps one copy and one
-            history; uploading again makes a separate document.
+            Your other files are being added. For {n === 1 ? "this one" : "these"}, choose whether to use the document
+            that already exists (one copy, one history, its own access) or add a separate copy here.
           </DialogDescription>
         </DialogHeader>
         <ul className="max-h-[50vh] divide-y divide-border overflow-y-auto rounded-md border border-border">
           {files.map((f) => {
             const here = f.matches.find((m) => m.already_here);
             const first = f.matches[0];
+            const hides = !here && linkWouldHide(first, targetKind);
+            const who = first.hidden_from ?? [];
             return (
-              <li key={f.sha} className="space-y-1.5 px-3 py-2.5 text-sm">
+              <li key={f.sha} className="space-y-1.5 px-3 py-2.5 text-sm" data-testid="duplicate-row">
                 <div className="font-medium">{f.name}</div>
                 {here ? (
                   <p className="text-xs text-muted-foreground">Already in this workspace as “{here.title}”. It will be skipped.</p>
                 ) : (
                   <>
-                    <p className="text-xs text-muted-foreground">
-                      Same file as “{first.title}” in {first.home.label}.
-                    </p>
-                    <div className="flex gap-3 text-xs">
+                    <p className="text-xs text-muted-foreground">Same file as “{first.title}” in {first.home.label}.</p>
+                    {hides && (
+                      <p className="flex items-start gap-1.5 rounded bg-warning-soft px-2 py-1 text-xs text-warning-ink" data-testid="duplicate-hidden-warning">
+                        <Icon name="visibility_off" style={{ fontSize: 14 }} className="mt-px" />
+                        {who.length
+                          ? `${who.slice(0, 3).join(", ")}${who.length > 3 ? ` and ${who.length - 3} more` : ""} can't open the existing one: it keeps the access of ${first.home.label}.`
+                          : `The existing one is private to ${first.home.label}: people in this workspace won't be able to open it.`}
+                        {" "}A separate copy is safer.
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                      <label className="flex items-center gap-1.5">
+                        <input type="radio" name={f.sha} checked={decision[f.sha] === "upload"} onChange={() => setDecision((d) => ({ ...d, [f.sha]: "upload" }))} />
+                        Add a separate copy here
+                      </label>
                       <label className="flex items-center gap-1.5">
                         <input type="radio" name={f.sha} checked={decision[f.sha] === "link"} onChange={() => setDecision((d) => ({ ...d, [f.sha]: "link" }))} />
                         Use the existing document
-                      </label>
-                      <label className="flex items-center gap-1.5">
-                        <input type="radio" name={f.sha} checked={decision[f.sha] === "upload"} onChange={() => setDecision((d) => ({ ...d, [f.sha]: "upload" }))} />
-                        Upload as a separate document
                       </label>
                     </div>
                   </>
@@ -346,7 +368,7 @@ export function DuplicatesDialog({
           })}
         </ul>
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button variant="outline" onClick={onCancel} data-testid="duplicates-skip">Skip {n === 1 ? "this file" : "these files"}</Button>
           <Button onClick={() => onConfirm(decision)} data-testid="duplicates-confirm">Continue</Button>
         </div>
       </DialogContent>

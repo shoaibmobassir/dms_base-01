@@ -91,20 +91,74 @@ def list_items(conn, actor: str | None, kind: str, cid: str, *, folder: str | No
             # Home documents the member cannot read stay out (as in matter lists today); a link shows a
             # placeholder so the workspace's owner knows something is there, without revealing what.
             if r["placement"] == "link" and not filtered:
+                who = one(conn, "SELECT name FROM members WHERE member_id = %s", (r["placed_by"],)) if r["placed_by"] else None
                 documents.append({"restricted": True, "link_id": r["link_id"], "folder": r["folder"],
-                                  "placement": "link", "placed_at": r["placed_at"]})
+                                  "placement": "link", "placed_at": r["placed_at"],
+                                  "added_by": who["name"] if who else None})
             continue
         r.pop("readable")
         documents.append(r)
     total = len(documents)
     documents = documents[offset:offset + limit]
-    tags = document_tags(conn, actor, [d["document_id"] for d in documents if not d.get("restricted")])
+    visible_ids = [d["document_id"] for d in documents if not d.get("restricted")]
+    tags = document_tags(conn, actor, visible_ids)
+    gaps = audience_gaps(conn, kind, cid, visible_ids)
+    labels: dict[tuple, str] = {}
     for d in documents:
         if not d.get("restricted"):
             d["tags"] = tags.get(d["document_id"], {"system": [], "user": []})
+            d["hidden_from"] = gaps.get(d["document_id"], [])
+            key = home_of(d)
+            if key not in labels:
+                labels[key] = home_label(conn, d, actor)
+            d["home_label"] = labels[key]
     return {"kind": kind, "id": cid, "label": container_label(conn, kind, cid), "my_level": level,
             "folder": folder, "folders": _subfolders(conn, kind, cid, folder, found),
             "documents": documents, "total": total, "limit": limit, "offset": offset}
+
+
+# ── who in a workspace cannot open a document (UX audit UP-1) ────────────────
+
+def audience_gaps(conn, kind: str, cid: str, document_ids: list[str]) -> dict[str, list[str]]:
+    """For a project: per document, the names of the project's members who cannot open it.
+
+    A document keeps its home's access wherever it is shown, so a library file or a restricted matter file linked
+    into a project is invisible to some of the project's people. Mirrors ``doc_read`` per member.
+    """
+    if kind != "project" or not document_ids:
+        return {}
+    found = rows(conn, """
+        WITH m AS (
+            SELECT pm.principal_id AS member_id FROM project_members pm
+            WHERE pm.project_id = %(cid)s AND pm.principal_type = 'member'
+            UNION
+            SELECT tm.member_id FROM project_members pm JOIN team_members tm ON tm.team_id = pm.principal_id
+            WHERE pm.project_id = %(cid)s AND pm.principal_type = 'team'
+        )
+        SELECT d.document_id, mem.name
+        FROM documents d CROSS JOIN m JOIN members mem ON mem.member_id = m.member_id
+        LEFT JOIN permissions p ON p.matter_id = d.matter_id
+        WHERE d.document_id = ANY(%(ids)s) AND NOT coalesce(CASE
+            WHEN d.home_kind = 'matter' THEN
+                (p.restricted = FALSE OR m.member_id = ANY(p.allowed_members))
+                AND NOT (m.member_id = ANY(coalesce(p.denied_members, '{}')))
+                AND (d.visible_to IS NULL OR m.member_id = ANY(d.visible_to))
+            WHEN d.home_kind = 'firm' THEN d.visible_to IS NULL OR m.member_id = ANY(d.visible_to)
+            ELSE m.member_id = ANY(d.visible_to) END, FALSE)
+        ORDER BY mem.name""", {"cid": cid, "ids": list(document_ids)})
+    out: dict[str, list[str]] = {}
+    for r in found:
+        out.setdefault(r["document_id"], []).append(r["name"])
+    return out
+
+
+def home_label(conn, row: dict, viewer: str | None) -> str:
+    """Short name of a document's home for a row: a matter code, a project title, a library, the templates."""
+    kind, hid = home_of(row)
+    if kind == "matter":
+        code = one(conn, "SELECT matter_code FROM matters WHERE matter_id = %s", (hid,))
+        return code["matter_code"] if code else hid
+    return container_label(conn, kind, hid, viewer)
 
 
 def _subfolders(conn, kind: str, cid: str, folder: str, found: list[dict]) -> list[dict]:
@@ -471,6 +525,26 @@ def place_in_folder(conn, actor: str | None, document_id: str, kind: str, cid: s
     return {"document_id": doc_id, "kind": kind, "id": cid, "folder": folder}
 
 
+@guard
+def rename_document(conn, actor: str | None, document_id: str, title: str) -> dict:
+    """Rename a document (UX audit UP-6). Needs edit rights on it; the file extension is kept when left out."""
+    doc_id = document_id.upper()
+    require_document(conn, actor, doc_id, "edit", via="rename")
+    new = " ".join((title or "").split())[:300]
+    if not new:
+        raise FirmError(422, "A document needs a name")
+    old = one(conn, "SELECT title, matter_id FROM documents WHERE document_id = %s", (doc_id,))
+    ext = old["title"].rsplit(".", 1)[1] if "." in old["title"] and len(old["title"].rsplit(".", 1)[1]) <= 5 else None
+    if ext and not new.lower().endswith("." + ext.lower()):
+        new = f"{new}.{ext}"
+    if new != old["title"]:
+        conn.execute("UPDATE documents SET title = %s, updated_at = now() WHERE document_id = %s", (new, doc_id))
+        conn.commit()
+        audit.record("document.rename", member_id=actor, object_type="document", object_id=doc_id,
+                     matter_id=old["matter_id"], detail={"from": old["title"], "to": new})
+    return {"document_id": doc_id, "title": new}
+
+
 # ── people's tags ────────────────────────────────────────────────────────────
 
 def _tag(value: Any) -> str:
@@ -547,7 +621,12 @@ def check_duplicates(conn, actor: str | None, hashes: list[str], kind: str, cid:
         bucket = matches.setdefault(d["content_sha256"], [])
         if len(bucket) < 5:
             bucket.append({"document_id": d["document_id"], "title": d["title"], "already_here": bool(here),
-                           "home": {"kind": hkind, "id": hid, "label": container_label(conn, hkind, hid)}})
+                           "home": {"kind": hkind, "id": hid, "label": container_label(conn, hkind, hid, actor)}})
+    # Linking the existing document would hide it from these people of the target workspace (UX audit UP-1).
+    gaps = audience_gaps(conn, kind, cid, [m["document_id"] for b in matches.values() for m in b])
+    for bucket in matches.values():
+        for m in bucket:
+            m["hidden_from"] = gaps.get(m["document_id"], [])
     return {"matches": matches}
 
 

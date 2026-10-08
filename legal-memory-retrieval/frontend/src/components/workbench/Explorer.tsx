@@ -8,6 +8,7 @@ import {
   linkDocument,
   moveHome,
   placeInFolder,
+  renameDocument,
   renameFolder,
   unlinkDocument,
   useWorkspaceItems,
@@ -17,6 +18,7 @@ import {
   type WorkspaceKind,
 } from "@/api/workspaces";
 import { copyContentFrom } from "@/api/editor";
+import { downloadDocument } from "@/api/resources";
 import { useConfirm } from "@/components/common/Confirm";
 import { Icon } from "@/components/common/primitives";
 import {
@@ -47,6 +49,8 @@ type Ctx = {
   moveDoc: (source: DragSource, folder: string) => void;
   /** A document dragged onto another document: replace the target's content with it (after a confirmation). */
   replaceFrom: (source: { documentId: string; title: string }, target: WorkspaceDocument) => void;
+  /** Make this workspace the document's home, so everyone here can open it. */
+  bringHere: (doc: WorkspaceDocument) => void;
 };
 
 const DOC_DRAG = "application/x-precentis-explorer-doc";
@@ -56,6 +60,7 @@ type Ask =
   | { type: "new-folder"; parent: string }
   | { type: "rename-folder"; path: string }
   | { type: "move"; doc: WorkspaceDocument }
+  | { type: "rename"; doc: WorkspaceDocument }
   | { type: "link" | "copy" | "file"; doc: WorkspaceDocument }
   | { type: "tags"; doc: WorkspaceDocument };
 
@@ -159,8 +164,19 @@ function ExplorerRoot({
     });
   const unlink = (doc: WorkspaceDocument) =>
     void guarded(async () => {
-      if (await confirm({ title: `Remove “${doc.title}” from this workspace?`, description: "The document itself is not deleted; it stays where it lives.", confirmLabel: "Remove" }))
+      if (await confirm({ title: `Remove “${doc.title}” from this workspace?`, description: `The document is not deleted: it stays in ${doc.home_label ?? "the place it lives"}.`, confirmLabel: "Remove" }))
         await unlinkDocument(doc.document_id, kind, id);
+    });
+  const bringHere = (doc: WorkspaceDocument) =>
+    void guarded(async () => {
+      const ok = await confirm({
+        title: `Move “${doc.title}” into ${label}?`,
+        description: `It leaves ${doc.home_label ?? "where it lives"} and takes this workspace's access, so everyone here can open it. It stays one document with its history.`,
+        confirmLabel: "Move here",
+      });
+      if (!ok) return;
+      await moveHome(doc.document_id, { kind, id, folder: doc.folder });
+      toast(`“${doc.title}” now lives in ${label}`);
     });
   const moveDoc = (source: DragSource, folder: string) =>
     void guarded(async () => {
@@ -186,7 +202,7 @@ function ExplorerRoot({
       const out = await copyContentFrom(target.document_id, { source_document_id: source.documentId });
       toast(`“${target.title}” is now version ${out.version_number}, with the content of “${source.title}”`);
     });
-  const ctx: Ctx = { kind, id, canEdit, activeDocumentId, onOpen, onUpload, ask: setAsking, removeFolder, unlink, moveDoc, replaceFrom };
+  const ctx: Ctx = { kind, id, canEdit, activeDocumentId, onOpen, onUpload, ask: setAsking, removeFolder, unlink, moveDoc, replaceFrom, bringHere };
   const close = () => setAsking(null);
 
   const docAsk = asking && "doc" in asking ? asking : null;
@@ -262,6 +278,21 @@ function ExplorerRoot({
           if (asking?.type !== "rename-folder") return;
           await renameFolder(kind, id, asking.path, path);
           await refresh();
+        }}
+      />
+      <PromptDialog
+        open={asking?.type === "rename"}
+        onOpenChange={(o) => !o && close()}
+        title="Rename document"
+        label="Name"
+        hint="It is renamed everywhere it shows."
+        initial={docAsk?.doc.title ?? ""}
+        confirm="Rename"
+        onConfirm={async (title) => {
+          if (!docAsk) return;
+          await renameDocument(docAsk.doc.document_id, title);
+          await refresh();
+          await queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("document") });
         }}
       />
       <PromptDialog
@@ -425,11 +456,11 @@ function DocumentNode({ ctx, item, depth }: { ctx: Ctx; item: WorkspaceItem; dep
       <div
         className="flex items-center gap-1.5 py-[3px] pr-2 text-[13px] text-muted-foreground"
         style={{ paddingLeft: 26 + depth * 14 }}
-        title="A document linked here that you cannot open. Ask the person who added it."
+        title={`A document you cannot open: it keeps the access of the place it lives. Ask ${item.added_by ?? "the person who added it"} to share it or move it here.`}
         data-testid="explorer-restricted"
       >
         <Icon name="lock" style={{ fontSize: 15 }} />
-        <span className="truncate italic">Restricted document</span>
+        <span className="truncate italic">No access{item.added_by ? ` — added by ${item.added_by}` : ""}</span>
       </div>
     );
   }
@@ -482,12 +513,28 @@ function DocumentRow({ ctx, doc, depth }: { ctx: Ctx; doc: WorkspaceDocument; de
         aria-current={active ? "true" : undefined}
         onClick={(e) => open(e, true)}
         onDoubleClick={(e) => open(e, false)}
-        title={`${doc.title}${doc.placement === "link" ? " — linked from where it lives" : ""}`}
+        title={`${doc.title}${doc.placement === "link" ? ` — lives in ${doc.home_label ?? "another workspace"}; its access applies here` : ""}`}
       >
         <Icon name={iconFor(doc)} className={active ? "text-wine" : "text-muted-foreground"} style={{ fontSize: 15 }} />
         <span className="truncate">{doc.title}</span>
-        {doc.placement === "link" && <Icon name="link" aria-label="Linked" className="shrink-0 text-muted-foreground" style={{ fontSize: 13 }} />}
+        {doc.placement === "link" && (
+          <span className="flex max-w-[110px] shrink-0 items-center gap-0.5 truncate rounded bg-secondary px-1 text-[10.5px] text-muted-foreground" data-testid="explorer-home-tag">
+            <Icon name="link" aria-hidden style={{ fontSize: 11 }} />
+            <span className="truncate">{doc.home_label ?? "Linked"}</span>
+          </span>
+        )}
         {doc.private && <Icon name="lock" aria-label="Private" className="shrink-0 text-muted-foreground" style={{ fontSize: 13 }} />}
+        {(doc.hidden_from?.length ?? 0) > 0 && (
+          <span
+            className="flex shrink-0 items-center text-warning-ink"
+            title={`${doc.hidden_from!.join(", ")} can't open this: it keeps the access of ${doc.home_label ?? "where it lives"}.`}
+            aria-label={`${doc.hidden_from!.length} ${doc.hidden_from!.length === 1 ? "person" : "people"} here can't open this`}
+            data-testid="explorer-hidden-from"
+          >
+            <Icon name="visibility_off" style={{ fontSize: 13 }} />
+            <span className="ml-0.5 text-[10.5px]">{doc.hidden_from!.length}</span>
+          </span>
+        )}
         {doc.tags.user.length > 0 && <span className="truncate text-[11px] text-muted-foreground">#{doc.tags.user[0]}</span>}
       </button>
       <RowMenu label={`${doc.title} actions`}>
@@ -500,6 +547,19 @@ function DocumentRow({ ctx, doc, depth }: { ctx: Ctx; doc: WorkspaceDocument; de
         {/word|docx/i.test((doc.mime_type ?? "") + doc.title) && (
           <DropdownMenuItem onSelect={() => ctx.onOpen({ documentId: doc.document_id, title: doc.title, write: true })} data-testid="explorer-edit-word">
             <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit in the Word editor
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={() => void downloadDocument(doc.document_id)}>
+          <Icon name="download" style={{ fontSize: 16 }} /> Download
+        </DropdownMenuItem>
+        {ctx.canEdit && (
+          <DropdownMenuItem onSelect={() => ctx.ask({ type: "rename", doc })} data-testid="explorer-rename">
+            <Icon name="drive_file_rename_outline" style={{ fontSize: 16 }} /> Rename…
+          </DropdownMenuItem>
+        )}
+        {ctx.canEdit && doc.placement === "link" && doc.home_kind === "library" && ctx.kind !== "library" && (
+          <DropdownMenuItem onSelect={() => ctx.bringHere(doc)} data-testid="explorer-bring-here">
+            <Icon name="move_down" style={{ fontSize: 16 }} /> Move into this workspace
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
@@ -526,7 +586,7 @@ function DocumentRow({ ctx, doc, depth }: { ctx: Ctx; doc: WorkspaceDocument; de
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => ctx.unlink(doc)}>
-              <Icon name="link_off" style={{ fontSize: 16 }} /> Remove from this workspace
+              <Icon name="link_off" style={{ fontSize: 16 }} /> Remove from this workspace (not deleted)
             </DropdownMenuItem>
           </>
         )}

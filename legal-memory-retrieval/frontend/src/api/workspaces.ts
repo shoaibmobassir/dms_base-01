@@ -61,9 +61,13 @@ export type WorkspaceDocument = {
   link_id: number | null
   placed_at: string | null
   tags: DocTags
+  /** Short name of the document's home (matter code, project title, "My library", …). */
+  home_label?: string
+  /** People of this project who cannot open the document (its home's access applies everywhere). */
+  hidden_from?: string[]
   restricted?: undefined
 }
-export type RestrictedPlacement = { restricted: true; link_id: number; folder: string; placement: 'link'; placed_at: string }
+export type RestrictedPlacement = { restricted: true; link_id: number; folder: string; placement: 'link'; placed_at: string; added_by?: string | null }
 export type WorkspaceItem = WorkspaceDocument | RestrictedPlacement
 
 export type WorkspaceFolder = { path: string; name: string; document_count: number }
@@ -113,6 +117,8 @@ export type DuplicateMatch = {
   title: string
   already_here: boolean
   home: { kind: WorkspaceKind; id: string; label: string }
+  /** People of the target workspace who could not open the existing document if it were used here. */
+  hidden_from?: string[]
 }
 
 /** The library of the signed-in person is addressed as ``library/me``. */
@@ -187,6 +193,8 @@ export const unlinkDocument = (documentId: string, kind: WorkspaceKind, id: stri
   apiFetch(`/api/workspaces/documents/${enc(documentId)}/links/${containerPath(kind, id)}`, json('DELETE'))
 export const moveHome = (documentId: string, t: Target) =>
   apiFetch<DocumentPlaces>(`/api/workspaces/documents/${enc(documentId)}/move-home`, json('POST', t))
+export const renameDocument = (documentId: string, title: string) =>
+  apiFetch<{ document_id: string; title: string }>(`/api/workspaces/documents/${enc(documentId)}/title`, json('PATCH', { title }))
 export const copyDocument = (documentId: string, t: Target & { title?: string }) =>
   apiFetch<{ document_id: string; title: string }>(`/api/workspaces/documents/${enc(documentId)}/copy`, json('POST', t))
 export const placeInFolder = (documentId: string, t: Target) =>

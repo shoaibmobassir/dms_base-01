@@ -64,7 +64,11 @@ def require_document(conn, actor: str | None, document_id: str, needed: str, via
         raise FirmError(exc.status, exc.detail) from exc
 
 
-def container_label(conn, kind: str, container_id: str) -> str:
+def container_label(conn, kind: str, container_id: str, viewer: str | None = None) -> str:
+    """A workspace's name; someone else's library is named after its owner when ``viewer`` is given."""
+    if kind == "library" and viewer is not None and container_id != viewer:
+        row = one(conn, "SELECT name FROM members WHERE member_id = %s", (container_id,))
+        return f"{row['name']}'s library" if row else "Someone's library"
     if kind == "matter":
         row = one(conn, "SELECT matter_code, title FROM matters WHERE matter_id = %s", (container_id,))
         return f"{row['matter_code']} — {row['title']}" if row else container_id

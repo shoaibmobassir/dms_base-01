@@ -6,11 +6,12 @@ import { checkDuplicates, linkDocument, sha256Hex, type DuplicateMatch, type Wor
 import { useApp } from "@/context/AppContext";
 import { DuplicatesDialog, type DuplicateDecision } from "./dialogs";
 
-type Pending = { files: File[]; folder: string; dupes: { name: string; sha: string; matches: DuplicateMatch[]; file: File }[] };
+type Pending = { folder: string; dupes: { name: string; sha: string; matches: DuplicateMatch[]; file: File }[] };
 
 /**
  * Upload into a workspace folder. Files that already exist as documents the person can read are offered as a link
- * to the existing document (one copy, one history) instead of a second upload.
+ * to the existing document (one copy, one history) instead of a second upload. Only those files wait for an answer:
+ * the others are added straight away, and skipping the question skips only the duplicates.
  */
 export function useWorkspaceUpload(kind: WorkspaceKind, id: string, onDone?: (documentIds: string[]) => void, testId = "workspace-upload-input") {
   const queryClient = useQueryClient();
@@ -75,12 +76,11 @@ export function useWorkspaceUpload(kind: WorkspaceKind, id: string, onDone?: (do
         const dupes = hashed
           .filter((h) => matches[h.sha]?.length)
           .map((h) => ({ name: pathOf(h.file), sha: h.sha, matches: matches[h.sha], file: h.file }));
-        if (dupes.length) {
-          setPending({ files: good, folder, dupes });
-          setBusy(false);
-          return;
-        }
-        await finish(good, folder, []);
+        const dupeFiles = new Set(dupes.map((d) => d.file));
+        const fresh = good.filter((f) => !dupeFiles.has(f));
+        if (dupes.length) setPending({ folder, dupes });
+        if (fresh.length) await finish(fresh, folder, []);
+        else setBusy(false);
       } catch (err) {
         toast(firmError(err));
         setBusy(false);
@@ -96,18 +96,23 @@ export function useWorkspaceUpload(kind: WorkspaceKind, id: string, onDone?: (do
 
   const resolve = (decision: DuplicateDecision) => {
     if (!pending) return;
-    const skipFiles = new Set<File>();
+    const files: File[] = [];
     const links: DuplicateMatch[] = [];
     for (const d of pending.dupes) {
-      const choice = decision[d.sha] ?? "link";
-      if (choice === "upload") continue;
-      skipFiles.add(d.file);
-      if (choice === "link" && !d.matches.some((m) => m.already_here)) links.push(d.matches[0]);
+      const choice = decision[d.sha] ?? "upload";
+      if (choice === "upload") files.push(d.file);
+      else if (choice === "link" && !d.matches.some((m) => m.already_here)) links.push(d.matches[0]);
     }
-    const files = pending.files.filter((f) => !skipFiles.has(f));
     const folder = pending.folder;
     setPending(null);
     void finish(files, folder, links);
+  };
+
+  const skip = () => {
+    if (!pending) return;
+    const n = pending.dupes.length;
+    setPending(null);
+    toast(`${n} ${n === 1 ? "file that already exists was" : "files that already exist were"} skipped`);
   };
 
   const element = (
@@ -128,7 +133,8 @@ export function useWorkspaceUpload(kind: WorkspaceKind, id: string, onDone?: (do
       <DuplicatesDialog
         open={!!pending}
         files={pending?.dupes ?? []}
-        onCancel={() => setPending(null)}
+        targetKind={kind}
+        onCancel={skip}
         onConfirm={resolve}
       />
     </>

@@ -417,3 +417,43 @@ test("a clause selected in the Word editor is compared with the firm's precedent
     await ctx.close();
   }
 });
+
+test("uploading a file that is already in my library: the others go straight in, the safe choice is a copy, and a linked one shows who can't open it", async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const { owner, colleague: other } = await people(request);
+  const h = { "X-Member-Id": owner };
+  const stamp = Date.now().toString(36);
+  const same = `E2E-TMP ${stamp} the same bytes in two places`;
+  const lib = await (await request.post("/api/uploads/batches", { headers: h, multipart: { container_kind: "library", files: textFile(`lib-${stamp}.txt`, same) } })).json();
+  const libDoc = (await (await request.post(`/api/uploads/batches/${lib.batch_id}/run`, { headers: h })).json()).batch.files[0].document_id as string;
+  const project = (await (await request.post("/api/projects", { headers: h, data: { title: `${tag()} Duplicates` } })).json()) as { project_id: string };
+  await request.put(`/api/projects/${project.project_id}/members`, { headers: h, data: { principal_id: other, role: "editor" } });
+  const { ctx, page } = await as(browser, owner);
+  try {
+    await page.goto(`/ui/work/project/${project.project_id}`);
+    await page.getByTestId("workspace-upload-input").setInputFiles([
+      { name: `again-${stamp}.txt`, mimeType: "text/plain", buffer: Buffer.from(same) },
+      { name: `fresh-${stamp}.txt`, mimeType: "text/plain", buffer: Buffer.from(`E2E-TMP ${stamp} something new`) },
+    ]);
+    await expect(page.getByTestId("duplicates-dialog")).toBeVisible();
+    // the new file did not wait for the question
+    await expect(page.getByTestId("explorer-document").filter({ hasText: `fresh-${stamp}` })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("duplicate-hidden-warning")).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Add a separate copy here" })).toBeChecked();
+    // choose to use the library one anyway: the row says it lives in My library and one person can't open it
+    await page.getByRole("radio", { name: "Use the existing document" }).check();
+    await page.getByTestId("duplicates-confirm").click();
+    const row = page.locator(`[data-testid="explorer-document"][data-document-id="${libDoc}"]`);
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId("explorer-home-tag")).toContainText("My library");
+    await expect(row.getByTestId("explorer-hidden-from")).toContainText("1");
+    // move it in: everyone can open it now
+    await row.hover();
+    await row.getByRole("button", { name: /actions/ }).click();
+    await page.getByTestId("explorer-bring-here").click();
+    await page.getByRole("button", { name: "Move here" }).click();
+    await expect(row.getByTestId("explorer-hidden-from")).toHaveCount(0, { timeout: 15_000 });
+  } finally {
+    await ctx.close();
+  }
+});

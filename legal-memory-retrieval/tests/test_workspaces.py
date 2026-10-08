@@ -430,3 +430,43 @@ def test_firm_templates_are_read_by_everyone_curated_by_publishers_and_copied_no
     places = _ok(client.get(f"/api/workspaces/documents/{cp['document_id']}", headers=as_member(reader)))
     assert places["derived_from"]["document_id"] == tmpl and places["places"][0]["kind"] == "project"
     assert client.get(f"/api/editor/documents/{tmpl}", headers=as_member(reader)).json().get("editable") in (False, None)
+
+
+# ── who in a project can open what (UX audit UP-1 / CO-1) ────────────────────
+
+def test_a_library_file_linked_into_a_project_is_flagged_for_the_people_who_cannot_open_it(client, cast, made):
+    import hashlib
+
+    owner, mate = cast["outsider"], cast["stranger"]
+    pid = _project(client, owner, made)["project_id"]
+    _ok(client.put(f"/api/projects/{pid}/members", json={"principal_id": mate, "role": "editor"}, headers=as_member(owner)))
+    doc, _, body = _upload(client, owner, made, kind="library")
+    sha = hashlib.sha256(body).hexdigest()
+    # uploading the same file into the project: the existing library copy would be hidden from the teammate
+    d = _ok(client.post("/api/workspaces/duplicates", json={"kind": "project", "id": pid, "hashes": [sha]},
+                        headers=as_member(owner)))
+    match = d["matches"][sha][0]
+    assert match["home"]["kind"] == "library" and match["hidden_from"]
+    # linked anyway: the owner's explorer row says who cannot open it and where it lives
+    _ok(client.post(f"/api/workspaces/documents/{doc}/links", json={"kind": "project", "id": pid}, headers=as_member(owner)), 201)
+    rows = _ok(client.get(f"/api/workspaces/project/{pid}/items", headers=as_member(owner)))["documents"]
+    row = next(r for r in rows if r.get("document_id") == doc)
+    assert row["home_label"] == "My library" and len(row["hidden_from"]) == 1
+    # the teammate sees a placeholder naming who added it, never the title
+    theirs = _ok(client.get(f"/api/workspaces/project/{pid}/items", headers=as_member(mate)))["documents"]
+    assert theirs[0]["restricted"] and theirs[0]["added_by"] and "title" not in theirs[0]
+    # moved into the project, everyone can open it
+    _ok(client.post(f"/api/workspaces/documents/{doc}/move-home", json={"kind": "project", "id": pid}, headers=as_member(owner)))
+    rows = _ok(client.get(f"/api/workspaces/project/{pid}/items", headers=as_member(owner)))["documents"]
+    assert next(r for r in rows if r.get("document_id") == doc)["hidden_from"] == []
+    made["documents"].append(doc)
+
+
+def test_rename_a_document_keeps_its_extension_and_needs_edit_rights(client, cast, made):
+    owner, other = cast["outsider"], cast["stranger"]
+    pid = _project(client, owner, made)["project_id"]
+    doc, _, _ = _upload(client, owner, made, kind="project", cid=pid, name="draft.txt")
+    out = _ok(client.patch(f"/api/workspaces/documents/{doc}/title", json={"title": "  Final   memo "}, headers=as_member(owner)))
+    assert out["title"] == "Final memo.txt"
+    assert client.patch(f"/api/workspaces/documents/{doc}/title", json={"title": "x"}, headers=as_member(other)).status_code in (403, 404)
+    assert client.patch(f"/api/workspaces/documents/{doc}/title", json={"title": " "}, headers=as_member(owner)).status_code == 422

@@ -83,10 +83,23 @@ export function FullWordEditor({ documentId, onSaved }: { documentId: string; on
       setLocked(null);
     } catch (err) {
       const c = editConflict(err);
+      // Your own lock from another (or a closed) window: carry on here. That window, if still open, finds out on
+      // its next heartbeat and keeps its unsaved changes as a draft.
+      if (!takeover && c?.reason === "held_by_you_elsewhere") {
+        try {
+          await acquireLock(documentId, { takeover: true });
+          setHaveLock(true);
+          setLocked(null);
+          toast("You had this document open in another window; you are editing it here now");
+          return;
+        } catch {
+          /* fall through to the banner */
+        }
+      }
       setHaveLock(false);
       setLocked({ by: c?.lock?.name ?? "someone else", canTakeOver: !!c?.can_take_over });
     }
-  }, [documentId]);
+  }, [documentId, toast]);
 
   useEffect(() => {
     void load();
