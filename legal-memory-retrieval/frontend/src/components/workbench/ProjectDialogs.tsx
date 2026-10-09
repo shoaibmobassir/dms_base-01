@@ -132,11 +132,14 @@ export function ProjectMembersDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg" data-testid="project-members-dialog">
         <DialogHeader>
-          <DialogTitle>People in this project</DialogTitle>
-          <DialogDescription>Project members see the project's own documents. Linked matter documents keep their matter's access.</DialogDescription>
+          <DialogTitle>Share this project</DialogTitle>
+          <DialogDescription>People here can open the project's own files. A file that lives somewhere else (a matter, someone's library) keeps that place's access — the explorer marks files someone here can't open.</DialogDescription>
         </DialogHeader>
         <ul className="divide-y divide-border rounded-md border border-border">
-          {project.members.map((m) => (
+          {project.members.map((m) => {
+            // The only owner can neither leave nor step down: a project always keeps an owner (UX audit PR-5).
+            const lastOwner = m.role === "owner" && project.members.filter((x) => x.role === "owner").length === 1;
+            return (
             <li key={`${m.principal_type}:${m.principal_id}`} className="flex items-center gap-3 px-3 py-2.5 text-sm" data-testid="project-member">
               <Icon name={m.principal_type === "team" ? "groups" : "person"} className="text-muted-foreground" style={{ fontSize: 18 }} />
               <div className="min-w-0 flex-1">
@@ -145,7 +148,7 @@ export function ProjectMembersDialog({
                   {m.principal_type === "team" ? `Team of ${m.team_size ?? 0}` : m.title}
                 </div>
               </div>
-              {canManage ? (
+              {canManage && !lastOwner ? (
                 <select
                   aria-label={`Role of ${m.name ?? m.principal_id}`}
                   value={m.role}
@@ -159,9 +162,11 @@ export function ProjectMembersDialog({
                   ))}
                 </select>
               ) : (
-                <span className="text-xs text-muted-foreground">{ROLE_LABEL[m.role]}</span>
+                <span className="text-xs text-muted-foreground" title={lastOwner ? "A project always keeps an owner: make someone else owner first" : undefined}>
+                  {ROLE_LABEL[m.role]}{lastOwner && canManage ? " · only owner" : ""}
+                </span>
               )}
-              {(canManage || m.principal_id === memberId) && (
+              {(canManage || m.principal_id === memberId) && !lastOwner && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -172,7 +177,8 @@ export function ProjectMembersDialog({
                 </Button>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
         {canManage && (
           <div className="space-y-2 rounded-md bg-secondary/50 p-3">

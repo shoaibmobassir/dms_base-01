@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { firmError } from "@/api/firm";
 import { useMatter } from "@/api/resources";
-import { archiveProject, useProject, useWorkspaceItems, type Level, type WorkspaceKind } from "@/api/workspaces";
+import { archiveProject, deleteProject, useProject, useWorkspaceItems, type Level, type WorkspaceDocument, type WorkspaceKind } from "@/api/workspaces";
 import { useConfirm } from "@/components/common/Confirm";
 import { EmptyState, Icon, MonoId } from "@/components/common/primitives";
 import { EditorGroup } from "@/components/workbench/EditorGroup";
@@ -18,9 +18,12 @@ import { registerAssistantRequests } from "@/lib/assistantRequest";
 import { useWorkbench, type SideView } from "@/components/workbench/state";
 import { useWorkspaceUpload } from "@/components/workbench/useWorkspaceUpload";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { NewFromTemplateDialog } from "@/components/workbench/dialogs";
 import { useApp } from "@/context/AppContext";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format";
 
 const KINDS: WorkspaceKind[] = ["matter", "project", "library", "firm"];
 
@@ -132,6 +135,33 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
     }
   }, [project.data, id, confirm, queryClient, toast]);
 
+  const navigate = useNavigate();
+  const remove = useCallback(async () => {
+    if (!project.data) return;
+    const ok = await confirm({
+      title: `Delete “${project.data.title}”?`,
+      description: "The project, its folders, reviews and people go. Documents that live elsewhere are not touched. A project that still holds its own documents cannot be deleted — move them out first, or archive it instead.",
+      confirmLabel: "Delete project",
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteProject(id);
+      await queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("projects") });
+      toast("Project deleted");
+      navigate("/projects");
+    } catch (err) {
+      toast(firmError(err));
+    }
+  }, [project.data, id, confirm, queryClient, toast, navigate]);
+  const [fromTemplate, setFromTemplate] = useState(false);
+  const items = useWorkspaceItems(kind, id, { recursive: true, enabled: kind !== "firm" });
+  const recent = useMemo(
+    () => ((items.data?.documents ?? []).filter((d) => !d.restricted) as WorkspaceDocument[])
+      .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? "")).slice(0, kind === "library" ? 100 : 6),
+    [items.data, kind],
+  );
+
   const commandList: WorkbenchCommand[] = useMemo(
     () => [
       { id: "quick-open", group: "Go", title: "Open a document by name", keys: "⌘P", run: () => setQuickOpen(true) },
@@ -152,8 +182,11 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
       { id: "people", group: "Workspace", title: "People in this project", run: () => setPeople(true), when: kind === "project" && !!project.data },
       { id: "details", group: "Workspace", title: "Project details", run: () => setDetails(true), when: kind === "project" && info.level === "manage" },
       { id: "archive", group: "Workspace", title: project.data?.archived_at ? "Restore project" : "Archive project", run: () => void archive(), when: kind === "project" && info.level === "manage" },
+      { id: "delete", group: "Workspace", title: "Delete project", run: () => void remove(), when: kind === "project" && info.level === "manage" },
+      { id: "from-template", group: "Workspace", title: "New document from a firm template", run: () => setFromTemplate(true), when: canEdit && kind !== "firm" },
+      { id: "new-review", group: "Workspace", title: "New tabular review", run: () => dispatch({ type: "side", side: "reviews" }), when: kind !== "firm" },
     ],
-    [dispatch, state.side, state.focused, activeTab, uploader, canEdit, kind, project.data, info.level, archive, open],
+    [dispatch, state.side, state.focused, activeTab, uploader, canEdit, kind, project.data, info.level, archive, remove, open],
   );
 
   useEffect(() => {
@@ -215,9 +248,42 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
         {project.data?.archived_at && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs text-warning-ink">Archived · read only</span>}
         <div className="flex-1" />
         {kind === "project" && project.data && (
-          <Button variant="ghost" size="sm" onClick={() => setPeople(true)} data-testid="workbench-people">
-            <Icon name="group" style={{ fontSize: 16 }} /> {project.data.members.length}
+          <Button variant="outline" size="sm" onClick={() => setPeople(true)} data-testid="workbench-people"
+            title="People in this project">
+            <Icon name="group_add" style={{ fontSize: 16 }} /> Share
+            <span className="rounded-full bg-secondary px-1.5 text-[11px] text-muted-foreground">{project.data.members.length}</span>
           </Button>
+        )}
+        {kind === "project" && project.data && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Project settings" data-testid="project-menu">
+                <Icon name="more_horiz" style={{ fontSize: 20 }} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {info.level === "manage" && (
+                <DropdownMenuItem onSelect={() => setDetails(true)} data-testid="project-menu-details">
+                  <Icon name="edit" style={{ fontSize: 16 }} /> Rename and details…
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => setPeople(true)}>
+                <Icon name="group" style={{ fontSize: 16 }} /> People…
+              </DropdownMenuItem>
+              {info.level === "manage" && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => void archive()} data-testid="project-menu-archive">
+                    <Icon name={project.data.archived_at ? "unarchive" : "archive"} style={{ fontSize: 16 }} />
+                    {project.data.archived_at ? "Restore project" : "Archive project"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void remove()} className="text-destructive" data-testid="project-menu-delete">
+                    <Icon name="delete" style={{ fontSize: 16 }} /> Delete project…
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
         {kind === "matter" && (
           <Button variant="ghost" size="sm" asChild>
@@ -299,7 +365,20 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
         <div className="flex min-w-0 flex-1">
           {state.groups.map((g, i) => (
             <div key={i} className={cn("flex min-w-0 flex-1", i > 0 && "border-l border-border")}>
-              <EditorGroup group={g} index={i} state={state} dispatch={dispatch} onOpen={open} />
+              <EditorGroup group={g} index={i} state={state} dispatch={dispatch} onOpen={open}
+                empty={i === 0 ? (
+                  <WorkspaceStart
+                    kind={kind}
+                    empty={!!items.data && (items.data.documents?.length ?? 0) === 0}
+                    canEdit={canEdit}
+                    canShare={kind === "project" && info.level === "manage"}
+                    recent={recent}
+                    onUpload={() => uploader.pick("")}
+                    onShare={() => setPeople(true)}
+                    onTemplate={() => setFromTemplate(true)}
+                    onOpen={(d) => open({ documentId: d.document_id, title: d.title })}
+                  />
+                ) : undefined} />
             </div>
           ))}
         </div>
@@ -315,7 +394,79 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
       <QuickOpen kind={kind} id={id} open={quickOpen} onOpenChange={setQuickOpen} onOpen={open} />
       <WorkbenchCommands open={commands} onOpenChange={setCommands} commands={commandList} />
       {project.data && <ProjectMembersDialog project={project.data} open={people} onOpenChange={setPeople} />}
+      {kind !== "firm" && (
+        <NewFromTemplateDialog kind={kind} id={id} open={fromTemplate} onOpenChange={setFromTemplate} canFill={false}
+          onCreated={(d) => {
+            void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("workspace") });
+            toast("Created from the template — it is your own copy");
+            open({ documentId: d.document_id, title: d.title });
+          }} />
+      )}
       {project.data && details && <EditProjectDialog project={project.data} open={details} onOpenChange={setDetails} />}
+    </div>
+  );
+}
+
+/** What the editor area shows with nothing open: first steps in an empty workspace, else recent documents
+ * (UX audit PR-4, WB-7). */
+function WorkspaceStart({ kind, empty, canEdit, canShare, recent, onUpload, onShare, onTemplate, onOpen }: {
+  kind: WorkspaceKind; empty: boolean; canEdit: boolean; canShare: boolean; recent: WorkspaceDocument[];
+  onUpload: () => void; onShare: () => void; onTemplate: () => void; onOpen: (d: WorkspaceDocument) => void;
+}) {
+  if (empty) {
+    const where = kind === "library" ? "your library" : kind === "project" ? "this project" : "this workspace";
+    return (
+      <div className="w-full max-w-md space-y-4 text-center" data-testid="workspace-start">
+        <div>
+          <h2 className="font-display text-xl text-ink">Get started</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {kind === "library" ? "Your own files: only you can open them unless you share one." : `Nothing in ${where} yet.`}
+          </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {canEdit && (
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onUpload} data-testid="start-upload">
+              <Icon name="upload_file" style={{ fontSize: 22 }} /> Upload files
+            </Button>
+          )}
+          {canEdit && kind !== "firm" && (
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onTemplate} data-testid="start-template">
+              <Icon name="note_add" style={{ fontSize: 22 }} /> From a template
+            </Button>
+          )}
+          {canShare && (
+            <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onShare} data-testid="start-share">
+              <Icon name="group_add" style={{ fontSize: 22 }} /> Add people
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">You can also drop files onto the explorer on the left.</p>
+      </div>
+    );
+  }
+  const library = kind === "library";
+  return (
+    <div className={cn("w-full", library ? "max-w-2xl self-start pt-6" : "max-w-md")} data-testid="workspace-start">
+      <h2 className="font-display text-lg text-ink">{library ? "Your files" : "No document open"}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {library
+          ? "Only you can open these unless you share one (Share on an open file). Newest first."
+          : "Open one below, from the explorer, or press ⌘P to find one by name."}
+      </p>
+      {recent.length > 0 && (
+        <ul className="mt-4 divide-y divide-border rounded-md border border-border bg-card">
+          {recent.map((d) => (
+            <li key={d.document_id}>
+              <button type="button" onClick={() => onOpen(d)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-secondary/60" data-testid="start-recent">
+                <Icon name="description" className="text-muted-foreground" style={{ fontSize: 16 }} />
+                <span className="min-w-0 flex-1 truncate">{d.title}</span>
+                {d.placement === "link" && <span className="shrink-0 text-xs text-muted-foreground">{d.home_label}</span>}
+                {library && d.updated_at && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatDate(d.updated_at)}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

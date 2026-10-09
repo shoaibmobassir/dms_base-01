@@ -197,6 +197,41 @@ def set_archived(conn, actor: str | None, project_id: str, archived: bool) -> di
     return get_project(conn, actor, project_id)
 
 
+@guard
+def delete_project(conn, actor: str | None, project_id: str) -> dict:
+    """Delete an empty project for good (UX audit PR-1). A project that still holds documents is refused: its
+    files would have nowhere to live, so they are moved out first (or the project is archived instead).
+    Links to documents that live elsewhere, folders, reviews and people go with it; conversations stay, without
+    the workspace."""
+    level = access.container_level(conn, actor, "project", project_id)
+    if level == "none":
+        raise FirmError(404, "Workspace not found or access denied")
+    if level != "manage":
+        raise FirmError(403, "Only a project owner can delete it")
+    held = one(conn, "SELECT count(*) AS n FROM documents WHERE home_kind = 'project' AND home_id = %s", (project_id,))["n"]
+    if held:
+        raise FirmError(409, f"This project still holds {held} document{'s' if held != 1 else ''}. Move "
+                             f"{'them' if held != 1 else 'it'} to a matter or another project first — "
+                             "or archive the project instead.", {"documents": held})
+    title = one(conn, "SELECT title FROM projects WHERE project_id = %s", (project_id,))["title"]
+    with conn.transaction():
+        conn.execute("DELETE FROM tab_reviews WHERE container_kind = 'project' AND container_id = %s", (project_id,))
+        conn.execute("DELETE FROM document_links WHERE container_kind = 'project' AND container_id = %s", (project_id,))
+        conn.execute("DELETE FROM workspace_folders WHERE container_kind = 'project' AND container_id = %s", (project_id,))
+        conn.execute("UPDATE chat_sessions SET workspace_kind = NULL, workspace_id = NULL "
+                     "WHERE workspace_kind = 'project' AND workspace_id = %s", (project_id,))
+        conn.execute("DELETE FROM workbench_state WHERE scope_key = %s", (f"project:{project_id}",))
+        batches = [r["batch_id"] for r in conn.execute(
+            "SELECT batch_id FROM upload_batches WHERE container_kind = 'project' AND container_id = %s", (project_id,))]
+        conn.execute("UPDATE upload_batch_files SET document_id = NULL WHERE batch_id = ANY(%s)", (batches,))
+        conn.execute("DELETE FROM upload_batches WHERE batch_id = ANY(%s)", (batches,))
+        conn.execute("DELETE FROM projects WHERE project_id = %s", (project_id,))
+        _event(conn, "project.deleted", project_id, actor, {"title": title})
+    conn.commit()
+    audit.record("project.delete", member_id=actor, object_type="project", object_id=project_id, detail={"title": title})
+    return {"deleted": True, "project_id": project_id}
+
+
 # ── members ──────────────────────────────────────────────────────────────────
 
 def _principal(conn, principal_type: str, principal_id: str) -> None:

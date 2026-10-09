@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getMyWork } from "@/api/firm";
@@ -10,6 +11,14 @@ import { formatDate } from "@/lib/format";
  * What needs the person now: overdue court dates, comments for them and decisions waiting.
  * It reads the same data as "Needs your attention" on Home, so the two always agree.
  */
+function readSeen(key: string): string {
+  try {
+    return localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export function Notifications() {
   const { identityKey } = useApp();
   const work = useQuery({ queryKey: [identityKey, "my-work"], queryFn: getMyWork, enabled: Boolean(identityKey) });
@@ -17,11 +26,27 @@ export function Notifications() {
   const overdue = (w?.due ?? []).filter((d) => d.overdue);
   const comments = w?.comments ?? [];
   const decisions = [...(w?.decisions.access_requests ?? []), ...(w?.decisions.conflict_checks ?? [])];
-  const count = overdue.length + comments.length + decisions.length;
+  // Shares count until the person opens the list once (remembered per browser).
+  const seenKey = `precentis.sharesSeen.${identityKey ?? ""}`;
+  const [seenAt, setSeenAt] = useState(() => readSeen(seenKey));
+  const shared = w?.shared ?? [];
+  const newShares = shared.filter((x) => x.at > seenAt);
+  const count = overdue.length + comments.length + decisions.length + newShares.length;
   const row = "block rounded-md px-3 py-2 text-sm hover:bg-secondary";
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(o) => {
+        if (!o || !shared.length) return;
+        const latest = shared[0].at;
+        setSeenAt(latest);
+        try {
+          localStorage.setItem(seenKey, latest);
+        } catch {
+          /* not remembered */
+        }
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -38,7 +63,20 @@ export function Notifications() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-[70vh] w-80 overflow-y-auto p-1">
-        {count === 0 ? (
+        {shared.length > 0 && (
+          <div data-testid="notifications-shared">
+            {shared.slice(0, 5).map((x) => (
+              <Link key={`${x.kind}:${x.id}`} to={x.kind === "project" ? `/work/project/${encodeURIComponent(x.id)}` : `/documents/${encodeURIComponent(x.id)}`} className={row}>
+                <span className="block truncate">
+                  {x.by_name ?? "Someone"} {x.kind === "project" ? "added you to" : "shared"} {x.title}
+                  {x.at > seenAt && <span className="ml-1.5 rounded bg-wine-soft px-1 text-[10px] font-semibold text-wine">New</span>}
+                </span>
+                <span className="block text-xs text-muted-foreground">{x.kind === "project" ? "Project" : "File"} · {formatDate(x.at)}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+        {count === 0 && shared.length === 0 ? (
           <p className="px-3 py-4 text-sm text-muted-foreground" data-testid="notifications-empty">Nothing needs you right now.</p>
         ) : (
           <div data-testid="notifications-list">

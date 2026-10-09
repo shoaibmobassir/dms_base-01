@@ -15,13 +15,40 @@ import { Icon } from "@/components/common/primitives";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 
-const LABEL: Record<Visibility, string> = { matter: "Matter", restricted: "Restricted", private: "Private" };
-const ICON: Record<Visibility, string> = { matter: "group", restricted: "shield_lock", private: "lock" };
-const HELP: Record<Visibility, string> = {
-  matter: "Everyone who can see the matter can see this document.",
-  restricted: "Only the people and teams below, plus the matter's lead and managers.",
-  private: "Only you and the people and teams below.",
+type Home = "matter" | "project" | "library" | "firm";
+
+/** Words for each setting, by where the document lives (UX audit DV-2, LB-1): "Matter" means nothing on a library
+ * file. The settings are the same three; only what they mean in plain words differs. */
+const WORDS: Record<Home, Record<Visibility, { label: string; help: string }>> = {
+  matter: {
+    matter: { label: "Matter", help: "Everyone who can see the matter can see this document." },
+    restricted: { label: "Restricted", help: "Only the people and teams below, plus the matter's lead and managers." },
+    private: { label: "Private", help: "Only you and the people and teams below." },
+  },
+  project: {
+    matter: { label: "Project", help: "Everyone in the project can see this document." },
+    restricted: { label: "Specific people", help: "Only the people and teams below and the project's owners." },
+    private: { label: "Only me", help: "Only you and the people and teams below." },
+  },
+  library: {
+    matter: { label: "Only me", help: "Your library: nobody else can see it." },
+    restricted: { label: "Shared", help: "You and the people and teams below." },
+    private: { label: "Shared", help: "You and the people and teams below." },
+  },
+  firm: {
+    matter: { label: "Everyone", help: "A firm template: everyone in the firm can see it." },
+    restricted: { label: "Restricted", help: "Only the people and teams below." },
+    private: { label: "Private", help: "Only you and the people and teams below." },
+  },
 };
+const OPTIONS: Record<Home, Visibility[]> = {
+  matter: ["matter", "restricted", "private"],
+  project: ["matter", "restricted", "private"],
+  library: ["matter", "restricted"],
+  firm: ["matter", "restricted"],
+};
+const ICON: Record<Visibility, string> = { matter: "group", restricted: "shield_lock", private: "lock" };
+const homeOf = (h?: string | null): Home => (h === "project" || h === "library" || h === "firm" ? h : "matter");
 
 /** Who can see a document: a chip, and (for its owner or a matter manager) a dialog to change it. */
 export function PrivacyControl({ documentId }: { documentId: string }) {
@@ -31,6 +58,8 @@ export function PrivacyControl({ documentId }: { documentId: string }) {
   const [open, setOpen] = useState(false);
   if (!privacy.data) return null;
   const v = privacy.data.visibility;
+  const words = WORDS[homeOf(privacy.data.home_kind)][v];
+  const quiet = v === "matter";
   return (
     <>
       <button
@@ -38,12 +67,12 @@ export function PrivacyControl({ documentId }: { documentId: string }) {
         onClick={() => setOpen(true)}
         className={cn(
           "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs",
-          v === "matter" ? "border-border text-muted-foreground" : "border-warning/60 bg-warning-soft text-warning-ink",
+          quiet ? "border-border text-muted-foreground" : "border-warning/60 bg-warning-soft text-warning-ink",
         )}
-        title={HELP[v]}
+        title={`${words.help} Click to change who can see it.`}
         data-testid="privacy-chip"
       >
-        <Icon name={ICON[v]} style={{ fontSize: 14 }} /> {LABEL[v]}
+        <Icon name={homeOf(privacy.data.home_kind) === "library" && v === "matter" ? "lock" : ICON[v]} style={{ fontSize: 14 }} /> {words.label}
       </button>
       {open && <PrivacyDialog documentId={documentId} queryKey={key} onClose={() => setOpen(false)} />}
     </>
@@ -61,6 +90,8 @@ function PrivacyDialog({ documentId, queryKey, onClose }: { documentId: string; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canChange = Boolean(current?.can_change);
+  const home = homeOf(current?.home_kind);
+  const W = WORDS[home];
 
   const has = (t: DocShare["principal_type"], id: string) => shares.some((s) => s.principal_type === t && s.principal_id === id);
   const toggle = (t: DocShare["principal_type"], id: string, name: string) =>
@@ -87,7 +118,7 @@ function PrivacyDialog({ documentId, queryKey, onClose }: { documentId: string; 
       queryClient.setQueryData(queryKey, out);
       // Lists, matter pages and search now see the document differently.
       await queryClient.invalidateQueries({ predicate: (qq) => qq.queryKey.includes("documents") || qq.queryKey.includes("matter") });
-      toast(visibility === "matter" ? "The document follows its matter again" : `The document is now ${LABEL[visibility].toLowerCase()}`);
+      toast(`Who can see it: ${W[visibility].label.toLowerCase()}`);
       onClose();
     } catch (err) {
       setError(editErrorMessage(err));
@@ -100,15 +131,19 @@ function PrivacyDialog({ documentId, queryKey, onClose }: { documentId: string; 
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg" data-testid="privacy-dialog">
         <DialogHeader>
-          <DialogTitle>Who can see this document</DialogTitle>
+          <DialogTitle>{home === "library" ? "Share this file" : "Who can see this document"}</DialogTitle>
           <DialogDescription>
-            Document privacy narrows matter access; it never opens a document to people outside the matter.
+            {home === "matter"
+              ? "Document privacy narrows matter access; it never opens a document to people outside the matter."
+              : home === "library"
+                ? "Files in your library are yours alone until you share one. Sharing never puts it in firm search."
+                : "Choose who in the firm can open this document."}
             {current?.owner && <> Owner: {current.owner.name}.</>}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div role="radiogroup" className="grid gap-2">
-            {(["matter", "restricted", "private"] as Visibility[]).map((v) => (
+            {OPTIONS[home].map((v) => (
               <label
                 key={v}
                 className={cn("flex cursor-pointer items-start gap-2 rounded-md border p-2.5 text-sm",
@@ -117,8 +152,8 @@ function PrivacyDialog({ documentId, queryKey, onClose }: { documentId: string; 
                 <input type="radio" name="visibility" value={v} checked={visibility === v} disabled={!canChange}
                   onChange={() => setVisibility(v)} className="mt-0.5" data-testid={`privacy-${v}`} />
                 <span>
-                  <span className="flex items-center gap-1 font-medium"><Icon name={ICON[v]} style={{ fontSize: 15 }} /> {LABEL[v]}</span>
-                  <span className="text-xs text-muted-foreground">{HELP[v]}</span>
+                  <span className="flex items-center gap-1 font-medium"><Icon name={ICON[v]} style={{ fontSize: 15 }} /> {W[v].label}</span>
+                  <span className="text-xs text-muted-foreground">{W[v].help}</span>
                 </span>
               </label>
             ))}
@@ -176,7 +211,9 @@ function PrivacyDialog({ documentId, queryKey, onClose }: { documentId: string; 
 
           {!canChange && (
             <p className="text-xs text-muted-foreground">
-              Only the document's owner (or, unless it is private, a matter manager) can change who sees it.
+              {home === "matter"
+                ? "Only the document's owner (or, unless it is private, a matter manager) can change who sees it."
+                : "Only the document's owner can change who sees it."}
             </p>
           )}
           {error && <p className="text-sm text-destructive">{error}</p>}

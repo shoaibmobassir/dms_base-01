@@ -65,6 +65,8 @@ def documents_list(
     client_id: str | None = Query(default=None),
     doc_type: str | None = Query(default=None),
     author: str | None = Query(default=None),
+    home: str | None = Query(default=None, pattern="^(matter|project|library|firm)$",
+                             description="where the documents live; library means the caller's own library"),
     sort: str | None = Query(default=None, description="date, title, type, author or matter"),
     dir: str | None = Query(default=None, pattern="^(asc|desc)$"),
     member_id: str | None = Depends(resolve_member),
@@ -72,7 +74,14 @@ def documents_list(
     offset: int = Query(default=0, ge=0),
 ) -> dict:
     params: dict = {"member_id": member_id, "limit": limit, "offset": offset}
-    wheres = [ACL_CLAUSE, doc_acl("d"), "d.status IS DISTINCT FROM 'Deleted'"]
+    # Everything the member may read, wherever it lives (matters, projects, their library, shared files,
+    # templates): the same check as opening the document (UX audit IA-2).
+    wheres = [doc_read("d"), "d.status IS DISTINCT FROM 'Deleted'", "d.archived_at IS NULL"]
+    if home == "library":
+        wheres.append("d.home_kind = 'library' AND d.home_id = %(member_id)s")
+    elif home:
+        wheres.append("d.home_kind = %(home)s")
+        params["home"] = home
     if q:
         wheres.append(
             "(d.title ILIKE %(q_like)s"
@@ -97,10 +106,16 @@ def documents_list(
     sql = f"""
         SELECT d.document_id, d.matter_id, d.matter_code, d.title,
                d.document_type, d.author_name, d.doc_date, d.status, d.version,
-               d.mime_type, m.title AS matter_title, da.visibility AS privacy
+               d.mime_type, m.title AS matter_title, da.visibility AS privacy,
+               d.home_kind, d.home_id,
+               CASE d.home_kind WHEN 'project' THEN pr.title WHEN 'firm' THEN 'Firm templates'
+                    WHEN 'library' THEN CASE WHEN d.home_id = %(member_id)s THEN 'My library'
+                                             ELSE coalesce(lm.name || '’s library', 'A library') END END AS home_label
         FROM documents d
         LEFT JOIN permissions p ON p.matter_id = d.matter_id
         LEFT JOIN matters m ON m.matter_id = d.matter_id
+        LEFT JOIN projects pr ON d.home_kind = 'project' AND pr.project_id = d.home_id
+        LEFT JOIN members lm ON d.home_kind = 'library' AND lm.member_id = d.home_id
         LEFT JOIN document_access da ON da.document_id = d.document_id
         WHERE {where}
         {order_by(sort, dir, DOCUMENT_SORT, 'date', 'd.document_id')}
@@ -160,7 +175,7 @@ def documents_facets(member_id: str | None = Depends(resolve_member)) -> dict:
                 f"""
                 SELECT d.document_type AS value, count(*) AS n
                 FROM documents d LEFT JOIN permissions p ON p.matter_id = d.matter_id
-                WHERE {ACL_CLAUSE} AND {doc_acl('d')} AND d.status IS DISTINCT FROM 'Deleted' AND d.document_type IS NOT NULL
+                WHERE {doc_read('d')} AND d.status IS DISTINCT FROM 'Deleted' AND d.document_type IS NOT NULL
                 GROUP BY 1 ORDER BY 2 DESC, 1
                 """,
                 {"member_id": member_id},

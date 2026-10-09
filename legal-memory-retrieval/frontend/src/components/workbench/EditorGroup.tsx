@@ -1,6 +1,7 @@
-import { Suspense, lazy, useCallback, useEffect, type Dispatch } from "react";
+import { Suspense, lazy, useCallback, useEffect, type Dispatch, type ReactNode } from "react";
 import { useDocument } from "@/api/resources";
 import { DocumentWorkspace } from "@/components/document-workspace/DocumentWorkspace";
+import { WorkbenchEditContext } from "@/lib/workbenchEdit";
 import { EmptyState, Icon } from "@/components/common/primitives";
 import { cn } from "@/lib/utils";
 import { iconFor } from "./Explorer";
@@ -19,12 +20,15 @@ export function EditorGroup({
   state,
   dispatch,
   onOpen,
+  empty,
 }: {
   group: Group;
   index: number;
   state: WorkbenchState;
   dispatch: Dispatcher;
   onOpen: (r: OpenRequest) => void;
+  /** Shown when no tab is open (first steps, recent documents). */
+  empty?: ReactNode;
 }) {
   const focused = state.focused === index;
   const active = group.tabs.find((t) => t.id === group.active) ?? null;
@@ -75,11 +79,13 @@ export function EditorGroup({
           )
         ) : (
           <div className="flex h-full items-center justify-center p-6">
-            <EmptyState
-              icon="description"
-              title="No document open"
-              description="Open a document from the explorer, or press ⌘P to find one by name."
-            />
+            {empty ?? (
+              <EmptyState
+                icon="description"
+                title="No document open"
+                description="Open a document from the explorer, or press ⌘P to find one by name."
+              />
+            )}
           </div>
         )}
       </div>
@@ -148,9 +154,18 @@ function TabBody({ tab, index, focused, dispatch }: { tab: DocumentTab; index: n
     [dispatch, index, tab.id],
   );
   const paramsState = useTabParams(tab.params, onChange);
+  const editHere = useCallback(
+    (documentId: string, title: string) => {
+      dispatch({ type: "open", tab: { kind: "write", documentId, title } });
+      dispatch({ type: "close", group: index, tabId: tab.id });
+    },
+    [dispatch, index, tab.id],
+  );
   return (
     <div className="absolute inset-0 flex flex-col overflow-hidden">
-      <DocumentWorkspace documentId={tab.documentId} paramsState={paramsState} keyboardActive={focused} />
+      <WorkbenchEditContext.Provider value={editHere}>
+        <DocumentWorkspace documentId={tab.documentId} paramsState={paramsState} keyboardActive={focused} />
+      </WorkbenchEditContext.Provider>
     </div>
   );
 }

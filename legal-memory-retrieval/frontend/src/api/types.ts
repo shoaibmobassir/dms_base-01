@@ -96,6 +96,11 @@ export type DocumentItem = {
   /** Document privacy; null/absent = follows the matter. */
   privacy?: 'private' | 'restricted' | null
   matter_title?: string | null
+  /** Where the document lives (list view). */
+  home_kind?: 'matter' | 'project' | 'library' | 'firm' | null
+  home_id?: string | null
+  /** Name of a non-matter home: project title, "My library", "Firm templates". */
+  home_label?: string | null
 }
 
 export type DocumentDetail = DocumentItem & {

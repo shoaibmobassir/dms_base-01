@@ -91,12 +91,13 @@ export const useMatterRelated = (id: string) =>
   )
 
 // ── Documents ─────────────────────────────────────────────────────────────
-export function useDocuments(p: { q?: string; matter_id?: string; doc_type?: string; sort?: Sort; page?: number; limit?: number; enabled?: boolean }) {
+export type DocumentHome = 'matter' | 'project' | 'library' | 'firm'
+export function useDocuments(p: { q?: string; matter_id?: string; doc_type?: string; home?: DocumentHome; sort?: Sort; page?: number; limit?: number; enabled?: boolean }) {
   const limit = p.limit ?? PAGE_SIZE
   const offset = (p.page ?? 0) * limit
-  return useScopedQuery(['documents', p.q, p.matter_id, p.doc_type, p.sort?.key, p.sort?.dir, offset, limit], () =>
+  return useScopedQuery(['documents', p.q, p.matter_id, p.doc_type, p.home, p.sort?.key, p.sort?.dir, offset, limit], () =>
     apiFetch<Paged<DocumentItem>>(
-      `/api/documents${qs({ q: p.q, matter_id: p.matter_id, doc_type: p.doc_type, sort: p.sort?.key, dir: p.sort?.dir, limit, offset })}`,
+      `/api/documents${qs({ q: p.q, matter_id: p.matter_id, doc_type: p.doc_type, home: p.home, sort: p.sort?.key, dir: p.sort?.dir, limit, offset })}`,
     ),
     p.enabled ?? true,
   )

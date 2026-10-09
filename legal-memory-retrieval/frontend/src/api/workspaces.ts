@@ -151,6 +151,7 @@ export const updateProject = (id: string, body: { title?: string; description?: 
   apiFetch<ProjectDetail>(`/api/projects/${enc(id)}`, json('PATCH', body))
 export const archiveProject = (id: string, archived: boolean) =>
   apiFetch<ProjectDetail>(`/api/projects/${enc(id)}/${archived ? 'archive' : 'restore'}`, json('POST'))
+export const deleteProject = (id: string) => apiFetch<{ deleted: boolean }>(`/api/projects/${enc(id)}`, json('DELETE'))
 export const setProjectMember = (id: string, body: { principal_type: 'member' | 'team'; principal_id: string; role: ProjectMember['role'] }) =>
   apiFetch<{ members: ProjectMember[] }>(`/api/projects/${enc(id)}/members`, json('PUT', body))
 export const removeProjectMember = (id: string, type: 'member' | 'team', principalId: string) =>

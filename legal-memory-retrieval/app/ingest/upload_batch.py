@@ -513,6 +513,22 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                     "bid": batch_id,
                 },
             )
+            # Tell the workspace's people (the live-update stream filters who may know): their explorer refreshes
+            # without a reload (UX audit CO-2).
+            try:
+                from app.firm import emit
+
+                cur.execute("SELECT container_kind, container_id, matter_id, created_by FROM upload_batches WHERE batch_id = %s",
+                            (batch_id,))
+                b = cur.fetchone()
+                if b and indexed:
+                    b = dict(b) if not isinstance(b, dict) else b
+                    kind = b["container_kind"] or "matter"
+                    emit(conn, "workspace.uploaded", kind, b["container_id"] or b["matter_id"] or "",
+                         actor=b["created_by"], matter_id=b["matter_id"] if kind == "matter" else None,
+                         payload={"batch_id": batch_id, "files": indexed})
+            except Exception:  # never fail an upload over a notification
+                log.exception("could not record the upload event for batch %s", batch_id)
             conn.commit()
         complete_job(conn, job_id, json.dumps(errors[:10]) if errors else None)
 

@@ -173,7 +173,7 @@ def test_walled_document_linked_into_a_project_stays_walled(client, cast, made):
     assert mine[0]["document_id"] == wall.document_id and mine[0]["placement"] == "link"
 
 
-def test_project_documents_never_reach_firm_lists_search_or_strangers(client, cast, made):
+def test_project_documents_never_reach_firm_search_or_strangers(client, cast, made):
     pid = _project(client, cast["outsider"], made)["project_id"]
     phrase = f"zephyr{uuid.uuid4().hex[:8]}"
     doc, _, _ = _upload(client, cast["outsider"], made, kind="project", cid=pid, name=f"{phrase}.txt",
@@ -182,8 +182,11 @@ def test_project_documents_never_reach_firm_lists_search_or_strangers(client, ca
     for path in (f"/api/documents/{doc}", f"/api/documents/{doc}/text", f"/api/documents/{doc}/versions",
                  f"/api/workspaces/documents/{doc}", f"/api/editor/documents/{doc}"):
         assert client.get(path, headers=as_member(cast["stranger"])).status_code in (403, 404), path
+    # The Documents list is "everything I can open" (UX audit IA-2): the member sees it, a stranger never does;
+    # firm search and retrieval leave project documents out for everyone.
+    assert doc in json.dumps(_ok(client.get("/api/documents", params={"q": phrase}, headers=as_member(cast["outsider"]))))
+    assert doc not in json.dumps(_ok(client.get("/api/documents", params={"q": phrase}, headers=as_member(cast["stranger"]))))
     for m in (cast["outsider"], cast["stranger"]):
-        assert doc not in json.dumps(_ok(client.get("/api/documents", params={"q": phrase}, headers=as_member(m))))
         assert doc not in json.dumps(_ok(client.get("/api/search", params={"q": phrase}, headers=as_member(m))))
     with connect() as conn:
         row = conn.execute("SELECT matter_id, home_kind, home_id, visible_to FROM documents WHERE document_id = %s",
@@ -470,3 +473,35 @@ def test_rename_a_document_keeps_its_extension_and_needs_edit_rights(client, cas
     assert out["title"] == "Final memo.txt"
     assert client.patch(f"/api/workspaces/documents/{doc}/title", json={"title": "x"}, headers=as_member(other)).status_code in (403, 404)
     assert client.patch(f"/api/workspaces/documents/{doc}/title", json={"title": " "}, headers=as_member(owner)).status_code == 422
+
+
+def test_delete_a_project_only_when_it_holds_no_documents_and_only_by_an_owner(client, cast, made):
+    owner, mate = cast["outsider"], cast["stranger"]
+    pid = _project(client, owner, made)["project_id"]
+    _ok(client.put(f"/api/projects/{pid}/members", json={"principal_id": mate, "role": "editor"}, headers=as_member(owner)))
+    doc, _, _ = _upload(client, owner, made, kind="project", cid=pid)
+    assert client.delete(f"/api/projects/{pid}", headers=as_member(mate)).status_code == 403
+    r = client.delete(f"/api/projects/{pid}", headers=as_member(owner))
+    assert r.status_code == 409 and "still holds 1 document" in r.text
+    other = _project(client, owner, made)["project_id"]
+    _ok(client.post(f"/api/workspaces/documents/{doc}/move-home", json={"kind": "project", "id": other}, headers=as_member(owner)))
+    _ok(client.delete(f"/api/projects/{pid}", headers=as_member(owner)))
+    assert client.get(f"/api/projects/{pid}", headers=as_member(owner)).status_code == 404
+    assert client.get(f"/api/documents/{doc}", headers=as_member(owner)).status_code == 200
+
+
+def test_a_library_file_can_be_shared_with_named_people_and_unshared(client, cast, made):
+    owner, friend, other = cast["outsider"], cast["stranger"], cast["insider"]
+    doc, _, _ = _upload(client, owner, made, kind="library")
+    made["documents"].append(doc)
+    p = _ok(client.get(f"/api/editor/documents/{doc}/privacy", headers=as_member(owner)))
+    assert p["can_change"] and p["home_kind"] == "library"
+    _ok(client.put(f"/api/editor/documents/{doc}/privacy", headers=as_member(owner), json={
+        "visibility": "restricted", "shares": [{"principal_type": "member", "principal_id": friend, "level": "read"}]}))
+    assert client.get(f"/api/documents/{doc}", headers=as_member(friend)).status_code == 200
+    assert client.get(f"/api/documents/{doc}", headers=as_member(other)).status_code == 404
+    # the friend cannot re-share it
+    r = client.put(f"/api/editor/documents/{doc}/privacy", headers=as_member(friend), json={"visibility": "matter", "shares": []})
+    assert r.status_code in (403, 404)
+    _ok(client.put(f"/api/editor/documents/{doc}/privacy", headers=as_member(owner), json={"visibility": "matter", "shares": []}))
+    assert client.get(f"/api/documents/{doc}", headers=as_member(friend)).status_code == 404

@@ -29,6 +29,9 @@ function LiveUpdates() {
 
 const SIDEBAR_KEY = "precentis.sidebarWidth";
 const COLLAPSED_KEY = "precentis.sidebarCollapsed";
+// Workspaces (the workbench, the Word editor) want the width: the sidebar starts as icons there, with its own
+// remembered choice (UX audit WB-1).
+const WORK_COLLAPSED_KEY = "precentis.sidebarCollapsed.work";
 const SIDEBAR_MIN = 220;
 const SIDEBAR_MAX = 320;
 const SIDEBAR_DEFAULT = 256;
@@ -110,27 +113,33 @@ function BottomNav() {
   );
 }
 
+function readFlag(key: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v === "1";
+  } catch {
+    return fallback;
+  }
+}
+
 function Shell({ children }: { children: ReactNode }) {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
-  const [collapsed, setCollapsedState] = useState(() => {
+  const [collapsedPage, setCollapsedPage] = useState(() => readFlag(COLLAPSED_KEY, false));
+  const [collapsedWork, setCollapsedWork] = useState(() => readFlag(WORK_COLLAPSED_KEY, true));
+  const { pathname } = useLocation();
+  const inWork = pathname.startsWith("/work/") || /^\/documents\/[^/]+\/write$/.test(pathname);
+  const collapsed = inWork ? collapsedWork : collapsedPage;
+  const setCollapsed = (next: (c: boolean) => boolean) => {
+    const value = next(collapsed);
+    (inWork ? setCollapsedWork : setCollapsedPage)(value);
     try {
-      return localStorage.getItem(COLLAPSED_KEY) === "1";
+      localStorage.setItem(inWork ? WORK_COLLAPSED_KEY : COLLAPSED_KEY, value ? "1" : "0");
     } catch {
-      return false;
+      // not persisted
     }
-  });
-  const setCollapsed = (next: boolean | ((c: boolean) => boolean)) =>
-    setCollapsedState((prev) => {
-      const value = typeof next === "function" ? next(prev) : next;
-      try {
-        localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
-      } catch {
-        // not persisted
-      }
-      return value;
-    });
+  };
   const sidebar = useSidebarWidth();
 
   // "?" opens the shortcut list, unless the person is typing.
@@ -145,7 +154,6 @@ function Shell({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const { pathname } = useLocation();
   // Remount (and fade) per section, not per URL: moving within a section keeps state.
   const section = pathname.split("/")[1] ?? "";
   // Full-bleed workspaces: document viewer and chat (history + thread need the width).

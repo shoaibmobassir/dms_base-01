@@ -93,6 +93,11 @@ def archive_project(project_id: str, member_id: str | None = Depends(resolve_mem
     return _run(project_svc.set_archived, member_id, project_id, True)
 
 
+@projects_router.delete("/{project_id}")
+def delete_project(project_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(project_svc.delete_project, member_id, project_id)
+
+
 @projects_router.post("/{project_id}/restore")
 def restore_project(project_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(project_svc.set_archived, member_id, project_id, False)

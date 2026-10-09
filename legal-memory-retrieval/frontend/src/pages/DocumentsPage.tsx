@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { BulkBar } from "@/components/common/BulkBar";
 import { downloadDocument } from "@/api/resources";
 import { useApp } from "@/context/AppContext";
-import { PAGE_SIZE, useDocumentFacets, useDocuments } from "@/api/resources";
+import { PAGE_SIZE, useDocumentFacets, useDocuments, type DocumentHome } from "@/api/resources";
 import type { DocumentItem } from "@/api/types";
 import { DataTable, type TableSort } from "@/components/common/DataTable";
 import { Action, EmptyState, Icon, MonoId, PageHeader, SearchField } from "@/components/common/primitives";
@@ -44,6 +44,7 @@ export function DocumentsPage() {
   const [page, setPage] = useState(0);
   const [docType, setDocType] = useState("");
   const [matterId, setMatterId] = useState("");
+  const [home, setHome] = useState<DocumentHome | "">("");
   // "Add documents" in the command palette arrives as ?add=1.
   const [params, setParams] = useSearchParams();
   const [showUpload, setShowUpload] = useState(params.get("add") === "1");
@@ -63,13 +64,13 @@ export function DocumentsPage() {
   const sort: TableSort | undefined = params.get("sort")
     ? { key: params.get("sort")!, dir: params.get("dir") === "asc" ? "asc" : "desc" }
     : undefined;
-  const documents = useDocuments({ q, page, sort, doc_type: docType || undefined, matter_id: matterId || undefined });
+  const documents = useDocuments({ q, page, sort, doc_type: docType || undefined, matter_id: matterId || undefined, home: home || undefined });
   const facets = useDocumentFacets();
 
   useEffect(() => {
     setPage(0);
     setChosen(new Map());
-  }, [q, docType, matterId]);
+  }, [q, docType, matterId, home]);
   useEffect(() => setPage(0), [params.get("sort"), params.get("dir")]);
 
   const selectClass = "rounded-md border border-border bg-card px-2.5 py-2 text-sm text-foreground focus:border-wine/50 focus:outline-none";
@@ -80,7 +81,7 @@ export function DocumentsPage() {
         compact
         title="Documents"
         count={documents.data ? `${documents.data.total} ${documents.data.total === 1 ? "document" : "documents"}` : undefined}
-        subtitle="Every document is filed to its matter, with its author and versions."
+        subtitle="Everything you can open: matter files, your projects, your library and the firm's templates."
         actions={
           <Action onClick={() => setShowUpload(true)} icon="upload" testId="add-documents">
             Add documents
@@ -91,6 +92,13 @@ export function DocumentsPage() {
         <div className="flex-1">
           <SearchField value={query} onChange={setQuery} placeholder="Search title, author, id or full text…" testId="documents-search" />
         </div>
+        <select value={home} onChange={(e) => setHome(e.target.value as DocumentHome | "")} aria-label="Where it lives" data-testid="documents-home" className={selectClass}>
+          <option value="">Everywhere</option>
+          <option value="matter">Matters</option>
+          <option value="project">Projects</option>
+          <option value="library">My library</option>
+          <option value="firm">Firm templates</option>
+        </select>
         <select value={docType} onChange={(e) => setDocType(e.target.value)} aria-label="Document type" data-testid="documents-type" className={selectClass}>
           <option value="">All types</option>
           {(facets.data?.document_types ?? []).map((t) => (
@@ -102,8 +110,8 @@ export function DocumentsPage() {
         <div className="sm:w-64">
           <MatterPicker value={matterId || null} onChange={(m) => setMatterId(m?.matter_id ?? "")} allowNone noneLabel="All matters" testId="documents-matter" />
         </div>
-        {(docType || matterId) && (
-          <button type="button" onClick={() => { setDocType(""); setMatterId(""); }} className="text-xs font-medium text-wine hover:underline">
+        {(docType || matterId || home) && (
+          <button type="button" onClick={() => { setDocType(""); setMatterId(""); setHome(""); }} className="text-xs font-medium text-wine hover:underline">
             Clear filters
           </button>
         )}
@@ -197,14 +205,21 @@ export function DocumentsPage() {
                 {
                   key: "matter",
                   secondary: true,
-                  header: "Matter",
+                  header: "Where",
                   sortKey: "matter",
-                  render: (doc) => (
-                    <div className="max-w-[280px]">
-                      <div className="truncate text-sm">{doc.matter_title || "—"}</div>
-                      <MonoId>{doc.matter_code || doc.matter_id || ""}</MonoId>
-                    </div>
-                  ),
+                  render: (doc) =>
+                    doc.home_kind && doc.home_kind !== "matter" ? (
+                      <div className="flex max-w-[280px] items-center gap-1.5 text-sm" data-testid="documents-home-label">
+                        <Icon name={doc.home_kind === "project" ? "folder_special" : doc.home_kind === "firm" ? "library_books" : "person_book"}
+                          className="text-muted-foreground" style={{ fontSize: 15 }} />
+                        <span className="truncate">{doc.home_label || "—"}</span>
+                      </div>
+                    ) : (
+                      <div className="max-w-[280px]">
+                        <div className="truncate text-sm">{doc.matter_title || "—"}</div>
+                        <MonoId>{doc.matter_code || doc.matter_id || ""}</MonoId>
+                      </div>
+                    ),
                 },
                 { key: "date", header: "Date", sortKey: "date", align: "right", render: (doc) => <span className="whitespace-nowrap tabular-nums">{formatDate(doc.doc_date)}</span> },
               ]}

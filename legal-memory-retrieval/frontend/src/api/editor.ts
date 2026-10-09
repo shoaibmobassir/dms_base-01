@@ -307,6 +307,7 @@ export type DocPrivacy = {
   shares: DocShare[]
   row_version: number
   can_change: boolean
+  home_kind?: 'matter' | 'project' | 'library' | 'firm' | null
 }
 export type ShareTargets = {
   people: { member_id: string; name: string; role: string | null; office: string | null }[]

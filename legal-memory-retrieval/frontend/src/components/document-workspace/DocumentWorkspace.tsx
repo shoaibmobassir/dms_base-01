@@ -20,12 +20,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { downloadDocument } from "@/api/resources";
 import { useApp } from "@/context/AppContext";
 import { FindInDocument } from "@/components/document-workspace/FindInDocument";
 import { CommentsPanel, SelectionComment, useDocComments } from "@/components/comments/DocComments";
 import { askAssistant, comparePrompt } from "@/lib/assistantRequest";
+import { useWorkbenchEdit } from "@/lib/workbenchEdit";
 import type { ViewerTarget } from "@/components/viewer/DocumentViewer";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { DocumentPlacesPanel } from "@/components/workbench/DocumentPlacesPanel";
@@ -505,6 +507,7 @@ function WorkspaceFrame({
         leftOpen={isMd ? leftOpen : leftSheet}
         rightOpen={isLg ? rightOpen : rightSheet}
         compact={frameWidth != null && frameWidth < 900}
+        slim={embedded}
       />
 
       {findOpen && (
@@ -756,6 +759,7 @@ function Toolbar({
   leftOpen,
   rightOpen,
   compact = false,
+  slim = false,
 }: {
   /** What dragging the page being read to the Assistant carries. */
   dragCurrent: PageDrag;
@@ -784,6 +788,8 @@ function Toolbar({
   rightOpen: boolean;
   /** A narrow pane: the title takes its own line. */
   compact?: boolean;
+  /** Inside a workbench tab: the tab names the document, so one row of controls and a "More" menu (UX audit DV-1). */
+  slim?: boolean;
 }) {
   const { toast } = useApp();
   const [draft, setDraft] = useState(String(part));
@@ -822,6 +828,23 @@ function Toolbar({
         <Icon name="view_sidebar" style={{ fontSize: 20 }} />
       </button>
 
+      {slim ? (
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            className={cn("shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground", newerAvailable && "border-wine/40 bg-wine-soft text-wine")}
+            data-testid="document-version-chip"
+          >
+            {versionLabel}
+            {newerAvailable ? " · newer version available" : ""}
+          </span>
+          {newerAvailable && (
+            <button type="button" className="text-xs text-wine hover:underline" onClick={onShowCurrent}>
+              Show current
+            </button>
+          )}
+          {sectionLabel && <span className="truncate text-xs text-muted-foreground" title={sectionLabel}>{sectionLabel}</span>}
+        </div>
+      ) : (
       <div className={cn("min-w-0 flex-1", compact ? "basis-[calc(100%-3rem)]" : "basis-[calc(100%-3rem)] sm:basis-0")}>
         <div className="flex flex-wrap items-baseline gap-2">
           <h1 className="truncate font-display text-lg text-ink" data-testid="document-title">
@@ -858,6 +881,7 @@ function Toolbar({
           )}
         </div>
       </div>
+      )}
 
       <div className="flex items-center gap-1" data-testid="document-page-nav">
         <span
@@ -914,9 +938,11 @@ function Toolbar({
         <Button type="button" variant="ghost" size="icon" aria-label="Find in document (/)" onClick={onOpenFind} data-testid="document-find">
           <Icon name="search" style={{ fontSize: 20 }} />
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onOpenGo} data-testid="document-go-to">
-          Go to
-        </Button>
+        {!slim && (
+          <Button type="button" variant="ghost" size="sm" onClick={onOpenGo} data-testid="document-go-to">
+            Go to
+          </Button>
+        )}
       </div>
 
       {onViewMode && (
@@ -936,40 +962,79 @@ function Toolbar({
           ))}
         </div>
       )}
-      {doc.has_original && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            void downloadDocument(doc.document_id, openVersionId).catch((err) =>
-              toast(err instanceof Error ? err.message : "The download failed"),
-            )
-          }
-          data-testid="document-download"
-        >
-          <Icon name="download" style={{ fontSize: 16 }} /> Download
-        </Button>
+      {slim ? (
+        <>
+          <PrivacyControl documentId={doc.document_id} />
+          <EditAction doc={doc} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon" aria-label="More actions" data-testid="document-more">
+                <Icon name="more_horiz" style={{ fontSize: 20 }} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onOpenGo} data-testid="document-go-to">
+                <Icon name="move_down" style={{ fontSize: 16 }} /> Go to page or section
+              </DropdownMenuItem>
+              {doc.has_original && (
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void downloadDocument(doc.document_id, openVersionId).catch((err) =>
+                      toast(err instanceof Error ? err.message : "The download failed"),
+                    )
+                  }
+                  data-testid="document-download"
+                >
+                  <Icon name="download" style={{ fontSize: 16 }} /> Download
+                </DropdownMenuItem>
+              )}
+              {canReview && (
+                <DropdownMenuItem onSelect={onReview} data-testid="document-review-changes">
+                  <Icon name="difference" style={{ fontSize: 16 }} /> Review changes
+                </DropdownMenuItem>
+              )}
+              {isWord(doc) && (
+                <DropdownMenuItem asChild>
+                  <Link to={`/documents/${encodeURIComponent(doc.document_id)}/edit`} data-testid="document-edit">
+                    <Icon name="notes" style={{ fontSize: 16 }} /> Edit the text only
+                  </Link>
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </>
+      ) : (
+        <>
+          {doc.has_original && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                void downloadDocument(doc.document_id, openVersionId).catch((err) =>
+                  toast(err instanceof Error ? err.message : "The download failed"),
+                )
+              }
+              data-testid="document-download"
+            >
+              <Icon name="download" style={{ fontSize: 16 }} /> Download
+            </Button>
+          )}
+          <PrivacyControl documentId={doc.document_id} />
+          {canReview && (
+            <Button type="button" size="sm" variant="outline" onClick={onReview} data-testid="document-review-changes">
+              <Icon name="difference" style={{ fontSize: 16 }} /> Review changes
+            </Button>
+          )}
+          {doc.matter_id && <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} />}
+          <EditAction doc={doc} />
+          {isWord(doc) && (
+            <Button asChild size="sm" variant="ghost" data-testid="document-edit" title="Change the wording paragraph by paragraph">
+              <Link to={`/documents/${encodeURIComponent(doc.document_id)}/edit`}>Edit the text only</Link>
+            </Button>
+          )}
+        </>
       )}
-      <PrivacyControl documentId={doc.document_id} />
-      {canReview && (
-        <Button type="button" size="sm" variant="outline" onClick={onReview} data-testid="document-review-changes">
-          <Icon name="difference" style={{ fontSize: 16 }} /> Review changes
-        </Button>
-      )}
-      {doc.matter_id && <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} />}
-      {/word|docx/i.test((doc.mime_type ?? "") + doc.title) && (
-        <Button asChild size="sm" variant="outline" data-testid="document-write" title="Tables, headers, footnotes and tracked changes, as in Word">
-          <Link to={`/documents/${encodeURIComponent(doc.document_id)}/write`}>
-            <Icon name="edit_document" style={{ fontSize: 16 }} /> Word editor
-          </Link>
-        </Button>
-      )}
-      <Button asChild size="sm" variant="outline" data-testid="document-edit">
-        <Link to={`/documents/${encodeURIComponent(doc.document_id)}/edit`}>
-          <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
-        </Link>
-      </Button>
 
       <button
         type="button"
@@ -980,6 +1045,31 @@ function Toolbar({
         <Icon name="right_panel_open" style={{ fontSize: 20 }} />
       </button>
     </header>
+  );
+}
+
+const isWord = (doc: DocumentDetail) => /word|docx/i.test((doc.mime_type ?? "") + doc.title);
+
+/** One "Edit": the Word editor for Word files (tables, footnotes, tracked changes), the text editor otherwise
+ * (UX audit WE-1). */
+function EditAction({ doc }: { doc: DocumentDetail }) {
+  const word = isWord(doc);
+  const editHere = useWorkbenchEdit();
+  if (word && editHere) {
+    return (
+      <Button size="sm" variant="outline" data-testid="document-write" onClick={() => editHere(doc.document_id, doc.title)}
+        title="Edit as in Word: tables, headers, footnotes and tracked changes">
+        <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
+      </Button>
+    );
+  }
+  return (
+    <Button asChild size="sm" variant="outline" data-testid={word ? "document-write" : "document-edit"}
+      title={word ? "Edit as in Word: tables, headers, footnotes and tracked changes" : "Edit the text"}>
+      <Link to={`/documents/${encodeURIComponent(doc.document_id)}/${word ? "write" : "edit"}`}>
+        <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
+      </Link>
+    </Button>
   );
 }
 

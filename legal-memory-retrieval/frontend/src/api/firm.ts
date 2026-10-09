@@ -122,6 +122,8 @@ export type MyWork = {
   due: { deadline_id: string; matter_id: string; matter_code: string; title: string; kind: string; due_date: string; overdue: boolean }[]
   editing: { document_id: string; title: string; state: 'editing' | 'draft'; at: string }[]
   comments: { comment_id: string; document_id: string; title: string; body: string; author_name: string | null; created_at: string; why: 'reply' | 'on_your_document' }[]
+  /** Projects I was added to and files shared with me, by someone else, in the last fortnight. */
+  shared?: { kind: 'project' | 'document'; id: string; title: string; by_name: string | null; at: string; level: string }[]
   decisions: {
     access_requests: { request_id: string; matter_id: string; matter_code: string; requester_name?: string; level: string }[]
     conflict_checks: { check_id: string; names: string[]; requested_at: string }[]
@@ -141,6 +143,9 @@ function staleKeys(e: DomainEvent): unknown[][] {
   if (e.topic.startsWith('client.')) keys.push(['clients'])
   if (e.topic.startsWith('conflict.')) keys.push(['conflicts'], ['my-work'])
   if (e.topic.startsWith('person.')) keys.push(['people'], ['person', e.entity_id])
+  // Workspaces refresh when someone uploads, links, moves or shares (UX audit CO-2).
+  if (e.topic.startsWith('project.')) keys.push(['projects'], ['project', e.entity_id], ['workspace'], ['my-work'])
+  if (e.topic.startsWith('workspace.') || e.topic.startsWith('document.')) keys.push(['workspace'], ['documents'], ['document-places'])
   return keys
 }
 
