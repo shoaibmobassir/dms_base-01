@@ -3,18 +3,6 @@
   "new project dialog": [],
   "workbench explorer": [
     {
-      "id": "heading-order",
-      "impact": "moderate",
-      "help": "Heading levels should only increase by one",
-      "count": 1,
-      "nodes": [
-        {
-          "target": "h3",
-          "html": "<h3 class=\"mt-3 font-display text-xl text-ink\">No document open</h3>"
-        }
-      ]
-    },
-    {
       "id": "landmark-unique",
       "impact": "moderate",
       "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
@@ -22,25 +10,13 @@
       "nodes": [
         {
           "target": ".h-dvh > aside",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         }
       ]
     }
   ],
   "explorer + library section": [
     {
-      "id": "heading-order",
-      "impact": "moderate",
-      "help": "Heading levels should only increase by one",
-      "count": 1,
-      "nodes": [
-        {
-          "target": "h3",
-          "html": "<h3 class=\"mt-3 font-display text-xl text-ink\">No document open</h3>"
-        }
-      ]
-    },
-    {
       "id": "landmark-unique",
       "impact": "moderate",
       "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
@@ -48,7 +24,7 @@
       "nodes": [
         {
           "target": ".h-dvh > aside",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         }
       ]
     }
@@ -62,7 +38,7 @@
       "nodes": [
         {
           "target": ".h-dvh > .lg\\:block",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         }
       ]
     }
@@ -76,7 +52,7 @@
       "nodes": [
         {
           "target": ".h-dvh > aside",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         },
         {
           "target": ".opacity-\\[0\\.97\\] > .min-h-0.relative.flex-1 > .inset-0.absolute.overflow-hidden > .outline-none.h-full[data-testid=\"document-workspace\"] > .overflow-hidden.min-h-0.flex-1 > .bg-secondary\\/30[data-testid=\"document-canvas\"][aria-label=\"Page 1 of 1\"]",
@@ -94,7 +70,7 @@
       "nodes": [
         {
           "target": ".h-dvh > aside",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         },
         {
           "target": ".opacity-\\[0\\.97\\] > .min-h-0.relative.flex-1 > .inset-0.absolute.overflow-hidden > .outline-none.h-full[data-testid=\"document-workspace\"] > .overflow-hidden.min-h-0.flex-1 > .bg-secondary\\/30[data-testid=\"document-canvas\"][aria-label=\"Page 1 of 1\"]",
@@ -112,7 +88,7 @@
       "nodes": [
         {
           "target": ".h-dvh > aside",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         },
         {
           "target": ".opacity-\\[0\\.97\\] > .min-h-0.relative.flex-1 > .inset-0.absolute.overflow-hidden > .outline-none.h-full[data-testid=\"document-workspace\"] > .overflow-hidden.min-h-0.flex-1 > .bg-secondary\\/30[data-testid=\"document-canvas\"][aria-label=\"Page 1 of 1\"]",
@@ -130,7 +106,7 @@
       "nodes": [
         {
           "target": ".h-dvh > aside",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         },
         {
           "target": ".opacity-\\[0\\.97\\] > .min-h-0.relative.flex-1 > .inset-0.absolute.overflow-hidden > .outline-none.h-full[data-testid=\"document-workspace\"] > .overflow-hidden.min-h-0.flex-1 > .bg-secondary\\/30[data-testid=\"document-canvas\"][aria-label=\"Page 1 of 1\"]",
@@ -148,7 +124,7 @@
       "nodes": [
         {
           "target": ".h-dvh > aside",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         },
         {
           "target": ".opacity-\\[0\\.97\\] > .min-h-0.relative.flex-1 > .inset-0.absolute.overflow-hidden > .outline-none.h-full[data-testid=\"document-workspace\"] > .overflow-hidden.min-h-0.flex-1 > .bg-secondary\\/30[data-testid=\"document-canvas\"][aria-label=\"Page 1 of 1\"]",
@@ -166,7 +142,7 @@
       "nodes": [
         {
           "target": ".h-dvh > aside",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         },
         {
           "target": ".opacity-\\[0\\.97\\] > .min-h-0.relative.flex-1 > .inset-0.absolute.overflow-hidden > .outline-none.h-full[data-testid=\"document-workspace\"] > .overflow-hidden.min-h-0.flex-1 > .bg-secondary\\/30[data-testid=\"document-canvas\"][aria-label=\"Page 1 of 1\"]",
@@ -184,7 +160,7 @@
       "nodes": [
         {
           "target": ".h-dvh > aside",
-          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 256px;\">"
+          "html": "<aside class=\"relative hidden shrink-0 border-r border-border lg:block\" style=\"width: 68px;\">"
         }
       ]
     }

@@ -80,6 +80,10 @@ export function NewProjectDialog({ open, onOpenChange }: { open: boolean; onOpen
           </Field>
           <MatterPicker label="Related matter (optional)" value={matterId} onChange={(m) => setMatterId(m?.matter_id ?? null)}
             allowNone noneLabel="No matter" testId="project-matter" />
+          <p className="-mt-2 text-xs text-muted-foreground">
+            Linking a matter only connects the two for finding them; it does not give the project's people access to
+            the matter's files.
+          </p>
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" disabled={busy || !title.trim()} data-testid="project-create">Create project</Button>

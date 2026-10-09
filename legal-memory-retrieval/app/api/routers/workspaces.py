@@ -67,8 +67,11 @@ def projects_health() -> dict:
 
 @projects_router.get("")
 def list_projects(q: str | None = None, archived: bool = False, limit: int = Query(default=100, ge=1, le=200),
-                  offset: int = Query(default=0, ge=0), member_id: str | None = Depends(resolve_member)) -> dict:
-    return _run(project_svc.list_projects, member_id, q=q, archived=archived, limit=limit, offset=offset)
+                  offset: int = Query(default=0, ge=0),
+                  sort: Literal["recent", "name"] = "recent", whose: Literal["mine", "shared"] | None = None,
+                  matter_id: str | None = None, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(project_svc.list_projects, member_id, q=q, archived=archived, limit=limit, offset=offset,
+                sort=sort, whose=whose, matter_id=matter_id)
 
 
 @projects_router.post("", status_code=201)

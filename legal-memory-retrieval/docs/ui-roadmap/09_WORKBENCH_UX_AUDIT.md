@@ -302,3 +302,48 @@ add a Playwright test for the flow.
 - Test data: projects named "Acme acquisition — due diligence" (PRJ-00492 and earlier PRJ-00487/88/89, renamed
   E2E-TMP and cleaned), Amina's library files "Board minutes notes.txt" and "Master Services Agreement -
   draft.docx" (created by the walk; remove after fixes are verified).
+
+---
+
+## 8. Status after the fixes (2026-10-09)
+
+Commits on `feature/document-workbench`: P0 `fae3ed6`, P1 `c761a89`, P2 (this change). Each fix was checked in the
+browser (Playwright, new specs in `frontend/e2e/workbench.spec.ts`) and with backend tests.
+
+| ID | Status | What changed |
+|---|---|---|
+| UP-1 / CO-1 | **Fixed** | Duplicate dialog defaults to a separate copy whenever using the existing file would hide it from people here, with a warning naming them; explorer rows show where a linked file lives and how many people here can't open it; "Move into this workspace". |
+| TR-1 / BG-2 | **Fixed** | Review screening always reads a document's first passages (chunk 0 was a parent section, so parties/dates were never read). Regression test added. |
+| UP-2 / BG-5 | **Fixed** | Non-duplicates upload straight away; only duplicates wait; "Skip" skips only them, with a toast. |
+| UP-3 | **Fixed** | "This file already exists … in My library / CI-OPEN-001". |
+| BG-1 / TP-1 | **Fixed** | `workbench_state` accepts the firm scope (migration `20261009a`). |
+| WE-2 / BG-3 | **Fixed** | Your own lock from another or closed window is taken over automatically. |
+| IA-1 / IA-2 | **Fixed** | Documents lists everything you can open, with a "Where" column and filter; firm search unchanged. |
+| WB-1 | **Fixed** | App sidebar starts as icons in workspaces (own remembered choice). |
+| DV-1 / DV-8 | **Fixed** | One-row toolbar in tabs, More menu; archive is not offered from another workspace's tab. |
+| WE-1 / WB-4 | **Fixed** | One Edit: Word editor for Word files (in place of the reading tab), "Edit the text only" secondary. Preview tabs explain themselves. |
+| PR-1 / PR-4 / PR-7 | **Fixed** | Project menu (rename, people, archive, delete for empty projects), Share button, first-run empty state. |
+| PR-5 / BG-4 | **Fixed** | The only owner is shown as such, without Leave or a role change. |
+| PR-6 | **Fixed** | The bell lists projects you were added to and files shared with you (new until opened). |
+| LB-1 / DV-2 | **Fixed** | Library files can be shared with named people; privacy words follow the home (Only me / Shared; Project / Specific people / Only me). |
+| LB-2 / LB-5 | **Fixed** | My library lists your files when nothing is open, saying only you can see them. |
+| CO-2 / UP-8 | **Fixed** | Uploads, links, moves and project changes refresh workspaces live; the refresh button is gone. |
+| CO-4 | **Fixed** | "No access — added by Amina El-Sayed" with whom to ask. |
+| UP-5 / UP-6 / UP-7 | **Fixed** | Home tag on rows; Rename, Download, Move here in the row menu; one "New" menu in the explorer header. |
+| WB-2 | **Fixed** | Clicking a view's icon always shows it; a separate button hides the side bar. |
+| WB-6 / WB-7 / WB-8 | **Fixed** | Status bar capitalised and fits; recent files when nothing is open; explorer says "Files", not the workspace name again. |
+| RS-1 / WB-3 / IA-8 | **Fixed** | Below 900 px: one editor group, side bar as a drawer; bottom bar has Projects. |
+| PR-2 / PR-3 / PR-8 | **Fixed** | Projects list: owner, people, files, last activity, Mine / Shared with me, sort; plain copy; hint that linking a matter grants nothing. |
+| IA-3 / IA-4 | **Fixed** | Open workspace is the matter's main action; "Projects on this matter". |
+| IA-6 / WE-5 | **Fixed** | Word editor page shows the title in the breadcrumb and has a Back link. |
+| DV-3 | **Fixed** | "Version 3" everywhere (chip, history, editor). |
+| DV-4 / DV-5 / DV-7 | **Fixed** | Page rail closed for short files and in tabs; text files open as text; comment badges have tooltips. |
+| TR-2 / TR-4 / TR-5 / TR-6 | **Fixed** | All documents ticked, title optional (named automatically), the reason Create is disabled; "still to fill"; not-found answers explain what was read and open the document; start from a playbook. |
+| TP-2 / TP-3 / TP-4 | **Fixed** | Templates gallery with "Use template" into a project, matter or your library; empty state says who publishes them. |
+| CH-1 / CH-2 | **Fixed** | System-made versions read "Automatic"; restoring names the place everyone will see it. |
+| SQ-1 / SQ-2 | **Fixed** | Commands for delete, from-template, new review; quick open shows recent files, where they live, and stays put. |
+| AS-1 | **Fixed** | Assistant starters fit the workspace (matter vs project/library). |
+| BG-6 | **Not changed — needs your decision** | Allowing WebAssembly needs `'wasm-unsafe-eval'` in the CSP; an existing security test forbids any `unsafe-eval`. PDFs still render (slower fallback for some scanned images). |
+| WE-3 / WE-4 | Open | Word editor in a narrow split still small; Folio's own "Tracking" toggle duplicates ours (the e2e tests use it as the ready signal). |
+| AS-2 / AS-3 / CO-3 | Open | Assistant as a full editor group, unreadable-context warning, presence/activity feed — larger features. |
+| LB-3 / LB-4 / TR-3 / CH-3 / PB-1 / PB-2 / IA-5 / IA-7 / UP-4 | Open (low) | Library section duplication in project explorer, narrow review tables, "Replace from" placement, playbook grouping/preview, ⌘K inside the workbench, untitled conversations, per-file upload progress. |

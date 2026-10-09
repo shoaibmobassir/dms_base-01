@@ -13,6 +13,7 @@ import {
   type Review,
 } from "@/api/tabular";
 import { useWorkspaceItems, type WorkspaceDocument, type WorkspaceKind } from "@/api/workspaces";
+import { usePlaybooks, type PlaybookSummary } from "@/api/playbooks";
 import { Field, fieldControl } from "@/components/common/Field";
 import { Icon } from "@/components/common/primitives";
 import { Button } from "@/components/ui/button";
@@ -88,7 +89,9 @@ function columnsFrom(presets: Set<string>, customs: Custom[]): ColumnInput[] {
 }
 
 /** Choose the rows: documents of this workspace, or its folders. */
-function RowPicker({ kind, id, groupBy, selected, setSelected, open, exclude }: {
+function RowPicker({ kind, id, groupBy, selected, setSelected, open, exclude, selectAll = false }: {
+  /** Start with every row ticked (a new review usually covers the whole workspace: UX audit TR-2). */
+  selectAll?: boolean;
   kind: WorkspaceKind; id: string; groupBy: "document" | "folder"; selected: Set<string>; setSelected: (s: Set<string>) => void;
   open: boolean; exclude?: Set<string>;
 }) {
@@ -106,6 +109,17 @@ function RowPicker({ kind, id, groupBy, selected, setSelected, open, exclude }: 
   const list = groupBy === "folder" ? folders.map((f) => ({ key: f, label: f, hint: "" }))
     : docs.map((d) => ({ key: d.document_id, label: d.title, hint: d.folder }));
   const shown = list.filter((x) => !q || x.label.toLowerCase().includes(q.toLowerCase()));
+  const [autoDone, setAutoDone] = useState(false);
+  useEffect(() => {
+    if (!open) setAutoDone(false);
+  }, [open]);
+  useEffect(() => {
+    if (selectAll && open && !autoDone && items.data && list.length && selected.size === 0) {
+      setSelected(new Set(list.map((x) => x.key)));
+      setAutoDone(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening, when the rows arrive
+  }, [selectAll, open, autoDone, items.data, list.length]);
   const toggle = (k: string) => { const n = new Set(selected); if (n.has(k)) n.delete(k); else n.add(k); setSelected(n); };
   return (
     <div className="space-y-1.5">
@@ -146,6 +160,9 @@ export function NewReviewDialog({ kind, id, open, onOpenChange, onCreated, initi
   const { toast } = useApp();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
+  const [picked, setPicked] = useState<PlaybookSummary | null>(null);
+  const sets = usePlaybooks({ kind: "columns", enabled: open && !playbook });
+  const pb = playbook ?? picked;
   const [groupBy, setGroupBy] = useState<"document" | "folder">("document");
   const [presets, setPresets] = useState<Set<string>>(new Set(["parties", "date", "governing_law"]));
   const [customs, setCustoms] = useState<Custom[]>([]);
@@ -160,15 +177,19 @@ export function NewReviewDialog({ kind, id, open, onOpenChange, onCreated, initi
         setPresets(new Set());
         setTitle((t) => t || playbook.title);
       }
+    } else {
+      setPicked(null);
     }
   }, [open, initialDocuments, playbook]);
+  const questionCount = columnsFrom(presets, customs).length + (pb?.column_count ?? 0);
+  const fallbackTitle = `${pb?.title ?? "Review"} — ${new Date().toLocaleDateString([], { day: "numeric", month: "short" })}`;
   const columns = columnsFrom(presets, customs);
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
       const review = await createReview({
-        title: title.trim(), kind, id, columns, group_by: groupBy, playbook_id: playbook?.playbook_id,
+        title: title.trim() || fallbackTitle, kind, id, columns, group_by: groupBy, playbook_id: pb?.playbook_id,
         ...(groupBy === "folder" ? { folders: [...selected] } : { document_ids: [...selected] }), run: true,
       });
       await queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("tab-reviews") });
@@ -193,13 +214,31 @@ export function NewReviewDialog({ kind, id, open, onOpenChange, onCreated, initi
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <Field label="Title" error={error}>
+          <Field label="Title (optional)" error={error}>
             {(p) => <input {...p} autoFocus value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200}
-              placeholder="e.g. Supplier contracts — key terms" className={fieldControl} data-testid="new-review-title" />}
+              placeholder={fallbackTitle} className={fieldControl} data-testid="new-review-title" />}
           </Field>
-          {playbook && (
+          {!playbook && (sets.data?.length ?? 0) > 0 && (
+            <label className="flex items-center gap-2 text-sm">
+              <span className="text-xs font-medium text-muted-foreground">Start from a playbook</span>
+              <select
+                value={picked?.playbook_id ?? ""}
+                onChange={(e) => {
+                  const next = sets.data?.find((x) => x.playbook_id === e.target.value) ?? null;
+                  setPicked(next);
+                  if (next) setPresets(new Set());
+                }}
+                className="min-w-0 flex-1 rounded-md border border-border bg-card px-2 py-1.5 text-sm"
+                data-testid="new-review-playbook-pick"
+              >
+                <option value="">None — choose questions below</option>
+                {sets.data?.map((x) => <option key={x.playbook_id} value={x.playbook_id}>{x.title} ({x.column_count} questions)</option>)}
+              </select>
+            </label>
+          )}
+          {pb && (
             <p className="rounded-md bg-wine-soft px-3 py-2 text-xs text-wine" data-testid="new-review-playbook">
-              Starts with the {playbook.column_count} questions of “{playbook.title}”. Add more below if you need them.
+              Starts with the {pb.column_count} questions of “{pb.title}”. Add more below if you need them.
             </p>
           )}
           <ColumnPicker presets={presets} setPresets={setPresets} customs={customs} setCustoms={setCustoms} />
@@ -216,12 +255,16 @@ export function NewReviewDialog({ kind, id, open, onOpenChange, onCreated, initi
                 ))}
               </span>
             </div>
-            <RowPicker kind={kind} id={id} groupBy={groupBy} selected={selected} setSelected={setSelected} open={open} />
+            <RowPicker kind={kind} id={id} groupBy={groupBy} selected={selected} setSelected={setSelected} open={open}
+              selectAll={!initialDocuments?.length} />
           </div>
           <div className="flex items-center justify-end gap-2">
-            <span className="mr-auto text-xs text-muted-foreground">{columns.length + (playbook?.column_count ?? 0)} questions × {selected.size} rows</span>
+            <span className="mr-auto text-xs text-muted-foreground" data-testid="new-review-summary">
+              {questionCount === 0 ? "Choose at least one question" : `${questionCount} questions × ${selected.size} rows`}
+              {questionCount > 0 && selected.size === 0 && " — no rows: you can add them later"}
+            </span>
             <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button disabled={busy || !title.trim() || columns.length + (playbook?.column_count ?? 0) === 0} onClick={submit} data-testid="new-review-create">
+            <Button disabled={busy || questionCount === 0} onClick={submit} data-testid="new-review-create">
               {selected.size ? "Create and run" : "Create"}
             </Button>
           </div>
@@ -328,7 +371,7 @@ export function ReviewsView({ kind, id, canEdit, onOpen }: { kind: WorkspaceKind
                     <span className="truncate">{r.title}</span>
                   </div>
                   <div className="mt-0.5 text-[11px] text-muted-foreground">
-                    {r.row_count} rows × {r.column_count} questions{r.open_cells ? ` · ${r.open_cells} open` : ""} · {formatDate(r.updated_at)}
+                    {r.row_count} rows × {r.column_count} questions{r.open_cells ? ` · ${r.open_cells} still to fill` : ""} · {formatDate(r.updated_at)}
                   </div>
                 </button>
               </li>

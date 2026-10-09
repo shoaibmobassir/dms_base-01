@@ -218,18 +218,36 @@ function ExplorerRoot({
             <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
           </button>
         ) : (
-          <div className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" title={label}>
-            {label}
+          // The page header already names the workspace (UX audit WB-8).
+          <div className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Files
           </div>
         )}
         {(!section || expanded) && canEdit && (
-          <>
-            <IconButton icon="upload_file" label="Upload files" onClick={() => onUpload("")} testId="explorer-upload" />
-            <IconButton icon="create_new_folder" label="New folder" onClick={() => setAsking({ type: "new-folder", parent: "" })} testId="explorer-new-folder" />
-            {kind !== "firm" && <IconButton icon="note_add" label="New from template" onClick={() => setFromTemplate(true)} testId="explorer-from-template" />}
-          </>
+          // One labelled "New" menu instead of three bare icons (UX audit UP-7).
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+                aria-label={section ? `Add to ${label}` : undefined} title="Upload files, new folder or from a template"
+                data-testid={section ? `explorer-new-${kind}` : "explorer-new"}>
+                <Icon name="add" style={{ fontSize: 16 }} /> {section ? "" : "New"}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => onUpload("")} data-testid="explorer-upload">
+                <Icon name="upload_file" style={{ fontSize: 16 }} /> Upload files…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setAsking({ type: "new-folder", parent: "" })} data-testid="explorer-new-folder">
+                <Icon name="create_new_folder" style={{ fontSize: 16 }} /> New folder…
+              </DropdownMenuItem>
+              {kind !== "firm" && (
+                <DropdownMenuItem onSelect={() => setFromTemplate(true)} data-testid="explorer-from-template">
+                  <Icon name="note_add" style={{ fontSize: 16 }} /> New from a firm template…
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
-        {!section && <IconButton icon="refresh" label="Refresh" onClick={() => void refresh()} />}
       </div>
       {expanded && <div
         className={section ? "py-1" : "min-h-0 flex-1 overflow-y-auto py-1"}
@@ -374,7 +392,11 @@ function FolderContents({ ctx, folder, depth }: { ctx: Ctx; folder: string; dept
         onDragOver={(e) => ctx.canEdit && e.preventDefault()}
         onDrop={(e) => dropFiles(e, ctx, "")}
       >
-        {ctx.canEdit ? "Nothing here yet. Upload files or drop them here." : "Nothing here yet."}
+        {ctx.canEdit
+          ? "Nothing here yet. Use New above, or drop files here."
+          : ctx.kind === "firm"
+            ? "No templates yet. The firm's knowledge team publishes them here."
+            : "Nothing here yet."}
       </div>
     );
   }
@@ -609,20 +631,5 @@ function RowMenu({ label, children }: { label: string; children: ReactNode }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">{children}</DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function IconButton({ icon, label, onClick, testId }: { icon: string; label: string; onClick: () => void; testId?: string }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
-      data-testid={testId}
-    >
-      <Icon name={icon} style={{ fontSize: 17 }} />
-    </button>
   );
 }

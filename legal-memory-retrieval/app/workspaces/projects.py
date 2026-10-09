@@ -91,7 +91,10 @@ def visible_project_ids(conn, actor: str | None) -> set[str] | None:
 
 @guard
 def list_projects(conn, actor: str | None, *, q: str | None = None, archived: bool = False,
-                  limit: int = 100, offset: int = 0) -> dict:
+                  limit: int = 100, offset: int = 0, sort: str = "recent", whose: str | None = None,
+                  matter_id: str | None = None) -> dict:
+    """Projects the person can see. ``whose``: "mine" (I own) or "shared" (someone else's I was added to);
+    ``sort``: "recent" (last activity, documents included) or "name"."""
     ids = visible_project_ids(conn, actor)
     params: dict[str, Any] = {"ids": list(ids) if ids is not None else None, "u": actor, "limit": limit,
                               "offset": offset, "archived": archived}
@@ -100,9 +103,21 @@ def list_projects(conn, actor: str | None, *, q: str | None = None, archived: bo
     if q and q.strip():
         params["q"] = f"%{q.strip()}%"
         where.append("(p.title ILIKE %(q)s OR p.description ILIKE %(q)s)")
+    if matter_id:
+        params["matter_id"] = matter_id
+        where.append("p.matter_id = %(matter_id)s")
+    if whose == "mine":
+        where.append("p.owner_member_id = %(u)s")
+    elif whose == "shared":
+        where.append("p.owner_member_id IS DISTINCT FROM %(u)s")
+    order = "lower(p.title), p.project_id" if sort == "name" else "activity_at DESC, p.project_id DESC"
     items = rows(conn, f"""
         SELECT p.project_id, p.title, p.description, p.matter_id, p.owner_member_id, o.name AS owner_name,
                p.created_at, p.updated_at, p.archived_at, p.row_version,
+               greatest(p.updated_at,
+                        (SELECT max(d.updated_at) FROM documents d WHERE d.home_kind = 'project' AND d.home_id = p.project_id),
+                        (SELECT max(l.added_at) FROM document_links l WHERE l.container_kind = 'project'
+                           AND l.container_id = p.project_id)) AS activity_at,
                (SELECT count(*) FROM documents d WHERE d.home_kind = 'project' AND d.home_id = p.project_id
                   AND d.archived_at IS NULL) +
                (SELECT count(*) FROM document_links l WHERE l.container_kind = 'project'
@@ -115,7 +130,7 @@ def list_projects(conn, actor: str | None, *, q: str | None = None, archived: bo
                     AND ((pm.principal_type = 'member' AND pm.principal_id = %(u)s) OR tm.member_id = %(u)s)) AS my_level
         FROM projects p LEFT JOIN members o ON o.member_id = p.owner_member_id
         WHERE {' AND '.join(where)}
-        ORDER BY p.updated_at DESC, p.project_id DESC
+        ORDER BY {order}
         LIMIT %(limit)s OFFSET %(offset)s""", params)
     for it in items:
         lvl = it.pop("my_level")

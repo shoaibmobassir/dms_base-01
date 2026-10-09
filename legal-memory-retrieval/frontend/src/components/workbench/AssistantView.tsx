@@ -190,9 +190,15 @@ export function AssistantView({
         {messages.length === 0 ? (
           <div className="space-y-2 text-xs text-muted-foreground">
             <p>Ask about the documents of this workspace. The ones open in tabs go with your question; drag a page here to point at it.</p>
-            {["Summarise the open documents and what each one argues.", "What deadlines or dates appear in these documents?",
-              "Compare the relief sought in the open documents.",
-              "Compare the open document with the firm's precedents on the same points and note where it departs."].map((s) => (
+            {/* Starters fit the workspace: a matter is usually litigation or a transaction, a project or library any
+                work (UX audit AS-1). */}
+            {(kind === "matter"
+              ? ["Summarise the open documents and what each one argues.", "What deadlines or dates appear in these documents?",
+                "Compare the relief sought in the open documents.",
+                "Compare the open document with the firm's precedents on the same points and note where it departs."]
+              : ["Summarise the open documents in a few lines each.", "List the parties, dates and key obligations in these documents.",
+                "What risks or unusual terms do these documents contain?",
+                "Compare the open document with the firm's precedents on the same points and note where it departs."]).map((s) => (
               <button key={s} type="button" className="block w-full rounded-md border border-border px-2.5 py-1.5 text-left text-[12px] text-foreground hover:bg-secondary"
                 onClick={() => void send(s)} data-testid="assistant-starter">{s}</button>
             ))}

@@ -101,10 +101,12 @@ export function QuickOpen({
   const [q, setQ] = useState("");
   const query = useDebounced(q, 150);
   const items = useWorkspaceItems(kind, id, { recursive: true, q: query, enabled: open });
-  const docs = useMemo(
-    () => (items.data?.documents ?? []).filter((d): d is WorkspaceDocument => !d.restricted).slice(0, 100),
-    [items.data],
-  );
+  // With nothing typed: the most recently changed files first (UX audit SQ-2).
+  const docs = useMemo(() => {
+    const all = (items.data?.documents ?? []).filter((d): d is WorkspaceDocument => !d.restricted);
+    if (!query.trim()) all.sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
+    return all.slice(0, 100);
+  }, [items.data, query]);
   // The server answers after each keystroke: highlight its best match, not an item from the previous list.
   const [highlight, setHighlight] = useState("");
   useEffect(() => {
@@ -125,14 +127,14 @@ export function QuickOpen({
   }, [pendingEnter, fresh, docs, onOpen, onOpenChange]);
   return (
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setQ(""); }}>
-      <DialogContent className="max-w-xl overflow-hidden p-0" data-testid="quick-open">
+      <DialogContent className="top-[15%] max-w-xl translate-y-0 overflow-hidden p-0" data-testid="quick-open">
         <DialogTitle className="sr-only">Open a document</DialogTitle>
         <Command shouldFilter={false} value={highlight} onValueChange={setHighlight}
           onKeyDown={(e) => { if (e.key === "Enter" && !fresh) { e.preventDefault(); setPendingEnter(true); } }}>
           <CommandInput placeholder="Open a document by name…" value={q} onValueChange={setQ} />
           <CommandList className="max-h-[50vh]">
             <CommandEmpty>{items.isFetching ? "Searching…" : "No document with that name."}</CommandEmpty>
-            <CommandGroup>
+            <CommandGroup heading={query.trim() ? undefined : "Recent"}>
               {docs.map((d) => (
                 <CommandItem
                   key={`${d.document_id}-${d.folder}`}
@@ -145,7 +147,11 @@ export function QuickOpen({
                 >
                   <Icon name={iconFor(d)} className="text-muted-foreground" style={{ fontSize: 16 }} />
                   <span className="truncate">{d.title}</span>
-                  {d.folder && <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">{d.folder}</span>}
+                  {(d.folder || d.placement === "link") && (
+                    <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
+                      {[d.folder, d.placement === "link" ? d.home_label : null].filter(Boolean).join(" · ")}
+                    </span>
+                  )}
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -214,15 +220,15 @@ export function StatusBar({ documentId, workspaceLabel, level }: { documentId: s
   const links = (places.data?.places ?? []).filter((p) => !p.home).length;
   const d = documentId ? doc.data : undefined;
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-border bg-paper px-3 text-[11px] text-muted-foreground" data-testid="workbench-status">
+    <footer className="flex h-6 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap border-t border-border bg-paper px-3 text-[11px] text-muted-foreground" data-testid="workbench-status">
       <span className="flex items-center gap-1 truncate">
         <Icon name="workspaces" style={{ fontSize: 13 }} /> {workspaceLabel}
-        {level && <span className="ml-1">· {level === "manage" ? "owner" : level === "edit" ? "can edit" : "read only"}</span>}
+        {level && <span className="ml-1 hidden md:inline">· {level === "manage" ? "Owner" : level === "edit" ? "Can edit" : "Read only"}</span>}
       </span>
       {d && (
         <>
-          <span className="truncate">{d.title}</span>
-          {d.current_version?.version_number != null && <span className="font-mono-id">v{d.current_version.version_number}</span>}
+          <span className="hidden truncate md:inline">{d.title}</span>
+          {d.current_version?.version_number != null && <span>Version {d.current_version.version_number}</span>}
           {home && !home.hidden && (
             <span className="flex items-center gap-1 truncate" title="Where the document lives">
               <Icon name={home.kind === "matter" ? "gavel" : home.kind === "project" ? "folder_special" : "person"} style={{ fontSize: 13 }} />
@@ -237,7 +243,7 @@ export function StatusBar({ documentId, workspaceLabel, level }: { documentId: s
           {places.data?.tags.user.map((t) => <span key={t}>#{t}</span>)}
         </>
       )}
-      <span className="ml-auto hidden sm:inline">⌘P open · ⇧⌘P commands · ⌘\\ split</span>
+      <span className="ml-auto hidden whitespace-nowrap lg:inline">⌘P open · ⇧⌘P commands · ⌘\\ split</span>
     </footer>
   );
 }

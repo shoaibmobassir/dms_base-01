@@ -18,6 +18,8 @@ export type ProjectSummary = {
   owner_name: string | null
   created_at: string
   updated_at: string
+  /** Last change to the project or its documents. */
+  activity_at?: string | null
   archived_at: string | null
   row_version: number
   document_count: number
@@ -137,10 +139,15 @@ function useScoped<T>(key: unknown[], fn: () => Promise<T>, enabled = true) {
 
 // ── projects ─────────────────────────────────────────────────────────────────
 
-export const useProjects = (p: { q?: string; archived?: boolean } = {}) =>
-  useScoped(['projects', p.q ?? '', !!p.archived], () =>
-    apiFetch<{ items: ProjectSummary[] }>(`/api/projects${qs({ q: p.q, archived: p.archived ? 'true' : undefined })}`).then((r) => r.items),
+export const useProjects = (p: { q?: string; archived?: boolean; sort?: 'recent' | 'name'; whose?: 'mine' | 'shared' } = {}) =>
+  useScoped(['projects', p.q ?? '', !!p.archived, p.sort ?? 'recent', p.whose ?? ''], () =>
+    apiFetch<{ items: ProjectSummary[] }>(`/api/projects${qs({ q: p.q, archived: p.archived ? 'true' : undefined, sort: p.sort, whose: p.whose })}`).then((r) => r.items),
   )
+
+/** Projects linked to one matter that the person can see. */
+export const useMatterProjects = (matterId: string) =>
+  useScoped(['projects', 'matter', matterId], () =>
+    apiFetch<{ items: ProjectSummary[] }>(`/api/projects${qs({ matter_id: matterId })}`).then((r) => r.items), !!matterId)
 
 export const useProject = (id: string, enabled = true) =>
   useScoped(['project', id], () => apiFetch<ProjectDetail>(`/api/projects/${enc(id)}`), enabled && !!id)

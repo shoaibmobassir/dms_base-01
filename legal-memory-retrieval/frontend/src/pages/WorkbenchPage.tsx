@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-r
 import { useQueryClient } from "@tanstack/react-query";
 import { firmError } from "@/api/firm";
 import { useMatter } from "@/api/resources";
-import { archiveProject, deleteProject, useProject, useWorkspaceItems, type Level, type WorkspaceDocument, type WorkspaceKind } from "@/api/workspaces";
+import { archiveProject, copyDocument, deleteProject, workspaceHref, useProject, useWorkspaceItems, type Level, type WorkspaceDocument, type WorkspaceKind } from "@/api/workspaces";
 import { useConfirm } from "@/components/common/Confirm";
 import { EmptyState, Icon, MonoId } from "@/components/common/primitives";
 import { EditorGroup } from "@/components/workbench/EditorGroup";
@@ -19,11 +19,12 @@ import { useWorkbench, type SideView } from "@/components/workbench/state";
 import { useWorkspaceUpload } from "@/components/workbench/useWorkspaceUpload";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { NewFromTemplateDialog } from "@/components/workbench/dialogs";
+import { NewFromTemplateDialog, TargetDialog, type TargetChoice } from "@/components/workbench/dialogs";
 import { useApp } from "@/context/AppContext";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 const KINDS: WorkspaceKind[] = ["matter", "project", "library", "firm"];
 
@@ -62,6 +63,8 @@ function useWorkspaceInfo(kind: WorkspaceKind, id: string): Info {
 function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
   const info = useWorkspaceInfo(kind, id);
   usePageTitle(info.label);
+  // Below a tablet's width: one editor group at a time, the side bar as a drawer (UX audit RS-1, WB-3).
+  const narrow = useMediaQuery("(max-width: 899px)");
   const { state, dispatch, loaded } = useWorkbench(kind, id);
   const [searchParams, setSearchParams] = useSearchParams();
   const [quickOpen, setQuickOpen] = useState(false);
@@ -87,9 +90,10 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
   const open = useCallback(
     (r: OpenRequest) => {
       dispatch({ type: "open", tab: r.write ? { kind: "write", documentId: r.documentId, title: r.title }
-        : { kind: "document", documentId: r.documentId, title: r.title, params: r.params }, toSide: r.toSide, preview: r.preview && !r.write });
+        : { kind: "document", documentId: r.documentId, title: r.title, params: r.params }, toSide: r.toSide && !narrow, preview: r.preview && !r.write });
+      if (narrow) dispatch({ type: "side", side: null }); // the drawer closes on what was chosen
     },
-    [dispatch],
+    [dispatch, narrow],
   );
   const uploader = useWorkspaceUpload(kind, id, (ids) => {
     if (ids.length === 1) open({ documentId: ids[0], title: "" });
@@ -120,7 +124,9 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
     for (const g of state.groups) for (const t of g.tabs) if (t.kind === "document" && !seen.has(t.documentId)) seen.set(t.documentId, t.title ?? "");
     return [...seen].map(([documentId, title]) => ({ documentId, title }));
   }, [state.groups]);
-  const setSide = useCallback((side: SideView) => dispatch({ type: "side", side: state.side === side ? null : side }), [dispatch, state.side]);
+  // Clicking a view's icon always shows it (it used to hide the side bar when already shown, which read as the
+  // panel vanishing: UX audit WB-2). The side bar is hidden with the button at the bottom or ⌘B.
+  const setSide = useCallback((side: SideView) => dispatch({ type: "side", side }), [dispatch]);
 
   const archive = useCallback(async () => {
     if (!project.data) return;
@@ -155,10 +161,10 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
     }
   }, [project.data, id, confirm, queryClient, toast, navigate]);
   const [fromTemplate, setFromTemplate] = useState(false);
-  const items = useWorkspaceItems(kind, id, { recursive: true, enabled: kind !== "firm" });
+  const items = useWorkspaceItems(kind, id, { recursive: true });
   const recent = useMemo(
     () => ((items.data?.documents ?? []).filter((d) => !d.restricted) as WorkspaceDocument[])
-      .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? "")).slice(0, kind === "library" ? 100 : 6),
+      .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? "")).slice(0, kind === "library" || kind === "firm" ? 100 : 6),
     [items.data, kind],
   );
 
@@ -304,9 +310,13 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
           <ActivityButton icon="table_chart" label="Tabular reviews" active={state.side === "reviews"} onClick={() => setSide("reviews")} testId="activity-reviews" />
           <ActivityButton icon="menu_book" label="Playbooks" active={state.side === "playbooks"} onClick={() => setSide("playbooks")} testId="activity-playbooks" />
           <ActivityButton icon="history" label="Changes (⇧⌘H)" active={state.side === "changes"} onClick={() => setSide("changes")} testId="activity-changes" />
+          <div className="flex-1" />
+          <ActivityButton icon={state.side ? "left_panel_close" : "left_panel_open"} label={state.side ? "Hide the side bar (⌘B)" : "Show the side bar (⌘B)"}
+            active={false} onClick={() => dispatch({ type: "side", side: state.side ? null : "explorer" })} testId="activity-toggle" />
         </nav>
         {state.side && (
-          <SidePanel width={state.sideWidth} onResize={(w) => dispatch({ type: "sideWidth", width: w })}>
+          <SidePanel width={state.sideWidth} onResize={(w) => dispatch({ type: "sideWidth", width: w })}
+            overlay={narrow} onClose={() => dispatch({ type: "side", side: null })}>
             {state.side === "explorer" && (
               <Explorer
                 kind={kind}
@@ -363,8 +373,8 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
           </SidePanel>
         )}
         <div className="flex min-w-0 flex-1">
-          {state.groups.map((g, i) => (
-            <div key={i} className={cn("flex min-w-0 flex-1", i > 0 && "border-l border-border")}>
+          {state.groups.map((g, i) => (narrow && state.groups.length > 1 && i !== state.focused) ? null : (
+            <div key={i} className={cn("flex min-w-0 flex-1", i > 0 && !narrow && "border-l border-border")}>
               <EditorGroup group={g} index={i} state={state} dispatch={dispatch} onOpen={open}
                 empty={i === 0 ? (
                   <WorkspaceStart
@@ -413,6 +423,7 @@ function WorkspaceStart({ kind, empty, canEdit, canShare, recent, onUpload, onSh
   kind: WorkspaceKind; empty: boolean; canEdit: boolean; canShare: boolean; recent: WorkspaceDocument[];
   onUpload: () => void; onShare: () => void; onTemplate: () => void; onOpen: (d: WorkspaceDocument) => void;
 }) {
+  if (kind === "firm") return <TemplateGallery templates={recent} empty={empty} canEdit={canEdit} onUpload={onUpload} onOpen={onOpen} />;
   if (empty) {
     const where = kind === "library" ? "your library" : kind === "project" ? "this project" : "this workspace";
     return (
@@ -429,7 +440,7 @@ function WorkspaceStart({ kind, empty, canEdit, canShare, recent, onUpload, onSh
               <Icon name="upload_file" style={{ fontSize: 22 }} /> Upload files
             </Button>
           )}
-          {canEdit && kind !== "firm" && (
+          {canEdit && (
             <Button variant="outline" className="h-auto flex-col gap-1 py-3" onClick={onTemplate} data-testid="start-template">
               <Icon name="note_add" style={{ fontSize: 22 }} /> From a template
             </Button>
@@ -471,6 +482,68 @@ function WorkspaceStart({ kind, empty, canEdit, canShare, recent, onUpload, onSh
   );
 }
 
+/** The firm's templates as cards: preview one, or use it in a project, matter or your library (UX audit TP-3, TP-4). */
+function TemplateGallery({ templates, empty, canEdit, onUpload, onOpen }: {
+  templates: WorkspaceDocument[]; empty: boolean; canEdit: boolean; onUpload: () => void; onOpen: (d: WorkspaceDocument) => void;
+}) {
+  const { toast } = useApp();
+  const navigate = useNavigate();
+  const [using, setUsing] = useState<WorkspaceDocument | null>(null);
+  if (empty) {
+    return (
+      <div className="w-full max-w-md text-center" data-testid="templates-empty">
+        <h2 className="font-display text-xl text-ink">No templates yet</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {canEdit
+            ? "Upload the firm's standard documents here. Everyone can then start new work from them; nobody edits the originals."
+            : "The firm's knowledge team publishes templates here. Ask them if you need one."}
+        </p>
+        {canEdit && <Button className="mt-4" onClick={onUpload}><Icon name="upload_file" style={{ fontSize: 16 }} /> Upload templates</Button>}
+      </div>
+    );
+  }
+  return (
+    <div className="w-full max-w-3xl self-start pt-6" data-testid="templates-gallery">
+      <h2 className="font-display text-lg text-ink">Firm templates</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Use a template to get your own copy in a project, a matter or your library. The template itself never changes.</p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {templates.map((t) => (
+          <li key={t.document_id} className="flex flex-col rounded-lg border border-border bg-card p-3" data-testid="template-card">
+            <div className="flex items-start gap-2">
+              <Icon name="description" className="mt-0.5 text-muted-foreground" style={{ fontSize: 18 }} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium">{t.title}</div>
+                <div className="truncate text-xs text-muted-foreground">{[t.folder, t.updated_at ? `Updated ${formatDate(t.updated_at)}` : null].filter(Boolean).join(" · ")}</div>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <Button size="sm" onClick={() => setUsing(t)} data-testid="template-use">Use template</Button>
+              <Button size="sm" variant="ghost" onClick={() => onOpen(t)}>Preview</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <TargetDialog
+        open={!!using}
+        onOpenChange={(o) => !o && setUsing(null)}
+        title={`Use “${using?.title ?? ""}”`}
+        description="You get your own copy, linked to the template it came from. The template stays as it is."
+        confirm="Create my copy"
+        kinds={["project", "matter", "library"]}
+        askTitle
+        defaultTitle={using?.title}
+        onConfirm={async (t: TargetChoice) => {
+          if (!using) return;
+          const made = await copyDocument(using.document_id, { kind: t.kind, id: t.id, folder: t.folder, title: t.title || using.title });
+          setUsing(null);
+          toast("Created from the template — it is your own copy");
+          navigate(`${workspaceHref(t.kind, t.kind === "library" ? "me" : t.id)}?doc=${encodeURIComponent(made.document_id)}`);
+        }}
+      />
+    </div>
+  );
+}
+
 function ActivityButton({ icon, label, active, onClick, testId }: { icon: string; label: string; active: boolean; onClick: () => void; testId: string }) {
   return (
     <button
@@ -491,7 +564,10 @@ function ActivityButton({ icon, label, active, onClick, testId }: { icon: string
   );
 }
 
-function SidePanel({ width, onResize, children }: { width: number; onResize: (w: number) => void; children: ReactNode }) {
+/** The side bar: beside the editors, or on a small screen a drawer over them (UX audit RS-1). */
+function SidePanel({ width, onResize, children, overlay = false, onClose }: {
+  width: number; onResize: (w: number) => void; children: ReactNode; overlay?: boolean; onClose?: () => void;
+}) {
   const start = (e: ReactPointerEvent) => {
     const x0 = e.clientX;
     const w0 = width;
@@ -503,6 +579,16 @@ function SidePanel({ width, onResize, children }: { width: number; onResize: (w:
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
+  if (overlay) {
+    return (
+      <>
+        <button type="button" aria-label="Close the side bar" className="fixed inset-0 z-30 bg-ink/20" onClick={onClose} />
+        <aside className="fixed inset-y-0 left-0 z-40 flex w-[85vw] max-w-sm flex-col border-r border-border bg-paper shadow-xl" data-testid="side-drawer">
+          {children}
+        </aside>
+      </>
+    );
+  }
   return (
     <aside className="relative hidden shrink-0 border-r border-border bg-paper/60 md:block" style={{ width }}>
       {children}

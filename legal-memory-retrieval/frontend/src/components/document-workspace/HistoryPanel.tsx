@@ -96,11 +96,13 @@ export function HistoryPanel({
             className={cn("rounded-md border px-3 py-2 text-sm", c.version_id === openVersionId ? "border-border bg-wine-soft" : "border-transparent hover:bg-secondary")}>
             <div className="flex items-center justify-between gap-2">
               <button type="button" className="font-medium hover:underline" onClick={() => onOpen(c.version_id)}>
-                {c.version_label || `Version ${c.version_number}`}
+                {`Version ${c.version_number}`}
               </button>
               <span className="flex items-center gap-1.5">
                 <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-                  {KIND[c.kind] ?? c.kind}
+                  {/* Versions the system made (text recognised from a scan) read differently from people's saves
+                      (UX audit CH-1). */}
+                  {/recovered from scanned|text recognition|ocr/i.test(c.message ?? "") ? "Automatic" : KIND[c.kind] ?? c.kind}
                 </span>
                 {c.is_current && <span className="text-[10px] font-semibold uppercase tracking-wide text-wine" data-testid="commit-current">Current</span>}
               </span>
@@ -229,6 +231,8 @@ function RestoreDialog({ documentId, target, head, onClose, onDone }: {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const places = useDocumentPlaces(documentId);
+  const homeLabel = places.data?.places.find((p) => p.home && !p.hidden)?.label;
   const restore = async () => {
     setBusy(true);
     setError(null);
@@ -251,6 +255,7 @@ function RestoreDialog({ documentId, target, head, onClose, onDone }: {
           <DialogDescription>
             It becomes the current version as a new version {head.version_number + 1}. Version {head.version_number} and everything
             before it stay in the history.
+            {homeLabel && <> Everyone who opens it in {homeLabel} and wherever else it is shown will see the restored text.</>}
           </DialogDescription>
         </DialogHeader>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} placeholder="Why? (optional)"

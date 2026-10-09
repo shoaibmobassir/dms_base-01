@@ -129,7 +129,9 @@ function TabButton({
       data-document-id={tab.documentId}
     >
       {active && <span className={cn("absolute inset-x-0 top-0 h-0.5", groupFocused ? "bg-wine" : "bg-border")} />}
-      <button type="button" aria-current={active ? "true" : undefined} title={title} className="flex min-w-0 items-center gap-1.5 py-2 text-left">
+      <button type="button" aria-current={active ? "true" : undefined}
+        title={tab.preview ? `${title} — preview (replaced by the next file you open; double-click to keep it)` : title}
+        className="flex min-w-0 items-center gap-1.5 py-2 text-left">
         <Icon name={writing ? "edit_document" : iconFor({ mime_type: doc.data?.mime_type, title })} className={writing ? "text-wine" : "text-muted-foreground"} style={{ fontSize: 15 }} />
         <span className={cn("truncate", tab.preview && "italic")}>{writing ? `${title} (editing)` : title}</span>
       </button>

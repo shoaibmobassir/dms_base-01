@@ -28,6 +28,7 @@ import { CreateDialog } from "@/pages/CalendarPage";
 import { useConfirm } from "@/components/common/Confirm";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
+import { useMatterProjects, workspaceHref } from "@/api/workspaces";
 import {
   ArgumentDialog,
   CloseMatterDialog,
@@ -87,7 +88,7 @@ function AssistantAction({ matterId }: { matterId: string }) {
   const { start } = useStartConversation();
   return (
     <Action onClick={() => start(matterId)} icon="edit_note" testId="matter-assistant">
-      Work on it in Assistant
+      Draft with the Assistant
     </Action>
   );
 }
@@ -126,11 +127,12 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         subtitle={m.client_name ? <ClientLink id={m.client_id} name={m.client_name} /> : undefined}
         actions={
           <>
-            <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} primary icon="manage_search" testId="matter-ask">
-              Ask about this matter
-            </Action>
-            <Action to={`/work/matter/${encodeURIComponent(m.matter_id)}`} icon="folder_copy" testId="matter-workbench">
+            {/* Working on the matter's files is the main thing to do here (UX audit IA-3). */}
+            <Action to={`/work/matter/${encodeURIComponent(m.matter_id)}`} primary icon="folder_copy" testId="matter-workbench">
               Open workspace
+            </Action>
+            <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} icon="manage_search" testId="matter-ask">
+              Ask about this matter
             </Action>
             <AssistantAction matterId={m.matter_id} />
             <PinAction matterId={m.matter_id} />
@@ -308,8 +310,29 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
               ))}
           </div>
         </section>
+        <MatterProjects matterId={m.matter_id} />
       </div>
     </div>
+  );
+}
+
+/** Projects people started on this matter (UX audit IA-4); only the ones the reader is in. */
+function MatterProjects({ matterId }: { matterId: string }) {
+  const projects = useMatterProjects(matterId);
+  if (!projects.data?.length) return null;
+  return (
+    <section data-testid="matter-projects">
+      <SectionLabel>Projects on this matter</SectionLabel>
+      <div className="divide-y divide-border border-y border-border">
+        {projects.data.map((p) => (
+          <Link key={p.project_id} to={workspaceHref("project", p.project_id)} className="flex items-center gap-2 py-2.5 text-sm hover:text-wine">
+            <Icon name="folder_special" className="text-muted-foreground" style={{ fontSize: 16 }} />
+            <span className="min-w-0 flex-1 truncate font-medium">{p.title}</span>
+            <span className="text-xs text-muted-foreground">{p.document_count} {p.document_count === 1 ? "file" : "files"}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 

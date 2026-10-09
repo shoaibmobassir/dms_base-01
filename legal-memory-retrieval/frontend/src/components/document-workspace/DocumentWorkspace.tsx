@@ -181,7 +181,9 @@ function WorkspaceFrame({
   const chunkCount = doc.chunk_count ?? 0;
   const pageCountFromVersion = openVersion?.page_count ?? doc.page_count ?? null;
   // The page as filed (rendered pages, comments) is the default; "Text" is the plain reading view.
-  const [viewMode, setViewMode] = useState<"pages" | "text">("pages");
+  // Plain text files read better as text than as a typewritten page (UX audit DV-5).
+  const [viewMode, setViewMode] = useState<"pages" | "text">(() =>
+    /^text\/plain/i.test(doc.mime_type ?? "") || /\.(txt|md)$/i.test(doc.title) ? "text" : "pages");
   const [pagesOff, setPagesOff] = useState(false); // the file could not be rendered as pages
   const [renderedPages, setRenderedPages] = useState<number | null>(null);
   const [jump, setJump] = useState<ViewerTarget | null>(null);
@@ -248,7 +250,9 @@ function WorkspaceFrame({
 
   const [leftTab, setLeftTab] = useState<LeftTab>("outline");
   const [rightTab, setRightTab] = useState<RightTab>(panelParam === "versions" ? "versions" : "comments");
-  const [leftOpen, setLeftOpen] = useState(true);
+  // The outline / page rail starts closed for short files and inside workbench tabs, where it would mostly be
+  // empty boxes (UX audit DV-4); the toolbar button opens it.
+  const [leftOpen, setLeftOpen] = useState(() => !embedded && (pageCountFromVersion == null || pageCountFromVersion > 3));
   const [rightOpen, setRightOpen] = useState(true);
   // Below these widths the rails are drawers, opened from the toolbar.
   const isMdWindow = useMediaQuery("(min-width: 768px)");
@@ -805,13 +809,11 @@ function Toolbar({
     if (ok === false) setDraft(String(part));
   };
 
+  // One way to name versions everywhere: "Version 3" (UX audit DV-3); old free-text labels only when unnumbered.
   const versionLabel =
-    openVersion?.version_label ||
-    (openVersion?.version_number != null
-      ? `v${openVersion.version_number}`
-      : openVersionId
-        ? "Version"
-        : "—");
+    openVersion?.version_number != null
+      ? `Version ${openVersion.version_number}`
+      : openVersion?.version_label || (openVersionId ? "Version" : "—");
   const status = openVersion?.version_status;
 
   return (
@@ -829,7 +831,7 @@ function Toolbar({
       </button>
 
       {slim ? (
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2" title={sectionLabel ?? undefined}>
           <span
             className={cn("shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground", newerAvailable && "border-wine/40 bg-wine-soft text-wine")}
             data-testid="document-version-chip"
@@ -842,7 +844,6 @@ function Toolbar({
               Show current
             </button>
           )}
-          {sectionLabel && <span className="truncate text-xs text-muted-foreground" title={sectionLabel}>{sectionLabel}</span>}
         </div>
       ) : (
       <div className={cn("min-w-0 flex-1", compact ? "basis-[calc(100%-3rem)]" : "basis-[calc(100%-3rem)] sm:basis-0")}>

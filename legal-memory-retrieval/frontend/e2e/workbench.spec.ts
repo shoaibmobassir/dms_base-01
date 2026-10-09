@@ -335,6 +335,7 @@ test("a document made from a firm template is handed to the Assistant to fill in
   const { ctx, page } = await as(browser, owner);
   try {
     await page.goto(`/ui/work/project/${project.project_id}`);
+    await page.getByTestId("explorer-new").click();
     await page.getByTestId("explorer-from-template").click();
     await page.getByTestId("template-option").filter({ hasText: name }).click();
     await expect(page.getByTestId("template-fill")).toBeChecked();
@@ -516,6 +517,32 @@ test("a library file is shared from its Share chip and the colleague can open it
     expect((await request.get(`/api/documents/${docId}`, { headers: { "X-Member-Id": colleague } })).status()).toBe(200);
   } finally {
     await request.post(`/api/documents/${docId}/archive`, { headers: h, data: { reason: "e2e clean-up" } });
+    await ctx.close();
+  }
+});
+
+test("a new review starts with every document ticked, needs no title, and names itself", async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const { owner } = await people(request);
+  const h = { "X-Member-Id": owner };
+  const project = (await (await request.post("/api/projects", { headers: h, data: { title: `${tag()} Review defaults` } })).json()) as { project_id: string };
+  for (const n of ["one", "two"]) {
+    const up = await (await request.post("/api/uploads/batches", { headers: h, multipart: { container_kind: "project", container_id: project.project_id, files: textFile(`${n}.txt`, `E2E-TMP ${n} the notice period is thirty days`) } })).json();
+    await request.post(`/api/uploads/batches/${up.batch_id}/run`, { headers: h });
+  }
+  const { ctx, page } = await as(browser, owner);
+  try {
+    await page.goto(`/ui/work/project/${project.project_id}`);
+    await page.getByTestId("activity-reviews").click();
+    await page.getByRole("button", { name: "New review" }).first().click();
+    await expect(page.getByTestId("new-review-summary")).toContainText("× 2 rows");
+    await expect(page.getByTestId("new-review-create")).toBeEnabled();
+    await page.getByTestId("new-review-create").click();
+    await expect(page.getByTestId("reviews-item").first()).toContainText(/Review — /, { timeout: 15_000 });
+    // clicking the active view's icon again keeps it open
+    await page.getByTestId("activity-reviews").click();
+    await expect(page.getByTestId("workbench-reviews")).toBeVisible();
+  } finally {
     await ctx.close();
   }
 });

@@ -81,11 +81,12 @@ function useSidebarWidth() {
   return { width, startDrag, reset };
 }
 
+// Projects replaced Ask here (UX audit IA-8): Ask stays one tap away in the menu and the search bar.
 const BOTTOM_NAV = [
   { to: "/", icon: "home", label: "Home", end: true },
   { to: "/matters", icon: "gavel", label: "Matters" },
+  { to: "/projects", icon: "folder_special", label: "Projects" },
   { to: "/chat", icon: "edit_note", label: "Assistant" },
-  { to: "/ask", icon: "manage_search", label: "Ask" },
   { to: "/documents", icon: "description", label: "Documents" },
 ];
 

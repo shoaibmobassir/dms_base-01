@@ -209,7 +209,7 @@ export function FullWordEditor({ documentId, onSaved }: { documentId: string; on
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
         <Icon name="edit_document" className="text-wine" style={{ fontSize: 20 }} />
         <span className="min-w-0 truncate font-display text-lg text-ink">{model?.title ?? "Opening…"}</span>
-        {model?.version_number != null && <span className="rounded-md border border-border px-2 py-0.5 text-xs">editing v{model.version_number}</span>}
+        {model?.version_number != null && <span className="rounded-md border border-border px-2 py-0.5 text-xs" title="Your changes will be saved as the next version">Editing version {model.version_number}</span>}
         {savedAt && <span className="text-xs text-muted-foreground" data-testid="full-editor-autosaved">Draft kept at {savedAt}</span>}
         <div className="flex-1" />
         {model?.editable && (

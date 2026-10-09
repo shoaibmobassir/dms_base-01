@@ -342,6 +342,12 @@ function CellDialog({
               {cell?.answer || (cell ? STATUS_LABEL[cell.status] ?? cell.status : "Not run yet")}
             </p>
             {cell?.error && <p className="text-xs text-destructive">{cell.error}</p>}
+            {cell?.status === "not_found" && (
+              <p className="rounded-md bg-secondary/60 px-3 py-2 text-xs text-muted-foreground" data-testid="review-cell-not-found">
+                The passages read from this document (its opening, its end and the ones closest to the question) do not
+                answer it. If you expect it to be there, open the document to check, or write your own answer.
+              </p>
+            )}
             {cell?.edited && (
               <p className="text-xs text-muted-foreground">
                 A lawyer's answer.{cell.model_answer ? ` The model had answered: “${cell.model_answer}”.` : ""}
@@ -358,6 +364,12 @@ function CellDialog({
             )}
             <div className="flex flex-wrap gap-2">
               {cit?.document_id && <Button size="sm" variant="outline" onClick={openSource} data-testid="review-open-source"><Icon name="vertical_split" style={{ fontSize: 15 }} /> Open source beside the table</Button>}
+              {!cit?.document_id && row.document_id && (
+                <Button size="sm" variant="outline" data-testid="review-open-document"
+                  onClick={() => { onOpenSource({ documentId: row.document_id!, title: row.title ?? "", toSide: true }); onClose(); }}>
+                  <Icon name="vertical_split" style={{ fontSize: 15 }} /> Open the document beside the table
+                </Button>
+              )}
               {canEdit && <Button size="sm" variant="outline" onClick={() => { setValue(cell?.answer ?? ""); setEditing(true); }}><Icon name="edit" style={{ fontSize: 15 }} /> Write my own answer</Button>}
               {canEdit && cell?.edited && <Button size="sm" variant="ghost" onClick={() => act(() => overrideCell(review.review_id, row.row_id, col.column_id, null), "Model answer restored").then(onClose)}>Use the model's answer</Button>}
               {canEdit && !cell?.edited && <Button size="sm" variant="ghost" onClick={() => act(() => runReview(review.review_id, { scope: "cell", row_id: row.row_id, column_id: col.column_id })).then(onClose)}><Icon name="refresh" style={{ fontSize: 15 }} /> Run again</Button>}
