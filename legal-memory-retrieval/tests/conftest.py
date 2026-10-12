@@ -39,6 +39,36 @@ def client() -> TestClient:
     return TestClient(app)
 
 
+# Firm settings the suite written before plan 21 assumes: a new matter opens at once. The
+# MVP default (a conflict check first) is covered by tests/test_matter_numbers_and_opening.py, which
+# sets it for itself. Whatever the firm had stored is put back when the run ends.
+_PINNED_SETTINGS = {"matters.require_conflict_check": False}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _pinned_firm_settings():
+    import json
+
+    try:
+        with connect() as conn:
+            before = {r["key"]: r["value"] for r in conn.execute(
+                "SELECT key, value FROM firm_settings WHERE key = ANY(%s)", (list(_PINNED_SETTINGS),)).fetchall()}
+            for key, value in _PINNED_SETTINGS.items():
+                conn.execute(
+                    "INSERT INTO firm_settings (key, value) VALUES (%s, %s::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+                    (key, json.dumps(value)))
+            conn.commit()
+    except Exception:
+        yield  # no database (pure unit runs) or migrations not applied: nothing to pin
+        return
+    yield
+    with connect() as conn:
+        conn.execute("DELETE FROM firm_settings WHERE key = ANY(%s)", (list(_PINNED_SETTINGS),))
+        for key, value in before.items():
+            conn.execute("INSERT INTO firm_settings (key, value) VALUES (%s, %s::jsonb)", (key, json.dumps(value)))
+        conn.commit()
+
+
 @pytest.fixture(scope="session")
 def seeded() -> None:
     with connect() as conn:

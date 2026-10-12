@@ -48,6 +48,7 @@ def matters_list(
         wheres.append(
             "(m.title ILIKE %(q_like)s"
             " OR m.matter_code ILIKE %(q_like)s"
+            " OR m.matter_number ILIKE %(q_like)s"
             " OR m.client_name ILIKE %(q_like)s)"
         )
         params["q_like"] = f"%{q}%"
@@ -59,7 +60,7 @@ def matters_list(
         params["status_like"] = f"%{status}%"
     where = " AND ".join(wheres)
     sql = f"""
-        SELECT m.matter_id, m.matter_code, m.title, m.client_id, m.client_name,
+        SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.client_id, m.client_name,
                m.practice_area, m.matter_type, m.status, m.jurisdiction,
                m.opened_date, m.closed_date, m.claim_amount, m.outcome,
                COALESCE(p.restricted, FALSE) AS restricted,
@@ -167,9 +168,14 @@ def matter_detail(
     params = {"matter_id": matter_id, "member_id": member_id}
     sql = f"""
         SELECT m.*, COALESCE(p.restricted, FALSE) AS restricted,
-               p.classification, p.allowed_members AS acl_members
+               p.classification, p.allowed_members AS acl_members,
+               c.client_number,
+               -- The conflict check on record and where it stands (a pending matter waits on it).
+               cc.decision AS conflict_decision
         FROM matters m
         LEFT JOIN permissions p ON p.matter_id = m.matter_id
+        LEFT JOIN clients c ON c.client_id = m.client_id
+        LEFT JOIN conflict_checks cc ON cc.check_id = m.conflict_check_id
         WHERE m.matter_id = %(matter_id)s AND {ACL_CLAUSE}
     """
     with connect() as conn:

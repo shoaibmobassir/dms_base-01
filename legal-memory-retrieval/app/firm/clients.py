@@ -33,7 +33,7 @@ def _norm(name: str) -> str:
     return " ".join(text.split())
 
 
-def _search(conn, name: str) -> list[dict]:
+def _search(conn, name: str, for_matter_id: str | None = None) -> list[dict]:
     q, nq = name.lower().strip(), _norm(name)
     if len(nq) < 2:
         return []
@@ -56,8 +56,9 @@ def _search(conn, name: str) -> list[dict]:
                   similarity(lower(m.opposing_party), %(nq)s) AS score
            FROM matters m
            WHERE m.opposing_party IS NOT NULL
+             AND m.matter_id IS DISTINCT FROM %(self)s  -- the matter being checked is not a conflict with itself
              AND (lower(m.opposing_party) %% %(nq)s OR lower(m.opposing_party) LIKE '%%' || %(nq)s || '%%')
-           ORDER BY score DESC LIMIT 20""", {"nq": nq}):
+           ORDER BY score DESC LIMIT 20""", {"nq": nq, "self": for_matter_id}):
         if r["score"] >= SIMILARITY or nq in _norm(r["opposing_party"]):
             hits.append({"kind": "adverse_party", "query": name, "matter_id": r["matter_id"], "matter_code": r["matter_code"],
                          "title": r["title"], "opposing_party": r["opposing_party"], "client_name": r["client_name"],
@@ -90,12 +91,16 @@ def _may_request(conn, member_id: str | None) -> None:
 
 
 @guard
-def run_check(conn, actor: str | None, names: list[str], purpose: str = "") -> dict:
+def run_check(conn, actor: str | None, names: list[str], purpose: str = "", for_matter_id: str | None = None) -> dict:
+    """Search the firm for the names. ``for_matter_id``: the check is for that (pending) matter, whose own
+    "other side" must not count as a hit against itself."""
     _may_request(conn, actor)
+    if for_matter_id is not None and one(conn, "SELECT 1 AS ok FROM matters WHERE matter_id = %s", (for_matter_id,)) is None:
+        raise FirmError(422, "Unknown matter")
     clean = [n.strip() for n in names if isinstance(n, str) and n.strip()]
     if not clean or len(clean) > MAX_NAMES:
         raise FirmError(422, f"Give between 1 and {MAX_NAMES} names")
-    results = [h for n in clean for h in _search(conn, n)]
+    results = [h for n in clean for h in _search(conn, n, for_matter_id)]
     check_id = new_id("CHK")
     decision = None if results else "clear"
     conn.execute(
@@ -107,7 +112,7 @@ def run_check(conn, actor: str | None, names: list[str], purpose: str = "") -> d
     emit(conn, "conflict.checked", "conflict_check", check_id, actor=actor, payload={"hits": len(results), "decision": decision})
     conn.commit()
     audit.record("conflict.check", member_id=actor, object_type="conflict_check", object_id=check_id,
-                 detail={"names": clean, "hits": len(results), "decision": decision})
+                 matter_id=for_matter_id, detail={"names": clean, "hits": len(results), "decision": decision})
     return _view(conn, actor, one(conn, "SELECT * FROM conflict_checks WHERE check_id = %s", (check_id,)))
 
 
@@ -187,12 +192,15 @@ def create_client(conn, actor: str | None, data: dict) -> dict:
          (data.get("headquarters") or "")[:100] or None, lst("locations"), lst("subsidiaries"), lst("aliases"),
          status, check["check_id"], actor),
     )
-    emit(conn, "client.created", "client", client_id, actor=actor, payload={"name": name, "status": status})
+    from app.firm import numbering
+
+    client_number = numbering.assign_client_number(conn, client_id)
+    emit(conn, "client.created", "client", client_id, actor=actor, payload={"name": name, "status": status, "number": client_number})
     conn.commit()
     audit.record("client.create", member_id=actor, object_type="client", object_id=client_id,
-                 detail={"name": name, "status": status, "check_id": check["check_id"]})
-    return one(conn, "SELECT client_id, name, industry, headquarters, status, intake_check_id FROM clients WHERE client_id = %s",
-               (client_id,))
+                 detail={"name": name, "number": client_number, "status": status, "check_id": check["check_id"]})
+    return one(conn, "SELECT client_id, client_number, name, industry, headquarters, status, intake_check_id FROM clients "
+                     "WHERE client_id = %s", (client_id,))
 
 
 # ── keeping a client up to date ──────────────────────────────────────────────
@@ -240,7 +248,7 @@ def update_client(conn, actor: str | None, client_id: str, data: dict) -> dict:
         if before["status"] in ("prospective", "declined"):
             raise FirmError(409, "This client is still going through intake; its conflict check decides its status")
         if status == "inactive":
-            n = one(conn, "SELECT count(*) AS n FROM matters WHERE client_id = %s AND status IN ('Open', 'On hold')", (client_id,))["n"]
+            n = one(conn, "SELECT count(*) AS n FROM matters WHERE client_id = %s AND status IN ('Pending', 'Open', 'On hold')", (client_id,))["n"]
             if n:
                 raise FirmError(409, f"{n} matter(s) for this client are still open: close them first", {"open_matters": n})
         clean["status"] = status

@@ -60,6 +60,8 @@ class MatterCreate(BaseModel):
     facts: list[str] = Field(default_factory=list, max_length=50)
     access_mode: Literal["open", "team", "restricted"] = "team"
     lead_member_id: str | None = None
+    # A cleared conflict check opens the matter at once; without one it starts Pending (firm setting).
+    conflict_check_id: str | None = None
     team: list[TeamEntry] = Field(default_factory=list, max_length=50)
 
 
@@ -141,6 +143,32 @@ def post_close(matter_id: str, body: CloseBody, member_id: str | None = Depends(
 @matters_router.post("/{matter_id}/reopen")
 def post_reopen(matter_id: str, body: ReopenBody, member_id: str | None = Depends(resolve_member)) -> dict:
     return jsonable_encoder(_run(matter_svc.reopen_matter, member_id, matter_id, body.reason))
+
+
+class ConflictBody(BaseModel):
+    check_id: str = Field(min_length=1, max_length=64)
+
+
+@matters_router.post("/{matter_id}/conflict-check")
+def post_conflict_check(matter_id: str, body: ConflictBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Attach the conflict check that covers this matter's parties."""
+    return jsonable_encoder(_run(matter_svc.record_conflict_check, member_id, matter_id, body.check_id))
+
+
+@matters_router.post("/{matter_id}/open")
+def post_open(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Open a pending matter (needs a cleared conflict check when the firm requires one)."""
+    return jsonable_encoder(_run(matter_svc.open_matter, member_id, matter_id))
+
+
+@matters_router.post("/{matter_id}/archive")
+def post_archive(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    return jsonable_encoder(_run(matter_svc.archive_matter, member_id, matter_id))
+
+
+@matters_router.post("/{matter_id}/unarchive")
+def post_unarchive(matter_id: str, body: ReopenBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    return jsonable_encoder(_run(matter_svc.unarchive_matter, member_id, matter_id, body.reason))
 
 
 @matters_router.get("/{matter_id}/team")
@@ -238,6 +266,8 @@ class ClientCreate(BaseModel):
 class CheckBody(BaseModel):
     names: list[str] = Field(min_length=1, max_length=client_svc.MAX_NAMES)
     purpose: str = Field(default="", max_length=500)
+    # The pending matter this check is for: its own "other side" is not a hit against itself.
+    matter_id: str | None = None
 
 
 class DecisionBody(BaseModel):
@@ -284,7 +314,7 @@ def delete_client_note(client_id: str, note_id: str, member_id: str | None = Dep
 
 @conflicts_router.post("/check", status_code=201)
 def post_check(body: CheckBody, member_id: str | None = Depends(resolve_member)) -> dict:
-    return _run(client_svc.run_check, member_id, body.names, body.purpose)
+    return _run(client_svc.run_check, member_id, body.names, body.purpose, body.matter_id)
 
 
 @conflicts_router.get("")

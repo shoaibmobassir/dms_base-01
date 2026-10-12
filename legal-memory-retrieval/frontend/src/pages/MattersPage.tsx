@@ -14,7 +14,7 @@ import { formatDate } from "@/lib/format";
 import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
-const PILLS = ["All", "Open", "Closed"];
+const PILLS = ["All", "Pending", "Open", "On hold", "Closed", "Archived"];
 
 export function MattersPage() {
   const navigate = useNavigate();
@@ -182,7 +182,7 @@ export function MattersPage() {
                   sortKey: "title",
                   render: (m) => (
                     <div>
-                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_code}</div>
+                      <div className="font-mono-id text-xs text-muted-foreground">{[m.matter_number, m.matter_code].filter(Boolean).join(" · ")}</div>
                       <div className="text-foreground">{m.title}</div>
                     </div>
                   ),

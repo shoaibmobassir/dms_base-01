@@ -30,8 +30,8 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
   return <div className={cn("eyebrow", className)}>{children}</div>;
 }
 
-export function MonoId({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("font-mono-id text-[0.8em] text-muted-foreground", className)}>{children}</span>;
+export function MonoId({ children, className, ...rest }: { children: ReactNode; className?: string; "data-testid"?: string }) {
+  return <span className={cn("font-mono-id text-[0.8em] text-muted-foreground", className)} {...rest}>{children}</span>;
 }
 
 export function PageHeader({
@@ -314,6 +314,8 @@ export function Action({
   icon,
   className,
   testId,
+  disabled,
+  type = "button",
 }: {
   children: ReactNode;
   onClick?: () => void;
@@ -322,9 +324,11 @@ export function Action({
   icon?: string;
   className?: string;
   testId?: string;
+  disabled?: boolean;
+  type?: "button" | "submit";
 }) {
   const cls = cn(
-    "inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition-all duration-150 active:scale-[0.98]",
+    "inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition-all duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
     primary ? "bg-primary text-primary-foreground hover:opacity-90" : "border border-border bg-card text-foreground hover:bg-secondary",
     className,
   );
@@ -342,7 +346,7 @@ export function Action({
     );
   }
   return (
-    <button type="button" onClick={onClick} data-testid={testId} className={cls}>
+    <button type={type} onClick={onClick} data-testid={testId} className={cls} disabled={disabled}>
       {inner}
     </button>
   );

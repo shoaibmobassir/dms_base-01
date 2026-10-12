@@ -7,8 +7,14 @@ from typing import Any
 from app import access
 from app.audit import events as audit
 from app.firm import FirmError, check_version, db_today, emit, guard, new_id, one, refresh_matter_profile, require_level
+from app.firm import numbering, settings as firm_settings
 
-STATUSES = ("Open", "On hold", "Closed")
+# The lifecycle (plan 21 S4): Pending -> Open <-> On hold -> Closed -> Archived.
+STATUSES = ("Pending", "Open", "On hold", "Closed", "Archived")
+# Statuses a plain edit may set. Pending ends with open_matter (conflict check), Archived with unarchive_matter.
+EDIT_STATUSES = ("Open", "On hold", "Closed")
+# A matter that is still someone's live work.
+LIVE_STATUSES = ("Pending", "Open", "On hold")
 ROLES = ("Lead", "Counsel", "Associate", "Junior", "Paralegal", "Knowledge Manager")
 EDITABLE = ("title", "opposing_party", "practice_area", "matter_type", "jurisdiction", "court", "office", "status",
             "closed_date", "outcome", "claim_amount", "legal_issues", "facts")
@@ -55,6 +61,42 @@ def _code(practice: str, office: str | None, year: int, n: int) -> str:
     return f"{prefix}/{place}/{n:05d}/{year}"
 
 
+# ── conflict check before a matter opens ─────────────────────────────────────
+
+def _names(text: str | None) -> list[str]:
+    """The separate names in an "other side" field ("A Ltd; B Ltd")."""
+    return [n.strip() for n in (text or "").replace("\n", ";").split(";") if n.strip()]
+
+
+def _covering_check(conn, check_id: str, client_name: str, opposing: str | None) -> dict:
+    """The conflict check ``check_id``, provided it looked at the right names: every party on
+    the other side, or the client itself when no other side is named yet."""
+    from app.firm.clients import _norm
+
+    check = one(conn, "SELECT * FROM conflict_checks WHERE check_id = %s", (check_id,))
+    if check is None:
+        raise FirmError(422, "Unknown conflict check")
+    covered = {_norm(n) for n in check["names"]}
+    for name in _names(opposing) or [client_name]:
+        if _norm(name) not in covered:
+            raise FirmError(422, f"The conflict check does not cover {name}; run a check that includes it")
+    if check["decision"] == "conflict":
+        raise FirmError(409, "The conflict check found a conflict; the matter cannot be opened")
+    return check
+
+
+def _cleared(check: dict | None) -> bool:
+    return bool(check) and check["decision"] in ("clear", "waived")
+
+
+def filing_block(conn, matter_id: str) -> str | None:
+    """Why documents and email cannot be filed into this matter right now, or None."""
+    row = one(conn, "SELECT status FROM matters WHERE matter_id = %s", (matter_id,))
+    if row and row["status"] == "Pending" and not firm_settings.get(conn, "matters.pending_accepts_documents"):
+        return "This matter is still pending. It opens once its conflict check is cleared; documents can be added after that."
+    return None
+
+
 # ── matters ──────────────────────────────────────────────────────────────────
 
 @guard
@@ -87,16 +129,26 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     code = _text(data.get("matter_code"), "matter_code", limit=40) or _code(practice, data.get("office"), year, number)
     if one(conn, "SELECT 1 AS ok FROM matters WHERE lower(matter_code) = lower(%s)", (code,)):
         raise FirmError(409, f"Matter code {code} is already used")
+    opposing = _text(data.get("opposing_party"), "opposing_party")
+    # A matter opens only against a cleared conflict check (firm setting); until then it is Pending.
+    required = firm_settings.get(conn, "matters.require_conflict_check")
+    check = _covering_check(conn, data["conflict_check_id"], client["name"], opposing) if data.get("conflict_check_id") else None
+    status = "Open" if _cleared(check) or not required else "Pending"
+    seq, matter_number = numbering.next_matter_number(conn, client["client_id"], year)
 
     conn.execute(
         """INSERT INTO matters (matter_id, matter_code, title, client_id, client_name, opposing_party, practice_area,
                                 matter_type, jurisdiction, court, opened_date, status, office, claim_amount,
-                                legal_issues, facts, created_by_member_id, created_at, updated_at)
+                                legal_issues, facts, created_by_member_id, created_at, updated_at,
+                                client_matter_seq, matter_number, conflict_check_id, conflict_recorded_by, conflict_recorded_at)
            VALUES (%(id)s, %(code)s, %(title)s, %(client_id)s, %(client_name)s, %(opp)s, %(practice)s, %(type)s,
-                   %(jur)s, %(court)s, %(opened)s, 'Open', %(office)s, %(claim)s, %(issues)s, %(facts)s,
-                   %(actor)s, now(), now())""",
+                   %(jur)s, %(court)s, %(opened)s, %(status)s, %(office)s, %(claim)s, %(issues)s, %(facts)s,
+                   %(actor)s, now(), now(),
+                   %(seq)s, %(number)s, %(check)s, %(check_by)s, CASE WHEN %(check)s::text IS NULL THEN NULL ELSE now() END)""",
         {"id": matter_id, "code": code, "title": title, "client_id": client["client_id"], "client_name": client["name"],
-         "opp": _text(data.get("opposing_party"), "opposing_party"), "practice": practice,
+         "status": status, "seq": seq, "number": matter_number, "check": check["check_id"] if check else None,
+         "check_by": actor if check else None,
+         "opp": opposing, "practice": practice,
          "type": _text(data.get("matter_type"), "matter_type") or "General", "jur": _text(data.get("jurisdiction"), "jurisdiction"),
          "court": _text(data.get("court"), "court"), "opened": opened, "office": _text(data.get("office"), "office"),
          "claim": data.get("claim_amount"), "issues": _list(data.get("legal_issues"), "legal_issues"),
@@ -114,18 +166,23 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
                 """INSERT INTO matter_grants (grant_id, matter_id, principal_type, principal_id, level, reason, granted_by)
                    VALUES (%s, %s, 'member', %s, %s, 'Matter team at opening', %s) ON CONFLICT DO NOTHING""",
                 (new_id("GRT"), matter_id, s["member_id"], "manage" if s["role"] == "Lead" else "edit", actor))
-    emit(conn, "matter.created", "matter", matter_id, actor=actor, matter_id=matter_id, payload={"title": title, "code": code})
+    emit(conn, "matter.created", "matter", matter_id, actor=actor, matter_id=matter_id,
+         payload={"title": title, "code": code, "number": matter_number, "status": status})
     conn.commit()
     audit.record("matter.create", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
-                 detail={"code": code, "client_id": client["client_id"], "mode": mode, "lead": lead})
+                 detail={"code": code, "number": matter_number, "status": status, "client_id": client["client_id"], "mode": mode,
+                         "lead": lead, "conflict_check_id": check["check_id"] if check else None})
     refresh_matter_profile(matter_id)
     return get_matter_brief(conn, matter_id)
 
 
 def get_matter_brief(conn, matter_id: str) -> dict:
-    row = one(conn, """SELECT m.matter_id, m.matter_code, m.title, m.client_id, m.client_name, m.practice_area, m.matter_type,
-                              m.status, m.opened_date, m.closed_date, m.outcome, m.row_version, a.mode AS access_mode
-                       FROM matters m LEFT JOIN matter_access a USING (matter_id) WHERE m.matter_id = %s""", (matter_id,))
+    row = one(conn, """SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.client_id, m.client_name, m.practice_area,
+                              m.matter_type, m.status, m.opened_date, m.closed_date, m.outcome, m.row_version,
+                              a.mode AS access_mode, m.conflict_check_id, cc.decision AS conflict_decision
+                       FROM matters m LEFT JOIN matter_access a USING (matter_id)
+                       LEFT JOIN conflict_checks cc ON cc.check_id = m.conflict_check_id
+                       WHERE m.matter_id = %s""", (matter_id,))
     return row
 
 
@@ -142,8 +199,14 @@ def update_matter(conn, actor: str | None, matter_id: str, changes: dict, row_ve
         if key in ("legal_issues", "facts"):
             clean[key] = _list(value, key)
         elif key == "status":
-            if value not in STATUSES:
-                raise FirmError(422, f"status must be one of {', '.join(STATUSES)}")
+            if value == before["status"]:
+                continue
+            if value not in EDIT_STATUSES:
+                raise FirmError(422, f"status must be one of {', '.join(EDIT_STATUSES)}")
+            if before["status"] == "Pending":
+                raise FirmError(409, "A pending matter opens once its conflict check is cleared (use Open matter)")
+            if before["status"] == "Archived":
+                raise FirmError(409, "An archived matter must be brought back from the archive first")
             clean[key] = value
         elif key == "title":
             clean[key] = _text(value, key, required=True)
@@ -198,8 +261,10 @@ def close_matter(conn, actor: str | None, matter_id: str, outcome: str, closed_d
     require_level(conn, actor, matter_id, "manage")
     before = _matter(conn, matter_id)
     check_version(before["row_version"], row_version, "matter")
-    if before["status"] == "Closed":
+    if before["status"] in ("Closed", "Archived"):
         raise FirmError(409, "The matter is already closed")
+    if before["status"] == "Pending":
+        raise FirmError(409, "A pending matter was never opened; delete it or open it first")
     outcome = _text(outcome, "outcome", required=True, limit=2000)
     day = str(closed_date or date.today().isoformat())
     if day < str(before.get("opened_date") or "0000-00-00"):
@@ -241,6 +306,82 @@ def reopen_matter(conn, actor: str | None, matter_id: str, reason: str) -> dict:
                  detail={"reason": reason, "previous_outcome": str(before.get("outcome") or "")[:500]})
     refresh_matter_profile(matter_id)
     return get_matter_brief(conn, matter_id)
+
+
+# ── pending -> open, closed -> archived ──────────────────────────────────────
+
+def _status_change(conn, actor: str | None, matter_id: str, before: dict, status: str, topic: str, extra_sql: str = "",
+                   detail: dict | None = None) -> dict:
+    conn.execute(
+        f"UPDATE matters SET status = %s{extra_sql}, updated_at = now(), row_version = row_version + 1 WHERE matter_id = %s",
+        (status, matter_id),
+    )
+    emit(conn, topic, "matter", matter_id, actor=actor, matter_id=matter_id, payload={"from": before["status"], "to": status})
+    conn.commit()
+    audit.record("matter.status_changed", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                 detail={"from": before["status"], "to": status, **(detail or {})})
+    refresh_matter_profile(matter_id)
+    return get_matter_brief(conn, matter_id)
+
+
+@guard
+def record_conflict_check(conn, actor: str | None, matter_id: str, check_id: str) -> dict:
+    """Attach the conflict check that covers this matter's parties. It does not open the matter."""
+    require_level(conn, actor, matter_id, "manage")
+    before = _matter(conn, matter_id)
+    if before["status"] == "Archived":
+        raise FirmError(409, "An archived matter cannot be changed")
+    check = _covering_check(conn, check_id, before["client_name"] or "", before["opposing_party"])
+    conn.execute(
+        """UPDATE matters SET conflict_check_id = %s, conflict_recorded_by = %s, conflict_recorded_at = now(),
+                              updated_at = now(), row_version = row_version + 1 WHERE matter_id = %s""",
+        (check["check_id"], actor, matter_id),
+    )
+    emit(conn, "matter.conflict_recorded", "matter", matter_id, actor=actor, matter_id=matter_id,
+         payload={"check_id": check["check_id"], "decision": check["decision"]})
+    conn.commit()
+    audit.record("matter.conflict_recorded", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                 detail={"check_id": check["check_id"], "decision": check["decision"], "previous_check_id": before["conflict_check_id"]})
+    return get_matter_brief(conn, matter_id)
+
+
+@guard
+def open_matter(conn, actor: str | None, matter_id: str) -> dict:
+    """Pending -> Open. Needs a cleared (or waived) conflict check on record when the firm requires one."""
+    require_level(conn, actor, matter_id, "manage")
+    before = _matter(conn, matter_id)
+    if before["status"] != "Pending":
+        raise FirmError(409, "Only a pending matter can be opened this way")
+    if firm_settings.get(conn, "matters.require_conflict_check"):
+        if not before["conflict_check_id"]:
+            raise FirmError(409, "Record a conflict check for this matter first")
+        check = _covering_check(conn, before["conflict_check_id"], before["client_name"] or "", before["opposing_party"])
+        if not _cleared(check):
+            raise FirmError(409, "The conflict check is waiting for a decision from Risk")
+    return _status_change(conn, actor, matter_id, before, "Open", "matter.opened",
+                          detail={"conflict_check_id": before["conflict_check_id"]})
+
+
+@guard
+def archive_matter(conn, actor: str | None, matter_id: str) -> dict:
+    """Closed -> Archived: the matter leaves everyday lists; nothing is deleted."""
+    require_level(conn, actor, matter_id, "manage")
+    before = _matter(conn, matter_id)
+    if before["status"] != "Closed":
+        raise FirmError(409, "Only a closed matter can be archived")
+    return _status_change(conn, actor, matter_id, before, "Archived", "matter.archived", extra_sql=", archived_at = now()")
+
+
+@guard
+def unarchive_matter(conn, actor: str | None, matter_id: str, reason: str) -> dict:
+    """Archived -> Closed; the reason is recorded."""
+    require_level(conn, actor, matter_id, "manage")
+    before = _matter(conn, matter_id)
+    if before["status"] != "Archived":
+        raise FirmError(409, "The matter is not archived")
+    reason = _text(reason, "reason", required=True, limit=1000)
+    return _status_change(conn, actor, matter_id, before, "Closed", "matter.unarchived", extra_sql=", archived_at = NULL",
+                          detail={"reason": reason})
 
 
 # ── staffing ─────────────────────────────────────────────────────────────────

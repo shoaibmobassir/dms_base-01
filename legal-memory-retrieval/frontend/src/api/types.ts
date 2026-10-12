@@ -6,6 +6,8 @@ export type Paged<T> = { total: number; items: T[] }
 export type Matter = {
   matter_id: string
   matter_code: string
+  /** The number the firm quotes: client number + the matter's running number (plan 21 S4). */
+  matter_number?: string | null
   title: string
   client_id: string
   client_name: string | null
@@ -47,6 +49,11 @@ export type MatterDetail = {
     classification: string
     claim_amount?: number | null
     row_version?: number
+    client_number?: string | null
+    /** The conflict check on record and Risk's decision on it (null = waiting). */
+    conflict_check_id?: string | null
+    conflict_decision?: 'clear' | 'conflict' | 'waived' | null
+    archived_at?: string | null
   }
   team: TeamMember[]
   documents: DocumentItem[]
@@ -177,6 +184,7 @@ export type DocumentBlock = {
 
 export type ClientItem = {
   client_id: string
+  client_number?: string | null
   name: string
   industry: string | null
   size: string | null

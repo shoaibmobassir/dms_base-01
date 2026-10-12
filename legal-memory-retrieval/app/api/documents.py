@@ -36,6 +36,10 @@ def ingest_document(req, member_id: str | None) -> dict:
             matter = cur.fetchone()
             if not matter:
                 raise HTTPException(status_code=404, detail="Matter not found or access denied")
+            from app.firm.matters import filing_block
+
+            if blocked := filing_block(conn, matter["matter_id"]):
+                raise HTTPException(status_code=409, detail=blocked)
 
             author = req.author_name
             if not author and member_id:

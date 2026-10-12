@@ -1,3 +1,4 @@
+import { ArchiveMatterAction, ArchivedMatterBanner, PendingMatterBanner } from "@/components/matter/MatterLifecycle";
 import { IfFeature } from "@/components/common/IfFeature";
 import { useMatterAccessStatus } from "@/api/access";
 import { ApiError } from "@/api/client";
@@ -122,6 +123,8 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   const [closing, setClosing] = useState(false);
   const [reopening, setReopening] = useState(false);
   const closed = m.status === "Closed";
+  const pending = m.status === "Pending";
+  const archived = m.status === "Archived";
 
   return (
     <div className="space-y-8">
@@ -134,10 +137,14 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             <Action to={`/work/matter/${encodeURIComponent(m.matter_id)}`} primary icon="folder_copy" testId="matter-workbench">
               Open workspace
             </Action>
-            <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} icon="manage_search" testId="matter-ask">
-              Ask about this matter
-            </Action>
-            <AssistantAction matterId={m.matter_id} />
+            <IfFeature feature="ask">
+              <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} icon="manage_search" testId="matter-ask">
+                Ask about this matter
+              </Action>
+            </IfFeature>
+            <IfFeature feature="assistant">
+              <AssistantAction matterId={m.matter_id} />
+            </IfFeature>
             <PinAction matterId={m.matter_id} />
             {canManage && (
               <DropdownMenu>
@@ -151,7 +158,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
                   <DropdownMenuItem onSelect={() => setEditing(true)} data-testid="matter-edit">
                     <Icon name="edit" style={{ fontSize: 16 }} /> Edit details
                   </DropdownMenuItem>
-                  {!closed && (
+                  {!closed && !pending && !archived && (
                     <DropdownMenuItem onSelect={() => setClosing(true)} data-testid="matter-close">
                       <Icon name="task_alt" style={{ fontSize: 16 }} /> Close matter
                     </DropdownMenuItem>
@@ -163,6 +170,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         }
       >
         <div className="mt-4 flex flex-wrap items-center gap-4">
+          {m.matter_number && <MonoId className="text-sm" data-testid="matter-number">No. {m.matter_number}</MonoId>}
           <MonoId className="text-sm">{m.matter_code}</MonoId>
           <StatusLabel status={m.status || "Open"} />
           {m.restricted && <StatusLabel status="Restricted" />}
@@ -183,8 +191,11 @@ function MatterView({ detail }: { detail: MatterDetail }) {
               Reopen
             </Action>
           )}
+          {canManage && <ArchiveMatterAction detail={detail} />}
         </div>
       )}
+      {pending && <PendingMatterBanner detail={detail} canManage={canManage} />}
+      {archived && <ArchivedMatterBanner detail={detail} canManage={canManage} />}
 
       <div className="sticky top-0 z-10 -mx-6 border-b border-border bg-background/90 px-6 backdrop-blur lg:-mx-10 lg:px-10">
         <div className="flex gap-1 overflow-x-auto" role="tablist">

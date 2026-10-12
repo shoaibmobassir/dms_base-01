@@ -52,7 +52,7 @@ export function ClientsPage() {
                   header: "Client",
                   render: (c) => (
                     <div>
-                      <MonoId>{c.client_id}</MonoId>
+                      <MonoId>{c.client_number ? `No. ${c.client_number}` : c.client_id}</MonoId>
                       <div className="text-foreground">
                         {c.name}
                         {c.status && c.status !== "active" && (

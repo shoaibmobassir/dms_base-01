@@ -100,7 +100,15 @@ export type ConflictCheck = {
   status: 'clear' | 'conflict' | 'waived' | 'awaiting_risk'
   results: ConflictHit[]
 }
-export const runConflictCheck = (names: string[], purpose = '') => apiFetch<ConflictCheck>('/api/conflicts/check', json('POST', { names, purpose }))
+/** ``matterId``: the check is for that pending matter, whose own other side is not a hit against itself. */
+export const runConflictCheck = (names: string[], purpose = '', matterId?: string) =>
+  apiFetch<ConflictCheck>('/api/conflicts/check', json('POST', { names, purpose, matter_id: matterId ?? null }))
+export const recordConflictCheck = (id: string, checkId: string) =>
+  apiFetch<MatterBrief>(`/api/matters/${enc(id)}/conflict-check`, json('POST', { check_id: checkId }))
+export const openMatter = (id: string) => apiFetch<MatterBrief>(`/api/matters/${enc(id)}/open`, json('POST'))
+export const archiveMatter = (id: string) => apiFetch<MatterBrief>(`/api/matters/${enc(id)}/archive`, json('POST'))
+export const unarchiveMatter = (id: string, reason: string) =>
+  apiFetch<MatterBrief>(`/api/matters/${enc(id)}/unarchive`, json('POST', { reason }))
 export const listConflictChecks = (scope: 'mine' | 'to_decide') =>
   apiFetch<{ items: ConflictCheck[] }>(`/api/conflicts?scope=${scope}`).then((r) => r.items)
 export const decideConflict = (checkId: string, decision: 'clear' | 'conflict' | 'waived', notes: string) =>

@@ -129,7 +129,7 @@ def deactivate_person(conn, actor: str | None, member_id: str, reason: str) -> d
             raise FirmError(409, "This is the last active firm administrator; assign another first")
     leads = conn.execute(
         """SELECT m.matter_code FROM matter_members mm JOIN matters m USING (matter_id)
-           WHERE mm.member_id = %s AND lower(mm.role_on_matter) = 'lead' AND m.status IN ('Open', 'On hold')
+           WHERE mm.member_id = %s AND lower(mm.role_on_matter) = 'lead' AND m.status IN ('Pending', 'Open', 'On hold')
              AND (mm.ended_at IS NULL OR mm.ended_at >= current_date) ORDER BY m.matter_code""", (member_id,)).fetchall()
     if leads:
         codes = ", ".join(r["matter_code"] for r in leads[:6])

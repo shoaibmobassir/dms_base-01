@@ -41,7 +41,7 @@ def clients_list(
             cur.execute(
                 f"""
                 WITH vis AS ({visible})
-                SELECT c.client_id, c.name, c.industry, c.size, c.headquarters, c.status,
+                SELECT c.client_id, c.client_number, c.name, c.industry, c.size, c.headquarters, c.status,
                        (SELECT count(*) FROM vis WHERE vis.client_id = c.client_id
                           AND lower(coalesce(vis.status, 'open')) = 'open') AS open_matters,
                        (SELECT count(*) FROM vis WHERE vis.client_id = c.client_id) AS total_matters,
@@ -104,7 +104,7 @@ def client_detail(client_id: str, member_id: str | None = Depends(resolve_member
             params = {"cid": client_id, "member_id": member_id}
             cur.execute(
                 f"""
-                SELECT m.matter_id, m.matter_code, m.title, m.practice_area, m.status, m.opened_date
+                SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.practice_area, m.status, m.opened_date
                 FROM matters m
                 LEFT JOIN permissions p ON p.matter_id = m.matter_id
                 WHERE m.client_id = %(cid)s AND {ACL_CLAUSE}
