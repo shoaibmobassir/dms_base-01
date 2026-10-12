@@ -13,6 +13,8 @@ import { useDocuments, useSearch } from "@/api/resources";
 import type { SearchResult } from "@/api/types";
 import { useDebounced } from "@/lib/use-debounced";
 import { useTheme } from "@/lib/theme";
+import { useApp } from "@/context/AppContext";
+import { apiFetch } from "@/api/client";
 import { onSurface, useSurface, type Feature } from "@/api/surface";
 
 const QUICK_LINKS: { label: string; to: string; icon: string; feature?: Feature }[] = [
@@ -73,6 +75,7 @@ export function CommandPalette({
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const surface = useSurface();
+  const { toast } = useApp();
   const [input, setInput] = useState("");
   const q = useDebounced(input.trim(), 200);
   const search = useSearch(q);
@@ -101,6 +104,20 @@ export function CommandPalette({
   const go = (to: string) => {
     setOpen(false);
     navigate(to);
+  };
+
+  // "85423", "85423.4" or "#85423": a document number goes straight to that document (and version).
+  const docRef = /^#?\d{1,12}(\.\d{1,5})?$/.test(input.trim()) ? input.trim().replace(/^#/, "") : null;
+  const goToNumber = async (ref: string) => {
+    try {
+      const found = await apiFetch<{ document_id: string; version_id: string | null; is_current_version: boolean }>(
+        `/api/documents/by-number/${encodeURIComponent(ref)}`,
+      );
+      const version = found.version_id && !found.is_current_version ? `?version=${encodeURIComponent(found.version_id)}` : "";
+      go(`/documents/${encodeURIComponent(found.document_id)}${version}`);
+    } catch {
+      toast("No document with that number, or you cannot open it");
+    }
   };
 
   const results = q.length >= 2 ? (search.data ?? []) : [];
@@ -133,7 +150,16 @@ export function CommandPalette({
           <PaletteNote testId="search-empty">No matches in titles or document text within your access scope.</PaletteNote>
         )}
 
-        {input.trim() && (
+        {docRef && (
+          <CommandGroup heading="Go to">
+            <CommandItem value={`goto-number ${docRef}`} onSelect={() => void goToNumber(docRef)} data-testid="command-goto-number">
+              <Icon name="tag" className="mr-2 text-wine" style={{ fontSize: 18 }} />
+              Open document No. {docRef}
+            </CommandItem>
+          </CommandGroup>
+        )}
+
+        {input.trim() && surface.ask && (
           <CommandGroup heading="Ask">
             <CommandItem value={`ask ${input}`} onSelect={() => go(`/ask?q=${encodeURIComponent(input.trim())}`)}>
               <Icon name="manage_search" className="mr-2 text-wine" style={{ fontSize: 18 }} />

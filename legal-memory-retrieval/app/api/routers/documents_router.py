@@ -32,6 +32,7 @@ from app.documents import (
     diff_versions,
 )
 from app.documents import archive as archive_svc
+from app.documents import numbers
 from app.documents.anchor import AnchorTarget, resolve_anchor
 from app.documents.canonical import (
     get_version_blocks,
@@ -48,6 +49,7 @@ DOCUMENT_SORT = {
     "type": "lower(d.document_type)",
     "author": "lower(d.author_name)",
     "matter": "lower(m.title)",
+    "number": "d.doc_number",
 }
 
 SERVICE = "documents"
@@ -87,9 +89,14 @@ def documents_list(
             "(d.title ILIKE %(q_like)s"
             " OR d.document_id ILIKE %(q_like)s"
             " OR d.author_name ILIKE %(q_like)s"
-            " OR d.body ILIKE %(q_like)s)"
+            " OR d.body ILIKE %(q_like)s"
+            # A document number ("85423" or "85423.4") finds that document even when no text matches.
+            + (" OR d.doc_number = %(q_number)s" if numbers.parse(q) else "")
+            + ")"
         )
         params["q_like"] = f"%{q}%"
+        if numbers.parse(q):
+            params["q_number"] = numbers.parse(q)[0]
     if matter_id:
         wheres.append("d.matter_id = %(matter_id)s")
         params["matter_id"] = matter_id
@@ -104,7 +111,7 @@ def documents_list(
         params["author_like"] = f"%{author}%"
     where = " AND ".join(wheres)
     sql = f"""
-        SELECT d.document_id, d.matter_id, d.matter_code, d.title,
+        SELECT d.document_id, d.doc_number, d.matter_id, d.matter_code, d.title,
                d.document_type, d.author_name, d.doc_date, d.status, d.version,
                d.mime_type, m.title AS matter_title, da.visibility AS privacy,
                d.home_kind, d.home_id, coalesce(d.folder_path, '') AS folder_path,
@@ -238,6 +245,19 @@ def ingest_job_retry(
     result = retry_ingest_job(job_id, req.manifest)
     result["service"] = SERVICE
     return result
+
+
+@router.get("/by-number/{ref}")
+def document_by_number(ref: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Go to a document by the number lawyers quote: "85423", or "85423.4" for one version.
+
+    A number the caller may not read answers exactly like one that does not exist.
+    """
+    with connect() as conn:
+        found = numbers.resolve(conn, member_id, ref)
+    if found is None:
+        raise HTTPException(status_code=404, detail="No document with that number, or you cannot open it")
+    return {"service": SERVICE, **found}
 
 
 @router.get("/{document_id}")
@@ -750,7 +770,7 @@ def _original_file(
 
     with connect() as conn:
         doc = conn.execute(
-            "SELECT document_id, title, current_version_id, source_uri, mime_type FROM documents WHERE document_id = %s",
+            "SELECT document_id, title, current_version_id, source_uri, mime_type, doc_number FROM documents WHERE document_id = %s",
             (document_id,),
         ).fetchone()
 
@@ -772,10 +792,11 @@ def _original_file(
     _check_doc_access(document_id, member_id)
     vid = version_id or doc["current_version_id"]
     uri, mime = doc["source_uri"], doc["mime_type"]
+    version_number = 1  # a never-re-versioned document is its own version 1
     if vid:
         with connect() as conn:
             ver = conn.execute(
-                "SELECT storage_uri, mime_type, deleted_at FROM document_versions WHERE version_id = %s AND document_id = %s",
+                "SELECT storage_uri, mime_type, deleted_at, version_number FROM document_versions WHERE version_id = %s AND document_id = %s",
                 (vid, document_id),
             ).fetchone()
         if ver is None and version_id:
@@ -783,6 +804,8 @@ def _original_file(
         if ver and ver["deleted_at"] is not None:
             # Never fall back to the document's first upload: for a deleted first version that is the purged file.
             raise HTTPException(status_code=410, detail="This version was deleted and its file is gone")
+        if ver:
+            version_number = ver["version_number"]
         if ver and ver["storage_uri"]:
             uri, mime = ver["storage_uri"], ver["mime_type"] or mime
     if not uri:
@@ -791,8 +814,8 @@ def _original_file(
         data = get_object_store().get(uri)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Document file not available for download") from None
-    ext = Path(uri).suffix or ""
-    filename = doc["title"] if Path(doc["title"]).suffix else f"{doc['title']}{ext}"
+    # "85423.4 - Title.docx": the number travels with the file so it can be matched back after editing in Word.
+    filename = numbers.download_name(doc["title"], Path(uri).suffix or "", doc["doc_number"], version_number)
     return data, mime or "application/octet-stream", filename, "document", vid
 
 

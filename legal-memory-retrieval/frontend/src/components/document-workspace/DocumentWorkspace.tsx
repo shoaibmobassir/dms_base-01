@@ -1,5 +1,6 @@
 import { useSurface } from "@/api/surface";
 import { IfFeature } from "@/components/common/IfFeature";
+import { DocNumber } from "@/components/documents/DocNumber";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -853,7 +854,7 @@ function Toolbar({
           )}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <MonoId>{doc.document_id}</MonoId>
+          {doc.display_number ? <DocNumber value={doc.display_number} /> : <MonoId>{doc.document_id}</MonoId>}
           {doc.matter_id && (
             <Link to={`/matters/${doc.matter_id}`} className="text-wine hover:underline">
               {doc.matter_info?.title ?? doc.matter_code}

@@ -83,6 +83,8 @@ export type RelatedMatter = Pick<
 
 export type DocumentItem = {
   document_id: string
+  /** The permanent number lawyers quote (plan 21 S3). */
+  doc_number?: number
   matter_id?: string
   matter_code?: string
   title: string
@@ -104,6 +106,8 @@ export type DocumentItem = {
 }
 
 export type DocumentDetail = DocumentItem & {
+  /** Number with the open version, e.g. "85423.4". */
+  display_number?: string | null
   client_id: string | null
   body: string | null
   highlighted_body: string | null

@@ -218,7 +218,7 @@ def document_detail_enriched(
         SELECT d.document_id, d.matter_id, d.matter_code, d.client_id, d.title,
                d.document_type, d.author_name, d.doc_date, d.status, d.version,
                d.parent_document_id, d.version_group, d.current_version_id,
-               d.source_uri,
+               d.source_uri, d.doc_number,
                CASE WHEN %(lean)s THEN NULL ELSE d.body END AS body
         FROM documents d
         LEFT JOIN permissions p ON p.matter_id = d.matter_id
@@ -272,6 +272,12 @@ def document_detail_enriched(
                 )
                 block_count = int(cur.fetchone()["n"])
 
+            # What a lawyer quotes: "85423.4" (plan 21 S3). A never-re-versioned document is its own version 1.
+            from app.documents import numbers
+
+            doc["display_number"] = numbers.display(
+                doc.get("doc_number"), (doc.get("current_version") or {}).get("version_number") or 1
+            )
             doc["chunk_count"] = chunk_count
             doc["block_count"] = block_count
             doc["page_count"] = page_count

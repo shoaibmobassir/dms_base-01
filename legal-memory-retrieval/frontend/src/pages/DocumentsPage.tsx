@@ -216,6 +216,7 @@ export function DocumentsPage() {
                 }, { replace: true })
               }
               columns={[
+                { key: "number", secondary: true, header: "No.", sortKey: "number", render: (doc) => <MonoId>{doc.doc_number ?? ""}</MonoId> },
                 {
                   key: "name",
                   header: "Name",
