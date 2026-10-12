@@ -1,0 +1,173 @@
+# 21b — MVP implementation tracker
+
+Companion to `21_mvp_dms_launch.md` (the plan) and `21a_mvp_owner_requirements.md` (what the owner supplies).
+This file is the working record: what already exists on `mvp-v1`, what is missing, the order it gets built, and a log.
+
+Branch: `mvp-v1-impl` (cut from `mvp-v1` at `c0198b2`, 2026-10-12). Merge back with `git merge --ff-only mvp-v1-impl`.
+
+Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not in MVP
+
+---
+
+## 1. Baseline (before any MVP work)
+
+- Backend suite on `mvp-v1`: **1,118 passed, 2 failed, 1 skipped** (2026-10-12).
+  Failing before any change: `test_health::test_architecture_and_info` (the architecture doc is not on this branch)
+  and `test_ingest_jobs_api::test_ingest_job_create_and_status` (400 from a path outside the allowed ingest roots in a worktree).
+- Database: 82 tables, 40 migrations applied, 172 matters, 23 clients, 3,127 documents, 16 members.
+- The plan (written against `main`) under-counted what exists: folders, single-copy links, tags, shares, locks, version
+  upload/compare/restore, access modes, grants, screens (walls), access requests, a hash-chained audit log, conflict checks,
+  CSV imports and OIDC sign-in are already on this branch.
+
+## 2. Gap analysis by module (evidence from code and the live schema)
+
+### M1 Firm and identity
+| Item | Status | Evidence / gap |
+|---|---|---|
+| Firm profile (name, descriptor, office) | ✅ | `firm_profile`, `/api/system/firm` |
+| Members, activate/deactivate | ✅ | `members.active`, `people_router` deactivate/reactivate |
+| Roles and permissions | 🟡 | 6 roles, 13 permissions (`firm_roles`, `role_permissions`); no Records Manager, Paralegal, Read-only, Guest; no per-item level "Download" |
+| Groups / teams | ✅ | `teams`, `team_members`, admin routes |
+| SSO (OIDC + PKCE), sessions, API keys | ✅ | `app/auth/*`, `auth_sessions`, `api_keys` |
+| MFA for local accounts | ➖ | no local passwords exist; SSO carries MFA |
+| Service accounts | 🟡 | API keys exist; no "on behalf of" in audit |
+| Lookup tables (classes, statuses, matter types, courts) | ⬜ | values are free text on `documents.document_type`, `matters.matter_type` |
+| Configurable captions | ⬜ | |
+| Firm settings store | ⬜ | settings are environment variables only |
+
+### M2 Clients and matters
+| Item | Status | Evidence / gap |
+|---|---|---|
+| Create / edit client, notes, statuses | ✅ | `firm.clients_router`, `client_notes`, `clients.status` |
+| Client number, group, contacts, IDs, merge | ⬜ | only `client_id` (`CLI-00007`) and name fields |
+| Create / edit matter, team, related matters, events | ✅ | `firm.matters_router`, `matter_members`, `matter_links`, `matter_events` |
+| Matter number per client, configurable format | ⬜ | `matter_code` is free text |
+| Lifecycle Pending → Open → On hold → Closed → Archived | 🟡 | only Open / Closed, with close-check and reopen |
+| Conflict record gate before Open | 🟡 | `conflict_checks` and decisions exist; not tied to matter status |
+| Appendix B.1 profile fields (forum, parties, key dates, custom) | 🟡 | court, jurisdiction, opposing_party, claim_amount exist; no case number, bench, opposing counsel, originating partner, custom fields |
+| Matter templates (folders, defaults) and re-apply | ⬜ | |
+| Matter home: latest documents / latest emails across folders | 🟡 | matter detail lists documents; no folder-agnostic latest stream for emails |
+| My Matters, shared lists, categories | 🟡 | `member_pins` (pinned matters) only |
+| Follow a matter / notifications | ⬜ | |
+| Bulk matter import (CSV, dry run) | ✅ | `firm.imports_router` with templates |
+| Matter notes | 🟡 | client notes exist; matter notes do not |
+| Key dates / deadlines / calendar | ✅ | `court_deadlines`, `calendar_events`, ICS feed |
+
+### M3 Document store
+| Item | Status | Evidence / gap |
+|---|---|---|
+| Upload single / many / folder, policy by file bytes | ✅ | `upload_batches`, `upload_policy.py` (pdf, docx, xlsx, pptx, odt, doc, xls, msg, rtf, txt, md, csv, eml) |
+| Zip expansion, resumable upload | ⬜ | |
+| Virus scan hook | 🟡 | ClamAV client present, off by default |
+| Text extraction | 🟡 | PDF, DOCX, text only; xlsx/pptx/doc/rtf/msg/eml stored as "binary artifact" with no text |
+| OCR for scans and photos | ⬜ | |
+| Permanent human document number (`85423.4`) | ⬜ | ids are random hex (`DOC-3C5E492AE0`) |
+| Profile on upload, inheritance, profile templates | ⬜ | title/type/date only |
+| Folders per matter | ✅ | `workspace_folders`, workspaces routes |
+| Move / copy / also-file (single copy, many places) | ✅ | `document_links`, move-home, copy routes |
+| Related documents | ⬜ | |
+| Tags | ✅ | `document_tags` |
+| Duplicate detection | ✅ | `/api/workspaces/duplicates`, `content_sha256`, `blobs` |
+| Preview (PDF, Office → PDF), find in document, outline | ✅ | Gotenberg rendition, blocks/search/outline routes |
+| Download original / PDF | 🟡 | original yes; zip of folder/matter no |
+| Trash and restore | ✅ | `documents.archived_at`, archive/restore routes |
+| Favourites, recents, My Documents, checked-out list | ⬜ | |
+| Saved filters / saved searches | ⬜ | |
+| Activities panel (job progress, retry, undo) | 🟡 | upload batch status only |
+
+### M4 Versions and check-out
+| Item | Status | Evidence / gap |
+|---|---|---|
+| Upload new version, version list, compare, restore | ✅ | editor routes `versions`, `compare`, `restore`, `commits` |
+| Version comment | 🟡 | `change_summary` exists; not required |
+| Official version, lock a version | ⬜ | |
+| Delete / purge a version | ✅ | `deleted_at`, purge route |
+| Check-out (explicit, long-lived, with due date) | 🟡 | `document_locks` is a short editor session lock with heartbeat and takeover; no check-out/check-in workflow |
+| Stale-base warning | ✅ | `base_version_id` on saves |
+| Reminders for long check-outs | ⬜ | |
+
+### M5 Email
+| Item | Status | Evidence / gap |
+|---|---|---|
+| `.eml` / `.msg` accepted | 🟡 | accepted by policy, stored as binary; no parsing, threads or attachments |
+| Dedupe, multi-location, attachments as documents | ⬜ | |
+| Filing address, mailbox folder sync, Filing inbox | ⬜ | `app/sources` has a connector framework (fake connector only) that mail sync can reuse |
+
+### M6 Security and walls
+| Item | Status | Evidence / gap |
+|---|---|---|
+| Matter access modes, grants with expiry, screens, hide existence | ✅ | `matter_access`, `matter_grants`, `matter_screens`, ACL refresher |
+| Access requests with decision | ✅ | `access_requests` |
+| SQL-level enforcement | ✅ | `doc_acl_state`, `permissions` compiled table |
+| Document privacy / shares | ✅ | `document_access`, `document_shares` |
+| Wall policy objects (types, scope above matter, locked) | 🟡 | per-matter screens only; no client-level or opposing-team policies |
+| Two-person wall removal | ⬜ | |
+| Apply security to contents, mass access change | ⬜ | |
+| View-only switch (no download) | ⬜ | |
+| Access report between dates, blocked attempts | 🟡 | audit rows exist; no report |
+| Unusual-activity alerts | ⬜ | |
+
+### M7 Search and Ask
+| Item | Status | Evidence / gap |
+|---|---|---|
+| Full-text + vector + rerank retrieval with ACL | ✅ | `app/retrieval`, engine v2 |
+| Ask the Firm with citations and grounding check | ✅ | `answers` router, `app/grounding` |
+| Find-only shape (no follow-up drafting), matter facts card | 🟡 | follow-ups exist; needs trimming and the facts card |
+| Classic search with profile filters, operators, saved searches | 🟡 | `/api/search` (one endpoint), documents facets; no saved searches |
+| Go to document number | ⬜ | depends on document numbers |
+
+### M8 Records
+| Item | Status | Evidence / gap |
+|---|---|---|
+| Close matter with checks, reopen | ✅ | close-check / close / reopen |
+| Archive rule | 🟡 | `20261007c_archive_rule.sql` |
+| Declare record, retention schedules, legal hold, disposition, client-file export | ⬜ | |
+
+### M9 Audit
+| Item | Status | Evidence / gap |
+|---|---|---|
+| Append-only hash-chained audit, verify, export bundle | ✅ | `audit_events.prev_hash/hash`, `/events/verify`, `/export-bundle` |
+| Per-document history | ✅ | `document_events`, `/history` |
+| Audit viewer filters, CSV, usage report | 🟡 | events endpoint; no usage report |
+
+### M10 External sharing · M11 Migration · M12 Admin
+| Item | Status | Evidence / gap |
+|---|---|---|
+| External links, guests, upload requests | ⬜ | |
+| CSV imports for clients/matters/people | ✅ | |
+| Document archive import wizard, mappings, dry run | 🟡 | ingest jobs from allowed server folders; no mapping or dry run |
+| Admin console (users, roles, teams, walls) | ✅ | `admin` router + AdminPage |
+| Lookups, templates, retention, settings screens | ⬜ | |
+| Webhooks | ⬜ | `domain_events` table exists as a source |
+
+## 3. Build order (series)
+
+Each step ends with tests green, a live HTTP check, and a commit. The static bundle is rebuilt once per phase.
+
+| # | Step | Plan phase | Status |
+|---|---|---|---|
+| S0 | Docs: plan on branch, owner requirements, this tracker, IP origin entry | P0 | ✅ |
+| S1 | Feature switches, route removal, SPA gating | P0 | ✅ |
+| S2 | Firm settings store + lookup tables (classes, statuses, matter types, practice areas, courts) + captions | P1 | ⬜ |
+| S3 | Document numbers (`number.version`), go-to by number, numbers in lists and downloads | P2 | ⬜ |
+| S4 | Client number, matter number format, lifecycle (Pending / On hold / Archived), conflict gate | P1 | ⬜ |
+| S5 | Matter profile fields (Appendix B.1) + admin-defined custom fields | P1 | ⬜ |
+| S6 | Matter templates: folder tree, defaults, re-apply | P1 | ⬜ |
+| S7 | Document profile (Appendix B.2), profile on upload, inheritance, mass edit | P2 | ⬜ |
+| S8 | Text extraction for xlsx, pptx, rtf, doc; OCR for scans; zip upload | P2 | ⬜ |
+| S9 | Check-out / check-in workflow, official and locked versions, required version comment, reminders | P3 | ⬜ |
+| S10 | Recents, favourites, My Matters lists, My Documents, saved searches, related documents | P2 | ⬜ |
+| S11 | Roles to Appendix G, apply-to-contents, mass access change, view-only, wall policies, two-person removal, access report | P4 | ⬜ |
+| S12 | Search operators and filters; Ask find-only shape and matter facts card | P5 | ⬜ |
+| S13 | Email pipeline: parse, dedupe, attachments, threads; filing address; mailbox sync; Filing inbox | P6 | ⬜ |
+| S14 | Records: declare, retention, holds, disposition, export; follow and notifications | P7 | ⬜ |
+| S15 | External links, guests, upload requests; import wizard | P8 | ⬜ |
+| S16 | Hardening, load test, runbooks | P9 | ⬜ |
+
+## 4. Log
+
+| Date | Step | What happened |
+|---|---|---|
+| 2026-10-12 | setup | Branch `mvp-v1-impl` cut from `mvp-v1`; baseline 1,118 passed / 2 failed (both pre-existing). |
+| 2026-10-12 | S1 | Feature switches in `app/config.py`; `app/api/surface.py` registers only enabled services and removes in-browser editing routes from the editor service; `/api/system/info` publishes `surface`; SPA hides navigation, routes, palette entries and buttons. 14 new tests. Live check on :8031: 10 disabled services answer 404, DMS services 200. |
+| 2026-10-12 | S0 | Plan 21, owner requirements (21a), this tracker (21b) and the IP origin entry added to the branch. |
