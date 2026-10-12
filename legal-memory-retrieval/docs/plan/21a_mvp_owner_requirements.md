@@ -36,6 +36,12 @@ Status key: ⏳ waiting · ✅ answered · 🔒 blocks a phase (cannot be defaul
 | D20 | **OCR languages.** | English + Hindi. | P2 | ⏳ | Low |
 | D21 | **Where email may be filed.** Any folder, or only folders marked for email? | Any folder the user can edit. | P6 | ⏳ | Low |
 | D22 | **Who can read a filed email.** Same as its folder, only the people on the email, or only the filer. | Same as its folder; the filer can choose the other two per email. | P6 | ⏳ | Low |
+| D23 | **Two identifiers on a matter.** The old reference (`CORP/BEN/10042/2026`, used in search and Ask citations) and the new matter number (`00007-0068`). Show both, or retire the old one from screens? | Show both: number first, reference beside it. *(Built this way in S4.)* | P1 | ⏳ | Low |
+| D24 | **What the conflict check must cover.** | Every party named as the other side (separated by `;`), or the client when no other side is named yet. A hit needs a decision from Risk (clear, waived or conflict). *(Built in S4.)* | P1 | ⏳ | Low |
+| D25 | **Closed and archived matters: read-only?** Today documents can still be added to a closed matter. Most of the demo matters (162 of 172) are closed. | Make closed and archived matters read-only in the records step (S14), with reopen as the way back. | P7 | ⏳ | Medium |
+| D26 | **Starting numbers.** Should document, client and matter numbers continue from your current system's numbers? | Start after the highest number already in the database (documents from 1; new clients from 903). | P8 | ⏳ | Medium (numbers are permanent once issued) |
+
+**Built so far against these defaults:** D1 (S4), D4 and D5 (S4), D7 and D8 (S2), D18 (S1), D2 for the navigation only (S2).
 
 ## 2. Accounts and infrastructure (I cannot create these)
 

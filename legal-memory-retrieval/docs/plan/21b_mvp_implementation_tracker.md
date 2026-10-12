@@ -31,19 +31,20 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 | SSO (OIDC + PKCE), sessions, API keys | ✅ | `app/auth/*`, `auth_sessions`, `api_keys` |
 | MFA for local accounts | ➖ | no local passwords exist; SSO carries MFA |
 | Service accounts | 🟡 | API keys exist; no "on behalf of" in audit |
-| Lookup tables (classes, statuses, matter types, courts) | ⬜ | values are free text on `documents.document_type`, `matters.matter_type` |
-| Configurable captions | ⬜ | |
-| Firm settings store | ⬜ | settings are environment variables only |
+| Lookup tables (classes, statuses, matter types, courts) | ✅ | `lookup_lists`, `lookup_values`, `/api/lookups`, Admin → Lists. Records still store the label text; S5/S7 move them to keys |
+| Configurable captions | 🟡 | settings `captions.*`, served at `/api/system/firm`, used by the sidebar; page headings still say Client/Matter |
+| Firm settings store | ✅ | `firm_settings` + registry in `app/firm/settings.py` (31 settings), `/api/settings`, Admin → Settings |
 
 ### M2 Clients and matters
 | Item | Status | Evidence / gap |
 |---|---|---|
 | Create / edit client, notes, statuses | ✅ | `firm.clients_router`, `client_notes`, `clients.status` |
-| Client number, group, contacts, IDs, merge | ⬜ | only `client_id` (`CLI-00007`) and name fields |
+| Client number | ✅ | `clients.client_seq`, `client_number`, format setting |
+| Client group, contacts, IDs, merge | ⬜ | |
 | Create / edit matter, team, related matters, events | ✅ | `firm.matters_router`, `matter_members`, `matter_links`, `matter_events` |
-| Matter number per client, configurable format | ⬜ | `matter_code` is free text |
-| Lifecycle Pending → Open → On hold → Closed → Archived | 🟡 | only Open / Closed, with close-check and reopen |
-| Conflict record gate before Open | 🟡 | `conflict_checks` and decisions exist; not tied to matter status |
+| Matter number per client, configurable format | ✅ | `matters.client_matter_seq`, `matter_number`; `app/firm/numbering.py` |
+| Lifecycle Pending → Open → On hold → Closed → Archived | ✅ | open / archive / unarchive routes; edits cannot jump the gates. Closed and archived are not yet read-only (S14) |
+| Conflict record gate before Open | ✅ | a matter is Pending until a covering check is clear or waived; filing into a pending matter is refused |
 | Appendix B.1 profile fields (forum, parties, key dates, custom) | 🟡 | court, jurisdiction, opposing_party, claim_amount exist; no case number, bench, opposing counsel, originating partner, custom fields |
 | Matter templates (folders, defaults) and re-apply | ⬜ | |
 | Matter home: latest documents / latest emails across folders | 🟡 | matter detail lists documents; no folder-agnostic latest stream for emails |
@@ -61,7 +62,7 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 | Virus scan hook | 🟡 | ClamAV client present, off by default |
 | Text extraction | 🟡 | PDF, DOCX, text only; xlsx/pptx/doc/rtf/msg/eml stored as "binary artifact" with no text |
 | OCR for scans and photos | ⬜ | |
-| Permanent human document number (`85423.4`) | ⬜ | ids are random hex (`DOC-3C5E492AE0`) |
+| Permanent human document number (`85423.4`) | ✅ | `documents.doc_number` from a column default; `app/documents/numbers.py` |
 | Profile on upload, inheritance, profile templates | ⬜ | title/type/date only |
 | Folders per matter | ✅ | `workspace_folders`, workspaces routes |
 | Move / copy / also-file (single copy, many places) | ✅ | `document_links`, move-home, copy routes |
@@ -114,7 +115,7 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 | Ask the Firm with citations and grounding check | ✅ | `answers` router, `app/grounding` |
 | Find-only shape (no follow-up drafting), matter facts card | 🟡 | follow-ups exist; needs trimming and the facts card |
 | Classic search with profile filters, operators, saved searches | 🟡 | `/api/search` (one endpoint), documents facets; no saved searches |
-| Go to document number | ⬜ | depends on document numbers |
+| Go to document number | ✅ | `/api/documents/by-number/{ref}`, command palette, list search |
 
 ### M8 Records
 | Item | Status | Evidence / gap |
@@ -148,9 +149,9 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 |---|---|---|---|
 | S0 | Docs: plan on branch, owner requirements, this tracker, IP origin entry | P0 | ✅ |
 | S1 | Feature switches, route removal, SPA gating | P0 | ✅ |
-| S2 | Firm settings store + lookup tables (classes, statuses, matter types, practice areas, courts) + captions | P1 | ⬜ |
-| S3 | Document numbers (`number.version`), go-to by number, numbers in lists and downloads | P2 | ⬜ |
-| S4 | Client number, matter number format, lifecycle (Pending / On hold / Archived), conflict gate | P1 | ⬜ |
+| S2 | Firm settings store + lookup tables (classes, statuses, matter types, practice areas, courts) + captions | P1 | ✅ |
+| S3 | Document numbers (`number.version`), go-to by number, numbers in lists and downloads | P2 | ✅ |
+| S4 | Client number, matter number format, lifecycle (Pending / On hold / Archived), conflict gate | P1 | ✅ (closed/archived read-only moves to S14) |
 | S5 | Matter profile fields (Appendix B.1) + admin-defined custom fields | P1 | ⬜ |
 | S6 | Matter templates: folder tree, defaults, re-apply | P1 | ⬜ |
 | S7 | Document profile (Appendix B.2), profile on upload, inheritance, mass edit | P2 | ⬜ |
@@ -171,3 +172,17 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | 2026-10-12 | setup | Branch `mvp-v1-impl` cut from `mvp-v1`; baseline 1,118 passed / 2 failed (both pre-existing). |
 | 2026-10-12 | S1 | Feature switches in `app/config.py`; `app/api/surface.py` registers only enabled services and removes in-browser editing routes from the editor service; `/api/system/info` publishes `surface`; SPA hides navigation, routes, palette entries and buttons. 14 new tests. Live check on :8031: 10 disabled services answer 404, DMS services 200. |
 | 2026-10-12 | S0 | Plan 21, owner requirements (21a), this tracker (21b) and the IP origin entry added to the branch. |
+| 2026-10-12 | S2 | Firm settings (registry of 31, typed validation, only changed values stored) and pick-lists (8 system lists seeded, Indian courts, values in use imported; retire not delete; locked matter-status list). `/api/settings`, `/api/lookups`, Admin tabs. 28 API tests + browser test. Browser tests gain an `mvp` project. |
+| 2026-10-12 | S3 | `documents.doc_number` (3,127 documents numbered in arrival order; sequence not owned by the column so numbers are never reused). Detail, list, by-number lookup, numbered download names, header chip, list column, palette go-to. 37 tests + 2 browser tests. |
+| 2026-10-13 | S4 | Client numbers (23) and matter numbers (172) backfilled; formats are firm settings. Pending and Archived statuses; conflict-check gate using the existing conflict search (a check run *for* a matter skips that matter's own other side); filing into pending matters refused; archive / bring back. 16 tests + browser test of pending → check → open. |
+| 2026-10-13 | build | Static bundle rebuilt and committed; the built app passes the 6 `mvp` browser tests on :8031. Backend suite: 1,213 passed, same 2 pre-existing failures. |
+
+## 5. Things found along the way
+
+- **The plan under-counted the code base.** A real conflict search (clients, aliases, subsidiaries, every matter's other side, with Risk decisions) already existed, so S4 wired it to the matter lifecycle instead of building a "record only" gate.
+- **Cold-start hazard (pre-existing).** Creating a matter queues a background rebuild of its search profile, which loads the embedding model in a worker thread. If another request loads the same model on the request thread at that moment, both stall. A warmed server preloads the model, so production is unaffected; tests must call `wait_for_indexing()` after creating a matter. Worth a lock around first model load in S16.
+- **A full corpus re-ingest drops tables (`schema.sql` has DROP statements)** while `schema_migrations` still says every migration ran, so columns added by migrations (`doc_number`, `client_number`, `matter_number`, and many older ones) would be lost. Pre-existing; needs a decision before any re-ingest (fold migrations into `schema.sql`, or have ingest stop dropping).
+- **Older tests assume pre-MVP behaviour.** `tests/conftest.py` switches every feature on and pins "a matter opens at once" for the run, restoring the firm's own setting afterwards. New MVP behaviour is tested in its own files with the setting set explicitly.
+- **Killing a test run skips its cleanup.** Twice a killed run left test matters and a stale setting in the shared database; both were removed by hand. Prefer letting runs finish.
+- **FastAPI 0.141 registers routers lazily**, so route-absence checks read the OpenAPI document and real HTTP status codes, not `app.routes`.
+
