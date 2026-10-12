@@ -287,10 +287,14 @@ export type SearchResult = {
   snippet?: string | null
 }
 
+/** The firm's own words for Client and Matter (firm settings, captions.*). */
+export type Captions = { client: string; clients: string; matter: string; matters: string }
+
 export type FirmProfile = {
   name: string
   descriptor: string | null
   office: string | null
+  captions?: Captions
 }
 
 export type SystemInfo = {

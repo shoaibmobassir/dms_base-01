@@ -5,11 +5,12 @@ import { usePinnedMatters, useRecentConversations } from "@/api/resources";
 import { useApp } from "@/context/AppContext";
 import { can, useMyAccess } from "@/api/access";
 import { onSurface, useSurface, type Feature } from "@/api/surface";
+import type { Captions } from "@/api/types";
 
 // Admin shows only for people who administer something (plan §5).
-const ADMIN_PERMISSIONS = ["users.manage", "teams.manage", "roles.manage", "walls.manage", "audit.read"];
+const ADMIN_PERMISSIONS = ["users.manage", "teams.manage", "roles.manage", "walls.manage", "audit.read", "settings.manage"];
 
-type NavItemConfig = { to: string; icon: string; label: string; end?: boolean; hint?: string; feature?: Feature };
+type NavItemConfig = { to: string; icon: string; label: string; end?: boolean; hint?: string; feature?: Feature; caption?: keyof Captions };
 
 // Navigation decided in docs/ui-roadmap/00_ROADMAP.md §5 (Q7). Research joins "Work"
 // when its page ships (P7) — the sidebar only lists sections that exist.
@@ -20,7 +21,7 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
       { to: "/", icon: "home", label: "Home", end: true },
       { to: "/chat", icon: "edit_note", label: "Assistant", hint: "Draft and review documents", feature: "assistant" },
       { to: "/ask", icon: "manage_search", label: "Ask the Firm", hint: "Find what the firm already knows", feature: "ask" },
-      { to: "/matters", icon: "gavel", label: "Matters" },
+      { to: "/matters", icon: "gavel", label: "Matters", caption: "matters" },
       { to: "/calendar", icon: "event", label: "Calendar" },
     ],
   },
@@ -38,7 +39,7 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
     label: "Knowledge",
     items: [
       { to: "/arguments", icon: "balance", label: "Arguments", feature: "knowledge" },
-      { to: "/clients", icon: "apartment", label: "Clients" },
+      { to: "/clients", icon: "apartment", label: "Clients", caption: "clients" },
       { to: "/people", icon: "groups", label: "People" },
     ],
   },
@@ -49,11 +50,13 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
 ];
 
 function NavItem({ item, collapsed }: { item: NavItemConfig; collapsed?: boolean }) {
+  const { firm } = useApp();
+  const text = (item.caption && firm?.captions?.[item.caption]) || item.label;
   return (
     <NavLink
       to={item.to}
       end={item.end}
-      title={collapsed ? item.label : item.hint}
+      title={collapsed ? text : item.hint}
       data-testid={`nav-${item.label.replace(/[^a-z]/gi, "-").toLowerCase()}`}
       className={({ isActive }) =>
         cn(
@@ -73,7 +76,7 @@ function NavItem({ item, collapsed }: { item: NavItemConfig; collapsed?: boolean
           />
           {!collapsed && (
             <span className="min-w-0">
-              <span className="block truncate">{item.label}</span>
+              <span className="block truncate">{text}</span>
               {item.hint && (
                 <span aria-hidden className="block truncate text-xs font-normal text-muted-foreground">
                   {item.hint}

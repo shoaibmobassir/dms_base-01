@@ -172,6 +172,12 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     ):
         mount(name, router, listed=False)
 
+    # Firm configuration (plan 21 S2): settings and pick-lists.
+    from app.api.routers import firm_config
+
+    mount("settings", firm_config.settings_router)
+    mount("lookups", firm_config.lookups_router)
+
     # Workspaces (plan 22, W0): single-copy documents shown in many workspaces. Matters
     # use the workspaces service for folders, links and moves even when projects are off.
     mount("projects", workspaces.projects_router)

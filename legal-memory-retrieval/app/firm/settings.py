@@ -1,0 +1,230 @@
+"""Firm settings a firm admin changes in the app (plan 21 S2, Appendix H).
+
+The registry below is the single list of settings: its type, default, limits and the
+words shown on the settings screen. ``firm_settings`` stores only the ones a firm has
+changed, so a new default reaches every firm that never touched it.
+
+Nothing here is secret: any signed-in member may read settings (the UI needs captions
+and limits); changing one needs the ``settings.manage`` permission.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from typing import Any
+
+from app import access
+from app.audit import events as audit
+from app.firm import FirmError, emit, guard
+
+PERMISSION = "settings.manage"
+
+
+@dataclass(frozen=True)
+class Setting:
+    key: str
+    kind: str  # bool | int | text | choice
+    default: Any
+    label: str
+    help: str
+    group: str
+    choices: tuple[tuple[str, str], ...] = ()  # (value, label) for kind == "choice"
+    minimum: int | None = None
+    maximum: int | None = None
+    max_length: int = 60
+    pattern_tokens: tuple[str, ...] = field(default=())  # tokens a format string may use
+
+
+def _s(*args, **kwargs) -> Setting:
+    return Setting(*args, **kwargs)
+
+
+REGISTRY: tuple[Setting, ...] = (
+    # ── Words on screen ──────────────────────────────────────────────────
+    _s("captions.client", "text", "Client", "Word for a client", "Shown wherever the app says Client. In-house teams often use Department.", "Words on screen", max_length=30),
+    _s("captions.clients", "text", "Clients", "Word for clients (plural)", "", "Words on screen", max_length=30),
+    _s("captions.matter", "text", "Matter", "Word for a matter", "Shown wherever the app says Matter. Some teams use Project or File.", "Words on screen", max_length=30),
+    _s("captions.matters", "text", "Matters", "Word for matters (plural)", "", "Words on screen", max_length=30),
+    # ── Numbering ────────────────────────────────────────────────────────
+    _s("numbering.client_format", "text", "{seq:05}", "Client number format",
+       "How a new client's number is written. {seq} is the next client number; {seq:05} pads it to five digits.",
+       "Numbering", max_length=40, pattern_tokens=("seq", "year")),
+    _s("numbering.matter_format", "text", "{client}-{seq:04}", "Matter number format",
+       "How a new matter's number is written. {client} is the client number, {seq} the matter's running number for that client, {year} the opening year.",
+       "Numbering", max_length=60, pattern_tokens=("client", "seq", "year")),
+    _s("numbering.client_manual", "bool", False, "Let people type a client number", "Off: numbers are always assigned automatically.", "Numbering"),
+    # ── Matters ──────────────────────────────────────────────────────────
+    _s("matters.require_conflict_check", "bool", True, "A conflict check must be recorded before a matter opens",
+       "A new matter stays Pending until a conflict check with a result is attached.", "Matters"),
+    _s("matters.pending_accepts_documents", "bool", False, "Documents can be filed into a Pending matter",
+       "Off: uploads and email wait until the matter is open.", "Matters"),
+    _s("matters.default_access", "choice", "team", "Who can see a new matter",
+       "The starting point; the responsible partner can change it per matter.", "Matters",
+       choices=(("open", "Everyone in the firm"), ("team", "The matter team only"), ("restricted", "Named people only"))),
+    _s("matters.who_can_create", "choice", "permission", "Who can create matters", "", "Matters",
+       choices=(("permission", "People whose role allows it"), ("partners", "Partners and administrators only"))),
+    # ── Documents ────────────────────────────────────────────────────────
+    _s("documents.force_folder", "bool", True, "Every document must sit in a folder",
+       "Off: documents may sit loose at the top of a matter.", "Documents"),
+    _s("documents.allow_adhoc_folders", "bool", True, "People can add their own folders",
+       "Off: only the folders from the matter's template exist.", "Documents"),
+    _s("documents.max_upload_mb", "int", 100, "Largest file that can be uploaded (MB)", "", "Documents", minimum=1, maximum=2048),
+    _s("documents.ocr_languages", "text", "eng+hin", "Languages to read in scanned documents",
+       "Language codes joined with +, for example eng+hin.", "Documents", max_length=60),
+    _s("documents.require_version_comment", "bool", True, "A note is required with every new version", "", "Documents"),
+    # ── Check-out ────────────────────────────────────────────────────────
+    _s("checkout.default_days", "int", 7, "Days a document stays checked out before a reminder", "", "Check-out", minimum=1, maximum=90),
+    _s("checkout.reminder_every_days", "int", 3, "Days between reminders after that", "", "Check-out", minimum=1, maximum=30),
+    # ── Email ────────────────────────────────────────────────────────────
+    _s("email.filing_targets", "choice", "any", "Where email can be filed", "", "Email",
+       choices=(("any", "Any folder"), ("email_folders", "Only folders marked for email"))),
+    _s("email.default_access", "choice", "inherit", "Who can read a filed email", "The filer can choose differently per email if allowed below.", "Email",
+       choices=(("inherit", "Whoever can read its folder"), ("participants", "Only the people on the email"), ("me", "Only the person who filed it"))),
+    _s("email.access_override", "bool", True, "The filer can choose who reads each email", "", "Email"),
+    _s("email.confirmation_default", "bool", False, "Send a confirmation when an email is filed", "Each person can change this for themselves.", "Email"),
+    # ── Sharing outside the firm ─────────────────────────────────────────
+    _s("sharing.enabled", "bool", True, "Documents can be shared outside the firm by link", "", "Sharing outside the firm"),
+    _s("sharing.default_days", "int", 7, "Days a new link lasts", "", "Sharing outside the firm", minimum=1, maximum=90),
+    _s("sharing.max_days", "int", 90, "Longest a link may last (days)", "", "Sharing outside the firm", minimum=1, maximum=365),
+    _s("sharing.passcode_required", "bool", False, "Every link needs a passcode", "", "Sharing outside the firm"),
+    _s("sharing.download_default", "bool", False, "New links allow download", "", "Sharing outside the firm"),
+    _s("sharing.upload_request_max_files", "int", 10, "Most files one upload request accepts", "", "Sharing outside the firm", minimum=1, maximum=100),
+    # ── Records ──────────────────────────────────────────────────────────
+    _s("records.digest_days", "int", 30, "Days between retention summaries", "The records manager is emailed what has become due for review.", "Records", minimum=1, maximum=365),
+    _s("records.export_link_days", "int", 7, "Days a client-file export stays downloadable", "", "Records", minimum=1, maximum=90),
+    # ── Sign-in ──────────────────────────────────────────────────────────
+    _s("session.idle_minutes", "int", 480, "Minutes of inactivity before sign-out", "", "Sign-in", minimum=5, maximum=1440),
+)
+
+BY_KEY: dict[str, Setting] = {s.key: s for s in REGISTRY}
+
+
+def _coerce(setting: Setting, value: Any) -> Any:
+    """Return ``value`` as the setting's type, or raise FirmError(422) saying what is wrong."""
+    name = setting.label
+    if setting.kind == "bool":
+        if not isinstance(value, bool):
+            raise FirmError(422, f"{name}: choose yes or no")
+        return value
+    if setting.kind == "int":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise FirmError(422, f"{name}: enter a whole number")
+        if setting.minimum is not None and value < setting.minimum:
+            raise FirmError(422, f"{name}: the smallest allowed is {setting.minimum}")
+        if setting.maximum is not None and value > setting.maximum:
+            raise FirmError(422, f"{name}: the largest allowed is {setting.maximum}")
+        return value
+    if setting.kind == "choice":
+        allowed = [c[0] for c in setting.choices]
+        if value not in allowed:
+            raise FirmError(422, f"{name}: choose one of {', '.join(allowed)}")
+        return value
+    if not isinstance(value, str) or not value.strip():
+        raise FirmError(422, f"{name}: enter some text")
+    text = value.strip()
+    if len(text) > setting.max_length:
+        raise FirmError(422, f"{name}: at most {setting.max_length} characters")
+    if setting.pattern_tokens:
+        check_format(text, setting.pattern_tokens, name)
+    return text
+
+
+def check_format(pattern: str, tokens: tuple[str, ...], name: str = "Format") -> None:
+    """A number format may use only its own {tokens} (optionally {token:05}) and must contain {seq}."""
+    import string
+
+    try:
+        fields = [(f, spec) for _, f, spec, _ in string.Formatter().parse(pattern) if f is not None]
+    except ValueError as exc:
+        raise FirmError(422, f"{name}: unbalanced braces") from exc
+    for f, spec in fields:
+        if f not in tokens:
+            raise FirmError(422, f"{name}: {{{f}}} is not available here; use {', '.join('{' + t + '}' for t in tokens)}")
+        if spec and not (spec.isdigit() and len(spec) <= 3):
+            raise FirmError(422, f"{name}: write padding as {{{f}:05}}")
+    if "seq" not in [f for f, _ in fields]:
+        raise FirmError(422, f"{name}: must contain {{seq}} so every number is different")
+    literal = "".join(lit for lit, *_ in string.Formatter().parse(pattern))
+    if any(ch in literal for ch in "/\\\n\t"):
+        raise FirmError(422, f"{name}: use letters, digits, dashes and dots between the parts")
+
+
+def _stored(conn) -> dict[str, Any]:
+    return {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM firm_settings").fetchall()}
+
+
+def values(conn) -> dict[str, Any]:
+    """Every setting's current value (the default unless the firm changed it)."""
+    stored = _stored(conn)
+    return {s.key: stored.get(s.key, s.default) for s in REGISTRY}
+
+
+def get(conn, key: str) -> Any:
+    setting = BY_KEY[key]  # a KeyError here is a programming mistake, not a request error
+    row = conn.execute("SELECT value FROM firm_settings WHERE key = %s", (key,)).fetchone()
+    return row["value"] if row else setting.default
+
+
+def describe(conn) -> list[dict]:
+    """The settings screen: every setting with its value, default and the words to show."""
+    stored = _stored(conn)
+    return [
+        {
+            "key": s.key, "group": s.group, "kind": s.kind, "label": s.label, "help": s.help,
+            "value": stored.get(s.key, s.default), "default": s.default, "changed": s.key in stored,
+            "choices": [{"value": v, "label": l} for v, l in s.choices],
+            "minimum": s.minimum, "maximum": s.maximum,
+            "max_length": s.max_length if s.kind == "text" else None,
+        }
+        for s in REGISTRY
+    ]
+
+
+def _setting(key: str) -> Setting:
+    setting = BY_KEY.get(key)
+    if setting is None:
+        raise FirmError(404, "No such setting")
+    return setting
+
+
+@guard
+def set_value(conn, member_id: str | None, key: str, value: Any) -> dict:
+    access.require_permission(conn, member_id, PERMISSION)
+    setting = _setting(key)
+    new = _coerce(setting, value)
+    old = get(conn, key)
+    if key == "sharing.default_days" and new > get(conn, "sharing.max_days"):
+        raise FirmError(422, "A new link cannot last longer than the longest a link may last")
+    if key == "sharing.max_days" and new < get(conn, "sharing.default_days"):
+        raise FirmError(422, "The longest a link may last cannot be shorter than a new link's life")
+    with conn.transaction():
+        conn.execute(
+            """INSERT INTO firm_settings (key, value, updated_by) VALUES (%s, %s::jsonb, %s)
+               ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()""",
+            (key, json.dumps(new), member_id),
+        )
+        emit(conn, "settings.changed", "setting", key, actor=member_id, payload={"value": new})
+    conn.commit()
+    audit.record("admin.setting_changed", member_id=member_id, object_type="setting", object_id=key, detail={"from": old, "to": new})
+    return {"key": key, "value": new, "default": setting.default, "changed": True}
+
+
+@guard
+def reset(conn, member_id: str | None, key: str) -> dict:
+    access.require_permission(conn, member_id, PERMISSION)
+    setting = _setting(key)
+    old = get(conn, key)
+    with conn.transaction():
+        conn.execute("DELETE FROM firm_settings WHERE key = %s", (key,))
+        emit(conn, "settings.changed", "setting", key, actor=member_id, payload={"value": setting.default, "reset": True})
+    conn.commit()
+    if old != setting.default:
+        audit.record("admin.setting_changed", member_id=member_id, object_type="setting", object_id=key,
+                     detail={"from": old, "to": setting.default, "reset": True})
+    return {"key": key, "value": setting.default, "default": setting.default, "changed": False}
+
+
+def captions(conn) -> dict[str, str]:
+    """The renamable words, for the UI shell."""
+    v = values(conn)
+    return {k.split(".", 1)[1]: v[k] for k in v if k.startswith("captions.")}

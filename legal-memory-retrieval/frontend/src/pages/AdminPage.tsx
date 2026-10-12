@@ -28,14 +28,17 @@ import { useConfirm } from "@/components/common/Confirm";
 import { Field } from "@/components/common/Field";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
+import { ListsSection, SettingsSection } from "@/components/admin/FirmConfig";
 
-type Section = "users" | "teams" | "walls" | "requests" | "import" | "archive";
+type Section = "users" | "teams" | "walls" | "requests" | "settings" | "lists" | "import" | "archive";
 
 const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "users", label: "Users & roles", permission: ["users.manage", "roles.manage", "walls.manage"] },
   { key: "teams", label: "Teams", permission: ["teams.manage"] },
   { key: "walls", label: "Ethical walls", permission: ["walls.manage", "audit.read"] },
   { key: "requests", label: "Access requests", permission: ["access_requests.decide", "walls.manage"] },
+  { key: "settings", label: "Settings", permission: ["settings.manage"] },
+  { key: "lists", label: "Lists", permission: ["settings.manage"] },
   { key: "import", label: "Import", permission: ["users.manage", "clients.create", "matters.create"] },
   { key: "archive", label: "Archive", permission: ["users.manage"] },
 ];
@@ -53,7 +56,7 @@ export function AdminPage() {
   }
   return (
     <div className="space-y-8" data-testid="admin-page">
-      <PageHeader compact title="Administration" subtitle="People, roles, teams and who can see which matters. Every change is audited." />
+      <PageHeader compact title="Administration" subtitle="People, roles, teams, firm settings and who can see which matters. Every change is audited." />
       <div className="flex flex-wrap gap-1 border-b border-border">
         {visible.map((s) => (
           <button
@@ -73,6 +76,8 @@ export function AdminPage() {
       {active === "teams" && <TeamsSection />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}
+      {active === "settings" && <SettingsSection />}
+      {active === "lists" && <ListsSection />}
       {active === "import" && <ImportSection />}
       {active === "archive" && <ArchiveSection />}
     </div>

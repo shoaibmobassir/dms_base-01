@@ -9,6 +9,21 @@ const PORT = Number(process.env.E2E_PORT ?? 8010);
 const AUTH_PORT = 8011;
 const IDP_PORT = 8012;
 const python = `"${path.join(backendDir, ".venv/bin/python")}"`;
+// Third stack: the MVP build (plan 21), with every optional feature left at its default (off).
+const MVP_PORT = 8013;
+// Point the mvp specs at a server you already have running (e.g. a Vite dev server) and skip starting any.
+const MVP_URL = process.env.E2E_MVP_URL;
+// The older specs cover features the MVP build switches off, so their server switches them back on.
+const ALL_FEATURES = {
+  FEATURE_ASSISTANT: "true",
+  FEATURE_AI_REVIEW: "true",
+  FEATURE_RESEARCH: "true",
+  FEATURE_WORD_EDITOR: "true",
+  FEATURE_PROJECTS: "true",
+  FEATURE_KNOWLEDGE: "true",
+};
+// Anchored to the file name: a checkout's own folder may contain "mvp-".
+const MVP_SPECS = /[\\/]mvp-[^\\/]*\.spec\.ts$/;
 
 /**
  * End-to-end tests drive the built SPA (`npm run build` → ../static) served by the
@@ -32,10 +47,11 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "app", testIgnore: /auth\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${PORT}` } },
+    { name: "app", testIgnore: [/auth\.spec\.ts/, MVP_SPECS], use: { baseURL: `http://127.0.0.1:${PORT}` } },
     { name: "auth", testMatch: /auth\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${AUTH_PORT}` } },
+    { name: "mvp", testMatch: MVP_SPECS, use: { baseURL: MVP_URL ?? `http://127.0.0.1:${MVP_PORT}` } },
   ],
-  webServer: [
+  webServer: MVP_URL ? [] : [
     {
       command: `${python} -m uvicorn app.api.main:app --port ${PORT}`,
       cwd: backendDir,
@@ -43,7 +59,18 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       // Models are cached locally; offline mode stops a flaky network from stalling their load.
-      env: { AUTH_ENABLED: "false", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1" },
+      env: { AUTH_ENABLED: "false", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", ...ALL_FEATURES },
+    },
+    {
+      command: `${python} -m uvicorn app.api.main:app --port ${MVP_PORT}`,
+      cwd: backendDir,
+      url: `http://127.0.0.1:${MVP_PORT}/api/system/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        AUTH_ENABLED: "false", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1",
+        ...Object.fromEntries(Object.keys(ALL_FEATURES).map((k) => [k, "false"])),
+      },
     },
     {
       command: `${python} scripts/fake_idp.py --port ${IDP_PORT}`,

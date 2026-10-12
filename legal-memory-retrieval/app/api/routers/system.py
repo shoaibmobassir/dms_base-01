@@ -103,9 +103,18 @@ def system_info() -> dict:
 
 @router.get("/firm")
 def firm() -> dict:
-    """Firm identity for the UI shell (name, descriptor, office)."""
+    """Firm identity for the UI shell (name, descriptor, office) and the firm's words for Client and Matter."""
+    from app.firm import settings as firm_settings
+
     with connect() as conn:
-        return firm_profile(conn)
+        profile = dict(firm_profile(conn))
+        try:
+            profile["captions"] = firm_settings.captions(conn)
+        except Exception:
+            # Settings table missing (migrations not applied yet): the shell still needs a name.
+            conn.rollback()
+            profile["captions"] = {k.split(".", 1)[1]: s.default for k, s in firm_settings.BY_KEY.items() if k.startswith("captions.")}
+        return profile
 
 
 @router.get("/architecture")
