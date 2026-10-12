@@ -4,6 +4,13 @@ Seed first:  python scripts/migrate.py && python scripts/seed_demo.py
 """
 from __future__ import annotations
 
+import os
+
+# The suite covers every feature in the code base, including the ones the MVP build
+# switches off (plan 21). tests/test_mvp_surface.py checks the MVP defaults separately.
+for _flag in ("ASSISTANT", "AI_REVIEW", "RESEARCH", "WORD_EDITOR", "PROJECTS", "KNOWLEDGE"):
+    os.environ.setdefault(f"FEATURE_{_flag}", "true")
+
 from dataclasses import dataclass
 from pathlib import Path
 

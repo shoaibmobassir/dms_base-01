@@ -61,6 +61,19 @@ class Settings(BaseSettings):
     # Plan 22 workbench: projects, workspaces and playbooks APIs (WORKBENCH_ENABLED=false turns them off).
     workbench_enabled: bool = True
 
+    # ── Product surface (plan 21 MVP) ─────────────────────────────────────
+    # The MVP is a matter-centric DMS with Ask the Firm as its only AI. Everything
+    # else stays in the code base, switched off: a disabled feature's routes are not
+    # registered at all (see app/api/surface.py) and its screens leave the navigation.
+    feature_ask: bool = True           # Ask the Firm: find and cite, never draft
+    feature_assistant: bool = False    # chat agent, drafting, workflows, playbooks, Word add-in
+    feature_ai_review: bool = False    # AI document review and tabular review
+    feature_research: bool = False     # case-law citation extraction and verification
+    feature_word_editor: bool = False  # in-browser editing (drafts, save, AI review markup)
+    feature_projects: bool = False     # ad-hoc projects, personal library, firm templates
+    feature_knowledge: bool = False    # arguments knowledge base page
+    feature_mail_sync: bool = False    # mailbox folder sync and filing addresses (plan 21 M5)
+
     database_url: str = "postgresql://legal:legal@localhost:55432/legal_memory"
     corpus_dir: str = "../dummy-firm/data"
     embedding_dim: int = 384

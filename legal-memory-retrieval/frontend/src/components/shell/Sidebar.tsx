@@ -4,11 +4,12 @@ import { Icon } from "@/components/common/primitives";
 import { usePinnedMatters, useRecentConversations } from "@/api/resources";
 import { useApp } from "@/context/AppContext";
 import { can, useMyAccess } from "@/api/access";
+import { onSurface, useSurface, type Feature } from "@/api/surface";
 
 // Admin shows only for people who administer something (plan §5).
 const ADMIN_PERMISSIONS = ["users.manage", "teams.manage", "roles.manage", "walls.manage", "audit.read"];
 
-type NavItemConfig = { to: string; icon: string; label: string; end?: boolean; hint?: string };
+type NavItemConfig = { to: string; icon: string; label: string; end?: boolean; hint?: string; feature?: Feature };
 
 // Navigation decided in docs/ui-roadmap/00_ROADMAP.md §5 (Q7). Research joins "Work"
 // when its page ships (P7) — the sidebar only lists sections that exist.
@@ -17,8 +18,8 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
     label: "Work",
     items: [
       { to: "/", icon: "home", label: "Home", end: true },
-      { to: "/chat", icon: "edit_note", label: "Assistant", hint: "Draft and review documents" },
-      { to: "/ask", icon: "manage_search", label: "Ask the Firm", hint: "Find what the firm already knows" },
+      { to: "/chat", icon: "edit_note", label: "Assistant", hint: "Draft and review documents", feature: "assistant" },
+      { to: "/ask", icon: "manage_search", label: "Ask the Firm", hint: "Find what the firm already knows", feature: "ask" },
       { to: "/matters", icon: "gavel", label: "Matters" },
       { to: "/calendar", icon: "event", label: "Calendar" },
     ],
@@ -28,15 +29,15 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
     label: "Files",
     items: [
       { to: "/documents", icon: "description", label: "Documents", hint: "Everything you can open" },
-      { to: "/projects", icon: "folder_special", label: "Projects", hint: "Shared working folders" },
-      { to: "/work/library/me", icon: "person_book", label: "My library", hint: "Only you, and who you share with" },
-      { to: "/work/firm/templates", icon: "library_books", label: "Templates", hint: "The firm's templates and precedents" },
+      { to: "/projects", icon: "folder_special", label: "Projects", hint: "Shared working folders", feature: "projects" },
+      { to: "/work/library/me", icon: "person_book", label: "My library", hint: "Only you, and who you share with", feature: "projects" },
+      { to: "/work/firm/templates", icon: "library_books", label: "Templates", hint: "The firm's templates and precedents", feature: "projects" },
     ],
   },
   {
     label: "Knowledge",
     items: [
-      { to: "/arguments", icon: "balance", label: "Arguments" },
+      { to: "/arguments", icon: "balance", label: "Arguments", feature: "knowledge" },
       { to: "/clients", icon: "apartment", label: "Clients" },
       { to: "/people", icon: "groups", label: "People" },
     ],
@@ -133,9 +134,12 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
 
   const me = useMyAccess();
   const showAdmin = ADMIN_PERMISSIONS.some((p) => can(me.data, p));
+  const surface = useSurface();
   const navGroups = NAV_GROUPS.map((g) =>
     g.label === "Manage" && showAdmin ? { ...g, items: [{ to: "/admin", icon: "admin_panel_settings", label: "Admin" }, ...g.items] } : g,
-  );
+  )
+    .map((g) => ({ ...g, items: onSurface(g.items, surface) }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <nav className="flex h-full flex-col bg-paper" aria-label="Primary" data-testid="sidebar" onClick={onNavigate}>

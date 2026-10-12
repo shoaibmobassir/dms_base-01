@@ -1,3 +1,5 @@
+import { useSurface } from "@/api/surface";
+import { IfFeature } from "@/components/common/IfFeature";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -169,6 +171,7 @@ function WorkspaceFrame({
 }) {
   const versions = useDocumentVersions(doc.document_id);
   const navigateTo = useNavigate();
+  const surface = useSurface();
   const compareWithPrecedent = (quote: string, page: number) => {
     const url = askAssistant({ prompt: comparePrompt(doc.title, quote, page), documentId: doc.document_id });
     if (url) navigateTo(url);
@@ -414,9 +417,11 @@ function WorkspaceFrame({
         <RailTab active={rightTab === "info"} onClick={() => setRightTab("info")}>
           Info
         </RailTab>
-        <RailTab active={rightTab === "ai"} onClick={() => setRightTab("ai")}>
-          Assistant
-        </RailTab>
+        <IfFeature feature="assistant">
+          <RailTab active={rightTab === "ai"} onClick={() => setRightTab("ai")}>
+            Assistant
+          </RailTab>
+        </IfFeature>
       </div>
       <div className={cn("min-h-0 flex-1", rightTab === "comments" ? "flex flex-col overflow-hidden" : "overflow-y-auto p-4")}>
         {rightTab === "comments" && (
@@ -443,7 +448,7 @@ function WorkspaceFrame({
         {rightTab === "info" && (
           <InfoPanel doc={doc} openVersion={openVersion} unitTotal={unitTotal} unitLabel={unitLabel} />
         )}
-        {rightTab === "ai" && (
+        {rightTab === "ai" && surface.assistant && (
           <div className="space-y-4 text-sm" data-testid="document-ai">
             <p className="text-muted-foreground">
               The Assistant reads this document and can add comments, suggest edits and draft changes. It opens with the document attached.
@@ -604,7 +609,7 @@ function WorkspaceFrame({
         </SheetContent>
       </Sheet>
 
-      <SelectionComment dc={dc} onCompare={compareWithPrecedent} />
+      <SelectionComment dc={dc} onCompare={surface.assistant ? compareWithPrecedent : undefined} />
 
       <GoToDialog
         open={goOpen}
@@ -788,6 +793,7 @@ function Toolbar({
   /** A narrow pane: the title takes its own line. */
   compact?: boolean;
 }) {
+  const surface = useSurface();
   const { toast } = useApp();
   const host = useWorkbenchHost();
   const [draft, setDraft] = useState(String(part));
@@ -954,13 +960,13 @@ function Toolbar({
         </Button>
       )}
       {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
-      {canReview && (
+      {canReview && surface.word_editor && (
         <Button type="button" size="sm" variant="outline" onClick={onReview} data-testid="document-review-changes">
           <Icon name="difference" style={{ fontSize: 16 }} /> Review changes
         </Button>
       )}
       <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} />
-      {/word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
+      {!surface.word_editor ? null : /word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
         // A Word file has one Edit: the Word editor (tables, footnotes, tracked changes). The text-only editor stays
         // reachable for quick wording changes.
         <span className="inline-flex">

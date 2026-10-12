@@ -1,3 +1,4 @@
+import { IfFeature } from "@/components/common/IfFeature";
 import { useMatterAccessStatus } from "@/api/access";
 import { ApiError } from "@/api/client";
 import { LockedMatter } from "@/components/access/LockedMatter";
@@ -323,7 +324,9 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
               ))}
           </div>
         </section>
-        <MatterProjects matterId={m.matter_id} />
+        <IfFeature feature="projects">
+          <MatterProjects matterId={m.matter_id} />
+        </IfFeature>
       </div>
     </div>
   );

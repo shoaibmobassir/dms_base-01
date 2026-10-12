@@ -242,8 +242,11 @@ export function setPinned(matterId: string, pinned: boolean) {
   return apiFetch<void>(`/api/matters/${enc(matterId)}/pin`, { method: pinned ? 'PUT' : 'DELETE' })
 }
 
-export const useRecentConversations = () =>
-  useScopedQuery(['chat-sessions'], () => apiFetch<ChatSession[]>('/api/chat/sessions?limit=50'))
+// The Assistant is off in the MVP build (plan 21): don't call a service that isn't there.
+export const useRecentConversations = () => {
+  const assistant = useSystemInfo().data?.surface?.assistant ?? false
+  return useScopedQuery(['chat-sessions'], () => apiFetch<ChatSession[]>('/api/chat/sessions?limit=50'), assistant)
+}
 
 // ── Find in document ──────────────────────────────────────────────────────
 export type BlockMatch = { block_id: string; index: number; page_number: number | null; section_title: string | null; snippet: string }

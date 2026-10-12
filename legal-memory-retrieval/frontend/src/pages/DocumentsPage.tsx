@@ -1,3 +1,4 @@
+import { IfFeature } from "@/components/common/IfFeature";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { BulkBar } from "@/components/common/BulkBar";
@@ -106,8 +107,10 @@ export function DocumentsPage() {
         subtitle="Every document you can open: matter files, your projects, your library and the firm's templates."
         actions={
           <>
-            <Action to="/projects" icon="folder_special" testId="documents-projects">Projects</Action>
-            <Action to="/work/library/me" icon="person_book" testId="documents-library">My library</Action>
+            <IfFeature feature="projects">
+              <Action to="/projects" icon="folder_special" testId="documents-projects">Projects</Action>
+              <Action to="/work/library/me" icon="person_book" testId="documents-library">My library</Action>
+            </IfFeature>
             <Action onClick={() => setShowUpload(true)} icon="upload" testId="add-documents">
               Add to a matter
             </Action>
@@ -144,13 +147,11 @@ export function DocumentsPage() {
         )}
       </div>
       <BulkBar count={chosen.size} noun="document" onClear={() => setChosen(new Map())}>
-        <Action
-          to={assistantLink([...chosen.values()])}
-          icon="edit_note"
-          testId="bulk-assistant"
-        >
-          Work on in Assistant
-        </Action>
+        <IfFeature feature="assistant">
+          <Action to={assistantLink([...chosen.values()])} icon="edit_note" testId="bulk-assistant">
+            Work on in Assistant
+          </Action>
+        </IfFeature>
         <Action icon="add_link" testId="bulk-link" onClick={() => setLinking(true)}>
           Add to project or library
         </Action>

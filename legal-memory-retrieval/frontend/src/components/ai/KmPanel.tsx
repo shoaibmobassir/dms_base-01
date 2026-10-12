@@ -1,3 +1,4 @@
+import { IfFeature } from "@/components/common/IfFeature";
 import { Link } from "react-router-dom";
 import type { KmPanel as KmPanelData } from "@/api/types";
 import { Icon, SectionLabel } from "@/components/common/primitives";
@@ -104,6 +105,7 @@ export function KmPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
+        <IfFeature feature="assistant">
         <Link
           to={assistantHref}
           className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:border-wine hover:text-wine"
@@ -114,6 +116,7 @@ export function KmPanel({
         <span className="text-xs text-muted-foreground">
           Review, compare or draft across these documents{top ? ` — scoped to ${top.matter_code}` : ""}.
         </span>
+        </IfFeature>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useSurface } from "@/api/surface";
 import { Link, useNavigate } from "react-router-dom";
 import { Action, EmptyState, PageHeader, SectionLabel, StatusLabel } from "@/components/common/primitives";
 import { AskComposer } from "@/components/ai/AskComposer";
@@ -25,6 +26,7 @@ export function HomePage() {
   const openMatters = useMatters({ status: "Open", limit: 6 });
   const deadlines = useDeadlines({ status: "open", limit: 6 });
   const recent = useRecentConversations();
+  const surface = useSurface();
   const questions = useQuery({ queryKey: [identityKey, "ask-history"], queryFn: () => listAskHistory(), enabled: !!identityKey });
   const first = me?.name.split(" ")[0];
   const counts = stats.data?.counts;
@@ -34,7 +36,7 @@ export function HomePage() {
         { count: counts.matters, text: "matters in your access scope", to: "/matters" },
         { count: counts.documents, text: "documents indexed for retrieval", to: "/documents" },
         { count: counts.open_deadlines, text: "open court deadlines", to: "/calendar" },
-        { count: counts.arguments, text: "recorded arguments", to: "/arguments" },
+        ...(surface.knowledge ? [{ count: counts.arguments, text: "recorded arguments", to: "/arguments" }] : []),
       ]
     : [];
 
@@ -45,9 +47,17 @@ export function HomePage() {
         title="Firm Intelligence"
         actions={
           <>
-            <Action to="/chat" icon="edit_note" testId="home-assistant">
-              New Assistant conversation
-            </Action>
+            {surface.assistant ? (
+              <Action to="/chat" icon="edit_note" testId="home-assistant">
+                New Assistant conversation
+              </Action>
+            ) : (
+              surface.ask && (
+                <Action to="/ask" icon="manage_search" testId="home-ask">
+                  Ask the Firm
+                </Action>
+              )
+            )}
             <Action to="/matters" icon="gavel" testId="home-browse">
               Browse matters
             </Action>
@@ -178,7 +188,7 @@ export function HomePage() {
               meta: [formatDate(h.asked_at), h.scope].filter(Boolean).join(" · "),
             }))}
           />
-          <RecentList
+          {surface.assistant && <RecentList
             label="Your recent conversations"
             testId="home-recent-conversations"
             more={{ to: "/chat?history=open", text: "All conversations" }}
@@ -189,7 +199,7 @@ export function HomePage() {
               title: c.title || "Untitled conversation",
               meta: formatDate(c.updated_at),
             }))}
-          />
+          />}
         <div>
           <SectionLabel>In your scope</SectionLabel>
           <QueryState query={stats}>

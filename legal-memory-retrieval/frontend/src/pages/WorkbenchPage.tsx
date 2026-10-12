@@ -1,3 +1,4 @@
+import { useSurface } from "@/api/surface";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -33,7 +34,10 @@ const KINDS: WorkspaceKind[] = ["matter", "project", "library", "firm"];
  */
 export function WorkbenchPage() {
   const { kind = "", id = "" } = useParams();
-  if (!KINDS.includes(kind as WorkspaceKind)) return <Navigate to="/projects" replace />;
+  const { projects } = useSurface();
+  if (!KINDS.includes(kind as WorkspaceKind)) return <Navigate to={projects ? "/projects" : "/matters"} replace />;
+  // Projects, the personal library and firm templates are off in the MVP build: only matters have a workbench.
+  if (kind !== "matter" && !projects) return <Navigate to="/matters" replace />;
   return <Workbench key={`${kind}:${id}`} kind={kind as WorkspaceKind} id={id} />;
 }
 
@@ -74,6 +78,7 @@ function matches(e: KeyboardEvent, shortcut: string): boolean {
 function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
   const info = useWorkspaceInfo(kind, id);
   usePageTitle(info.label);
+  const surface = useSurface();
   const { state, dispatch, loaded } = useWorkbench(kind, id);
   const [searchParams, setSearchParams] = useSearchParams();
   const [quickOpen, setQuickOpen] = useState(false);
@@ -192,16 +197,16 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
       { id: "search", group: "View", title: "Search this workspace", keys: "⇧⌘F", run: () => dispatch({ type: "side", side: "search" }) },
       { id: "changes", group: "View", title: "Show the document's versions", keys: "⌥⌘Y", run: () => dispatch({ type: "side", side: "changes" }) },
       { id: "assistant", group: "View", title: state.assistant ? "Hide the Assistant" : "Ask the Assistant about this workspace", keys: "⌥⌘A",
-        run: () => dispatch({ type: "assistant", open: !state.assistant }), when: kind !== "firm" },
-      { id: "playbooks", group: "View", title: "Playbooks", run: () => dispatch({ type: "side", side: "playbooks" }) },
-      { id: "reviews", group: "View", title: "Tabular reviews", run: () => dispatch({ type: "side", side: "reviews" }), when: kind !== "firm" },
+        run: () => dispatch({ type: "assistant", open: !state.assistant }), when: kind !== "firm" && surface.assistant },
+      { id: "playbooks", group: "View", title: "Playbooks", run: () => dispatch({ type: "side", side: "playbooks" }), when: surface.assistant },
+      { id: "reviews", group: "View", title: "Tabular reviews", run: () => dispatch({ type: "side", side: "reviews" }), when: kind !== "firm" && surface.ai_review },
       { id: "toggle-side", group: "View", title: "Show or hide the side bar", keys: "⌘B", run: () => dispatch({ type: "side", side: state.side ? null : "explorer" }) },
       { id: "reset-layout", group: "View", title: "Reset this workspace's layout (close every tab)", run: () => dispatch({ type: "load", state: EMPTY }) },
       { id: "split", group: "Editor", title: "Split editor", keys: "⌘\\", run: () => dispatch({ type: "split" }), when: !!activeTab },
       { id: "close-tab", group: "Editor", title: "Close tab", keys: "⌥W", run: () => activeTab && void close({ type: "close", group: state.focused, tabId: activeTab.id }), when: !!activeTab },
       { id: "close-all", group: "Editor", title: "Close all tabs", run: () => void close({ type: "closeAll" }) },
       { id: "move-tab", group: "Editor", title: "Move tab to the other group", run: () => activeTab && dispatch({ type: "moveToOtherGroup", group: state.focused, tabId: activeTab.id }), when: !!activeTab },
-      { id: "edit-word", group: "Editor", title: "Edit this document in the Word editor", run: () => activeTab?.kind === "document" && open({ documentId: activeTab.documentId, title: activeTab.title ?? "", write: true }), when: activeTab?.kind === "document" },
+      { id: "edit-word", group: "Editor", title: "Edit this document in the Word editor", run: () => activeTab?.kind === "document" && open({ documentId: activeTab.documentId, title: activeTab.title ?? "", write: true }), when: activeTab?.kind === "document" && surface.word_editor },
       { id: "keep-open", group: "Editor", title: "Keep this tab open (not a preview)", run: () => activeTab && dispatch({ type: "pin", group: state.focused, tabId: activeTab.id }), when: !!activeTab?.preview },
       { id: "upload", group: "Workspace", title: "Upload files", run: () => uploader.pick(""), when: writable },
       { id: "people", group: "Workspace", title: "People in this project", run: () => setPeople(true), when: kind === "project" && !!project.data },
@@ -271,12 +276,12 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
         <nav className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-border bg-paper py-2" aria-label="Workbench views">
           <ActivityButton icon="folder_copy" label={`Files (${keys("⇧⌘E")})`} active={state.side === "explorer"} onClick={() => setSide("explorer")} testId="activity-explorer" />
           <ActivityButton icon="search" label={`Search (${keys("⇧⌘F")})`} active={state.side === "search"} onClick={() => setSide("search")} testId="activity-search" />
-          {kind !== "firm" && (
+          {kind !== "firm" && surface.ai_review && (
             <ActivityButton icon="table_chart" label="Tabular reviews" active={state.side === "reviews"} onClick={() => setSide("reviews")} testId="activity-reviews" />
           )}
-          <ActivityButton icon="menu_book" label="Playbooks" active={state.side === "playbooks"} onClick={() => setSide("playbooks")} testId="activity-playbooks" />
+          {surface.assistant && <ActivityButton icon="menu_book" label="Playbooks" active={state.side === "playbooks"} onClick={() => setSide("playbooks")} testId="activity-playbooks" />}
           <ActivityButton icon="history" label={`Versions (${keys("⌥⌘Y")})`} active={state.side === "changes"} onClick={() => setSide("changes")} testId="activity-changes" />
-          {kind !== "firm" && (
+          {kind !== "firm" && surface.assistant && (
             <>
               <div className="my-1 h-px w-6 bg-border" />
               <ActivityButton icon="edit_note" label={`Assistant (${keys("⌥⌘A")})`} active={state.assistant}
@@ -298,7 +303,7 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
                 activeDocumentId={activeDocumentId}
                 onOpen={open}
                 onUpload={(folder, files) => (files ? void uploader.upload(files, folder) : uploader.pick(folder))}
-                onFill={kind === "firm" ? undefined : (d) => {
+                onFill={kind === "firm" || !surface.assistant ? undefined : (d) => {
                   setSeed({
                     text: `Fill in the blanks of “${d.title}” (the open document): replace each placeholder in [square brackets], and any ` +
                       `blank such as “____”, with the right details. Ask me first for anything you need, then propose the edits.`,
@@ -309,7 +314,7 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
               />
             )}
             {state.side === "search" && <SearchView kind={kind} id={id} onOpen={open} />}
-            {state.side === "playbooks" && (
+            {state.side === "playbooks" && surface.assistant && (
               <PlaybooksView
                 onUse={(p) => {
                   setSeed({ text: `Follow the playbook “${p.title}” (${p.playbook_id}). `, nonce: Date.now() });
@@ -318,7 +323,7 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
                 onStartReview={(p) => setReviewPlaybook(p)}
               />
             )}
-            {state.side === "reviews" && (
+            {state.side === "reviews" && surface.ai_review && (
               <ReviewsView kind={kind} id={id} canEdit={writable}
                 onOpen={(reviewId, title) => dispatch({ type: "open", tab: { kind: "review", reviewId, title } })} />
             )}
@@ -348,7 +353,7 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
             </div>
           ))}
         </div>
-        {state.assistant && kind !== "firm" && (
+        {state.assistant && kind !== "firm" && surface.assistant && (
           <SidePanel side="right" title="Assistant" width={state.assistantWidth} wide={wide} onClose={() => dispatch({ type: "assistant", open: false })}
             onResize={(w) => dispatch({ type: "assistantWidth", width: w })}>
             <ErrorBoundary what="The Assistant">

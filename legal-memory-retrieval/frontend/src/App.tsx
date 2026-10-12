@@ -1,5 +1,6 @@
+import { useSurface } from "@/api/surface";
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { AppShell } from "@/components/shell/AppShell";
 import { HomePage } from "@/pages/HomePage";
 import { TableSkeleton } from "@/components/common/primitives";
@@ -26,35 +27,42 @@ const ProjectsPage = lazy(() => import("@/pages/ProjectsPage").then((m) => ({ de
 const WorkbenchPage = lazy(() => import("@/pages/WorkbenchPage").then((m) => ({ default: m.WorkbenchPage })));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
+function ToDocument() {
+  const { id = "" } = useParams();
+  return <Navigate to={`/documents/${encodeURIComponent(id)}`} replace />;
+}
+
 function App() {
   const { pathname } = useLocation();
+  const surface = useSurface();
   return (
     <AppShell>
       <ErrorBoundary what="This page" resetKey={pathname}>
       <Suspense fallback={<div className="w-full px-6 py-8"><TableSkeleton /></div>}>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/ask/:answerId?" element={<AskPage />} />
+        {surface.ask && <Route path="/ask/:answerId?" element={<AskPage />} />}
         {/* One route so opening a new conversation's URL mid-answer doesn't remount the page. */}
-        <Route path="/chat/:sessionId?" element={<ChatPage />} />
-        <Route path="/assistant" element={<Navigate to="/chat" replace />} />
+        {surface.assistant && <Route path="/chat/:sessionId?" element={<ChatPage />} />}
+        {surface.assistant && <Route path="/assistant" element={<Navigate to="/chat" replace />} />}
         <Route path="/matters" element={<MattersPage />} />
         <Route path="/matters/:id" element={<MatterDetailPage />} />
-        <Route path="/projects" element={<ProjectsPage />} />
+        {surface.projects && <Route path="/projects" element={<ProjectsPage />} />}
         <Route path="/work/:kind/:id" element={<WorkbenchPage />} />
-        <Route path="/library" element={<Navigate to="/work/library/me" replace />} />
+        {surface.projects && <Route path="/library" element={<Navigate to="/work/library/me" replace />} />}
         <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/documents/:id" element={<DocumentDetailPage />} />
         <Route path="/documents/:id/history" element={<DocumentHistoryRedirect />} />
-        <Route path="/documents/:id/edit" element={<DocumentEditorPage />} />
-        <Route path="/documents/:id/write" element={<FullEditorPage />} />
+        {/* In-browser editing is off in the MVP build: old links land on the document itself. */}
+        <Route path="/documents/:id/edit" element={surface.word_editor ? <DocumentEditorPage /> : <ToDocument />} />
+        <Route path="/documents/:id/write" element={surface.word_editor ? <FullEditorPage /> : <ToDocument />} />
         <Route path="/clients" element={<ClientsPage />} />
         <Route path="/clients/:id" element={<ClientDetailPage />} />
         <Route path="/people" element={<PeoplePage />} />
         <Route path="/people/:id" element={<PersonDetailPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/deadlines" element={<Navigate to="/calendar" replace />} />
-        <Route path="/arguments" element={<ArgumentsPage />} />
+        {surface.knowledge && <Route path="/arguments" element={<ArgumentsPage />} />}
         <Route path="/teams" element={<Navigate to="/settings#teams" replace />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminPage />} />

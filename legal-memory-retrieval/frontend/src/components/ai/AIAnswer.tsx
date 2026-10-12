@@ -1,3 +1,4 @@
+import { IfFeature } from "@/components/common/IfFeature";
 import { Fragment, createContext, useContext, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Icon, SectionLabel } from "@/components/common/primitives";
@@ -325,9 +326,11 @@ export function AnswerActions({ result, question }: { result: AskResult; questio
       <button type="button" className={btn} onClick={() => void copy(window.location.href, "Link copied")} data-testid="answer-copy-link">
         <Icon name="link" style={{ fontSize: 16 }} /> Copy link
       </button>
-      <Link to={assistant} className={btn} data-testid="answer-assistant">
-        <Icon name="edit_note" style={{ fontSize: 16 }} /> Continue in the Assistant
-      </Link>
+      <IfFeature feature="assistant">
+        <Link to={assistant} className={btn} data-testid="answer-assistant">
+          <Icon name="edit_note" style={{ fontSize: 16 }} /> Continue in the Assistant
+        </Link>
+      </IfFeature>
     </div>
   );
 }

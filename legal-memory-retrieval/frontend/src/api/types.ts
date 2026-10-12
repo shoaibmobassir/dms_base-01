@@ -300,6 +300,8 @@ export type SystemInfo = {
   embedding_version: string
   knowledge_version: number
   features: Record<string, boolean>
+  /** Product surface switches (plan 21). */
+  surface?: Record<string, boolean>
 }
 
 export type ChatSession = {

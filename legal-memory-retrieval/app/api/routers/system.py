@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from fastapi.responses import PlainTextResponse
 
 from app.api.firm import firm_profile
+from app.api.surface import surface
 from app.cache.redis import cache_stats
 from app.config import settings
 from app.db.connection import connect
@@ -83,6 +84,8 @@ def system_info() -> dict:
         "retrieval_engine": "v2" if settings.use_engine_v2 else "legacy",
         "use_engine_v2": settings.use_engine_v2,
         "features": FEATURES,
+        # Product surface (plan 21): the SPA hides screens whose switch is off.
+        "surface": surface(settings),
         "endpoints": {
             "retrieve": "POST /api/retrieval",
             "retrieve_debug": "POST /api/retrieval/debug",

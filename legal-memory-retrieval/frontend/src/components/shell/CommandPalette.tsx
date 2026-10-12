@@ -13,20 +13,21 @@ import { useDocuments, useSearch } from "@/api/resources";
 import type { SearchResult } from "@/api/types";
 import { useDebounced } from "@/lib/use-debounced";
 import { useTheme } from "@/lib/theme";
+import { onSurface, useSurface, type Feature } from "@/api/surface";
 
-const QUICK_LINKS = [
+const QUICK_LINKS: { label: string; to: string; icon: string; feature?: Feature }[] = [
   { label: "Home", to: "/", icon: "home" },
-  { label: "Ask the Firm", to: "/ask", icon: "manage_search" },
-  { label: "Assistant", to: "/chat", icon: "edit_note" },
+  { label: "Ask the Firm", to: "/ask", icon: "manage_search", feature: "ask" },
+  { label: "Assistant", to: "/chat", icon: "edit_note", feature: "assistant" },
   { label: "Matters", to: "/matters", icon: "gavel" },
   { label: "Clients", to: "/clients", icon: "apartment" },
   { label: "Documents", to: "/documents", icon: "description" },
-  { label: "Projects", to: "/projects", icon: "folder_special" },
-  { label: "My library", to: "/work/library/me", icon: "person_book" },
-  { label: "Firm templates", to: "/work/firm/templates", icon: "library_books" },
+  { label: "Projects", to: "/projects", icon: "folder_special", feature: "projects" },
+  { label: "My library", to: "/work/library/me", icon: "person_book", feature: "projects" },
+  { label: "Firm templates", to: "/work/firm/templates", icon: "library_books", feature: "projects" },
   { label: "People", to: "/people", icon: "groups" },
   { label: "Calendar", to: "/calendar", icon: "event" },
-  { label: "Arguments", to: "/arguments", icon: "balance" },
+  { label: "Arguments", to: "/arguments", icon: "balance", feature: "knowledge" },
 ];
 
 /** Render a snippet whose hit words are wrapped in << >> (the search API's markers). */
@@ -71,6 +72,7 @@ export function CommandPalette({
 }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const surface = useSurface();
   const [input, setInput] = useState("");
   const q = useDebounced(input.trim(), 200);
   const search = useSearch(q);
@@ -169,22 +171,28 @@ export function CommandPalette({
         {!input.trim() && (
           <>
             <CommandGroup heading="Actions">
+              {surface.assistant && (
               <CommandItem value="new assistant conversation" onSelect={() => go("/chat")} data-testid="command-new-conversation">
                 <Icon name="edit_note" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 New Assistant conversation
               </CommandItem>
+              )}
               <CommandItem value="add documents upload matter" onSelect={() => go("/documents?add=1")} data-testid="command-add-documents">
                 <Icon name="upload_file" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 Add documents to a matter
               </CommandItem>
+              {surface.projects && (
               <CommandItem value="new project workspace" onSelect={() => go("/projects?new=1")} data-testid="command-new-project">
                 <Icon name="create_new_folder" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 New project
               </CommandItem>
+              )}
+              {surface.projects && (
               <CommandItem value="upload to my library personal files" onSelect={() => go("/work/library/me")}>
                 <Icon name="person_book" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 Upload to My library
               </CommandItem>
+              )}
               <CommandItem value="new matter" onSelect={() => go("/matters?new=1")}>
                 <Icon name="add" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 New matter
@@ -199,14 +207,16 @@ export function CommandPalette({
                 <Icon name="contrast" className="mr-2 text-muted-foreground" style={{ fontSize: 18 }} />
                 Switch to {theme === "dark" ? "light" : "dark"} theme
               </CommandItem>
+              {surface.assistant && (
               <CommandItem value="recent conversations history" onSelect={() => go("/chat?history=open")}>
                 <Icon name="history" className="mr-2 text-muted-foreground" style={{ fontSize: 18 }} />
                 Open conversation history
               </CommandItem>
+              )}
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading="Navigate">
-              {QUICK_LINKS.map((link) => (
+              {onSurface(QUICK_LINKS, surface).map((link) => (
                 <CommandItem key={link.to} value={link.label} onSelect={() => go(link.to)}>
                   <Icon name={link.icon} className="mr-2 text-muted-foreground" style={{ fontSize: 18 }} />
                   {link.label}

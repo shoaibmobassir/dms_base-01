@@ -1,3 +1,4 @@
+import { onSurface, useSurface, type Feature } from "@/api/surface";
 import { useCallback, useEffect, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -78,23 +79,25 @@ function useSidebarWidth() {
   return { width, startDrag, reset };
 }
 
-const BOTTOM_NAV = [
+const BOTTOM_NAV: { to: string; icon: string; label: string; end?: boolean; feature?: Feature }[] = [
   { to: "/", icon: "home", label: "Home", end: true },
   { to: "/matters", icon: "gavel", label: "Matters" },
-  { to: "/chat", icon: "edit_note", label: "Assistant" },
-  { to: "/ask", icon: "manage_search", label: "Ask" },
+  { to: "/chat", icon: "edit_note", label: "Assistant", feature: "assistant" },
+  { to: "/clients", icon: "apartment", label: "Clients" },
+  { to: "/ask", icon: "manage_search", label: "Ask", feature: "ask" },
   // "Files" opens Documents, which lists every place a document lives and links to projects and the library.
   { to: "/documents", icon: "folder_open", label: "Files" },
 ];
 
 function BottomNav() {
+  const surface = useSurface();
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-paper pb-[env(safe-area-inset-bottom)] md:hidden"
       aria-label="Primary (mobile)"
       data-testid="bottom-nav"
     >
-      {BOTTOM_NAV.map((item) => (
+      {onSurface(BOTTOM_NAV, surface).slice(0, 5).map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
