@@ -15,6 +15,7 @@ from app import access
 from app.audit import events as audit
 from app.firm import FirmError, check_version, emit, guard, new_id, one, require_level
 from app.firm.feed import _visible_matters
+from app import clock
 
 EVENT_KINDS = ("hearing", "filing", "limitation", "compliance", "meeting", "internal", "out_of_office")
 DEADLINE_KINDS = ("hearing", "filing", "limitation", "compliance")
@@ -432,7 +433,7 @@ def ics_for_token(conn, token: str) -> str | None:
     member_id = feed["member_id"]
     conn.execute("UPDATE calendar_feeds SET last_used_at = now() WHERE member_id = %s", (member_id,))
     conn.commit()
-    today = date.today()
+    today = clock.today()
     items = list_items(conn, member_id, today - timedelta(days=31), today + timedelta(days=365), "mine")["items"]
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Precentis//Calendar//EN", "CALSCALE:GREGORIAN",

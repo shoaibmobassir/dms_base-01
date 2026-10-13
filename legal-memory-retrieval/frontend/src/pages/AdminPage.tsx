@@ -37,6 +37,7 @@ import { RecordsSection } from "@/components/admin/RecordsAdmin";
 import { AuditSection } from "@/components/admin/AuditAdmin";
 import { ArchiveImportSection } from "@/components/admin/ArchiveImport";
 import { BulkAccess, ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
+import { OpposingWalls } from "@/components/admin/OpposingWalls";
 
 type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive";
 
@@ -90,6 +91,7 @@ export function AdminPage() {
       {active === "teams" && <TeamsSection />}
       {active === "walls" && <ScreenRemovals />}
       {active === "walls" && can(me.data, "walls.manage") && <ClientWalls />}
+      {active === "walls" && can(me.data, "walls.manage") && <OpposingWalls />}
       {active === "walls" && can(me.data, "walls.manage") && <HandoverMatters />}
       {active === "walls" && can(me.data, "walls.manage") && <BulkAccess />}
       {active === "walls" && <WallsSection />}

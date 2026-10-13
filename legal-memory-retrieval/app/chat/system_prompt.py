@@ -7,6 +7,7 @@ protection. Clean-room independent implementation for FirmOS.
 from __future__ import annotations
 
 from datetime import date
+from app import clock
 
 _SYSTEM_PROMPT_CORE = """\
 You are LEXOS, an AI legal assistant for lawyers and legal professionals. \
@@ -168,7 +169,7 @@ def build_system_prompt(mode: str | None = None, today: date | None = None) -> s
     Today's date is stated so "current", "still in force" and status questions are answered as of
     the real date, not the model's training cut-off.
     """
-    day = today or date.today()
+    day = today or clock.today()
     dated = (f"TODAY: {day.isoformat()} ({day:%d %B %Y}). Answer questions about the current position as of this date, "
              "and pass it as as_of when checking an authority's status.")
     base = f"{_SYSTEM_PROMPT_CORE}\n\n{dated}\n\n{_SYSTEM_PROMPT_SAFETY}"

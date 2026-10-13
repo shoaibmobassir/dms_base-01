@@ -345,3 +345,20 @@ libraries already in the project. One candidate is noted but not added: `olefile
 `.msg` files; it waits for the owner's say-so (owner requirements L2).
 IP notes: Not legal advice.
 
+### Feature: Plan 23 pile 1 (client completeness, matter notes, `.msg`, opposing-team walls, resumable upload)
+Date: 2026-10-14
+Mike observation (product level only): None. Mike was not opened or consulted.
+Other products consulted (product level only): the capability names in `docs/plan/23_netdocuments_imanage_coverage.md`
+(public vendor help pages, read for what a capability does for a firm, not how it is built).
+Requirement (technology-independent): a client can belong to a group, have contacts, and be merged with a duplicate
+without losing either number; a matter carries notes; a records manager can add to a closed file; a folder downloads as
+one archive; an Outlook message file is filed like any other email; two sides of a dispute are kept apart as a standing
+rule that covers later matters and later joiners; a large file upload survives an interrupted connection.
+Our design decisions: our own tables (`matter_notes`, `client_contacts`, `client_number_aliases`, `opposing_walls` and its
+sides and people, `upload_sessions` and its parts), triggers and functions written for this schema, our own routes and
+screens. The `.msg` reader (`app/mail/msg.py`) is written from Microsoft's published specifications of the compound
+file format ([MS-CFB]) and the message format ([MS-OXMSG]); no third-party reader was consulted or copied, and its
+test builds its own sample file from the same specifications.
+Mike source used as coding basis: NO
+New dependencies introduced: none. The `olefile` candidate noted in the previous entry is no longer needed.
+IP notes: Not legal advice.

@@ -1,3 +1,4 @@
+import { ClientContacts, ClientGroup, MergeClientDialog, MergedBanner } from "@/components/clients/ClientExtras";
 import { ProfileCard, ProfileDialog } from "@/components/profile/ProfileFields";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -31,6 +32,7 @@ export function ClientDetailPage() {
   const [noting, setNoting] = useState(false);
   const [details, setDetails] = useState(false);
   const [newMatter, setNewMatter] = useState(false);
+  const [merging, setMerging] = useState(false);
   const { identityKey, toast } = useApp();
   const queryClient = useQueryClient();
   const confirm = useConfirm();
@@ -67,11 +69,17 @@ export function ClientDetailPage() {
                     Edit
                   </Action>
                 )}
+                {mayEdit && !c.merged_into && (
+                  <Action onClick={() => setMerging(true)} icon="merge" testId="client-merge">
+                    Merge
+                  </Action>
+                )}
               </>
             }
           >
             <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-              <MonoId className="text-sm">{c.client_id}</MonoId>
+              <MonoId className="text-sm" data-testid="client-number">{c.client_number ? `No. ${c.client_number}` : ""}</MonoId>
+              {(c.former_numbers?.length ?? 0) > 0 && <span className="text-xs">formerly {c.former_numbers!.join(", ")}</span>}
               {c.industry && <span>{c.industry}</span>}
               {c.headquarters && <span>{c.headquarters}</span>}
               {c.status && c.status !== "active" && (
@@ -121,6 +129,16 @@ export function ClientDetailPage() {
               </div>
             )}
           </section>
+
+          <MergedBanner into={c.merged_into} />
+          <div className="grid gap-8 md:grid-cols-2">
+            <ClientGroup client={c} canEdit={mayEdit && !c.merged_into} />
+            <ClientContacts client={c} canEdit={mayEdit && !c.merged_into} />
+          </div>
+          {merging && (
+            <MergeClientDialog client={{ client_id: c.client_id, client_number: c.client_number ?? null, name: c.name }} onClose={() => setMerging(false)}
+              onMerged={(into) => { setMerging(false); navigate(`/clients/${encodeURIComponent(into.client_id)}`); }} />
+          )}
 
           {(c.profile_sections?.length ?? 0) > 0 && (
             <ProfileCard sections={c.profile_sections ?? []} canEdit={mayEdit} onEdit={() => setDetails(true)} testId="client-details" />

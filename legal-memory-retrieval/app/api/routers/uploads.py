@@ -4,8 +4,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
 from app.api.acl import ACL_CLAUSE
 from app.audit import events as audit
@@ -20,7 +21,29 @@ router = APIRouter(tags=["uploads"])
 SERVICE = "uploads"
 
 
+def _custodian(matter_id: str, member_id: str | None) -> bool:
+    """Records management adding to a closed file (the signed copy that arrived late, the court's final order)
+    without reopening the matter. Not for a matter whose documents were destroyed."""
+    from app import access
+    from app.records import PERMISSION
+
+    if member_id is None:
+        return False
+    with connect() as conn:
+        if not access.has_permission(conn, member_id, PERMISSION):
+            return False
+        row = conn.execute("SELECT status, disposition_status FROM matters WHERE matter_id = %s", (matter_id,)).fetchone()
+    if row is None or row["status"] not in access.FROZEN:
+        return False
+    if row["disposition_status"] == "destroyed":
+        raise HTTPException(status_code=409, detail="This matter's documents were destroyed at the end of its retention period; nothing can be added to it")
+    audit.record("records.file_closed", member_id=member_id, object_type="matter", object_id=matter_id, matter_id=matter_id)
+    return True
+
+
 def _require_matter_access(matter_id: str, member_id: str | None) -> None:
+    if _custodian(matter_id, member_id):
+        return
     with connect() as conn:
         row = conn.execute(
             f"""
@@ -89,6 +112,8 @@ def create_batch(
     folder_prefix: str = Form(default=""),
     # What these files are, as JSON: {"document_type", "status", "doc_date", "author_name", "profile": {field: value}}.
     profile: Optional[str] = Form(default=None),
+    # Email in this upload: who can read it once filed. inherit (its folder's readers), participants, or me.
+    email_access: Optional[str] = Form(default=None, pattern="^(inherit|participants|me)$"),
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     """
@@ -137,6 +162,9 @@ def create_batch(
                 said = doc_profile.for_upload(conn, raw)
         except FirmError as exc:
             raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+
+    if email_access:
+        said = {**(said or {}), "email_access": email_access}
 
     payloads = []
     left_out: list[dict] = []
@@ -257,3 +285,133 @@ def run_batch(batch_id: str, member_id: str | None = Depends(resolve_member)):
     audit.record("upload.process", member_id=member_id, object_type="upload_batch", object_id=batch_id,
                  matter_id=batch["matter_id"], detail={k: result.get(k) for k in ("status", "indexed", "skipped", "failed")})
     return {"service": SERVICE, **result}
+
+
+# ── resumable upload (plan 23): one large file sent in parts ─────────────────
+
+class SessionStart(BaseModel):
+    relative_path: str = Field(min_length=1, max_length=1000)
+    size_bytes: int = Field(gt=0)
+    sha256: str | None = Field(default=None, max_length=64)
+    matter_id: str | None = None
+    container_kind: str = "matter"
+    container_id: str | None = None
+    folder_prefix: str = Field(default="", max_length=1000)
+    profile: dict | None = None
+    email_access: str | None = Field(default=None, pattern="^(inherit|participants|me)$")
+
+
+def _sessions(fn, *args, **kwargs):
+    from app.ingest import upload_sessions
+
+    try:
+        return fn(*args, **kwargs)
+    except upload_sessions.SessionError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+
+
+@router.post("/sessions", status_code=201)
+def start_session(body: SessionStart, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Begin sending one large file in parts. Answers with the part size and which parts are still wanted
+    (some may already be here: the same file started earlier carries on)."""
+    from app.firm import FirmError
+    from app.ingest import upload_sessions
+    from app.workspaces import clean_path
+
+    kind = body.container_kind
+    if kind not in ("matter", "project", "library", "firm"):
+        raise HTTPException(status_code=422, detail="container_kind must be matter, project, library or firm")
+    container_id = "templates" if kind == "firm" else (body.container_id or (body.matter_id if kind == "matter" else member_id if kind == "library" else None))
+    if not container_id:
+        raise HTTPException(status_code=422, detail="Choose where to upload: a matter, a project or your library")
+    try:
+        prefix = clean_path(body.folder_prefix)
+    except FirmError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+    _require_workspace(kind, container_id, member_id)
+    said = None
+    if body.profile:
+        from app.documents import profile as doc_profile
+
+        try:
+            with connect() as conn:
+                said = doc_profile.for_upload(conn, body.profile)
+        except FirmError as exc:
+            raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+    if body.email_access:
+        said = {**(said or {}), "email_access": body.email_access}
+    out = _sessions(upload_sessions.start, member_id=member_id, container_kind=kind, container_id=container_id, folder_prefix=prefix,
+                    relative_path=body.relative_path, size_bytes=body.size_bytes, sha256=body.sha256, profile=said)
+    return {"service": SERVICE, **out}
+
+
+@router.get("/sessions/{session_id}")
+def get_session(session_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Which parts have arrived and which are missing."""
+    from app.ingest import upload_sessions
+
+    return {"service": SERVICE, **_sessions(upload_sessions.status, session_id, member_id)}
+
+
+@router.put("/sessions/{session_id}/parts/{part_no}")
+async def put_session_part(session_id: str, part_no: int, request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    """One part of the file, as the raw request body. Sending a part again replaces it."""
+    from starlette.concurrency import run_in_threadpool
+
+    from app.ingest import upload_sessions
+
+    data = await request.body()
+    out = await run_in_threadpool(_sessions, upload_sessions.put_part, session_id, member_id, part_no, data, request.headers.get("x-part-sha256"))
+    return {"service": SERVICE, **out}
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+def cancel_session(session_id: str, member_id: str | None = Depends(resolve_member)):
+    from fastapi.responses import Response
+
+    from app.ingest import upload_sessions
+
+    _sessions(upload_sessions.cancel, session_id, member_id)
+    return Response(status_code=204)
+
+
+@router.post("/sessions/{session_id}/complete")
+def complete_session(session_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Every part is in: put the file together and hand it over as an upload batch (then run the batch as usual)."""
+    from app.ingest import upload_sessions
+
+    session, whole = _sessions(upload_sessions.assemble, session_id, member_id)
+    kind, container_id = session["container_kind"], session["container_id"]
+    matter_id = container_id if kind == "matter" else None
+    limit = settings.max_resumable_file_mb * 1024 * 1024
+    left_out: list[dict] = []
+    try:
+        _require_workspace(kind, container_id, member_id)      # access may have changed since the first part
+        rel = session["relative_path"]
+        payloads = [(rel, whole)]
+        if is_zip_upload(rel):
+            inside, skipped = expand_zip(rel, whole, max_file_bytes=settings.max_upload_file_mb * 1024 * 1024,
+                                         max_total_bytes=settings.max_upload_batch_mb * 1024 * 1024)
+            parent = str(Path(rel).parent).replace("\\", "/")
+            prefix = "" if parent in ("", ".") else parent + "/"
+            payloads = [(prefix + path, body) for path, body in inside]
+            left_out = [{**s, "zip": rel} for s in skipped]
+            if not payloads:
+                raise UploadRejected("The zip holds no files that can be uploaded")
+        result = create_upload_batch(matter_id=matter_id, files=payloads, created_by=member_id, container_kind=kind, container_id=container_id,
+                                     folder_prefix=session["folder_prefix"], profile=session["profile"] or None, max_file_bytes=limit)
+    except UploadRejected as exc:
+        # The file itself is not acceptable: sending its parts again would not help.
+        _sessions(upload_sessions.cancel, session_id, member_id)
+        audit.record("upload.create", member_id=member_id, outcome="denied", object_type=kind, object_id=container_id,
+                     matter_id=matter_id, detail={"reason": str(exc), "session": session_id})
+        raise HTTPException(status_code=413 if "limit" in str(exc) else 400, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        whole.close()
+    upload_sessions.finished(session_id, result["batch_id"])
+    audit.record("upload.create", member_id=member_id, object_type="upload_batch", object_id=result["batch_id"], matter_id=matter_id,
+                 detail={"files": [f["relative_path"] for f in result["files"]], "kind": kind, "id": container_id,
+                         "in_parts": True, "bytes": session["size_bytes"]})
+    return {"service": SERVICE, **result, "left_out": left_out}

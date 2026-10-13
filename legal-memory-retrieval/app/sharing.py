@@ -90,6 +90,7 @@ def _view(conn, link: dict, token: str | None = None) -> dict:
     out = {k: link[k] for k in ("link_id", "kind", "matter_id", "folder_path", "title", "note", "recipient", "allow_download", "max_files",
                                 "files_received", "created_by", "created_at", "expires_at", "revoked_at", "uses", "last_used_at")}
     out["has_passcode"] = bool(link["passcode_hash"])
+    out["withdrawn_because"] = link.get("revoked_reason")
     now = datetime.now(timezone.utc)
     out["state"] = "withdrawn" if link["revoked_at"] else "expired" if link["expires_at"] <= now else "active"
     out["documents"] = _rows(conn, """SELECT d.document_id, d.doc_number, d.title FROM share_link_documents s JOIN documents d USING (document_id)
@@ -190,9 +191,14 @@ def links_for_matter(conn, actor: str | None, matter_id: str) -> list[dict]:
     level = access.matter_level(conn, actor, matter_id, frozen_ok=True)
     if level == "none":
         raise ShareError(404, "Matter not found or access denied")
-    rows = _rows(conn, """SELECT s.*, mb.name AS created_by_name FROM share_links s LEFT JOIN members mb ON mb.member_id = s.created_by
-                          WHERE s.matter_id = %s AND (%s OR s.created_by = %s) ORDER BY s.created_at DESC LIMIT 300""",
-                 (matter_id, level == "manage" or actor is None, actor))
+    sql = """SELECT s.*, mb.name AS created_by_name FROM share_links s LEFT JOIN members mb ON mb.member_id = s.created_by
+             WHERE s.matter_id = %s AND (%s OR s.created_by = %s) ORDER BY s.created_at DESC LIMIT 300"""
+    params = (matter_id, level == "manage" or actor is None, actor)
+    rows = _rows(conn, sql, params)
+    # The list tells the truth: a live link whose maker has since lost access is withdrawn now, not when next used.
+    now = datetime.now(timezone.utc)
+    if any(_retire_if_orphaned(conn, r) for r in rows if not r["revoked_at"] and r["expires_at"] > now):
+        rows = _rows(conn, sql, params)
     return [{**_view(conn, r), "created_by_name": r["created_by_name"], "can_withdraw": _may_manage(conn, actor, r) and not r["revoked_at"]} for r in rows]
 
 
@@ -232,6 +238,27 @@ def _event(conn, link_id: str, action: str, ip: str | None, document_id: str | N
                  (link_id, action, document_id, (ip or "")[:64], json.dumps(detail or {})))
 
 
+def _maker_still_entitled(conn, link: dict) -> bool:
+    """A link is only as good as its maker's place on the matter: someone taken off the team, screened, made
+    read-only or deactivated can no longer keep a door open into it."""
+    maker = _one(conn, "SELECT active FROM members WHERE member_id = %s", (link["created_by"],))
+    if not maker or not maker["active"]:
+        return False
+    return access.matter_level(conn, link["created_by"], link["matter_id"], frozen_ok=True) in ("edit", "manage")
+
+
+def _retire_if_orphaned(conn, link: dict) -> bool:
+    """Withdraw, for good, a live link whose maker lost their place. True when it was withdrawn."""
+    if link["revoked_at"] or _maker_still_entitled(conn, link):
+        return False
+    conn.execute("UPDATE share_links SET revoked_at = now(), revoked_reason = %s WHERE link_id = %s AND revoked_at IS NULL",
+                 ("The person who made it no longer has access to the matter", link["link_id"]))
+    conn.commit()
+    audit.record("share.withdraw", member_id=None, object_type="share_link", object_id=link["link_id"], matter_id=link["matter_id"],
+                 detail={"reason": "maker lost access", "created_by": link["created_by"]})
+    return True
+
+
 def _use(conn, token: str, passcode: str | None, ip: str | None, kind: str | None = None) -> dict:
     """The live link for this address, or an error that says no more than it must."""
     link = _one(conn, "SELECT * FROM share_links WHERE token_hash = %s", (_fingerprint(token or ""),))
@@ -239,6 +266,8 @@ def _use(conn, token: str, passcode: str | None, ip: str | None, kind: str | Non
     if link is None or (kind and link["kind"] != kind):
         raise gone
     if link["revoked_at"] or link["expires_at"] <= datetime.now(timezone.utc):
+        raise gone
+    if _retire_if_orphaned(conn, link):
         raise gone
     if link["passcode_hash"]:
         wrong = _one(conn, """SELECT count(*) AS n FROM share_link_events WHERE link_id = %s AND action = 'denied'

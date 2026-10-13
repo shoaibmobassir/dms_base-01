@@ -45,6 +45,8 @@ class Settings(BaseSettings):
 
     # ── Uploads (enforced while the request streams in) ──────────────────
     max_upload_file_mb: int = 100
+    # A file sent in parts (resumable upload) may be larger than one sent in a single request.
+    max_resumable_file_mb: int = 500
     max_upload_batch_mb: int = 1024
     max_upload_files: int = 500
     # inline: process upload batches inside the request (development, tests)
@@ -131,6 +133,11 @@ class Settings(BaseSettings):
 
     # ── Object storage (FirmOS Phase 3) ───────────────────────────────────
     tenant_id: str = "harbour"
+    # Where the embedding and rerank models run. "cpu" is what production has; a laptop's GPU ("mps", "cuda") is opt-in,
+    # because the Apple one stalls when the request thread and a background thread use it at the same time.
+    model_device: str = "cpu"
+    # The firm's own time zone. Days (deadlines, "today", date filters) are counted in it, not in the server's.
+    firm_time_zone: str = "Asia/Kolkata"
     object_store_backend: str = "local"  # local | s3
     object_store_root: str = "./data/object_store"
     # Office → PDF renditions (Gotenberg). Empty = try a local LibreOffice binary instead.

@@ -120,7 +120,7 @@ export const listConflictChecks = (scope: 'mine' | 'to_decide') =>
   apiFetch<{ items: ConflictCheck[] }>(`/api/conflicts?scope=${scope}`).then((r) => r.items)
 export const decideConflict = (checkId: string, decision: 'clear' | 'conflict' | 'waived', notes: string) =>
   apiFetch<ConflictCheck>(`/api/conflicts/${enc(checkId)}/decision`, json('POST', { decision, notes }))
-export const createClient = (body: { name: string; check_id: string; industry?: string; headquarters?: string; aliases?: string[]; subsidiaries?: string[] }) =>
+export const createClient = (body: { name: string; check_id: string; industry?: string; headquarters?: string; aliases?: string[]; subsidiaries?: string[]; confirm_not_duplicate?: boolean }) =>
   apiFetch<{ client_id: string; name: string; status: string }>('/api/clients', json('POST', body))
 
 // ── people ───────────────────────────────────────────────────────────────────

@@ -23,6 +23,7 @@ from app.research.citations import Citation, extract_citations
 from app.research.formatter import format_citation
 from app.research.legal_systems import Forum, label_for
 from app.retrieval.matter_resolver import chunk_or_tsquery
+from app import clock
 
 PROVIDER = "local"
 AUTHORITY_TYPES = ("Judgment", "Order", "Advisory Opinion", "Security Council Resolution")
@@ -492,7 +493,7 @@ def status(conn, aid: str, member_id: str | None, *, as_of: str | None = None) -
     a = get(conn, aid, member_id)
     if not a:
         return {"error": "Authority not found or not accessible."}
-    as_of_d = date.fromisoformat(as_of) if as_of else date.today()
+    as_of_d = date.fromisoformat(as_of) if as_of else clock.today()
     signals: list[dict[str, Any]] = []
     signal, notes = "unknown", []
     if a["provider_kind"] == "unsc":
@@ -515,7 +516,7 @@ def status(conn, aid: str, member_id: str | None, *, as_of: str | None = None) -
                      "use get_citing_authorities for mentions within the PCIJ collection.")
     return {"authority": brief(a), "as_of": as_of_d.isoformat(),
             "status": {"signal": signal, "signals": signals, "source": "derived" if signals else "none",
-                       "checked_at": date.today().isoformat()},
+                       "checked_at": clock.today().isoformat()},
             "display": {"unknown": "Status not verified", "expired": "Expired or terminated (derived)",
                         "caution": "Caution (derived)"}.get(signal, signal),
             "notes": notes}

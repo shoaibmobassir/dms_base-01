@@ -23,7 +23,8 @@ from app.mail.parse import ParsedEmail, parse_eml
 log = logging.getLogger(__name__)
 
 EMAIL_CLASS = "Email"
-EMAIL_SUFFIXES = (".eml",)
+EMAIL_SUFFIXES = (".eml", ".msg")
+MIME = {".eml": "message/rfc822", ".msg": "application/vnd.ms-outlook"}
 
 
 def is_email_file(name: str) -> bool:
@@ -35,6 +36,10 @@ def read(name: str, data: bytes) -> ParsedEmail | None:
     if not is_email_file(name):
         return None
     try:
+        if Path(name).suffix.lower() == ".msg":
+            from app.mail.msg import read_msg
+
+            return read_msg(data)
         return parse_eml(data)
     except Exception:  # noqa: BLE001 - an unreadable email is still stored as a file
         log.warning("could not read %s as an email", name, exc_info=True)
@@ -78,12 +83,48 @@ def register(conn, document_id: str, matter_id: str | None, message: ParsedEmail
     klass = conn.execute("SELECT label FROM lookup_values WHERE list_key = 'document_class' AND lower(label) = 'email' AND active").fetchone()
     conn.execute(
         """UPDATE documents SET title = %s, document_type = coalesce(%s, document_type), author_name = %s,
-                                doc_date = coalesce(%s::date, doc_date), mime_type = 'message/rfc822'
+                                doc_date = coalesce(%s::date, doc_date),
+                                mime_type = CASE WHEN mime_type = 'application/vnd.ms-outlook' THEN mime_type ELSE 'message/rfc822' END
            WHERE document_id = %s""",
         (title[:500], klass["label"] if klass else None, message.from_name or message.from_address or None,
          message.sent_at.date().isoformat() if message.sent_at else None, document_id))
     conn.execute("UPDATE document_versions SET title = %s WHERE document_id = %s", (title[:500], document_id))
     return {"document_id": document_id, "message_id": message.message_id, "thread_key": message.thread_key}
+
+
+ACCESS_CHOICES = ("inherit", "participants", "me")
+
+
+def access_choice(conn, asked: str | None) -> str:
+    """Who reads a message being filed: what the filer chose (when the firm lets filers choose), else the firm's default."""
+    from app.firm import settings as firm_settings
+
+    default = firm_settings.get(conn, "email.default_access")
+    if asked and asked in ACCESS_CHOICES and firm_settings.get(conn, "email.access_override"):
+        return asked
+    return default if default in ACCESS_CHOICES else "inherit"
+
+
+def apply_access(conn, document_ids: list[str], message: ParsedEmail, choice: str, filed_by: str | None) -> None:
+    """Narrow who can read a filed message (and its attachments) inside the matter. The caller commits.
+
+    inherit: whoever can read its folder (nothing to do). me: private to the filer. participants: the filer and
+    the firm's people who are on the message; the matter's managers can always open it, as with any restricted document.
+    """
+    if choice == "inherit" or not filed_by or not document_ids:
+        return
+    visibility = "private" if choice == "me" else "restricted"
+    on_it = [] if choice == "me" else [r["member_id"] for r in conn.execute(
+        "SELECT member_id FROM members WHERE active AND lower(email) = ANY(%s) AND member_id <> %s", (message.people(), filed_by)).fetchall()]
+    for did in document_ids:
+        conn.execute(
+            """INSERT INTO document_access (document_id, visibility, owner_member_id, updated_by) VALUES (%s, %s, %s, %s)
+               ON CONFLICT (document_id) DO UPDATE SET visibility = EXCLUDED.visibility, updated_by = EXCLUDED.updated_by, updated_at = now()""",
+            (did, visibility, filed_by, filed_by))
+        conn.execute("DELETE FROM document_shares WHERE document_id = %s", (did,))
+        for member in on_it:
+            conn.execute("INSERT INTO document_shares (document_id, principal_type, principal_id, level, added_by) VALUES (%s, 'member', %s, 'read', %s)",
+                         (did, member, filed_by))
 
 
 def file_attachments(document_id: str, matter_id: str, message: ParsedEmail, *, filed_by: str | None, folder_path: str = "") -> list[str]:

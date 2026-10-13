@@ -79,10 +79,14 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<[number, number] | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
   const [outcomes, setOutcomes] = useState<UploadOutcome[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // What the files are; left empty, the folder's defaults apply and the documents start as drafts.
   const [said, setSaid] = useState<UploadProfile>({});
+  // Email among the files: who can read it once filed (the firm may fix this; the server then ignores the choice).
+  const [emailAccess, setEmailAccess] = useState<"inherit" | "participants" | "me">("inherit");
+  const hasEmail = files.some((f) => /\.(eml|msg)$/i.test(f.name));
 
   const add = (list: FileList | File[]) => {
     const next = [...files];
@@ -96,7 +100,7 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
     if (e.dataTransfer.files.length) add(e.dataTransfer.files);
   };
 
-  const valid = files.filter((f) => !fileProblem(f));
+  const valid = files.filter((f) => !fileProblem(f, { large: true }));
   const submit = async () => {
     if (!matter || valid.length === 0) return;
     setBusy(true);
@@ -106,8 +110,10 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
     try {
       const result = await uploadToMatter(matter.matter_id, valid, {
         signal: abort.current.signal,
-        onProgress: (done, total) => setProgress([done, total]),
+        onProgress: (done, total) => { setSending(null); setProgress([done, total]); },
+        onSending: (path, sent, total) => setSending(`Sending ${path.split("/").pop()}: ${Math.floor((sent / total) * 100)}%`),
         profile: said,
+        emailAccess: hasEmail && emailAccess !== "inherit" ? emailAccess : undefined,
       });
       setOutcomes(result);
       await queryClient.invalidateQueries();
@@ -158,6 +164,17 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
   return (
     <div className="space-y-3">
       <UploadProfileFields value={said} onChange={setSaid} />
+      {hasEmail && (
+        <label className="block text-sm">
+          <span className="mb-1 block font-medium">Who can read the email once it is filed?</span>
+          <select value={emailAccess} onChange={(e) => setEmailAccess(e.target.value as typeof emailAccess)} data-testid="upload-email-access"
+            className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm">
+            <option value="inherit">Whoever can read its folder</option>
+            <option value="participants">Only the people on the email (and those who manage the matter)</option>
+            <option value="me">Only me</option>
+          </select>
+        </label>
+      )}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -208,7 +225,7 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
       {files.length > 0 && (
         <ul className="max-h-48 divide-y divide-border overflow-y-auto rounded-md border border-border" data-testid="upload-files">
           {files.map((f) => {
-            const problem = fileProblem(f);
+            const problem = fileProblem(f, { large: true });
             return (
               <li key={`${pathOf(f)}-${f.size}`} className="flex items-center gap-2 px-3 py-2 text-sm">
                 <Icon name={problem ? "error" : "description"} className={problem ? "text-destructive" : "text-muted-foreground"} style={{ fontSize: 18 }} />
@@ -233,7 +250,7 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
       <div className="flex items-center justify-end gap-2">
         {progress && (
           <span className="mr-auto text-xs text-muted-foreground" role="status">
-            Indexing {progress[0]} of {progress[1]}…
+            {sending ?? `Indexing ${progress[0]} of ${progress[1]}…`}
           </span>
         )}
         {busy ? (

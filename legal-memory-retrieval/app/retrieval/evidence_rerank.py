@@ -17,7 +17,7 @@ _model: CrossEncoder | None = None
 def _cross_encoder() -> CrossEncoder:
     global _model
     if _model is None:
-        _model = CrossEncoder(settings.rerank_model)
+        _model = CrossEncoder(settings.rerank_model, device=settings.model_device)
     return _model
 
 

@@ -26,6 +26,7 @@ from typing import Any
 
 from app import access
 from app.audit import events as audit
+from app import clock
 
 PERMISSION = "records.manage"
 STARTS = ("closed", "opened")
@@ -387,7 +388,7 @@ def matter_record(conn, actor: str | None, matter_id: str) -> dict:
                             FROM dispositions d LEFT JOIN members pb ON pb.member_id = d.proposed_by
                             WHERE d.matter_id = %s AND d.status = 'proposed'""", (matter_id,))
     return {**m, "on_hold": bool(holds_on), "holds": holds_on, "pending_disposition": pending,
-            "is_due": bool(m["retention_due"] and m["retention_due"] <= date.today() and not holds_on and m["disposition_status"] != "destroyed"),
+            "is_due": bool(m["retention_due"] and m["retention_due"] <= clock.today() and not holds_on and m["disposition_status"] != "destroyed"),
             "can_manage": access.has_permission(conn, actor, PERMISSION)}
 
 
@@ -420,7 +421,7 @@ def propose(conn, actor: str | None, matter_id: str, action: str, note: str = ""
         raise RecordsError(409, "Only a closed matter can be disposed of")
     if m["disposition_status"] == "destroyed":
         raise RecordsError(409, "This matter's documents were already destroyed")
-    if not m["retention_due"] or m["retention_due"] > date.today():
+    if not m["retention_due"] or m["retention_due"] > clock.today():
         raise RecordsError(409, "This matter's retention period has not ended" + (f" (it ends on {m['retention_due']})" if m["retention_due"] else ""))
     require_not_held(conn, matter_id, "disposal")
     if _one(conn, "SELECT 1 AS ok FROM dispositions WHERE matter_id = %s AND status = 'proposed'", (matter_id,)):
@@ -496,7 +497,7 @@ def _destroy(conn, actor: str, matter_id: str, row: dict) -> dict:
     certificate = {
         "matter": {**{k: (str(v) if v is not None else None) for k, v in matter.items()}, "matter_id": matter_id},
         "documents": len(docs), "versions": sum(d["versions"] for d in docs), "items": listing,
-        "proposed_by": row["proposed_by"], "approved_by": actor, "destroyed_on": date.today().isoformat(),
+        "proposed_by": row["proposed_by"], "approved_by": actor, "destroyed_on": clock.today().isoformat(),
         "sha256": hashlib.sha256(json.dumps(listing, sort_keys=True, default=str).encode()).hexdigest(),
     }
     if docs:
@@ -567,14 +568,76 @@ def export_matter(conn, actor: str | None, matter_id: str) -> tuple[bytes, str]:
                         d["doc_date"] or "", d["author_name"] or "", d["folder_path"], path, "yes" if d["is_record"] else ""])
         z.writestr("index.csv", index.getvalue())
         z.writestr("README.txt", f"Client file export\nMatter: {matter['matter_number'] or matter['matter_code']} {matter['title']}\n"
-                                 f"Client: {matter['client_name'] or ''}\nDocuments: {len(docs)}\nExported on: {date.today().isoformat()}\n"
+                                 f"Client: {matter['client_name'] or ''}\nDocuments: {len(docs)}\nExported on: {clock.today().isoformat()}\n"
                                  "index.csv lists every document with its number, class, date and where it is in this export.\n")
     audit.record("records.export", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
                  detail={"documents": len(docs), "bytes": total})
     label = _safe(str(matter["matter_number"] or matter["matter_code"] or matter_id))
-    return out.getvalue(), f"client-file-{label}-{date.today().isoformat()}.zip"
+    return out.getvalue(), f"client-file-{label}-{clock.today().isoformat()}.zip"
 
 
 def _safe(name: str) -> str:
     cleaned = "".join(c if c.isalnum() or c in " ._()-" else "_" for c in name).strip(" .")
     return cleaned[:150] or "untitled"
+
+
+# ── a zip of a matter's or a folder's documents ──────────────────────────────
+
+def zip_documents(conn, actor: str | None, matter_id: str, folder: str | None = None, document_ids: list[str] | None = None) -> tuple[bytes, str]:
+    """The current version of every document the person may download: a whole matter, one folder with its
+    sub-folders, or a chosen few. Unlike the client-file export this is for anyone who can read the matter, and it
+    holds only what that person could download one by one (a view-only matter gives its readers nothing)."""
+    from app.access import bulk
+    from app.api.acl import ACL_CLAUSE, doc_acl
+    from app.storage.object_store import get_object_store
+
+    if access.matter_level(conn, actor, matter_id, frozen_ok=True) == "none":
+        raise RecordsError(404, "Matter not found or access denied")
+    params: dict[str, Any] = {"m": matter_id, "member_id": actor}
+    where = ["d.matter_id = %(m)s", "d.home_kind = 'matter'", "d.archived_at IS NULL", ACL_CLAUSE, doc_acl("d")]
+    path = "/".join(p for p in (folder or "").replace("\\", "/").split("/") if p)
+    if path:
+        params["folder"], params["under"] = path, path + "/%"
+        where.append("(d.folder_path = %(folder)s OR d.folder_path LIKE %(under)s)")
+    if document_ids:
+        params["ids"] = [d.upper() for d in document_ids][:500]
+        where.append("d.document_id = ANY(%(ids)s)")
+    docs = _rows(conn, f"""
+        SELECT d.document_id, d.doc_number, d.title, coalesce(d.folder_path, '') AS folder_path, v.storage_uri, d.source_uri, d.body
+        FROM documents d LEFT JOIN permissions p ON p.matter_id = d.matter_id LEFT JOIN document_versions v ON v.version_id = d.current_version_id
+        WHERE {' AND '.join(where)} ORDER BY d.folder_path, d.doc_number NULLS LAST LIMIT 5000""", params)
+    docs = [d for d in docs if bulk.may_download(conn, actor, d["document_id"])]
+    if not docs:
+        raise RecordsError(404, "There is nothing here that you can download")
+    store = get_object_store()
+    out, used, total = io.BytesIO(), set(), 0
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for d in docs:
+            uri = d["storage_uri"] or d["source_uri"]
+            data = None
+            if uri:
+                try:
+                    data = store.get(uri)
+                except Exception:  # noqa: BLE001
+                    data = None
+            name = _safe(d["title"] or d["document_id"])
+            if data is None:
+                data, name = (d["body"] or "").encode(), name + ("" if name.lower().endswith(".txt") else ".txt")
+            total += len(data)
+            if total > EXPORT_MAX_BYTES:
+                raise RecordsError(413, "That is too much to download in one piece; choose a folder or fewer documents")
+            rel = d["folder_path"][len(path):].strip("/") if path else d["folder_path"]
+            where_in = "/".join(p for p in ("/".join(_safe(x) for x in rel.split("/") if x), name) if p)
+            n = 1
+            while where_in.lower() in used:
+                n += 1
+                stem, dot, ext = name.rpartition(".")
+                where_in = "/".join(p for p in ("/".join(_safe(x) for x in rel.split("/") if x), f"{stem or name} ({n}){dot}{ext if stem else ''}") if p)
+            used.add(where_in.lower())
+            z.writestr(where_in, data)
+    audit.record("document.download.zip", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                 detail={"documents": len(docs), "folder": path or None, "bytes": total})
+    matter = _one(conn, "SELECT coalesce(matter_number, matter_code, matter_id) AS label FROM matters WHERE matter_id = %s", (matter_id,))
+    label = _safe(matter["label"]) + (f" - {_safe(path.split('/')[-1])}" if path else "")
+    return out.getvalue(), f"{label}.zip"
+

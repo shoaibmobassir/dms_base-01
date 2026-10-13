@@ -241,7 +241,7 @@ export type ClientNote = {
   author_name: string | null
 }
 
-export type ClientDetail = ClientItem & {
+export type ClientDetail = ClientItem & import('@/components/clients/ClientExtras').ClientExtrasData & {
   profile_sections?: import('./profileFields').ProfileSection[]
   locations: string[]
   aliases: string[]

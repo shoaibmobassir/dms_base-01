@@ -296,3 +296,97 @@ def get_requests(
 @router.post("/requests/{request_id}/decision")
 def post_decision(request_id: str, body: Decision, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(access.decide_request, member_id, request_id, body.approve, body.note)
+
+
+# ── opposing-team walls (plan 23) ────────────────────────────────────────────
+
+class WallScope(BaseModel):
+    scope: Literal["client", "matter"]
+    id: str = Field(min_length=1, max_length=64)
+
+
+class OpposingWall(BaseModel):
+    name: str = Field(default="", max_length=160)
+    reason: str = Field(default="", max_length=500)
+    label_a: str = Field(default="", max_length=80)
+    label_b: str = Field(default="", max_length=80)
+    side_a: list[WallScope] = Field(default_factory=list, max_length=200)
+    side_b: list[WallScope] = Field(default_factory=list, max_length=200)
+    keep: dict[str, Literal["a", "b"]] = Field(default_factory=dict)
+
+
+class WallSideAdd(WallScope):
+    side: Literal["a", "b"]
+    keep: dict[str, Literal["a", "b"]] = Field(default_factory=dict)
+
+
+class WallPerson(BaseModel):
+    member_id: str = Field(min_length=1, max_length=64)
+    side: Literal["a", "b"]
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class WallEnd(BaseModel):
+    reason: str = Field(default="", max_length=500)
+    approve: bool = True
+
+
+@router.get("/opposing-walls")
+def get_opposing_walls(include_ended: bool = Query(default=False), member_id: str | None = Depends(resolve_member)) -> dict:
+    """Standing walls between two sides: who and what is on each."""
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import opposing
+
+    return {"items": jsonable_encoder(_run(opposing.listing, member_id, include_ended))}
+
+
+@router.post("/opposing-walls/preview")
+def post_opposing_wall_preview(body: OpposingWall, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Who would be on each side, and who has worked on both. Changes nothing."""
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import opposing
+
+    return jsonable_encoder(_run(opposing.preview, member_id, body.model_dump()))
+
+
+@router.post("/opposing-walls", status_code=201)
+def post_opposing_wall(body: OpposingWall, member_id: str | None = Depends(resolve_member)) -> dict:
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import opposing
+
+    return jsonable_encoder(_run(opposing.create, member_id, body.model_dump()))
+
+
+@router.post("/opposing-walls/{wall_id}/sides")
+def post_opposing_wall_side(wall_id: str, body: WallSideAdd, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Put another client or matter on one side of a wall."""
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import opposing
+
+    return jsonable_encoder(_run(opposing.add_scope, member_id, wall_id, body.side, body.scope, body.id, body.keep))
+
+
+@router.post("/opposing-walls/{wall_id}/people")
+def post_opposing_wall_person(wall_id: str, body: WallPerson, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Place a person on one side by name."""
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import opposing
+
+    return jsonable_encoder(_run(opposing.place_person, member_id, wall_id, body.member_id, body.side, body.reason))
+
+
+@router.post("/opposing-walls/{wall_id}/end")
+def post_opposing_wall_end(wall_id: str, body: WallEnd, member_id: str | None = Depends(resolve_member)):
+    """End a wall. With the two-person rule the first call asks and a second person's call ends it (202 until then)."""
+    from fastapi.encoders import jsonable_encoder
+    from fastapi.responses import JSONResponse
+
+    from app.access import opposing
+
+    out = jsonable_encoder(_run(opposing.end, member_id, wall_id, body.reason, body.approve))
+    return out if out["ended"] else JSONResponse(status_code=202, content=out)

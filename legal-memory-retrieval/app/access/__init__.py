@@ -547,6 +547,9 @@ def add_screen(conn, actor: str | None, matter_id: str, member_id: str, reason: 
 
 def remove_screen(conn, actor: str | None, matter_id: str, member_id: str) -> None:
     require_permission(conn, actor, "walls.manage")
+    held = _one(conn, "SELECT via_wall FROM matter_screens WHERE matter_id = %s AND member_id = %s", (matter_id, member_id))
+    if held and held["via_wall"]:
+        raise AccessError(409, "This screen comes from an opposing-team wall; it goes when that wall ends")
     row = _one(conn, "DELETE FROM matter_screens WHERE matter_id = %s AND member_id = %s RETURNING member_id", (matter_id, member_id))
     if row is None:
         conn.rollback()

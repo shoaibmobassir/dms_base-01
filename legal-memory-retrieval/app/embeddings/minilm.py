@@ -10,7 +10,9 @@ class MiniLMEmbedder:
     dim = 384
 
     def __init__(self) -> None:
-        self._model = SentenceTransformer(MODEL_NAME)
+        from app.config import settings
+
+        self._model = SentenceTransformer(MODEL_NAME, device=settings.model_device)
 
     def encode(self, texts: list[str]) -> list[list[float]]:
         if not texts:

@@ -210,6 +210,25 @@ def extract_eml(data: bytes) -> ExtractedDocument:
     return _doc(["\n".join(head) + ("\n\n" + text if text else "")], "message/rfc822", "email")
 
 
+def extract_msg(data: bytes) -> ExtractedDocument:
+    """An Outlook .msg file as one readable page, laid out like an .eml."""
+    from app.mail.msg import read_msg
+
+    m = read_msg(data)
+
+    def people(group: list[dict]) -> str:
+        return ", ".join(f"{p['name']} <{p['address']}>" if p["name"] else p["address"] for p in group)
+
+    sender = f"{m.from_name} <{m.from_address}>" if m.from_name and m.from_address else (m.from_name or m.from_address)
+    head = [f"{label}: {value}" for label, value in (("From", sender), ("To", people(m.to)), ("Cc", people(m.cc)),
+                                                     ("Date", m.sent_at.strftime("%a, %d %b %Y %H:%M:%S %z") if m.sent_at else ""),
+                                                     ("Subject", m.subject)) if value]
+    names = [a.filename for a in m.attachments if not a.inline]
+    if names:
+        head.append("Attachments: " + ", ".join(names))
+    return _doc(["\n".join(head) + ("\n\n" + m.body if m.body else "")], "application/vnd.ms-outlook", "email")
+
+
 # ── legacy Office formats ────────────────────────────────────────────────────
 
 def extract_via_pdf(filename: str, data: bytes) -> ExtractedDocument | None:

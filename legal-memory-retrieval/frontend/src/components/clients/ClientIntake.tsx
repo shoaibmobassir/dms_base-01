@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/client";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -75,16 +76,21 @@ export function NewClientDialog({ open, onClose }: { open: boolean; onClose: () 
       setBusy(false);
     }
   };
+  const [twin, setTwin] = useState<{ client_id: string; name: string; client_number: string | null } | null>(null);
+  const [different, setDifferent] = useState(false);
   const doCreate = async () => {
     if (!check) return;
     setBusy(true);
     setError(null);
     try {
-      const c = await createClient({ name: name.trim(), check_id: check.check_id, industry: industry || undefined });
+      const c = await createClient({ name: name.trim(), check_id: check.check_id, industry: industry || undefined, confirm_not_duplicate: different });
       await queryClient.invalidateQueries({ queryKey: [identityKey, "clients"] });
       toast(c.status === "active" ? `${c.name} is now a client` : `${c.name} added as prospective until Risk decides`);
       onClose();
     } catch (err) {
+      // The same client under a slightly different name: say which, and let the person say it is a different one.
+      const twins = lookAlikes(err);
+      setTwin(twins[0] ?? null);
       setError(firmError(err));
     } finally {
       setBusy(false);
@@ -131,6 +137,17 @@ export function NewClientDialog({ open, onClose }: { open: boolean; onClose: () 
             </>
           )}
           {error && <p className="text-sm text-destructive" data-testid="form-error">{error}</p>}
+          {twin && (
+            <div className="rounded-md border border-border bg-secondary/50 px-3 py-2" data-testid="new-client-twin">
+              <a className="font-semibold text-wine hover:underline" href={`/ui/clients/${encodeURIComponent(twin.client_id)}`}>
+                Open {twin.client_number ? `${twin.client_number} · ` : ""}{twin.name}
+              </a>
+              <label className="mt-1.5 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={different} onChange={(e) => setDifferent(e.target.checked)} data-testid="new-client-different" />
+                This is a different client: add it anyway
+              </label>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
@@ -177,3 +194,15 @@ export function ConflictQueue() {
     </section>
   );
 }
+
+/** The clients a refused "new client" looked like (the server sends them with the refusal). */
+function lookAlikes(err: unknown): { client_id: string; name: string; client_number: string | null }[] {
+  if (!(err instanceof ApiError)) return [];
+  try {
+    const detail = (JSON.parse(err.body) as { detail?: { similar?: { client_id: string; name: string; client_number: string | null }[] } }).detail;
+    return detail?.similar ?? [];
+  } catch {
+    return [];
+  }
+}
+

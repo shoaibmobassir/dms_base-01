@@ -8,6 +8,7 @@ from app import access
 from app.audit import events as audit
 from app.firm import FirmError, check_version, db_today, emit, guard, new_id, one, refresh_matter_profile, require_level
 from app.firm import numbering, profile_fields, settings as firm_settings
+from app import clock
 
 # The lifecycle (plan 21 S4): Pending -> Open <-> On hold -> Closed -> Archived.
 STATUSES = ("Pending", "Open", "On hold", "Closed", "Archived")
@@ -162,6 +163,12 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     if walled:
         raise FirmError(409, f"{', '.join(w['name'] for w in walled)} cannot be put on a matter of this client: screened by a client wall",
                         {"screened": [w["member_id"] for w in walled]})
+    from app.access import opposing
+
+    opposed = opposing.kept_off_client(conn, client["client_id"], [lead, *[t.get("member_id", "") for t in team]])
+    if opposed:
+        raise FirmError(409, f"{', '.join(sorted({w['name'] for w in opposed}))} cannot be put on a matter of this client: "
+                             f"on the other side of the wall \"{opposed[0]['wall']}\"", {"screened": sorted({w["member_id"] for w in opposed})})
     opened = data.get("opened_date") or db_today(conn)
     year = int(str(opened)[:4])
     number = one(conn, "SELECT nextval('matter_number_seq') AS n")["n"]
@@ -276,7 +283,7 @@ def update_matter(conn, actor: str | None, matter_id: str, changes: dict, row_ve
         else:
             clean[key] = _text(value, key, limit=2000 if key == "outcome" else MAX_TEXT)
     if clean.get("status") == "Closed" and not (clean.get("closed_date") or before["closed_date"]):
-        clean["closed_date"] = date.today().isoformat()
+        clean["closed_date"] = clock.today().isoformat()
     if clean.get("status") in ("Open", "On hold") and "closed_date" not in clean:
         clean["closed_date"] = None
     if not clean and new_profile is None:
@@ -332,7 +339,7 @@ def close_matter(conn, actor: str | None, matter_id: str, outcome: str, closed_d
     if before["status"] == "Pending":
         raise FirmError(409, "A pending matter was never opened: open it first, or delete it")
     outcome = _text(outcome, "outcome", required=True, limit=2000)
-    day = str(closed_date or date.today().isoformat())
+    day = str(closed_date or clock.today().isoformat())
     if day < str(before.get("opened_date") or "0000-00-00"):
         raise FirmError(422, "The closing date is before the matter was opened")
     items = _open_items(conn, matter_id)
@@ -768,3 +775,69 @@ def unlink_matters(conn, actor: str | None, matter_id: str, related_id: str) -> 
     conn.commit()
     audit.record("matter.unlink", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
                  detail={"related_matter_id": related_id})
+
+
+# ── notes ────────────────────────────────────────────────────────────────────
+
+def notes(conn, actor: str | None, matter_id: str) -> list[dict]:
+    """What the team wants the next person to know. Anyone who can read the matter reads them; pinned ones first."""
+    require_level(conn, actor, matter_id, "read", frozen_ok=True)
+    rows = conn.execute(
+        """SELECT n.note_id, n.text, n.pinned, n.author_member_id, mb.name AS author_name, n.created_at, n.updated_at
+           FROM matter_notes n LEFT JOIN members mb ON mb.member_id = n.author_member_id
+           WHERE n.matter_id = %s ORDER BY n.pinned DESC, n.created_at DESC""", (matter_id,)).fetchall()
+    manages = access.matter_level(conn, actor, matter_id) == "manage"
+    return [{**dict(r), "mine": r["author_member_id"] == actor and actor is not None,
+             "can_change": actor is None or manages or (r["author_member_id"] == actor and access.matter_level(conn, actor, matter_id) == "edit")} for r in rows]
+
+
+def _note_text(text: Any) -> str:
+    text = (text or "").strip() if isinstance(text, str) else ""
+    if not text or len(text) > 5000:
+        raise FirmError(422, "Write the note (at most 5000 characters)")
+    return text
+
+
+@guard
+def add_note(conn, actor: str | None, matter_id: str, text: str, pinned: bool = False) -> dict:
+    require_level(conn, actor, matter_id, "edit")
+    note_id = new_id("MNOTE")
+    conn.execute("INSERT INTO matter_notes (note_id, matter_id, text, pinned, author_member_id) VALUES (%s, %s, %s, %s, %s)",
+                 (note_id, matter_id, _note_text(text), bool(pinned), actor))
+    emit(conn, "matter.note", "matter", matter_id, actor=actor, matter_id=matter_id, payload={"note_id": note_id})
+    conn.commit()
+    audit.record("matter.note.add", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id, detail={"note_id": note_id})
+    return next(n for n in notes(conn, actor, matter_id) if n["note_id"] == note_id)
+
+
+def _own_note(conn, actor: str | None, matter_id: str, note_id: str) -> dict:
+    level = require_level(conn, actor, matter_id, "edit")
+    row = one(conn, "SELECT * FROM matter_notes WHERE note_id = %s AND matter_id = %s", (note_id, matter_id))
+    if row is None:
+        raise FirmError(404, "Note not found")
+    if actor is not None and level != "manage" and row["author_member_id"] != actor:
+        raise FirmError(403, "Only the person who wrote a note, or someone who manages the matter, can change it")
+    return row
+
+
+@guard
+def update_note(conn, actor: str | None, matter_id: str, note_id: str, changes: dict) -> dict:
+    row = _own_note(conn, actor, matter_id, note_id)
+    text = _note_text(changes["text"]) if "text" in changes else row["text"]
+    pinned = bool(changes["pinned"]) if "pinned" in changes else row["pinned"]
+    conn.execute("UPDATE matter_notes SET text = %s, pinned = %s, updated_at = now() WHERE note_id = %s", (text, pinned, note_id))
+    emit(conn, "matter.note", "matter", matter_id, actor=actor, matter_id=matter_id, payload={"note_id": note_id})
+    conn.commit()
+    audit.record("matter.note.edit", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id, detail={"note_id": note_id})
+    return next(n for n in notes(conn, actor, matter_id) if n["note_id"] == note_id)
+
+
+@guard
+def delete_note(conn, actor: str | None, matter_id: str, note_id: str) -> None:
+    row = _own_note(conn, actor, matter_id, note_id)
+    conn.execute("DELETE FROM matter_notes WHERE note_id = %s", (note_id,))
+    emit(conn, "matter.note", "matter", matter_id, actor=actor, matter_id=matter_id, payload={"note_id": note_id, "removed": True})
+    conn.commit()
+    audit.record("matter.note.delete", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                 detail={"note_id": note_id, "text": row["text"][:500]})
+

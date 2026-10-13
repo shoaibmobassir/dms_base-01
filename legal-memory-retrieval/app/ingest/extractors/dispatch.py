@@ -33,6 +33,8 @@ def _other(filename: str, ext: str, data: bytes, ocr_languages: str | None) -> E
             return office.extract_rtf(data)
         if ext == ".eml":
             return office.extract_eml(data)
+        if ext == ".msg":
+            return office.extract_msg(data)
         if ext in LEGACY_EXT:
             return office.extract_via_pdf(filename, data)
         if ext in IMAGE_EXT:

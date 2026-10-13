@@ -140,7 +140,8 @@ def search(
                     "SELECT 'client' AS kind, client_id AS id, coalesce(client_number, client_id) AS code,"
                     " name AS title, industry AS subtitle, headquarters AS meta,"
                     " NULL AS status"
-                    " FROM clients WHERE name ILIKE %(like)s OR industry ILIKE %(like)s OR client_number ILIKE %(like)s"
+                    " FROM clients WHERE merged_into IS NULL AND (name ILIKE %(like)s OR industry ILIKE %(like)s OR client_number ILIKE %(like)s"
+                    "   OR EXISTS (SELECT 1 FROM client_number_aliases na WHERE na.client_id = clients.client_id AND na.client_number ILIKE %(like)s))"
                     " LIMIT %(limit)s",
                     {"like": like, "limit": fetch},
                 )

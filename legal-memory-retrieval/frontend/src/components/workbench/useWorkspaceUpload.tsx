@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { firmError } from "@/api/firm";
-import { ACCEPTED_TYPES, fileProblem, pathOf, uploadToWorkspace } from "@/api/uploads";
+import { ACCEPTED_TYPES, MAX_FILE_MB, fileProblem, pathOf, uploadToWorkspace } from "@/api/uploads";
 import { checkDuplicates, linkDocument, sha256Hex, type DuplicateMatch, type WorkspaceKind } from "@/api/workspaces";
 import { useApp } from "@/context/AppContext";
 import { DuplicatesDialog, type DuplicateDecision } from "./dialogs";
@@ -9,7 +9,7 @@ import { DuplicatesDialog, type DuplicateDecision } from "./dialogs";
 type Pending = { files: File[]; folder: string; dupes: { name: string; sha: string; matches: DuplicateMatch[]; file: File }[] };
 
 /** What the upload is doing now, for a progress line ("Checking 3 files…", "Uploading 2 of 5…"). */
-export type UploadProgress = { phase: "checking" | "uploading"; done: number; total: number } | null;
+export type UploadProgress = { phase: "checking" | "uploading"; done: number; total: number; sending?: string } | null;
 
 /**
  * Upload into a workspace folder. Files that already exist as documents the person can read are offered as a link
@@ -44,6 +44,7 @@ export function useWorkspaceUpload(kind: WorkspaceKind, id: string, onDone?: (do
           const outcomes = await uploadToWorkspace(kind, id, files, {
             folderPrefix: folder,
             onProgress: (done, total) => setProgress({ phase: "uploading", done: done + links.length, total: total + links.length }),
+            onSending: (path, sent, total) => setProgress((p) => (p ? { ...p, phase: "uploading", sending: `${path.split("/").pop()}: ${Math.floor((sent / total) * 100)}%` } : p)),
           });
           stored = outcomes.length;
           for (const o of outcomes) {
@@ -75,17 +76,17 @@ export function useWorkspaceUpload(kind: WorkspaceKind, id: string, onDone?: (do
 
   const start = useCallback(
     async (files: File[], folder: string) => {
-      const bad = files.map((f) => [f, fileProblem(f)] as const).filter(([, p]) => p);
+      const bad = files.map((f) => [f, fileProblem(f, { large: true })] as const).filter(([, p]) => p);
       if (bad.length) toast(`${bad.length} file${bad.length === 1 ? "" : "s"} skipped: ${bad[0][1]}`);
-      const good = files.filter((f) => !fileProblem(f));
+      const good = files.filter((f) => !fileProblem(f, { large: true }));
       if (!good.length) return;
       setProgress({ phase: "checking", done: 0, total: good.length });
       try {
         // One file at a time, so a large batch never holds every file in memory at once.
         const hashed: { file: File; sha: string }[] = [];
         for (const f of good) {
-          hashed.push({ file: f, sha: await sha256Hex(f) });
-          setProgress({ phase: "checking", done: hashed.length, total: good.length });
+          if (f.size <= MAX_FILE_MB * 1024 * 1024) hashed.push({ file: f, sha: await sha256Hex(f) });
+          setProgress({ phase: "checking", done: Math.min(good.indexOf(f) + 1, good.length), total: good.length });
         }
         const { matches } = await checkDuplicates(kind, id, hashed.map((h) => h.sha));
         const dupes = hashed

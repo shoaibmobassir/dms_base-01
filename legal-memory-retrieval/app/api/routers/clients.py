@@ -27,9 +27,12 @@ def clients_list(
     Counts and the lead come only from matters the caller may see.
     """
     params: dict = {"member_id": member_id, "limit": limit, "offset": offset}
-    where = "TRUE"
+    where = "c.merged_into IS NULL"   # a record merged into another is found through the one that stayed
     if q:
-        where = "(c.name ILIKE %(like)s OR c.industry ILIKE %(like)s)"
+        # …by its name, its number, a name it used to have, or a number it used to have
+        where += """ AND (c.name ILIKE %(like)s OR c.industry ILIKE %(like)s OR c.client_number ILIKE %(like)s
+                          OR EXISTS (SELECT 1 FROM unnest(c.aliases) a WHERE a ILIKE %(like)s)
+                          OR EXISTS (SELECT 1 FROM client_number_aliases na WHERE na.client_id = c.client_id AND na.client_number ILIKE %(like)s))"""
         params["like"] = f"%{q}%"
     visible = f"""
         SELECT m.matter_id, m.client_id, m.status FROM matters m
@@ -138,5 +141,9 @@ def client_detail(client_id: str, member_id: str | None = Depends(resolve_member
 
     client["matters"] = matters
     client["notes"] = notes
+    from app.firm import client_extras
+
+    with connect() as conn:
+        client.update(client_extras.extras(conn, client_id))
     client["service"] = SERVICE
     return client

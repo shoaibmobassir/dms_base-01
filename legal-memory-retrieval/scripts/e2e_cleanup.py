@@ -29,6 +29,12 @@ def main() -> int:
         if own_docs:
             with conn.transaction():
                 purge_documents(conn, own_docs)
+        # Opposing-team walls the specs put up (plan 23): their screens go with them.
+        if conn.execute("SELECT to_regclass('opposing_walls') IS NOT NULL AS ok").fetchone()["ok"]:
+            conn.execute("DELETE FROM matter_screens WHERE via_wall IN (SELECT wall_id FROM opposing_walls WHERE name LIKE %s)", (PREFIX + "%",))
+            conn.execute("DELETE FROM opposing_walls WHERE name LIKE %s", (PREFIX + "%",))
+        if conn.execute("SELECT to_regclass('upload_sessions') IS NOT NULL AS ok").fetchone()["ok"]:
+            conn.execute("DELETE FROM upload_sessions WHERE container_id = ANY(%s)", (matters,))
         for mid in matters:
             if conn.execute("SELECT 1 FROM documents WHERE matter_id = %s LIMIT 1", (mid,)).fetchone():
                 continue  # never delete a matter that holds documents

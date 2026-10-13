@@ -55,3 +55,37 @@ export const decideRemoval = (requestId: string, approve: boolean) =>
 export const reportUrl = (matterId: string, from: string, to: string, format: 'json' | 'csv' = 'json') =>
   `/api/access/matters/${enc(matterId)}/report?format=${format}${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}`
 export const getReport = (matterId: string, from: string, to: string) => apiFetch<AccessReport>(reportUrl(matterId, from, to))
+
+// Mirrors app/access/opposing.py (plan 23): a standing wall between two sides.
+export type WallScope = { scope: 'client' | 'matter'; id: string }
+export type WallSide = {
+  label: string; matters: number
+  scopes: { side: 'a' | 'b'; scope: 'client' | 'matter'; scope_id: string; label: string | null; number: string | null }[]
+  people: { member_id: string; name: string; active: boolean; placed: boolean; placed_reason: string | null }[]
+}
+export type OpposingWall = {
+  wall_id: string; name: string; reason: string; status: 'active' | 'ending' | 'ended'; screens: number
+  created_at: string; created_by_name: string | null
+  end_requested_by_name: string | null; end_reason: string | null; ended_at: string | null
+  /** This person may be the second person who ends it (never the one who asked). */
+  can_approve_end: boolean
+  sides: { a: WallSide; b: WallSide }
+}
+export type WallPreview = {
+  sides: { a: WallSide; b: WallSide }
+  /** People found on both sides, with the matters that put them there. */
+  on_both: { member_id: string; name: string; a: { matter_id: string; title: string }[]; b: { matter_id: string; title: string }[] }[]
+}
+export type WallBody = { name: string; reason: string; label_a: string; label_b: string; side_a: WallScope[]; side_b: WallScope[]; keep: Record<string, 'a' | 'b'> }
+
+export const useOpposingWalls = (includeEnded = false) =>
+  useWalled(`opposing:${includeEnded}`, () => apiFetch<{ items: OpposingWall[] }>(`/api/access/opposing-walls${includeEnded ? '?include_ended=true' : ''}`).then((r) => r.items))
+export const previewOpposingWall = (body: WallBody) => apiFetch<WallPreview>('/api/access/opposing-walls/preview', json('POST', body))
+export const createOpposingWall = (body: WallBody) => apiFetch<OpposingWall>('/api/access/opposing-walls', json('POST', body))
+export const extendOpposingWall = (wallId: string, body: WallScope & { side: 'a' | 'b' }) =>
+  apiFetch<OpposingWall>(`/api/access/opposing-walls/${enc(wallId)}/sides`, json('POST', body))
+export const placeOnOpposingWall = (wallId: string, body: { member_id: string; side: 'a' | 'b'; reason: string }) =>
+  apiFetch<OpposingWall>(`/api/access/opposing-walls/${enc(wallId)}/people`, json('POST', body))
+/** Ends the wall, or (two-person rule) asks for it to end: `ended` says which. */
+export const endOpposingWall = (wallId: string, body: { reason?: string; approve?: boolean }) =>
+  apiFetch<{ ended: boolean; wall: OpposingWall }>(`/api/access/opposing-walls/${enc(wallId)}/end`, json('POST', body))

@@ -18,8 +18,10 @@ const READ_TYPES = ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'xlsx', 'xl
 const TYPES = [...READ_TYPES, 'zip']
 export const ACCEPTED_TYPES = TYPES.map((t) => `.${t}`).join(',')
 export const MAX_FILE_MB = 50
+/** Where documents are added to a matter or workspace, a larger file is sent in parts and can carry on after a break. */
+export const MAX_LARGE_FILE_MB = 500
 /** Said wherever files are chosen, so nobody finds the limits by failing. */
-export const ACCEPTED_HINT = `PDF, Word, Excel, PowerPoint, email, scans and photos, text, or a zip of these, up to ${MAX_FILE_MB} MB each`
+export const ACCEPTED_HINT = `PDF, Word, Excel, PowerPoint, email, scans and photos, text, or a zip of these, up to ${MAX_LARGE_FILE_MB} MB each`
 
 const WAITING = new Set(['pending', 'queued', 'processing', 'running'])
 
@@ -40,12 +42,95 @@ export const pathOf = (f: File): string => (f as File & { webkitRelativePath?: s
 export const isZip = (f: File): boolean => /\.zip$/i.test(f.name)
 
 /** Why a file cannot be uploaded, or null when it can. */
-export function fileProblem(file: File): string | null {
+export function fileProblem(file: File, opts: { large?: boolean } = {}): string | null {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
   if (!TYPES.includes(ext)) return 'This kind of file cannot be uploaded. Accepted: PDF, Word, Excel, PowerPoint, email, scans and photos, text, or a zip of these.'
   if (file.size === 0) return 'The file is empty.'
-  if (file.size > MAX_FILE_MB * 1024 * 1024) return `Larger than ${MAX_FILE_MB} MB.`
+  const limit = opts.large ? MAX_LARGE_FILE_MB : MAX_FILE_MB
+  if (file.size > limit * 1024 * 1024) return `Larger than ${limit} MB.`
   return null
+}
+
+type Batch = { batch_id: string; files?: BatchFile[]; left_out?: { path: string; reason: string; zip: string }[] }
+type Session = { session_id: string; status: string; part_size: number; parts: number; missing: number[] }
+type Where = { kind: 'matter' | 'project' | 'library' | 'firm'; containerId: string; folderPrefix?: string; profile?: Record<string, unknown>; emailAccess?: 'inherit' | 'participants' | 'me' }
+/** Files larger than this are sent in parts. */
+const IN_PARTS_ABOVE = MAX_FILE_MB * 1024 * 1024
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+const remembered = {
+  key: (w: Where, f: File) => `upload-in-parts:${w.kind}:${w.containerId}:${w.folderPrefix ?? ''}:${pathOf(f)}:${f.size}:${f.lastModified}`,
+  get(key: string): string | null { try { return localStorage.getItem(key) } catch { return null } },
+  set(key: string, id: string) { try { localStorage.setItem(key, id) } catch { /* private window: the upload still works, it just cannot resume after a reload */ } },
+  clear(key: string) { try { localStorage.removeItem(key) } catch { /* nothing to clear */ } },
+}
+
+async function sha256Hex(data: ArrayBuffer): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) return null
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * Send one large file in parts. A part that fails is tried again; an upload interrupted altogether (a closed
+ * window, a lost connection) carries on from the parts the server already has when the same file is added again.
+ */
+async function sendInParts(where: Where, file: File, opts: { signal?: AbortSignal; onSending?: (path: string, sent: number, total: number) => void }): Promise<Batch> {
+  const key = remembered.key(where, file)
+  const path = pathOf(file)
+  let session: Session | null = null
+  const known = remembered.get(key)
+  if (known) {
+    try {
+      const found = await apiFetch<Session>(`/api/uploads/sessions/${encodeURIComponent(known)}`, { signal: opts.signal })
+      if (found.status === 'open') session = found
+    } catch { /* gone or expired: start again */ }
+  }
+  if (!session) {
+    const body: Record<string, unknown> = { container_kind: where.kind, relative_path: path, size_bytes: file.size, folder_prefix: where.folderPrefix ?? '' }
+    if (where.kind === 'matter') body.matter_id = where.containerId
+    if (!(where.kind === 'library' && where.containerId === 'me')) body.container_id = where.containerId
+    if (where.profile && Object.keys(where.profile).length) body.profile = where.profile
+    if (where.emailAccess) body.email_access = where.emailAccess
+    session = await apiFetch<Session>('/api/uploads/sessions', { method: 'POST', body: JSON.stringify(body), signal: opts.signal })
+    remembered.set(key, session.session_id)
+  }
+  const url = `/api/uploads/sessions/${encodeURIComponent(session.session_id)}`
+  const size = session.part_size
+  let sent = (session.parts - session.missing.length) * size
+  opts.onSending?.(path, Math.min(sent, file.size), file.size)
+  for (const n of session.missing) {
+    const data = await file.slice(n * size, (n + 1) * size).arrayBuffer()
+    const hash = await sha256Hex(data)
+    for (let attempt = 1; ; attempt++) {
+      if (opts.signal?.aborted) throw new DOMException('Upload cancelled', 'AbortError')
+      let problem: string
+      try {
+        const res = await fetch(`${url}/parts/${n}`, {
+          method: 'PUT', body: data, signal: opts.signal, credentials: 'same-origin',
+          headers: { ...authHeaders(), 'Content-Type': 'application/octet-stream', ...(hash ? { 'X-Part-Sha256': hash } : {}) },
+        })
+        if (res.ok) break
+        problem = await readError(res)
+        // The server said no for a reason that sending again will not change.
+        if (res.status !== 422 && res.status < 500 && res.status !== 408 && res.status !== 429) { remembered.clear(key); throw new Error(problem) }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') throw err
+        if (err instanceof Error && !(err instanceof TypeError) && attempt === 1 && !/damaged/.test(err.message)) throw err
+        problem = err instanceof Error ? err.message : 'The connection was lost'
+      }
+      if (attempt >= 5) throw new Error(`${path}: the upload stopped (${problem}). Add the file again to carry on from where it stopped.`)
+      await pause(Math.min(1000 * 2 ** attempt, 15000))
+    }
+    sent += data.byteLength
+    opts.onSending?.(path, Math.min(sent, file.size), file.size)
+  }
+  const done = await fetch(`${url}/complete`, { method: 'POST', headers: authHeaders(), signal: opts.signal, credentials: 'same-origin' })
+  if (!done.ok) {
+    if (done.status !== 409) remembered.clear(key)
+    throw new Error(await readError(done))
+  }
+  remembered.clear(key)
+  return (await done.json()) as Batch
 }
 
 /**
@@ -55,7 +140,10 @@ export function fileProblem(file: File): string | null {
 export async function uploadToMatter(
   matterId: string,
   files: File[],
-  opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void; profile?: Record<string, unknown> } = {},
+  opts: {
+    signal?: AbortSignal; onProgress?: (done: number, total: number) => void; profile?: Record<string, unknown>; emailAccess?: 'inherit' | 'participants' | 'me'
+    onSending?: (path: string, sent: number, total: number) => void
+  } = {},
 ): Promise<UploadOutcome[]> {
   return uploadToWorkspace('matter', matterId, files, opts)
 }
@@ -69,22 +157,48 @@ export async function uploadToWorkspace(
   containerId: string,
   files: File[],
   // profile: what these files are ({document_type, status, doc_date, profile: {field: value}}), applied to each.
-  opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void; folderPrefix?: string; profile?: Record<string, unknown> } = {},
+  opts: {
+    signal?: AbortSignal; onProgress?: (done: number, total: number) => void; folderPrefix?: string; profile?: Record<string, unknown>
+    emailAccess?: 'inherit' | 'participants' | 'me'
+    /** A large file is on its way: how much of it has been sent. */
+    onSending?: (path: string, sent: number, total: number) => void
+  } = {},
 ): Promise<UploadOutcome[]> {
+  const large = files.filter((f) => f.size > IN_PARTS_ABOVE)
+  if (large.length) {
+    const small = files.filter((f) => f.size <= IN_PARTS_ABOVE)
+    const where: Where = { kind, containerId, folderPrefix: opts.folderPrefix, profile: opts.profile, emailAccess: opts.emailAccess }
+    const out: UploadOutcome[] = small.length ? await uploadToWorkspace(kind, containerId, small, { ...opts, onProgress: (done) => opts.onProgress?.(done, files.length) }) : []
+    for (const file of large) {
+      try {
+        const batch = await sendInParts(where, file, opts)
+        out.push(...(await settle(batch, [file], { signal: opts.signal })))
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') throw err
+        out.push({ file, path: pathOf(file), status: 'failed', documentId: null, error: err instanceof Error ? err.message : 'The upload failed.' })
+      }
+      opts.onProgress?.(out.length, files.length)
+    }
+    return out
+  }
   const body = new FormData()
   body.append('container_kind', kind)
   if (kind === 'matter') body.append('matter_id', containerId)
   if (!(kind === 'library' && containerId === 'me')) body.append('container_id', containerId)
   if (opts.folderPrefix) body.append('folder_prefix', opts.folderPrefix)
   if (opts.profile && Object.keys(opts.profile).length) body.append('profile', JSON.stringify(opts.profile))
+  if (opts.emailAccess) body.append('email_access', opts.emailAccess)
   for (const f of files) {
     body.append('files', f)
     body.append('relative_paths', pathOf(f))
   }
   const created = await fetch('/api/uploads/batches', { method: 'POST', headers: authHeaders(), body, signal: opts.signal, credentials: 'same-origin' })
   if (!created.ok) throw new Error(await readError(created))
-  const batch = (await created.json()) as { batch_id: string; files?: BatchFile[]; left_out?: { path: string; reason: string; zip: string }[] }
+  return settle((await created.json()) as Batch, files, opts)
+}
 
+/** Run a stored batch and wait until every file in it is indexed, skipped as a duplicate or failed. */
+async function settle(batch: Batch, files: File[], opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void }): Promise<UploadOutcome[]> {
   const ran = await fetch(`/api/uploads/batches/${encodeURIComponent(batch.batch_id)}/run`, {
     method: 'POST',
     headers: authHeaders(),

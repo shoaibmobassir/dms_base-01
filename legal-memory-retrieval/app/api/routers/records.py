@@ -182,6 +182,19 @@ def get_matter_export(matter_id: str, member_id: str | None = Depends(resolve_me
     return Response(content=data, media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
 
 
+@router.get("/matters/{matter_id}/documents.zip")
+def get_documents_zip(matter_id: str, folder: str | None = Query(default=None, max_length=500),
+                      ids: list[str] | None = Query(default=None, description="only these documents"),
+                      member_id: str | None = Depends(resolve_member)) -> Response:
+    """A zip of what the caller may download in this matter: all of it, one folder with its sub-folders, or chosen documents."""
+    with connect() as conn:
+        try:
+            data, name = records.zip_documents(conn, member_id, matter_id, folder, ids)
+        except records.RecordsError as exc:
+            raise HTTPException(status_code=exc.status, detail={"message": exc.detail}) from exc
+    return Response(content=data, media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
+
+
 # ── a document as a record ──
 
 @router.get("/documents/{document_id}")

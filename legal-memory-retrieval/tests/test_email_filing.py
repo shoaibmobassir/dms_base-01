@@ -243,3 +243,127 @@ def test_a_matters_email_reads_as_conversations(client, space):
     assert client.get(f"/api/matters/{mid}/emails", params={"person": "accounts@acme.example"}, headers=as_member(who)).json()["total"] == 1
     assert client.get(f"/api/matters/{mid}/emails", params={"q": "invoice"}, headers=as_member(who)).json()["items"][0]["subject"] == "Invoice 114"
     assert client.get(f"/api/matters/{mid}/emails", headers=as_member(space["outsider"])).status_code == 404
+
+
+# ── who can read a filed email ───────────────────────────────────────────────
+
+def test_who_reads_a_filed_email_is_the_firms_rule_and_the_filers_choice(client, space):
+    from app.documents.editing import wait_for_indexing
+
+    lead, ann, ben = space["lead"], space["member"], space["outsider"]
+    with connect() as conn:
+        boss = [r["member_id"] for r in conn.execute("SELECT member_id FROM members WHERE active ORDER BY 1").fetchall()
+                if access.has_permission(conn, r["member_id"], "settings.manage")][0]
+        ben_email = conn.execute("SELECT email FROM members WHERE member_id = %s", (ben,)).fetchone()["email"]
+        before = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM firm_settings WHERE key LIKE 'email.%%'").fetchall()}
+    mid = space["new_matter"]()
+    assert client.put(f"/api/matters/{mid}/team/{ben}", json={"role": "Associate"}, headers=as_member(lead)).status_code == 200
+
+    def file(name, raw, who=ann, **form):
+        up = client.post("/api/uploads/batches", data={"matter_id": mid, **form}, headers=as_member(who), files=[("files", (name, io.BytesIO(raw), "message/rfc822"))])
+        assert up.status_code == 200, up.text
+        assert client.post(f"/api/uploads/batches/{up.json()['batch_id']}/run", headers=as_member(who)).status_code == 200
+        wait_for_indexing()
+        with connect() as conn:
+            return conn.execute("SELECT document_id FROM upload_batch_files WHERE batch_id = %s", (up.json()["batch_id"],)).fetchone()["document_id"]
+
+    def sees(who, did) -> bool:
+        return client.get(f"/api/documents/{did}", headers=as_member(who)).status_code == 200
+    try:
+        plain = file("a.eml", _eml(subject="Open to the team"))
+        assert sees(ben, plain) and sees(lead, plain)                                           # the firm's default: whoever reads the folder
+
+        mine = file("b.eml", _eml(subject="Only me", attachments=[("fee note.txt", f"Fees {uuid.uuid4().hex}".encode(), "text/plain")]), email_access="me")
+        assert sees(ann, mine) and not sees(ben, mine)
+        kept = client.get(f"/api/documents/{mine}/related", headers=as_member(ann)).json()["items"][0]["document_id"]
+        assert sees(ann, kept) and not sees(ben, kept)                                          # its attachment follows it
+
+        on_it = file("c.eml", _eml(subject="For the people on it", to=ben_email), email_access="participants")
+        assert sees(ann, on_it) and sees(ben, on_it) and sees(lead, on_it)                      # filer, a person on it, and the matter's manager
+        not_on_it = file("d.eml", _eml(subject="Not for Ben", to="someone@acme.example"), email_access="participants")
+        assert sees(ann, not_on_it) and not sees(ben, not_on_it)
+        assert client.post("/api/uploads/batches", data={"matter_id": mid, "email_access": "everyone"}, headers=as_member(ann),
+                           files=[("files", ("x.eml", io.BytesIO(_eml()), "message/rfc822"))]).status_code == 422
+
+        # A firm can take the choice away, and set its own rule.
+        admin = as_member(boss)
+        assert client.put("/api/settings/email.access_override", json={"value": False}, headers=admin).status_code == 200
+        ignored = file("e.eml", _eml(subject="Choice ignored"), email_access="me")
+        assert sees(ben, ignored)
+        assert client.put("/api/settings/email.default_access", json={"value": "me"}, headers=admin).status_code == 200
+        ruled = file("f.eml", _eml(subject="The firm's rule"))
+        assert sees(ann, ruled) and not sees(ben, ruled)
+    finally:
+        import json
+
+        with connect() as conn:
+            conn.execute("DELETE FROM firm_settings WHERE key LIKE 'email.%%'")
+            for key, value in before.items():
+                conn.execute("INSERT INTO firm_settings (key, value) VALUES (%s, %s::jsonb)", (key, json.dumps(value)))
+            conn.commit()
+
+
+# ── Outlook .msg files (plan 23) ─────────────────────────────────────────────
+
+def test_an_outlook_message_reads_like_any_other_email():
+    from app.mail.msg import read_msg
+    from tests.msg_builder import outlook_message
+
+    big = b"%PDF-1.4 " + b"x" * 9000          # past the small-stream limit, so it lives in sectors of its own
+    raw = outlook_message(subject="RE: Draft lease", cc=(("Sam Lee", "SAM@Acme.example"),), message_id="<Abc-9@Acme.example>",
+                          reply_to="<root@x>", references="<root@x>", exchange_sender=True,
+                          attachments=[("lease v3.pdf", big, "application/pdf", None), ("image001.png", b"\x89PNG....", "image/png", "image001.png@01D")])
+    m = read_msg(raw)
+    assert m.message_id == "abc-9@acme.example" and not m.made_up_id
+    assert (m.from_name, m.from_address) == ("Priya Rao", "priya@acme.example")      # the internet address, not the Exchange one
+    assert m.to == [{"name": "", "address": "counsel@firm.example"}] and m.cc == [{"name": "Sam Lee", "address": "sam@acme.example"}]
+    assert m.subject == "RE: Draft lease" and m.clean_subject == "Draft lease" and m.thread_key == "id:root@x"
+    assert m.sent_at.isoformat() == "2026-03-02T04:45:00+00:00" and m.body == "Please see the draft."
+    assert [(a.filename, a.data, a.inline) for a in m.attachments] == [("lease v3.pdf", big, False), ("image001.png", b"\x89PNG....", True)]
+    # The same conversation as the .eml form of its first message.
+    assert m.thread_key == parse_eml(_eml(message_id="<root@x>")).thread_key
+
+
+def test_an_outlook_message_with_only_html_or_no_id_still_reads_and_a_damaged_one_is_refused():
+    from app.mail.msg import MsgError, read_msg
+    from tests.msg_builder import compound_file, outlook_message
+
+    html = read_msg(outlook_message(body=None, html="<html><body><p>Hello <b>there</b></p><script>x()</script></body></html>", message_id=None))
+    assert html.body == "Hello there" and html.made_up_id and html.message_id.startswith("no-id-")
+    good = outlook_message()
+    for bad in (b"", b"not a message", good[:300], compound_file({"WordDocument": b"an old Word file"})):
+        with pytest.raises(MsgError):
+            read_msg(bad)
+    # A chain of sectors that points back at itself must not be followed forever.
+    looped = bytearray(good)
+    looped[512 + 4:512 + 8] = (1).to_bytes(4, "little")     # the directory's first sector now says "next: me"
+    with pytest.raises(MsgError):
+        read_msg(bytes(looped))
+    # Cut short in the middle: refused or read as far as it goes, never an unhandled error.
+    for cut in range(600, len(good), 97):
+        try:
+            read_msg(good[:cut])
+        except MsgError:
+            pass
+
+
+def test_an_outlook_message_is_filed_as_an_email_with_its_attachments(client, space):
+    from tests.msg_builder import outlook_message
+
+    mid = space["new_matter"]()
+    note = f"The side letter. {uuid.uuid4().hex}".encode()
+    raw = outlook_message(subject="Side letter", message_id="<msg-1@acme.example>", body="Side letter attached, as discussed on Tuesday.",
+                          attachments=[("side letter.txt", note, "text/plain", None)])
+    row = _file(client, space["member"], mid, "Side letter.msg", raw)
+    assert row["status"] == "indexed", row
+    doc = _doc(client, space["member"], row["document_id"])
+    assert doc["title"] == "Side letter" and doc["document_type"] == "Email" and doc["author_name"] == "Priya Rao"
+    assert str(doc["doc_date"]).startswith("2026-03-02") and doc["email"]["from_address"] == "priya@acme.example"
+    related = client.get(f"/api/documents/{row['document_id']}/related", headers=as_member(space["member"])).json()["items"]
+    assert [(d["title"], d["relation"]) for d in related] == [("side letter.txt", "has_attachment")]
+    with connect() as conn:
+        text = conn.execute("SELECT body, mime_type FROM documents WHERE document_id = %s", (row["document_id"],)).fetchone()
+    assert "as discussed on Tuesday" in text["body"] and "Subject: Side letter" in text["body"] and text["mime_type"] == "application/vnd.ms-outlook"
+    # The same message saved from another mail program as .eml is the message already filed.
+    again = _file(client, space["lead"], mid, "side letter.eml", _eml(subject="Side letter", message_id="<MSG-1@acme.example>"))
+    assert again["status"] == "skipped" and again["document_id"] == row["document_id"]

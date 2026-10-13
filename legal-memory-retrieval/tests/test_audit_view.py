@@ -101,7 +101,9 @@ def test_filters_narrow_it_and_pages_go_back(client, world):
     docs = _log(client, world, matter=mid, area="document")["items"]
     assert docs and all(e["action"].startswith("document.") for e in docs)
     assert [e["action"] for e in _log(client, world, matter=mid, q="download")["items"]] == ["document.download"]
-    today, tomorrow = date.today().isoformat(), (date.today() + timedelta(days=1)).isoformat()
+    from app import clock
+
+    today, tomorrow = clock.today().isoformat(), (clock.today() + timedelta(days=1)).isoformat()   # the firm's day, as the server counts it
     assert _log(client, world, matter=mid, since=today, until=today)["items"]
     assert _log(client, world, matter=mid, since=tomorrow)["items"] == [] and _log(client, world, matter=mid, until="2020-01-01")["items"] == []
     assert client.get("/api/audit/log", params={"since": "last week"}, headers=as_member(world["reader"])).status_code == 422
@@ -127,7 +129,9 @@ def test_the_same_as_a_spreadsheet_and_looking_is_recorded(client, world):
 
 def test_who_did_how_much(client, world):
     assert client.get("/api/audit/usage", headers=as_member(world["lead"])).status_code == 403
-    today = date.today().isoformat()
+    from app import clock
+
+    today = clock.today().isoformat()
     usage = client.get("/api/audit/usage", params={"since": today, "until": today}, headers=as_member(world["reader"])).json()
     people = {p["member_id"]: p for p in usage["people"]}
     me = people[world["member"]]

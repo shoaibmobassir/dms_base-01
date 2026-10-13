@@ -52,6 +52,7 @@ def create_upload_batch(
     container_id: str | None = None,
     folder_prefix: str = "",
     profile: dict | None = None,
+    max_file_bytes: int | None = None,
 ) -> dict:
     """
     Persist raw files to object storage, create upload_batches + ingest_job.
@@ -78,7 +79,7 @@ def create_upload_batch(
         rel = rel_path.replace("\\", "/").lstrip("/")
         if any(part == ".." for part in rel.split("/")):
             raise UploadRejected(f"{rel_path}: path may not contain '..'")
-        scanned = hash_and_measure(Path(rel).name, fileobj, settings.max_upload_file_mb * mb)
+        scanned = hash_and_measure(Path(rel).name, fileobj, max_file_bytes or settings.max_upload_file_mb * mb)
         total += scanned.size
         if total > settings.max_upload_batch_mb * mb:
             raise UploadRejected(f"Batch is larger than the {settings.max_upload_batch_mb} MB limit")
@@ -506,8 +507,15 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                         mail_filing.register(conn, doc_id, matter_id, message, filed_by=created_by,
                                              source=(batch.get("profile") or {}).get("email_source") or "upload")
                         conn.commit()
+                    attached: list[str] = []
                     if not (batch.get("profile") or {}).get("attachment_of"):   # an email attached to an email is filed, not unpacked again
-                        indexed_docs.extend(mail_filing.file_attachments(doc_id, matter_id, message, filed_by=created_by, folder_path=folder_path))
+                        attached = mail_filing.file_attachments(doc_id, matter_id, message, filed_by=created_by, folder_path=folder_path)
+                        indexed_docs.extend(attached)
+                        # Who reads it: its folder's readers, the people on it, or only the filer (firm setting; the filer's choice where allowed).
+                        with connect() as conn:
+                            choice = mail_filing.access_choice(conn, (batch.get("profile") or {}).get("email_access"))
+                            mail_filing.apply_access(conn, [doc_id, *attached], message, choice, created_by)
+                            conn.commit()
                 except Exception:  # noqa: BLE001 - the file is stored and readable either way
                     log.exception("could not record %s as an email", doc_id)
         except Exception as exc:  # noqa: BLE001 — isolate per file

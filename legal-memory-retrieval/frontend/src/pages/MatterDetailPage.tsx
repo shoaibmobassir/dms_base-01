@@ -1,3 +1,4 @@
+import { MatterNotes, downloadZip } from "@/components/matter/MatterNotes";
 import { FollowButton } from "@/pages/UpdatesPage";
 import { ExportMatterItem, MatterRecordBanner } from "@/components/matter/RecordStatus";
 import { MatterEmails } from "@/components/matter/MatterEmails";
@@ -54,7 +55,7 @@ import {
 } from "@/components/matter/MatterEditors";
 import type { MatterArgument, TimelineEvent } from "@/api/types";
 
-const TABS = ["Overview", "Documents", "Email", "Timeline", "Deadlines", "People", "Arguments", "Related", "Access"] as const;
+const TABS = ["Overview", "Documents", "Email", "Timeline", "Deadlines", "People", "Notes", "Arguments", "Related", "Access"] as const;
 type Tab = (typeof TABS)[number];
 
 export function MatterDetailPage() {
@@ -268,6 +269,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         {tab === "Deadlines" && <DeadlinesTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "People" && <TeamEditor matterId={m.matter_id} team={team} canManage={canManage} />}
         {tab === "Arguments" && <ArgumentsTab matterId={m.matter_id} canEdit={canEdit} />}
+        {tab === "Notes" && <MatterNotes matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Related" && <RelatedTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Access" && <MatterAccessTab matterId={m.matter_id} />}
       </div>
@@ -455,6 +457,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function DocumentsTab({ matter, canEdit }: { matter: MatterDetail["matter"]; canEdit: boolean }) {
   const navigate = useNavigate();
+  const { toast } = useApp();
   const [page, setPage] = useState(0);
   const [adding, setAdding] = useState(false);
   const docs = useDocuments({ matter_id: matter.matter_id, page });
@@ -468,6 +471,10 @@ function DocumentsTab({ matter, canEdit }: { matter: MatterDetail["matter"]; can
         )}
         <Action to={`/work/matter/${encodeURIComponent(matter.matter_id)}`} icon="folder_copy" testId="matter-docs-workspace">
           Work with folders in the workspace
+        </Action>
+        <Action icon="folder_zip" testId="matter-documents-zip"
+          onClick={() => { toast("Putting the zip together…"); void downloadZip(matter.matter_id).catch((err) => toast(firmError(err))); }}>
+          Download all as a zip
         </Action>
       </div>
       {adding && (

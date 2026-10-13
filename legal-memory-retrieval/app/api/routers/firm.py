@@ -273,6 +273,31 @@ def delete_argument(matter_id: str, argument_id: str, member_id: str | None = De
     _run(matter_svc.delete_argument, member_id, matter_id, argument_id)
 
 
+class MatterNoteBody(BaseModel):
+    text: str | None = Field(default=None, max_length=5000)
+    pinned: bool | None = None
+
+
+@matters_router.get("/{matter_id}/notes")
+def get_matter_notes(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    return {"items": _run(matter_svc.guard(matter_svc.notes), member_id, matter_id)}
+
+
+@matters_router.post("/{matter_id}/notes", status_code=201)
+def post_matter_note(matter_id: str, body: MatterNoteBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(matter_svc.add_note, member_id, matter_id, body.text or "", bool(body.pinned))
+
+
+@matters_router.patch("/{matter_id}/notes/{note_id}")
+def patch_matter_note(matter_id: str, note_id: str, body: MatterNoteBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(matter_svc.update_note, member_id, matter_id, note_id, body.model_dump(exclude_unset=True))
+
+
+@matters_router.delete("/{matter_id}/notes/{note_id}", status_code=204)
+def delete_matter_note(matter_id: str, note_id: str, member_id: str | None = Depends(resolve_member)) -> None:
+    _run(matter_svc.delete_note, member_id, matter_id, note_id)
+
+
 @matters_router.post("/{matter_id}/related", status_code=201)
 def post_link(matter_id: str, body: LinkBody, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(matter_svc.link_matters, member_id, matter_id, body.related_matter_id, body.relation, body.note)
@@ -315,6 +340,8 @@ class ClientCreate(BaseModel):
     subsidiaries: list[str] = Field(default_factory=list, max_length=30)
     aliases: list[str] = Field(default_factory=list, max_length=30)
     profile: dict[str, Any] | None = None
+    # Set after the person was shown a client that looks the same and said this is a different one.
+    confirm_not_duplicate: bool = False
 
 
 class CheckBody(BaseModel):
@@ -350,6 +377,79 @@ class NoteBody(BaseModel):
     kind: Literal["prefers", "avoid", "terms"]
     text: str = Field(min_length=1, max_length=2000)
     source_matter_id: str | None = None
+
+
+# ── groups, contacts, duplicates, merge (plan 23) ──
+
+class ParentBody(BaseModel):
+    parent_client_id: str | None = None
+
+
+class ContactBody(BaseModel):
+    name: str | None = Field(default=None, max_length=200)
+    title: str | None = Field(default=None, max_length=200)
+    email: str | None = Field(default=None, max_length=200)
+    phone: str | None = Field(default=None, max_length=60)
+    notes: str | None = Field(default=None, max_length=1000)
+    is_primary: bool | None = None
+
+
+class MergeBody(BaseModel):
+    into_client_id: str = Field(min_length=1, max_length=64)
+    reason: str = Field(default="", max_length=1000)
+
+
+@clients_router.get("/duplicates/check")
+def get_similar_clients(name: str = Query(default="", max_length=300), tax_id: str = Query(default="", max_length=60),
+                        exclude: str | None = Query(default=None), member_id: str | None = Depends(resolve_member)) -> dict:
+    """Clients that look like the same client (name, alias, or tax / registration number): ask before adding a second record."""
+    from app.firm import client_extras
+
+    return {"items": _run(client_extras.similar, member_id, name, tax_id, exclude)}
+
+
+@clients_router.put("/{client_id}/parent")
+def put_client_parent(client_id: str, body: ParentBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.firm import client_extras
+
+    return _run(client_extras.set_parent, member_id, client_id, body.parent_client_id)
+
+
+@clients_router.post("/{client_id}/contacts", status_code=201)
+def post_client_contact(client_id: str, body: ContactBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.firm import client_extras
+
+    return {"items": _run(client_extras.save_contact, member_id, client_id, body.model_dump(exclude_unset=True))}
+
+
+@clients_router.patch("/{client_id}/contacts/{contact_id}")
+def patch_client_contact(client_id: str, contact_id: str, body: ContactBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.firm import client_extras
+
+    return {"items": _run(client_extras.save_contact, member_id, client_id, body.model_dump(exclude_unset=True), contact_id)}
+
+
+@clients_router.delete("/{client_id}/contacts/{contact_id}")
+def delete_client_contact(client_id: str, contact_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.firm import client_extras
+
+    return {"items": _run(client_extras.delete_contact, member_id, client_id, contact_id)}
+
+
+@clients_router.get("/{client_id}/merge-plan")
+def get_merge_plan(client_id: str, into: str = Query(..., max_length=64), member_id: str | None = Depends(resolve_member)) -> dict:
+    """What merging this record into another would move. Changes nothing."""
+    from app.firm import client_extras
+
+    return _run(client_extras.merge_plan, member_id, client_id, into)
+
+
+@clients_router.post("/{client_id}/merge")
+def post_merge(client_id: str, body: MergeBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Merge this record into another: its matters, documents, notes, contacts and walls become the other's."""
+    from app.firm import client_extras
+
+    return _run(client_extras.merge, member_id, client_id, body.into_client_id, body.reason)
 
 
 @clients_router.patch("/{client_id}")

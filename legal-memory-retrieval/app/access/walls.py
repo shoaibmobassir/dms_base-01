@@ -99,6 +99,8 @@ def _lift_client(conn, client_id: str, member_id: str) -> int:
     gone = conn.execute(
         """DELETE FROM matter_screens ms USING matters m WHERE m.matter_id = ms.matter_id AND m.client_id = %s
            AND ms.member_id = %s AND ms.via_client RETURNING ms.matter_id""", (client_id, member_id)).fetchall()
+    for wall in _rows(conn, "SELECT wall_id FROM opposing_walls WHERE ended_at IS NULL", ()):
+        conn.execute("SELECT opposing_wall_sync(%s)", (wall["wall_id"],))
     return len(gone)
 
 
@@ -116,7 +118,7 @@ def _approvers(conn, exclude: str | None) -> list[str]:
 def _exists(conn, scope: str, scope_id: str, member_id: str) -> dict | None:
     if scope == "client":
         return _one(conn, "SELECT reason FROM client_screens WHERE client_id = %s AND member_id = %s", (scope_id, member_id))
-    return _one(conn, "SELECT reason, via_client FROM matter_screens WHERE matter_id = %s AND member_id = %s", (scope_id, member_id))
+    return _one(conn, "SELECT reason, via_client, via_wall FROM matter_screens WHERE matter_id = %s AND member_id = %s", (scope_id, member_id))
 
 
 def _do_lift(conn, scope: str, scope_id: str, member_id: str) -> int:
@@ -139,6 +141,8 @@ def lift(conn, actor: str | None, scope: str, scope_id: str, member_id: str, rea
         raise AccessError(404, "Screen not found")
     if scope == "matter" and current.get("via_client"):
         raise AccessError(409, "This screen comes from a client wall; lift the client wall instead")
+    if scope == "matter" and current.get("via_wall"):
+        raise AccessError(409, "This screen comes from an opposing-team wall; it goes when that wall ends")
     if not firm_settings.get(conn, "walls.two_person_removal") or actor is None:
         _do_lift(conn, scope, scope_id, member_id)
         conn.commit()

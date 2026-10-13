@@ -172,8 +172,18 @@ def create_client(conn, actor: str | None, data: dict) -> dict:
         raise FirmError(422, "The conflict check does not cover this name; run a check that includes it")
     if check["decision"] == "conflict":
         raise FirmError(409, "The conflict check found a conflict; the client cannot be taken on")
-    if one(conn, "SELECT 1 AS ok FROM clients WHERE lower(name) = lower(%s)", (name,)):
+    if one(conn, "SELECT 1 AS ok FROM clients WHERE lower(name) = lower(%s) AND merged_into IS NULL", (name,)):
         raise FirmError(409, f"{name} is already a client")
+    # The same client entered a second time under a slightly different name is the usual way a firm ends up with
+    # two files for one client: say so, and go on only when the person confirms they are different clients.
+    if not data.get("confirm_not_duplicate"):
+        from app.firm import client_extras
+
+        tax = str((data.get("profile") or {}).get("tax_id") or (data.get("profile") or {}).get("registration_number") or "")
+        twins = [t for t in client_extras.similar(conn, None, name, tax) if t["certain"]]
+        if twins:
+            raise FirmError(409, f"This looks like an existing client: {twins[0]['name']} ({twins[0]['why']}). "
+                                 "Use that client, or confirm that this is a different one.", {"similar": twins})
     # The key carries the client's running number (CLI-00903 is client 00903). The sequence makes
     # it safe when two people take on clients at the same moment; a key already used by an older
     # record is skipped.

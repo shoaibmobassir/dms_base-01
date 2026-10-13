@@ -43,6 +43,8 @@ export class ApiError extends Error {
     try {
       const detail = (JSON.parse(body) as { detail?: unknown }).detail
       if (typeof detail === 'string') return `${detail} (HTTP ${status})`
+      const message = detail && typeof detail === 'object' ? (detail as { message?: unknown }).message : null
+      if (typeof message === 'string') return `${message} (HTTP ${status})`
     } catch {
       // not JSON
     }
