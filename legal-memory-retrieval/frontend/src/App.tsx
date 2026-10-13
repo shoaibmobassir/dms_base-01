@@ -1,4 +1,4 @@
-import { useSurface } from "@/api/surface";
+import { useSurface, useSurfaceReady } from "@/api/surface";
 import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { AppShell } from "@/components/shell/AppShell";
@@ -35,10 +35,14 @@ function ToDocument() {
 function App() {
   const { pathname } = useLocation();
   const surface = useSurface();
+  const surfaceReady = useSurfaceReady();
   return (
     <AppShell>
       <ErrorBoundary what="This page" resetKey={pathname}>
       <Suspense fallback={<div className="w-full px-6 py-8"><TableSkeleton /></div>}>
+      {!surfaceReady ? (
+        <div className="w-full px-6 py-8"><TableSkeleton /></div>
+      ) : (
       <Routes>
         <Route path="/" element={<HomePage />} />
         {surface.ask && <Route path="/ask/:answerId?" element={<AskPage />} />}
@@ -68,6 +72,7 @@ function App() {
         <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      )}
       </Suspense>
       </ErrorBoundary>
     </AppShell>

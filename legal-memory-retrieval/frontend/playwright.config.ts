@@ -21,6 +21,8 @@ const ALL_FEATURES = {
   FEATURE_WORD_EDITOR: "true",
   FEATURE_PROJECTS: "true",
   FEATURE_KNOWLEDGE: "true",
+  // …and assume a matter opens as soon as it is created (the MVP default asks for a conflict check first).
+  FIRM_SETTING_DEFAULTS: JSON.stringify({ "matters.require_conflict_check": false }),
 };
 // Anchored to the file name: a checkout's own folder may contain "mvp-".
 const MVP_SPECS = /[\\/]mvp-[^\\/]*\.spec\.ts$/;
@@ -69,7 +71,8 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         AUTH_ENABLED: "false", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1",
-        ...Object.fromEntries(Object.keys(ALL_FEATURES).map((k) => [k, "false"])),
+        ...Object.fromEntries(Object.keys(ALL_FEATURES).filter((k) => k.startsWith("FEATURE_")).map((k) => [k, "false"])),
+        FIRM_SETTING_DEFAULTS: "",
       },
     },
     {

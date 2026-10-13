@@ -238,3 +238,37 @@ def test_list_key_rules(client, admin):
         assert r.status_code == 422, bad
     assert client.post("/api/lookups", json={"list_key": "court", "name": "Dup"}, headers=admin).status_code == 409
     assert client.get("/api/lookups/ghost_list", headers=admin).status_code == 404
+
+
+def test_a_deployment_can_set_its_own_defaults_and_the_firms_choice_still_wins(client, admin, restore_settings, monkeypatch):
+    """FIRM_SETTING_DEFAULTS changes what 'default' means for one deployment; bad entries are ignored."""
+    from app.config import settings as app_settings
+
+    with connect() as conn:  # start from "the firm has not chosen"
+        conn.execute("DELETE FROM firm_settings WHERE key IN ('checkout.default_days', 'captions.matter')")
+        conn.commit()
+    monkeypatch.setattr(app_settings, "firm_setting_defaults",
+                        '{"checkout.default_days": 14, "captions.matter": "File", "no.such.setting": 1, "checkout.reminder_every_days": "soon"}')
+    monkeypatch.setattr(firm_settings, "_deployment_defaults", None)
+    try:
+        values = client.get("/api/settings/values", headers=admin).json()
+        assert values["checkout.default_days"] == 14 and values["captions.matter"] == "File"
+        assert values["checkout.reminder_every_days"] == 3          # the bad value was ignored, the product default stands
+        item = next(i for i in client.get("/api/settings", headers=admin).json()["items"] if i["key"] == "checkout.default_days")
+        assert item["default"] == 14 and item["changed"] is False
+
+        assert client.put("/api/settings/checkout.default_days", json={"value": 5}, headers=admin).status_code == 200
+        assert client.get("/api/settings/values", headers=admin).json()["checkout.default_days"] == 5     # the firm's choice wins
+        assert client.delete("/api/settings/checkout.default_days", headers=admin).json()["value"] == 14   # reset goes back to the deployment's default
+    finally:
+        monkeypatch.setattr(firm_settings, "_deployment_defaults", None)  # the next call re-reads the real configuration
+
+
+def test_unreadable_deployment_defaults_are_ignored(monkeypatch):
+    from app.config import settings as app_settings
+
+    for raw in ("not json", "[1, 2]", ""):
+        monkeypatch.setattr(app_settings, "firm_setting_defaults", raw)
+        monkeypatch.setattr(firm_settings, "_deployment_defaults", None)
+        assert firm_settings.deployment_defaults() == {}
+    monkeypatch.setattr(firm_settings, "_deployment_defaults", None)

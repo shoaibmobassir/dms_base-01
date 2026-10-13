@@ -149,6 +149,43 @@ def check_format(pattern: str, tokens: tuple[str, ...], name: str = "Format") ->
         raise FirmError(422, f"{name}: use letters, digits, dashes and dots between the parts")
 
 
+_deployment_defaults: dict[str, Any] | None = None
+
+
+def deployment_defaults() -> dict[str, Any]:
+    """Defaults this deployment sets over the product's own (FIRM_SETTING_DEFAULTS), validated once."""
+    global _deployment_defaults
+    if _deployment_defaults is None:
+        import logging
+
+        from app.config import settings as app_settings
+
+        log = logging.getLogger(__name__)
+        out: dict[str, Any] = {}
+        raw = (app_settings.firm_setting_defaults or "").strip()
+        if raw:
+            try:
+                given = json.loads(raw)
+                if not isinstance(given, dict):
+                    raise ValueError("not an object")
+            except ValueError as exc:
+                log.warning("FIRM_SETTING_DEFAULTS ignored: %s", exc)
+                given = {}
+            for key, value in given.items():
+                try:
+                    out[key] = _coerce(BY_KEY[key], value)
+                except KeyError:
+                    log.warning("FIRM_SETTING_DEFAULTS: unknown setting %s ignored", key)
+                except FirmError as exc:
+                    log.warning("FIRM_SETTING_DEFAULTS: %s ignored (%s)", key, exc.detail)
+        _deployment_defaults = out
+    return _deployment_defaults
+
+
+def default_of(setting: Setting) -> Any:
+    return deployment_defaults().get(setting.key, setting.default)
+
+
 def _stored(conn) -> dict[str, Any]:
     return {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM firm_settings").fetchall()}
 
@@ -156,13 +193,13 @@ def _stored(conn) -> dict[str, Any]:
 def values(conn) -> dict[str, Any]:
     """Every setting's current value (the default unless the firm changed it)."""
     stored = _stored(conn)
-    return {s.key: stored.get(s.key, s.default) for s in REGISTRY}
+    return {s.key: stored.get(s.key, default_of(s)) for s in REGISTRY}
 
 
 def get(conn, key: str) -> Any:
     setting = BY_KEY[key]  # a KeyError here is a programming mistake, not a request error
     row = conn.execute("SELECT value FROM firm_settings WHERE key = %s", (key,)).fetchone()
-    return row["value"] if row else setting.default
+    return row["value"] if row else default_of(setting)
 
 
 def describe(conn) -> list[dict]:
@@ -171,7 +208,7 @@ def describe(conn) -> list[dict]:
     return [
         {
             "key": s.key, "group": s.group, "kind": s.kind, "label": s.label, "help": s.help,
-            "value": stored.get(s.key, s.default), "default": s.default, "changed": s.key in stored,
+            "value": stored.get(s.key, default_of(s)), "default": default_of(s), "changed": s.key in stored,
             "choices": [{"value": v, "label": l} for v, l in s.choices],
             "minimum": s.minimum, "maximum": s.maximum,
             "max_length": s.max_length if s.kind == "text" else None,
@@ -206,7 +243,7 @@ def set_value(conn, member_id: str | None, key: str, value: Any) -> dict:
         emit(conn, "settings.changed", "setting", key, actor=member_id, payload={"value": new})
     conn.commit()
     audit.record("admin.setting_changed", member_id=member_id, object_type="setting", object_id=key, detail={"from": old, "to": new})
-    return {"key": key, "value": new, "default": setting.default, "changed": True}
+    return {"key": key, "value": new, "default": default_of(setting), "changed": True}
 
 
 @guard
@@ -216,12 +253,12 @@ def reset(conn, member_id: str | None, key: str) -> dict:
     old = get(conn, key)
     with conn.transaction():
         conn.execute("DELETE FROM firm_settings WHERE key = %s", (key,))
-        emit(conn, "settings.changed", "setting", key, actor=member_id, payload={"value": setting.default, "reset": True})
+        emit(conn, "settings.changed", "setting", key, actor=member_id, payload={"value": default_of(setting), "reset": True})
     conn.commit()
-    if old != setting.default:
+    if old != default_of(setting):
         audit.record("admin.setting_changed", member_id=member_id, object_type="setting", object_id=key,
-                     detail={"from": old, "to": setting.default, "reset": True})
-    return {"key": key, "value": setting.default, "default": setting.default, "changed": False}
+                     detail={"from": old, "to": default_of(setting), "reset": True})
+    return {"key": key, "value": default_of(setting), "default": default_of(setting), "changed": False}
 
 
 def captions(conn) -> dict[str, str]:

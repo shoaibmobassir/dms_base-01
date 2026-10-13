@@ -33,6 +33,16 @@ export function useSurface(): Surface {
   return { ...MVP_SURFACE, ...(info.data?.surface ?? {}) }
 }
 
+/**
+ * True once the server has said which features it serves (or could not be asked). Routes wait for this:
+ * deciding them on the placeholder surface would bounce a direct link to a switched-on screen (the Assistant,
+ * the editor) back to Home before the answer arrives.
+ */
+export function useSurfaceReady(): boolean {
+  const info = useSystemInfo()
+  return info.isSuccess || info.isError
+}
+
 /** Keep the entries whose feature (if any) is switched on. */
 export function onSurface<T extends { feature?: Feature }>(items: T[], surface: Surface): T[] {
   return items.filter((it) => !it.feature || surface[it.feature])

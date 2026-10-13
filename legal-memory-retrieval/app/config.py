@@ -73,6 +73,10 @@ class Settings(BaseSettings):
     feature_projects: bool = False     # ad-hoc projects, personal library, firm templates
     feature_knowledge: bool = False    # arguments knowledge base page
     feature_mail_sync: bool = False    # mailbox folder sync and filing addresses (plan 21 M5)
+    # Firm-setting defaults for this deployment, as JSON ({"matters.require_conflict_check": false}).
+    # A firm's own choice (made in Admin → Settings) still wins. Unknown keys and bad values are ignored
+    # with a warning; see app/firm/settings.py for the keys.
+    firm_setting_defaults: str = ""
 
     database_url: str = "postgresql://legal:legal@localhost:55432/legal_memory"
     corpus_dir: str = "../dummy-firm/data"
