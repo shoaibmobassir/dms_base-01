@@ -18,6 +18,7 @@ import { PrivacyControl } from "@/components/editor/PrivacyControl";
 import { ArchiveDocument } from "@/components/document-workspace/ArchiveDocument";
 import { CheckOutControl } from "@/components/document-workspace/CheckOut";
 import { DocumentRecordControl } from "@/components/matter/RecordStatus";
+import { FollowButton } from "@/pages/UpdatesPage";
 import { ShareDocumentControl } from "@/components/documents/Sharing";
 import { EmailCard } from "@/components/matter/MatterEmails";
 import { FavouriteStar, RelatedDocuments } from "@/components/documents/Personal";
@@ -968,6 +969,7 @@ function Toolbar({
         </Button>
       )}
       <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
+      <FollowButton type="document" id={doc.document_id} following={!!doc.following} className="px-2 py-1 text-xs" />
       {doc.matter_id && <ShareOutside documentId={doc.document_id} title={doc.title} sharedOutside={doc.shared_outside} />}
       <DocumentRecordControl documentId={doc.document_id} record={doc.record} />
       {/* A record is kept exactly as it is: nothing to check out, no new version to add. */}

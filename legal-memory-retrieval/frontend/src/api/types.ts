@@ -9,6 +9,8 @@ export type Paged<T> = {
 
 export type Matter = {
   matter_id: string
+  /** The viewer follows it (matter page only). */
+  following?: boolean
   /** Retention, legal holds and disposal (matter page only). */
   record?: import('./records').MatterRecord | null
   matter_code: string
@@ -151,6 +153,8 @@ export type DocumentDetail = DocumentItem & {
   has_original?: boolean
   /** False in a view-only matter for someone who can only read it. */
   can_download?: boolean
+  /** The viewer follows it (its changes show under Updates). */
+  following?: boolean
   /** How many live links let someone outside the firm open it. */
   shared_outside?: number
   /** Whether it is a declared record, whether its matter is under a legal hold, and what the viewer may do about it. */

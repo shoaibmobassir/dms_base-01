@@ -8,6 +8,7 @@ import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 
 // Each page loads when first opened, so the first screen does not carry the editor, chat or admin code.
 const AdminPage = lazy(() => import("@/pages/AdminPage").then((m) => ({ default: m.AdminPage })));
+const UpdatesPage = lazy(() => import("@/pages/UpdatesPage").then((m) => ({ default: m.UpdatesPage })));
 const DocumentEditorPage = lazy(() => import("@/pages/DocumentEditorPage").then((m) => ({ default: m.DocumentEditorPage })));
 const AskPage = lazy(() => import("@/pages/AskPage").then((m) => ({ default: m.AskPage })));
 const ChatPage = lazy(() => import("@/pages/ChatPage").then((m) => ({ default: m.ChatPage })));
@@ -68,6 +69,7 @@ function App() {
         <Route path="/deadlines" element={<Navigate to="/calendar" replace />} />
         {surface.knowledge && <Route path="/arguments" element={<ArgumentsPage />} />}
         <Route path="/teams" element={<Navigate to="/settings#teams" replace />} />
+        <Route path="/updates" element={<UpdatesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

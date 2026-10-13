@@ -89,3 +89,61 @@ def patch_saved_search(search_id: str, body: SearchPatch, member_id: str | None 
 @router.delete("/saved-searches/{search_id}", status_code=204)
 def delete_saved_search(search_id: str, member_id: str | None = Depends(resolve_member)) -> None:
     run(personal.delete_search, member_id, search_id)
+
+
+# ── following, news, waiting on you (plan 21, S14) ──
+
+def _feed(fn, *args, **kwargs):
+    from app import feed
+
+    with connect() as conn:
+        try:
+            return jsonable_encoder(fn(conn, *args, **kwargs))
+        except feed.FeedError as exc:
+            conn.rollback()
+            raise HTTPException(status_code=exc.status, detail={"message": exc.detail}) from exc
+
+
+@router.get("/feed")
+def get_feed(limit: int = Query(default=60, ge=1, le=200), member_id: str | None = Depends(resolve_member)) -> dict:
+    """What others did on what the caller follows, and what is waiting on the caller."""
+    from app import feed
+
+    return {"service": SERVICE, "news": _feed(feed.news, member_id, limit), "waiting": _feed(feed.waiting, member_id)}
+
+
+@router.get("/feed/summary")
+def get_feed_summary(member_id: str | None = Depends(resolve_member)) -> dict:
+    """How much is new and how much is waiting (for the mark in the navigation)."""
+    from app import feed
+
+    return _feed(feed.summary, member_id)
+
+
+@router.post("/feed/seen")
+def post_feed_seen(member_id: str | None = Depends(resolve_member)) -> dict:
+    from app import feed
+
+    return _feed(feed.mark_seen, member_id)
+
+
+@router.get("/follows")
+def get_follows(member_id: str | None = Depends(resolve_member)) -> dict:
+    from app import feed
+
+    return {"service": SERVICE, **_feed(feed.following, member_id)}
+
+
+@router.put("/follows/{object_type}/{object_id}")
+def put_follow(object_type: str, object_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app import feed
+
+    return _feed(feed.follow, member_id, object_type, object_id, True)
+
+
+@router.delete("/follows/{object_type}/{object_id}")
+def delete_follow(object_type: str, object_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app import feed
+
+    return _feed(feed.follow, member_id, object_type, object_id, False)
+

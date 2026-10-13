@@ -140,7 +140,8 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 ### M10 External sharing · M11 Migration · M12 Admin
 | Item | Status | Evidence / gap |
 |---|---|---|
-| External links, guests, upload requests | ⬜ | |
+| External links, upload requests | ✅ | `app/sharing.py`: only a fingerprint of the link is stored; expiry, passcode with lock-out, read-only or download, withdraw; `/s/{token}` page needs no account; every use recorded |
+| Guest accounts | ⬜ | Wave 2 |
 | CSV imports for clients/matters/people | ✅ | |
 | Document archive import wizard, mappings, dry run | 🟡 | ingest jobs from allowed server folders; no mapping or dry run |
 | Admin console (users, roles, teams, walls) | ✅ | `admin` router + AdminPage |
@@ -172,8 +173,10 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | S13a | Email as records: read, filed once per matter, attachments beside it, conversations, the Email tab | P6 | ✅ |
 | S13b | A matter's own filing address, the hand-over point for the mail server, the filing inbox | P6 | ✅ (needs `MAIL_INBOUND_DOMAIN` and `MAIL_INBOUND_SECRET` and a mail route at the firm; see 21a) |
 | S13c | Mailbox folder sync (Microsoft 365, Gmail), Outlook add-in, `.msg` files | P6 | ⬜ needs the firm's tenant credentials to build against; `.msg` needs a reader for Outlook's file format |
-| S14 | Records: retention schedules, legal holds, declared records, two-person disposal with a certificate, client-file export | P7 | ✅ (follow and notifications: not built) |
-| S15 | External links, guests, upload requests; import wizard | P8 | ⬜ |
+| S14 | Records: retention schedules, legal holds, declared records, two-person disposal with a certificate, client-file export | P7 | ✅ |
+| S14b | Follow a matter or a document; Updates: what is new on what you follow, and what is waiting on you | P7 | ✅ (in the app; email delivery needs an outgoing mail account) |
+| S15 | Sharing outside the firm: links to read documents, requests for files | P8 | ✅ |
+| S15b | Guest accounts; import wizard for a document archive (mapping, dry run) | P8 | ⬜ |
 | S16 | Hardening, load test, runbooks | P9 | ⬜ |
 
 ## 4. Log
@@ -202,6 +205,8 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | 2026-10-13 | S13a | An email is read into who, when and which conversation; filed once per matter; its attachments filed beside it through the normal upload path and linked as related documents. Matter Email tab (conversations, newest first) and an email card on the document. 13 API tests + 1 browser test. |
 | 2026-10-13 | S13b | Each matter has an address of its own. Mail the firm's server hands over is filed when the sender is someone at the firm who may add documents to that matter; otherwise it waits in the filing inbox with the reason (unknown sender, no access, unknown address, matter not open). 5 API tests. |
 | 2026-10-13 | S14 | Records: schedules by matter type (a matter takes its schedule on closing), legal holds (nothing under one can be deleted, archived or destroyed), declared records (no new versions), disposal proposed by one person and approved by another with a certificate of what was destroyed, client-file export as a zip with an index. Admin → Records. 7 API tests + 1 browser test. Second full browser run: MVP 22 of 23 (the search help panel slid under the side navigation; fixed), older all-features suite 103 passed, 0 failed. |
+| 2026-10-13 | S15 | Sharing outside the firm. A link to read chosen documents (read-only renders a copy; download is a choice), and a link to send files into a folder of a matter through the normal upload checks. Links expire, can carry a passcode (five wrong guesses lock it for fifteen minutes), and are withdrawn at once from the matter's Access tab. 8 API tests + 2 browser tests. Third full browser run: MVP 25 of 25. |
+| 2026-10-13 | S14b | Follow and Updates. The news is read from what already happened (document history, matter events, filed email) rather than copied into inboxes, so it respects access as it stands now. "Waiting on you" counts overdue check-outs, email that could not be filed, and requests only this person can decide. 5 API tests + 1 browser test. |
 
 ## 5. Things found along the way
 

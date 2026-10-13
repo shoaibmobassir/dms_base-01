@@ -1,3 +1,4 @@
+import { FollowButton } from "@/pages/UpdatesPage";
 import { ExportMatterItem, MatterRecordBanner } from "@/components/matter/RecordStatus";
 import { MatterEmails } from "@/components/matter/MatterEmails";
 import { MatterTemplateDialog } from "@/components/matter/MatterTemplate";
@@ -159,6 +160,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             <IfFeature feature="assistant">
               <AssistantAction matterId={m.matter_id} />
             </IfFeature>
+            <FollowButton type="matter" id={m.matter_id} following={!!m.following} />
             <PinAction matterId={m.matter_id} />
             {(canManage || canDelete || canLifecycle) && (
               <DropdownMenu>

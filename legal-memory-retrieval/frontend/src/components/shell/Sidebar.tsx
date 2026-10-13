@@ -1,3 +1,4 @@
+import { useFeedSummary } from "@/pages/UpdatesPage";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/common/primitives";
@@ -19,6 +20,7 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
     label: "Work",
     items: [
       { to: "/", icon: "home", label: "Home", end: true },
+      { to: "/updates", icon: "notifications", label: "Updates", hint: "Waiting on you, and what you follow" },
       { to: "/chat", icon: "edit_note", label: "Assistant", hint: "Draft and review documents", feature: "assistant" },
       { to: "/ask", icon: "manage_search", label: "Ask the Firm", hint: "Find what the firm already knows", feature: "ask" },
       { to: "/matters", icon: "gavel", label: "Matters", caption: "matters" },
@@ -74,6 +76,7 @@ function NavItem({ item, collapsed }: { item: NavItemConfig; collapsed?: boolean
             style={{ fontSize: 20 }}
             className={cn(isActive ? "text-wine" : "text-muted-foreground group-hover:text-foreground")}
           />
+          {item.to === "/updates" && <UpdatesCount collapsed={collapsed} />}
           {!collapsed && (
             <span className="min-w-0">
               <span className="block truncate">{text}</span>
@@ -87,6 +90,19 @@ function NavItem({ item, collapsed }: { item: NavItemConfig; collapsed?: boolean
         </>
       )}
     </NavLink>
+  );
+}
+
+/** How much is new or waiting, beside Updates. Nothing when there is nothing. */
+function UpdatesCount({ collapsed }: { collapsed?: boolean }) {
+  const summary = useFeedSummary();
+  const n = (summary.data?.new ?? 0) + (summary.data?.waiting ?? 0);
+  if (!n) return null;
+  return (
+    <span data-testid="updates-count" aria-label={`${n} new or waiting`}
+      className={cn("absolute rounded-full bg-wine px-1.5 text-[10px] font-semibold leading-4 text-white", collapsed ? "right-1 top-1" : "right-2 top-1/2 -translate-y-1/2")}>
+      {n > 99 ? "99+" : n}
+    </span>
   );
 }
 

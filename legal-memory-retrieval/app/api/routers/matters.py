@@ -264,6 +264,9 @@ def matter_detail(
             matter["record"] = records.matter_record(conn, member_id, matter_id)
         except records.RecordsError:
             matter["record"] = None
+        from app import feed
+
+        matter["following"] = feed.is_following(conn, member_id, "matter", matter_id)
     return {"service": SERVICE, "matter": matter, "team": team, "documents": docs, "my_level": my_level, "abilities": able,
             "profile_sections": profile}
 

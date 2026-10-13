@@ -296,6 +296,9 @@ def document_detail_enriched(
             from app import records
 
             doc["record"] = records.document_record(conn, member_id, doc["document_id"])
+            from app import feed
+
+            doc["following"] = feed.is_following(conn, member_id, "document", doc["document_id"])
             doc["shared_outside"] = conn.execute(
                 """SELECT count(*) AS n FROM share_link_documents s JOIN share_links l USING (link_id)
                    WHERE s.document_id = %s AND l.revoked_at IS NULL AND l.expires_at > now()""", (doc["document_id"],)).fetchone()["n"]
