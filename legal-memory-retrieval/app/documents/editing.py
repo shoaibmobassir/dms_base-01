@@ -372,7 +372,11 @@ def release_lock(conn, document_id: str, member_id: str | None, token: str | Non
 
 
 def _check_can_write(conn, document_id: str, member_id: str | None, token: str | None = None) -> None:
-    """Saving needs the lock to be free or ours — and, when the window sends its token, this window's."""
+    """Saving needs the lock to be free or ours — and, when the window sends its token, this window's.
+    A document someone else has checked out cannot be saved over at all."""
+    from app.documents import checkout
+
+    checkout.require_free(conn, document_id, member_id)
     held = _lock_row(conn, document_id)
     if not held:
         return
@@ -1043,8 +1047,15 @@ def upload_version(conn, document_id: str, member_id: str | None, filename: str,
     if len(data) > settings.max_upload_file_mb * 1024 * 1024:
         raise EditError(413, f"Files are limited to {settings.max_upload_file_mb} MB")
     suffix = Path(filename or "").suffix.lower()
-    if suffix not in (".docx", ".pdf", ".txt", ".md"):
-        raise EditError(415, "Upload a .docx, .pdf or .txt file")
+    from app.firm import settings as firm_settings
+    from app.ingest.upload_policy import UploadRejected, check_type
+
+    try:  # the same file types as a first upload, checked from the file's own bytes
+        check_type(filename or "", data[:8192])
+    except UploadRejected as exc:
+        raise EditError(415, str(exc)) from exc
+    if not (note or "").strip() and firm_settings.get(conn, "documents.require_version_comment"):
+        raise EditError(422, "Say what changed in this version", {"reason": "note_required"})
     _check_can_write(conn, document_id, member_id, token)
     if base_version_id and base_version_id != doc["current_version_id"]:
         raise EditError(409, "A newer version was saved since you opened this document; compare before uploading",
@@ -1384,8 +1395,10 @@ def commits(conn, document_id: str, member_id: str | None, limit: int = 100) -> 
         SELECT v.version_id, v.version_number, v.version_label, v.change_summary AS message, v.author_name,
                v.created_by_member_id, v.origin, v.created_at, v.parent_version_id, v.restored_from_version_id,
                v.is_clean, v.mime_type, v.source_storage_uri IS NOT NULL AS has_source_file, length(v.body) AS chars,
-               v.deleted_at, v.delete_reason, dm.name AS deleted_by_name
+               v.deleted_at, v.delete_reason, dm.name AS deleted_by_name,
+               v.is_official, v.locked_at, v.lock_reason, lm.name AS locked_by_name
         FROM document_versions v LEFT JOIN members dm ON dm.member_id = v.deleted_by
+        LEFT JOIN members lm ON lm.member_id = v.locked_by
         WHERE v.document_id = %s ORDER BY v.version_number DESC LIMIT %s
         """, (document_id, limit + 1)).fetchall()]
     older = {r["version_id"]: r for r in rows}
@@ -1422,6 +1435,8 @@ def purge_version(conn, document_id: str, member_id: str | None, version_id: str
         raise EditError(409, "This version was already deleted")
     if version_id == doc["current_version_id"]:
         raise EditError(409, "The current version cannot be deleted; restore or save another version first")
+    if ver.get("locked_at") is not None:
+        raise EditError(409, "This version is locked, so it cannot be deleted. Unlock it first.", {"reason": "locked"})
     uris = [u for u in (ver["storage_uri"], ver["source_storage_uri"]) if u]
     store = get_object_store()
     digests = []

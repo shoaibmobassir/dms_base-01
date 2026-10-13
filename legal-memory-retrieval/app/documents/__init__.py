@@ -154,7 +154,7 @@ def create_version(
                     current_version_id = %(vid)s,
                     body = %(body)s,
                     version = %(version_label)s,
-                    status = %(status)s,
+                    status = CASE WHEN coalesce(status, '') = '' THEN %(status)s ELSE status END,
                     updated_at = NOW()
                 WHERE document_id = %(doc_id)s
                 """,

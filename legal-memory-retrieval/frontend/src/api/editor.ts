@@ -77,6 +77,12 @@ export type Commit = {
   restored_from_version_id: string | null
   is_clean: boolean | null
   has_source_file: boolean
+  /** The version the matter relies on (at most one per document). */
+  is_official?: boolean
+  /** Kept exactly as it is: cannot be deleted until unlocked. */
+  locked_at?: string | null
+  lock_reason?: string | null
+  locked_by_name?: string | null
   is_current: boolean
   chars: number
   /** Size change against the parent (characters); null for the first version. */

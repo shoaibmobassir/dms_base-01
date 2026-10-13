@@ -128,6 +128,106 @@ async def post_version_upload(
                 base_version_id, note, label, token)
 
 
+# ── check-out and check-in (plan 21, S9) ─────────────────────────────────────
+
+class CheckOutBody(BaseModel):
+    note: str = Field(default="", max_length=500)
+    days: int | None = Field(default=None, ge=1, le=90)
+
+
+class ReasonBody(BaseModel):
+    reason: str = Field(default="", max_length=500)
+
+
+@router.get("/checked-out")
+def get_checked_out(scope: Literal["mine", "all"] = Query(default="mine"), overdue: bool = Query(default=False),
+                    member_id: str | None = Depends(resolve_member)) -> dict:
+    """Documents checked out: your own, or every one you can read (to chase or release)."""
+    from app.documents import checkout
+
+    return jsonable_encoder({"items": _run(checkout.listing, member_id, scope, overdue)})
+
+
+@router.get("/documents/{document_id}/checkout")
+def get_checkout(document_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.documents import checkout
+
+    return jsonable_encoder(_run(checkout.status, document_id.upper(), member_id))
+
+
+@router.post("/documents/{document_id}/checkout")
+def post_checkout(document_id: str, body: CheckOutBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.documents import checkout
+
+    return jsonable_encoder(_run(checkout.check_out, document_id.upper(), member_id, body.note, body.days))
+
+
+@router.delete("/documents/{document_id}/checkout")
+def delete_checkout(document_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Give up your own check-out without a new version."""
+    from app.documents import checkout
+
+    return jsonable_encoder(_run(checkout.cancel, document_id.upper(), member_id))
+
+
+@router.post("/documents/{document_id}/checkout/release")
+def post_checkout_release(document_id: str, body: ReasonBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    """End someone else's check-out (matter managers and administrators); the reason is audited."""
+    from app.documents import checkout
+
+    return jsonable_encoder(_run(checkout.release, document_id.upper(), member_id, body.reason))
+
+
+@router.post("/documents/{document_id}/checkin", status_code=201)
+async def post_checkin(
+    document_id: str,
+    file: UploadFile = File(...),
+    note: str = Form(default="", max_length=1000),
+    label: str | None = Form(default=None, max_length=80),
+    keep_checked_out: bool = Form(default=False),
+    member_id: str | None = Depends(resolve_member),
+) -> dict:
+    """Hand a checked-out document back with the edited file, which becomes the next version."""
+    from app.config import settings
+    from app.documents import checkout
+
+    limit = settings.max_upload_file_mb * 1024 * 1024
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail={"message": f"Files are limited to {settings.max_upload_file_mb} MB"})
+    return jsonable_encoder(_run(checkout.check_in, document_id.upper(), member_id, file.filename or "upload", data,
+                                 note, label, keep_checked_out))
+
+
+@router.put("/documents/{document_id}/versions/{version_id}/official")
+def put_official(document_id: str, version_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Mark this version as the official one (a document has at most one)."""
+    from app.documents import checkout
+
+    return _run(checkout.set_official, document_id.upper(), member_id, version_id)
+
+
+@router.delete("/documents/{document_id}/official")
+def delete_official(document_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.documents import checkout
+
+    return _run(checkout.set_official, document_id.upper(), member_id, None)
+
+
+@router.post("/documents/{document_id}/versions/{version_id}/lock")
+def post_version_lock(document_id: str, version_id: str, body: ReasonBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.documents import checkout
+
+    return _run(checkout.lock_version, document_id.upper(), member_id, version_id, body.reason)
+
+
+@router.post("/documents/{document_id}/versions/{version_id}/unlock")
+def post_version_unlock(document_id: str, version_id: str, body: ReasonBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.documents import checkout
+
+    return _run(checkout.unlock_version, document_id.upper(), member_id, version_id, body.reason)
+
+
 @router.get("/documents/{document_id}/diff")
 @router.get("/documents/{document_id}/compare")
 def get_compare(document_id: str, from_: str = Query(alias="from"), to: str = Query(...),

@@ -39,6 +39,12 @@ def archive_document(conn, member_id: str | None, document_id: str, reason: str)
                            else "Only someone who manages this document can archive it") from exc
     if doc["archived_at"] is not None:
         raise ArchiveError(409, "Already archived")
+    from app.documents import checkout
+
+    held = checkout.blocked_by(conn, document_id, member_id)
+    if held:
+        raise ArchiveError(409, f"{held['name']} has this document checked out; release the check-out first")
+    conn.execute("DELETE FROM document_checkouts WHERE document_id = %s", (document_id,))  # the archiver's own
     conn.execute("UPDATE documents SET archived_at = now(), archived_by = %s, archive_reason = %s WHERE document_id = %s",
                  (member_id, reason, document_id))
     record_event(conn, document_id, member_id, "archive", doc["current_version_id"], {"reason": reason})

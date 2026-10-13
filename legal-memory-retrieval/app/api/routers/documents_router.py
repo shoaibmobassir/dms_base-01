@@ -69,6 +69,7 @@ def documents_list(
     doc_type: str | None = Query(default=None),
     author: str | None = Query(default=None),
     status: str | None = Query(default=None, description="document status, e.g. Final"),
+    checked_out: str | None = Query(default=None, pattern="^(mine|any)$", description="only documents checked out: by you, or by anyone"),
     sort: str | None = Query(default=None, description="date, title, type, author, matter or number"),
     dir: str | None = Query(default=None, pattern="^(asc|desc)$"),
     homes: str = Query(default="matter", pattern="^(matter|all)$",
@@ -113,6 +114,9 @@ def documents_list(
     if status:
         wheres.append("lower(d.status) = lower(%(status)s)")
         params["status"] = status
+    if checked_out:
+        wheres.append("EXISTS (SELECT 1 FROM document_checkouts co WHERE co.document_id = d.document_id"
+                      + (" AND co.member_id = %(member_id)s)" if checked_out == "mine" else ")"))
     if author:
         wheres.append("d.author_name ILIKE %(author_like)s")
         params["author_like"] = f"%{author}%"
@@ -122,6 +126,7 @@ def documents_list(
                d.document_type, d.author_name, d.doc_date, d.status, d.version,
                d.mime_type, m.title AS matter_title, m.matter_number, da.visibility AS privacy, d.profile,
                d.home_kind, d.home_id, coalesce(d.folder_path, '') AS folder_path,
+               ck.member_id AS checked_out_by, ckm.name AS checked_out_by_name, ck.due_at < now() AS checkout_overdue,
                CASE d.home_kind WHEN 'project' THEN pr.title
                     WHEN 'library' THEN CASE WHEN d.home_id = %(member_id)s THEN 'My library' ELSE 'Library of ' || lo.name END
                     WHEN 'firm' THEN 'Firm templates' ELSE m.title END AS home_label
@@ -131,6 +136,8 @@ def documents_list(
         LEFT JOIN projects pr ON d.home_kind = 'project' AND pr.project_id = d.home_id
         LEFT JOIN members lo ON d.home_kind = 'library' AND lo.member_id = d.home_id
         LEFT JOIN document_access da ON da.document_id = d.document_id
+        LEFT JOIN document_checkouts ck ON ck.document_id = d.document_id
+        LEFT JOIN members ckm ON ckm.member_id = ck.member_id
         WHERE {where}
         {order_by(sort, dir, DOCUMENT_SORT, 'date', 'd.document_id')}
         LIMIT %(limit)s OFFSET %(offset)s

@@ -285,6 +285,11 @@ def document_detail_enriched(
             from app.firm import profile_fields
 
             doc["profile_sections"] = profile_fields.sections(conn, "document", doc.get("profile"))
+            held = conn.execute(
+                """SELECT c.member_id, m.name, c.note, c.checked_out_at, c.due_at, c.due_at < now() AS overdue
+                   FROM document_checkouts c JOIN members m USING (member_id) WHERE c.document_id = %s""",
+                (doc["document_id"],)).fetchone()
+            doc["checkout"] = dict(held) if held else None
             doc["chunk_count"] = chunk_count
             doc["block_count"] = block_count
             doc["page_count"] = page_count
