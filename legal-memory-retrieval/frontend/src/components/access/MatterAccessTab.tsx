@@ -17,6 +17,7 @@ import {
 import { usePeople } from "@/api/resources";
 import { liftMatterScreen } from "@/api/walls";
 import { AccessReport } from "@/components/access/AccessReport";
+import { MatterShareLinks } from "@/components/documents/Sharing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -253,6 +254,8 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
           />
         </section>
       )}
+
+      <MatterShareLinks matterId={matterId} canEdit />
 
       <AccessReport matterId={matterId} />
 

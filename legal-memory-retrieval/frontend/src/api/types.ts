@@ -151,6 +151,8 @@ export type DocumentDetail = DocumentItem & {
   has_original?: boolean
   /** False in a view-only matter for someone who can only read it. */
   can_download?: boolean
+  /** How many live links let someone outside the firm open it. */
+  shared_outside?: number
   /** Whether it is a declared record, whether its matter is under a legal hold, and what the viewer may do about it. */
   record?: import('./records').DocumentRecord | null
   /** Set when the document is a filed email: who, when, and the rest of its conversation in the matter. */

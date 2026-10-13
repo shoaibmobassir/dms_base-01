@@ -195,6 +195,14 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import records as records_routes
 
     mount("records", records_routes.router)
+
+    # Sharing outside the firm (plan 21 S15). Making links needs an identity; using one does not (the link's
+    # long random address is the credential), and neither does the page it opens.
+    from app.api.routers import sharing as sharing_routes
+
+    mount("sharing", sharing_routes.router)
+    app.include_router(sharing_routes.public_router, prefix="/api/share")
+    app.include_router(sharing_routes.page_router, prefix="/s")
     app.include_router(mail_routes.inbound_router, prefix="/api/mail")
 
     # Workspaces (plan 22, W0): single-copy documents shown in many workspaces. Matters

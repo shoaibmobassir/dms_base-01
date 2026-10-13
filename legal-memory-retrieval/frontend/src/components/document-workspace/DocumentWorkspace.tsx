@@ -18,6 +18,7 @@ import { PrivacyControl } from "@/components/editor/PrivacyControl";
 import { ArchiveDocument } from "@/components/document-workspace/ArchiveDocument";
 import { CheckOutControl } from "@/components/document-workspace/CheckOut";
 import { DocumentRecordControl } from "@/components/matter/RecordStatus";
+import { ShareDocumentControl } from "@/components/documents/Sharing";
 import { EmailCard } from "@/components/matter/MatterEmails";
 import { FavouriteStar, RelatedDocuments } from "@/components/documents/Personal";
 import { useCheckout } from "@/api/checkout";
@@ -967,6 +968,7 @@ function Toolbar({
         </Button>
       )}
       <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
+      {doc.matter_id && <ShareOutside documentId={doc.document_id} title={doc.title} sharedOutside={doc.shared_outside} />}
       <DocumentRecordControl documentId={doc.document_id} record={doc.record} />
       {/* A record is kept exactly as it is: nothing to check out, no new version to add. */}
       {!doc.record?.is_record && (
@@ -1250,6 +1252,12 @@ function ThumbnailList({
       )}
     </div>
   );
+}
+
+/** Share outside the firm: offered to those who can edit the document (the server decides the rest). */
+function ShareOutside({ documentId, title, sharedOutside }: { documentId: string; title: string; sharedOutside?: number }) {
+  const status = useCheckout(documentId);
+  return <ShareDocumentControl documentId={documentId} title={title} canShare={!!status.data?.can_edit} sharedOutside={sharedOutside} />;
 }
 
 /** Related documents; who may change the links follows who may edit the document. */
