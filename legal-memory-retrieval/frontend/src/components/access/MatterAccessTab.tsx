@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addGrant,
   addScreen,
   decideRequest,
+  listOwnAccessDocs,
+  resetDocumentAccess,
+  setViewOnly,
   removeGrant,
   removeScreen,
   setMatterMode,
@@ -105,6 +108,16 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
             Hide that this matter exists from people outside it (no search results, counts or “request access”)
           </label>
         )}
+        <label className="mt-4 flex items-center gap-3 text-sm">
+          <Switch
+            checked={!!a.readers_view_only}
+            disabled={busy}
+            onCheckedChange={(v) => void run(() => setViewOnly(matterId, v), v ? "People who can only read this matter can no longer download from it" : "Downloads allowed again")}
+            data-testid="access-view-only"
+          />
+          View only: people who can read but not edit this matter cannot download its documents
+        </label>
+        <OwnAccessDocuments matterId={matterId} busy={busy} run={run} />
         {a.compiled && (
           <p className="mt-3 text-xs text-muted-foreground" data-testid="access-summary">
             {a.mode === "open" ? "All lawyers" : `${a.compiled.allowed} people`} can open it
@@ -312,5 +325,31 @@ function ScreenForm({ busy, people, onAdd }: { busy: boolean; people: Option[]; 
         Screen
       </Button>
     </Row>
+  );
+}
+
+/** Documents with their own access (restricted or private), and one step to put the restricted ones back on the matter's. */
+function OwnAccessDocuments({ matterId, busy, run }: { matterId: string; busy: boolean; run: (fn: () => Promise<unknown>, done?: string) => Promise<void> }) {
+  const { identityKey } = useApp();
+  const docs = useQuery({ queryKey: [identityKey, "matter-access", matterId, "own-access-docs"], queryFn: () => listOwnAccessDocs(matterId), enabled: Boolean(identityKey) });
+  const items = docs.data ?? [];
+  if (!items.length) return null;
+  const restricted = items.filter((d) => d.visibility === "restricted").length;
+  const reset = () => {
+    const why = window.prompt(`Put ${restricted} restricted ${restricted === 1 ? "document" : "documents"} back on this matter's access? Say why (recorded).`);
+    if (why && why.trim().length >= 3) void run(() => resetDocumentAccess(matterId, why.trim()).then(() => docs.refetch()), "Documents now follow the matter's access");
+  };
+  return (
+    <div className="mt-4 rounded-md border border-border px-3 py-2 text-sm" data-testid="access-own-docs">
+      <span>
+        {items.length} {items.length === 1 ? "document has" : "documents have"} their own access
+        {items.length - restricted > 0 ? ` (${items.length - restricted} private to their owner)` : ""}.
+      </span>
+      {restricted > 0 && (
+        <Button size="sm" variant="outline" className="ml-3 h-7" disabled={busy} onClick={reset} data-testid="access-reset-docs">
+          Apply the matter's access to {restricted}
+        </Button>
+      )}
+    </div>
   );
 }

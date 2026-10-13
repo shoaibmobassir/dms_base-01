@@ -56,7 +56,7 @@ def roles(member_id: str | None = Depends(resolve_member)) -> dict:
         rows = access._rows(
             conn,
             """
-            SELECT r.role_key, r.name, r.description,
+            SELECT r.role_key, r.name, r.description, r.is_system,
                    coalesce(array_agg(p.permission ORDER BY p.permission) FILTER (WHERE p.permission IS NOT NULL), '{}') AS permissions,
                    (SELECT count(*) FROM member_roles mr WHERE mr.role_key = r.role_key) AS member_count
             FROM firm_roles r LEFT JOIN role_permissions p USING (role_key)
@@ -64,6 +64,44 @@ def roles(member_id: str | None = Depends(resolve_member)) -> dict:
             """,
         )
     return {"items": rows}
+
+
+class RolePermissions(BaseModel):
+    permissions: list[str] = Field(max_length=100)
+
+
+class RoleCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=60)
+    description: str = Field(default="", max_length=300)
+
+
+@router.get("/permissions")
+def permission_catalog(member_id: str | None = Depends(resolve_member)) -> dict:
+    """Every permission a role can carry, grouped and described for the roles screen."""
+    from app.access import catalog
+
+    return {"items": catalog.catalog()}
+
+
+@router.put("/roles/{role_key}/permissions")
+def put_role_permissions(role_key: str, body: RolePermissions, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.access import catalog
+
+    return _run(catalog.set_role_permissions, member_id, role_key, body.permissions)
+
+
+@router.post("/roles", status_code=201)
+def post_role(body: RoleCreate, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.access import catalog
+
+    return _run(catalog.create_role, member_id, body.name, body.description)
+
+
+@router.delete("/roles/{role_key}", status_code=204)
+def delete_role(role_key: str, member_id: str | None = Depends(resolve_member)) -> None:
+    from app.access import catalog
+
+    _run(catalog.delete_role, member_id, role_key)
 
 
 @router.get("/users")

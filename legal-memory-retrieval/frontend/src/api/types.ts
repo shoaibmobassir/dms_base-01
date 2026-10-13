@@ -143,6 +143,8 @@ export type DocumentDetail = DocumentItem & {
   block_count?: number
   page_count?: number | null
   has_original?: boolean
+  /** False in a view-only matter for someone who can only read it. */
+  can_download?: boolean
   current_version?: {
     version_id: string
     version_number?: number

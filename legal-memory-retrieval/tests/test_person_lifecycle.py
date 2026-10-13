@@ -33,8 +33,12 @@ def test_deactivate_needs_a_reason_and_blocks_everything_after(client, newcomer)
     # They are gone from the directory, cannot act, and cannot be staffed.
     assert newcomer not in {p["member_id"] for p in client.get("/api/people", headers=h).json()["items"]}
     assert client.get("/api/people/me", headers=as_member(newcomer)).status_code == 403
-    matters = client.get("/api/matters?limit=1", headers=h).json()["items"]
-    staffed = client.put(f"/api/matters/{matters[0]['matter_id']}/team/{newcomer}", json={"role": "Associate"}, headers=h)
+    # Staffing is for those who manage the matter (plan 21 S11: an administrator's role is not a place on it).
+    with connect() as conn:
+        led = conn.execute("""SELECT mm.matter_id, mm.member_id FROM matter_members mm JOIN matters m USING (matter_id)
+                              JOIN members p ON p.member_id = mm.member_id
+                              WHERE lower(mm.role_on_matter) = 'lead' AND mm.ended_at IS NULL AND p.active AND m.status = 'Open' LIMIT 1""").fetchone()
+    staffed = client.put(f"/api/matters/{led['matter_id']}/team/{newcomer}", json={"role": "Associate"}, headers=as_member(led["member_id"]))
     assert staffed.status_code == 409 and "deactivated" in staffed.text
     # An administrator sees them, with the flag, and can bring them back.
     row = next(u for u in client.get("/api/admin/users", headers=h).json()["items"] if u["member_id"] == newcomer)

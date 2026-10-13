@@ -109,13 +109,16 @@ def abilities(conn, member_id: str | None, matter_id: str) -> dict:
     now = access.matter_level(conn, member_id, matter_id)
     status = (one(conn, "SELECT status FROM matters WHERE matter_id = %s", (matter_id,)) or {}).get("status")
     holder = access.has_permission(conn, member_id, "matters.delete")
+    # Risk administers matters it has no place on (walls, deleting an empty one) without reading them.
+    reaches = own != "none" or access.has_permission(conn, member_id, "walls.manage")
     return {
         "level": now,
         "edit": now in ("edit", "manage"),
         "manage": now == "manage",
         "lifecycle": own == "manage",
         "read_only": own in ("edit", "manage") and now == "read",
-        "delete": own != "none" and (holder or (status == "Pending" and own == "manage")),
+        "access": access.manages_access(conn, member_id, matter_id),
+        "delete": reaches and (holder or (status == "Pending" and own == "manage")),
     }
 
 
@@ -386,7 +389,7 @@ def delete_matter(conn, actor: str | None, matter_id: str, reason: str) -> dict:
     """
     own = access.matter_level(conn, actor, matter_id, frozen_ok=True)
     before = one(conn, "SELECT * FROM matters WHERE matter_id = %s FOR UPDATE", (matter_id,))
-    if before is None or own == "none":
+    if before is None or (own == "none" and not access.has_permission(conn, actor, "walls.manage")):
         raise FirmError(404, "Matter not found or access denied")
     if not (access.has_permission(conn, actor, "matters.delete") or (before["status"] == "Pending" and own == "manage")):
         raise FirmError(403, "Only an administrator or Risk can delete a matter. A matter that is no longer needed is closed and archived.")

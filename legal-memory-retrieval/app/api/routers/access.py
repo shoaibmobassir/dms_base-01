@@ -85,6 +85,86 @@ def put_matter_mode(matter_id: str, body: ModeUpdate, member_id: str | None = De
     return _run(access.set_matter_mode, member_id, matter_id, body.mode, body.hide_existence, body.row_version)
 
 
+# ── beyond one grant (plan 21, S11b) ─────────────────────────────────────────
+
+class ViewOnly(BaseModel):
+    on: bool
+
+
+class ResetDocuments(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+    include_private: bool = False
+
+
+class BulkChange(BaseModel):
+    matter_ids: list[str] = Field(min_length=1, max_length=500)
+    action: Literal["grant", "revoke", "screen", "unscreen"]
+    principal_type: Literal["member", "team"] = "member"
+    principal_id: str = Field(min_length=1, max_length=64)
+    level: Literal["read", "edit", "manage"] = "read"
+    reason: str = Field(min_length=3, max_length=500)
+    expires_at: str | None = None
+
+
+class Handover(BaseModel):
+    from_member: str = Field(min_length=1, max_length=64)
+    to_member: str = Field(min_length=1, max_length=64)
+    matter_ids: list[str] | None = Field(default=None, max_length=2000)
+    reason: str = Field(default="", max_length=500)
+    keep_from: bool = False
+
+
+@router.put("/matters/{matter_id}/view-only")
+def put_view_only(matter_id: str, body: ViewOnly, member_id: str | None = Depends(resolve_member)) -> dict:
+    """People who can only read this matter read its documents on screen and cannot download them."""
+    from app.access import bulk
+
+    return _run(bulk.set_view_only, member_id, matter_id, body.on)
+
+
+@router.get("/matters/{matter_id}/document-access")
+def get_document_access(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """The matter's documents that have their own access (private or restricted)."""
+    from app.access import bulk
+
+    return {"items": _run(bulk.documents_with_own_access, member_id, matter_id)}
+
+
+@router.post("/matters/{matter_id}/document-access/reset")
+def post_reset_documents(matter_id: str, body: ResetDocuments, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Put the matter's restricted documents back on the matter's own access."""
+    from app.access import bulk
+
+    return _run(bulk.reset_documents, member_id, matter_id, body.reason, body.include_private)
+
+
+@router.post("/bulk")
+def post_bulk(body: BulkChange, member_id: str | None = Depends(resolve_member)) -> dict:
+    """The same grant or screen on many matters (Risk)."""
+    from app.access import bulk
+
+    return _run(bulk.bulk, member_id, body.matter_ids, body.action, principal_type=body.principal_type,
+                principal_id=body.principal_id, level=body.level, reason=body.reason, expires_at=body.expires_at)
+
+
+@router.post("/handover/plan")
+def post_handover_plan(body: Handover, member_id: str | None = Depends(resolve_member)) -> dict:
+    """What handing one person's matters to another would change. Changes nothing."""
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import bulk
+
+    return {"items": jsonable_encoder(_run(bulk.handover_plan, member_id, body.from_member, body.to_member, body.matter_ids))}
+
+
+@router.post("/handover")
+def post_handover(body: Handover, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Give one person's place on their matters to another (someone leaves or moves team)."""
+    from app.access import bulk
+
+    return _run(bulk.handover, member_id, body.from_member, body.to_member, body.reason, body.matter_ids, body.keep_from)
+
+
 @router.post("/matters/{matter_id}/grants", status_code=201)
 def post_grant(matter_id: str, body: GrantCreate, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(access.add_grant, member_id, matter_id, body.principal_type, body.principal_id,

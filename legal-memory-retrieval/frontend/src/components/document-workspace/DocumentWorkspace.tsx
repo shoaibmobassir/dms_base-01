@@ -949,7 +949,7 @@ function Toolbar({
           ))}
         </div>
       )}
-      {doc.has_original && (
+      {doc.has_original && doc.can_download !== false && (
         <Button
           type="button"
           variant="outline"
@@ -967,7 +967,7 @@ function Toolbar({
       <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
       <CheckOutControl
         documentId={doc.document_id}
-        onDownload={doc.has_original ? () => void downloadDocument(doc.document_id, undefined).catch(() => undefined) : undefined}
+        onDownload={doc.has_original && doc.can_download !== false ? () => void downloadDocument(doc.document_id, undefined).catch(() => undefined) : undefined}
       />
       {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
       {canReview && surface.word_editor && (

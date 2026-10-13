@@ -1,0 +1,106 @@
+"""The firm permissions a role can carry, in words an administrator can read (plan 21, S11).
+
+A permission is what a person may do anywhere in the firm. It never opens a matter by itself: reading and
+changing a client's file comes from the person's place on that matter (team, grant), nothing else.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from app.audit import events as audit
+
+# (key, area, label, what it allows)
+PERMISSIONS: tuple[tuple[str, str, str, str], ...] = (
+    ("content.edit", "Documents", "Add and change content",
+     "Without it a person is read-only everywhere: they can open what they are given, and change nothing."),
+    ("documents.release_checkout", "Documents", "Release anyone's check-out",
+     "End another person's check-out on a document they can read (the matter's managers can always do this)."),
+    ("clients.create", "Clients and matters", "Add and edit clients", ""),
+    ("matters.create", "Clients and matters", "Open new matters", "Opening a matter gives no place on it; the lead named on the form manages it."),
+    ("matters.delete", "Clients and matters", "Delete an empty matter", "Only a matter that holds no documents. One with documents is closed and archived."),
+    ("walls.manage", "Risk", "Manage walls and matter access", "Screen people off matters and change who can see any matter. Does not allow reading or changing its contents."),
+    ("access_requests.decide", "Risk", "Decide access requests", ""),
+    ("conflicts.decide", "Risk", "Decide conflict checks", "Clear, waive or refuse a conflict check with possible matches."),
+    ("audit.read", "Risk", "Read the firm's audit trail", ""),
+    ("users.manage", "Administration", "Manage people", "Add, edit and deactivate people."),
+    ("roles.manage", "Administration", "Manage roles", "Give roles to people and change what each role allows."),
+    ("teams.manage", "Administration", "Manage teams", ""),
+    ("settings.manage", "Administration", "Change firm settings", "Settings, pick-lists, profile fields and matter templates."),
+    ("integrations.manage", "Administration", "Manage integrations", "Connections to mail, storage and other systems."),
+    ("kb.curate", "Knowledge", "Curate the knowledge base", ""),
+    ("km.publish", "Knowledge", "Publish firm templates and playbooks", ""),
+)
+KEYS = {p[0] for p in PERMISSIONS}
+# Roles the product relies on: they can be changed but not deleted.
+SYSTEM_ROLES = ("firm_admin", "risk_compliance", "records_manager", "knowledge_manager", "partner", "fee_earner", "paralegal", "staff", "read_only")
+
+
+def catalog() -> list[dict[str, str]]:
+    return [{"permission": k, "area": a, "label": label, "help": h} for k, a, label, h in PERMISSIONS]
+
+
+def _access():
+    from app import access
+
+    return access
+
+
+def set_role_permissions(conn, actor: str | None, role_key: str, permissions: list[str]) -> dict[str, Any]:
+    """Replace what a role allows. Refused if it would leave nobody able to manage roles."""
+    access = _access()
+    access.require_permission(conn, actor, "roles.manage")
+    if conn.execute("SELECT 1 FROM firm_roles WHERE role_key = %s", (role_key,)).fetchone() is None:
+        raise access.AccessError(404, "Role not found")
+    wanted = sorted(set(permissions))
+    unknown = [p for p in wanted if p not in KEYS]
+    if unknown:
+        raise access.AccessError(422, f"Unknown permissions: {', '.join(unknown)}")
+    before = sorted(r["permission"] for r in conn.execute("SELECT permission FROM role_permissions WHERE role_key = %s", (role_key,)).fetchall())
+    conn.execute("DELETE FROM role_permissions WHERE role_key = %s AND permission = ANY(%s) AND NOT (permission = ANY(%s))", (role_key, list(KEYS), wanted))
+    for p in wanted:
+        conn.execute("INSERT INTO role_permissions (role_key, permission) VALUES (%s, %s) ON CONFLICT DO NOTHING", (role_key, p))
+    keepers = conn.execute(
+        """SELECT count(DISTINCT mr.member_id) AS n FROM member_roles mr JOIN role_permissions rp USING (role_key)
+           JOIN members m ON m.member_id = mr.member_id WHERE rp.permission = 'roles.manage' AND m.active""").fetchone()["n"]
+    if keepers == 0:
+        conn.rollback()
+        raise access.AccessError(409, "Nobody could manage roles after this change; keep “Manage roles” on a role someone holds")
+    conn.commit()
+    audit.record("admin.role.permissions", member_id=actor, object_type="role", object_id=role_key, detail={"before": before, "after": wanted})
+    return {"role_key": role_key, "permissions": wanted}
+
+
+def create_role(conn, actor: str | None, name: str, description: str = "") -> dict[str, Any]:
+    """A role of the firm's own. It starts able to add and change content, and nothing else."""
+    import re
+
+    access = _access()
+    access.require_permission(conn, actor, "roles.manage")
+    name = " ".join((name or "").split())
+    if not 2 <= len(name) <= 60:
+        raise access.AccessError(422, "Give the role a name of 2 to 60 characters")
+    key = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")[:40] or "role"
+    if conn.execute("SELECT 1 FROM firm_roles WHERE role_key = %s OR lower(name) = lower(%s)", (key, name)).fetchone():
+        raise access.AccessError(409, f"There is already a role called “{name}”")
+    conn.execute("INSERT INTO firm_roles (role_key, name, description, is_system) VALUES (%s, %s, %s, false)", (key, name, (description or "").strip()[:300]))
+    conn.execute("INSERT INTO role_permissions (role_key, permission) VALUES (%s, 'content.edit')", (key,))
+    conn.commit()
+    audit.record("admin.role.create", member_id=actor, object_type="role", object_id=key, detail={"name": name})
+    return {"role_key": key, "name": name, "description": (description or "").strip()[:300], "permissions": ["content.edit"], "member_count": 0, "is_system": False}
+
+
+def delete_role(conn, actor: str | None, role_key: str) -> None:
+    access = _access()
+    access.require_permission(conn, actor, "roles.manage")
+    row = conn.execute("SELECT is_system, (SELECT count(*) FROM member_roles mr WHERE mr.role_key = r.role_key) AS n FROM firm_roles r WHERE role_key = %s",
+                       (role_key,)).fetchone()
+    if row is None:
+        raise access.AccessError(404, "Role not found")
+    if row["is_system"]:
+        raise access.AccessError(409, "This role comes with the product and cannot be deleted. Change what it allows instead.")
+    if row["n"]:
+        raise access.AccessError(409, f"{row['n']} people hold this role; give them another role first")
+    conn.execute("DELETE FROM role_permissions WHERE role_key = %s", (role_key,))
+    conn.execute("DELETE FROM firm_roles WHERE role_key = %s", (role_key,))
+    conn.commit()
+    audit.record("admin.role.delete", member_id=actor, object_type="role", object_id=role_key)

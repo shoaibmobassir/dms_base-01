@@ -197,7 +197,7 @@ class DeleteBody(BaseModel):
 
 def _delete_check(conn, actor: str | None, matter_id: str) -> dict:
     able = matter_svc.abilities(conn, actor, matter_id)
-    if able["level"] == "none":
+    if able["level"] == "none" and not able["delete"]:
         raise FirmError(404, "Matter not found or access denied")
     return {"allowed": able["delete"], "holds": matter_svc.delete_blockers(conn, matter_id)}
 

@@ -97,6 +97,9 @@ def create_person(conn, actor: str | None, data: dict) -> dict:
     conn.execute(f"INSERT INTO members ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})", (member_id, *fields.values()))
     emit(conn, "person.created", "member", member_id, actor=actor, payload={"name": fields["name"]})
     conn.commit()
+    from app.auth.deps import forget_active
+
+    forget_active(member_id)  # nothing remembered about an earlier holder of this id applies to this person
     audit.record("person.create", member_id=actor, object_type="member", object_id=member_id, detail={"name": fields["name"]})
     access.set_member_roles(conn, actor, member_id, roles)
     return get_person(conn, member_id)

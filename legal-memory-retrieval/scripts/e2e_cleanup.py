@@ -85,6 +85,17 @@ def main() -> int:
         if conn.execute("SELECT to_regclass('profile_fields') IS NOT NULL AS ok").fetchone()["ok"]:
             conn.execute("DELETE FROM profile_fields WHERE NOT is_system AND label LIKE 'E2E %%'")
             conn.execute("DELETE FROM lookup_lists WHERE NOT is_system AND name LIKE 'E2E %%'")
+        # Roles, saved searches and deleted-matter records the specs made (plan 21 S8b to S11).
+        if conn.execute("SELECT to_regclass('saved_searches') IS NOT NULL AS ok").fetchone()["ok"]:
+            conn.execute("DELETE FROM saved_searches WHERE name LIKE 'E2E %%'")
+        if conn.execute("SELECT to_regclass('matter_tombstones') IS NOT NULL AS ok").fetchone()["ok"]:
+            conn.execute("DELETE FROM matter_tombstones WHERE title LIKE 'E2E-TMP%%'")
+        if conn.execute("SELECT 1 FROM information_schema.columns WHERE table_name = 'firm_roles' AND column_name = 'is_system'").fetchone():
+            spare = [r["role_key"] for r in conn.execute("SELECT role_key FROM firm_roles WHERE NOT is_system AND name LIKE 'E2E %%'").fetchall()]
+            if spare:
+                conn.execute("DELETE FROM member_roles WHERE role_key = ANY(%s)", (spare,))
+                conn.execute("DELETE FROM role_permissions WHERE role_key = ANY(%s)", (spare,))
+                conn.execute("DELETE FROM firm_roles WHERE role_key = ANY(%s)", (spare,))
         conn.commit()
         if shas:
             collect(conn, grace=timedelta(0), only=shas)

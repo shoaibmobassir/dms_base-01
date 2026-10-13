@@ -42,6 +42,8 @@ export type MatterAccess = {
   matter_id: string
   mode: AccessMode
   hide_existence: boolean
+  /** People who can only read the matter cannot download its documents. */
+  readers_view_only?: boolean
   row_version: number
   updated_by: string | null
   updated_at: string
@@ -60,6 +62,8 @@ export type MatterAccessStatus = {
   title: string
   level: 'none' | AccessLevel
   can_request: boolean
+  /** Who can see the matter is theirs to change (its managers, also once closed; Risk for any matter). */
+  can_manage_access?: boolean
   pending_request_id: string | null
 }
 
@@ -76,7 +80,7 @@ export type AdminUser = {
   active: boolean
 }
 
-export type FirmRole = { role_key: string; name: string; description: string; permissions: string[]; member_count: number }
+export type FirmRole = { role_key: string; name: string; description: string; permissions: string[]; member_count: number; is_system?: boolean }
 
 export type Team = {
   team_id: string
@@ -172,3 +176,12 @@ export const deleteTeam = (teamId: string) => apiFetch(`/api/admin/teams/${enc(t
 
 export const setTeamMember = (teamId: string, memberId: string, present: boolean) =>
   apiFetch(`/api/admin/teams/${enc(teamId)}/members/${enc(memberId)}`, json(present ? 'PUT' : 'DELETE', present ? { team_role: 'member' } : undefined))
+
+// ── beyond one grant (plan 21, S11b) ──
+export type OwnAccessDoc = { document_id: string; doc_number: number | null; title: string; visibility: 'private' | 'restricted'; owner_name: string | null; shares: number }
+export const setViewOnly = (matterId: string, on: boolean) =>
+  apiFetch(`/api/access/matters/${encodeURIComponent(matterId)}/view-only`, { method: 'PUT', body: JSON.stringify({ on }) })
+export const listOwnAccessDocs = (matterId: string) =>
+  apiFetch<{ items: OwnAccessDoc[] }>(`/api/access/matters/${encodeURIComponent(matterId)}/document-access`).then((r) => r.items)
+export const resetDocumentAccess = (matterId: string, reason: string) =>
+  apiFetch<{ reset: number }>(`/api/access/matters/${encodeURIComponent(matterId)}/document-access/reset`, { method: 'POST', body: JSON.stringify({ reason }) })

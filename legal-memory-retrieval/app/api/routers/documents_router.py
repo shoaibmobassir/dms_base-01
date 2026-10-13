@@ -936,6 +936,18 @@ def _original_file(
     return data, mime or "application/octet-stream", filename, "document", vid
 
 
+def _require_download(member_id: str | None, document_id: str) -> None:
+    """A view-only matter: people who can only read it may not take its documents away."""
+    from app import access
+    from app.access import bulk
+
+    with connect() as conn:
+        try:
+            bulk.require_download(conn, member_id, document_id.upper())
+        except access.AccessError as exc:
+            raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+
+
 @router.get("/{document_id}/download")
 def document_download(
     document_id: str,
@@ -946,6 +958,8 @@ def document_download(
     from fastapi.responses import Response
 
     data, mime, filename, kind, vid = _original_file(document_id, version_id, member_id)
+    if kind != "generated":
+        _require_download(member_id, document_id)
     if kind == "generated":
         audit.record("document.download", member_id=member_id, object_type="generated", object_id=document_id,
                      detail={"filename": filename})

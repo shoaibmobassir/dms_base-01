@@ -156,10 +156,12 @@ same answer the server enforces (`abilities` on the matter), so nobody sees a bu
 
 | Level | Who has it |
 |---|---|
-| manage | The lead; anyone given a manage grant (directly or through a team); Risk, for the purpose of walls |
+| manage | The lead; anyone given a manage grant (directly or through a team) |
 | edit | Everyone on the matter team within their dates; anyone given an edit grant |
 | read | Anyone the matter's access mode lets in: *open* = the whole firm, *team* = the team and grants, *restricted* = named people only |
 | none | Everyone else, and anyone screened off (a screen beats every grant and every role) |
+
+Two things sit beside the level. **Read-only people**: a person whose roles all lack "Add and change content" is capped at read wherever they are placed. **Risk** holds no level by its role: `walls.manage` lets Risk change who can see any matter, never read or change what is in it.
 
 **What each action needs**
 
@@ -168,7 +170,10 @@ same answer the server enforces (`abilities` on the matter), so nobody sees a bu
 | Open a new matter | `matters.create` (partners, Risk, administrators) | An administrator who opens a matter gets no place on it: opening is clerical. The lead named on the form manages it. |
 | See it, list it, find it, ask about it | read | One compiled access list feeds pages, search, Ask the Firm and counts alike. A hidden matter answers "not found", never "forbidden". |
 | Add or change contents: documents, folders, timeline, dates, arguments, related matters | edit | Reading is not enough to add a document, even on a matter open to the whole firm. |
-| Change its details, profile, template folders, team, access mode, grants | manage | |
+| Change its details, profile, template folders, team | manage | |
+| Change who can see it: access mode, grants, view-only, document access reset | manage, or `walls.manage` (Risk) | Stays possible after the matter is closed. |
+| The same grant or screen on many matters; hand one person's matters to another | `walls.manage` (Risk) | A reason is required; each matter gets its own audit entry. |
+| Download a document | read; edit when the matter is view-only | A view-only matter is read on screen by those who can only read it. |
 | Screen a person off; decide access requests | `walls.manage` / `access_requests.decide` (Risk) | |
 | Record the conflict check, open a pending matter | manage | Opening needs a cleared or waived check when the firm requires one. |
 | Close, reopen, archive, bring back | manage | Reopening and bringing back need a reason. Open court dates must be dealt with before closing. |
@@ -185,8 +190,9 @@ reason for every refusal is said in plain words, and an empty matter created by 
 cleanly instead of lingering as a closed stub. Deleting a matter with documents is deliberately impossible
 from the matter page; destroying records is a retention decision with its own approval (step S14).
 
-**Known gap, for S11.** Risk's `walls.manage` currently counts as manage on every matter, which also lets
-Risk change a matter's details. It should cover the access list only. Tightened with the roles work.
+**Roles.** Nine ship with the product (administrator, Risk, records manager, knowledge manager, partner, fee
+earner, paralegal, staff, read-only); a firm can add its own and change what any role allows on the Roles
+screen (Admin). Guard: a change that would leave nobody able to manage roles is refused.
 
 ## 6. What still needs the owner
 

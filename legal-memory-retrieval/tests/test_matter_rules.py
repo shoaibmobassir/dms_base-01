@@ -162,7 +162,7 @@ def test_who_can_see_a_matter_follows_its_access_mode(client, cast, made):
 
     everyone = _staffed(client, cast, made, mode="open")
     seen = _able(client, cast["outsider"], everyone)
-    assert seen == {"level": "read", "edit": False, "manage": False, "lifecycle": False, "read_only": False, "delete": False}
+    assert seen == {"level": "read", "edit": False, "manage": False, "lifecycle": False, "read_only": False, "access": False, "delete": False}
 
     listed = client.get("/api/matters?limit=200", headers=as_member(cast["outsider"])).json()
     ids = {m["matter_id"] for m in listed.get("matters", listed.get("items", []))}
@@ -174,7 +174,9 @@ def test_abilities_say_what_each_person_may_do(client, cast, made):
     lead, member, risk = (_able(client, cast[w], mid) for w in ("lead", "member", "risk"))
     assert lead["manage"] and lead["edit"] and lead["lifecycle"] and not lead["delete"]
     assert member["edit"] and not member["manage"] and not member["lifecycle"] and not member["delete"]
-    assert risk["manage"] and risk["delete"]
+    # Risk administers the matter (its access list, deleting it while empty) without a hand in its contents.
+    assert risk["access"] and risk["delete"] and not risk["manage"] and not risk["edit"] and risk["level"] == "read"
+    assert lead["access"] and not member["access"]
     assert _able(client, cast["admin"], mid)["delete"] is True and _able(client, cast["admin"], mid)["edit"] is False
 
 
@@ -188,7 +190,7 @@ def test_details_and_team_are_for_those_who_manage_the_matter(client, cast, made
         assert client.patch(f"/api/matters/{mid}", json=patch, headers=as_member(cast[who])).status_code == 403, who
         r = client.put(f"/api/matters/{mid}/team/{cast['outsider']}", json={"role": "Associate"}, headers=as_member(cast[who]))
         assert r.status_code == 403, who
-    assert client.patch(f"/api/matters/{mid}", json=patch, headers=as_member(cast["risk"])).status_code == 200
+    assert client.patch(f"/api/matters/{mid}", json=patch, headers=as_member(cast["risk"])).status_code == 403
 
 
 def test_contents_are_for_the_team_not_for_everyone_who_can_read(client, cast, made):

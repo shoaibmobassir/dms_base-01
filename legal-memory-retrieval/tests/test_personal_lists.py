@@ -207,7 +207,7 @@ def test_a_document_can_be_linked_by_its_number_and_links_never_leak(client, cas
     assert client.post(f"/api/documents/{notice}/related", json={"document_id": lease}, headers=out).status_code == 404
 
     # Make the lease private to the lead: the member still reads the notice but no longer sees the link.
-    r = client.put(f"/api/documents/{lease}/privacy", json={"visibility": "private"}, headers=as_member(cast["lead"]))
-    if r.status_code == 200:
-        assert client.get(f"/api/documents/{notice}/related", headers=me).json()["items"] == []
-        assert [d["document_id"] for d in client.get(f"/api/documents/{lease}/related", headers=as_member(cast["lead"])).json()["items"]] == [notice]
+    r = client.put(f"/api/editor/documents/{lease}/privacy", json={"visibility": "private", "shares": []}, headers=as_member(cast["lead"]))
+    assert r.status_code == 200, r.text
+    assert client.get(f"/api/documents/{notice}/related", headers=me).json()["items"] == []
+    assert [d["document_id"] for d in client.get(f"/api/documents/{lease}/related", headers=as_member(cast["lead"])).json()["items"]] == [notice]

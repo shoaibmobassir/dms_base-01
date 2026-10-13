@@ -290,6 +290,9 @@ def document_detail_enriched(
                    FROM document_checkouts c JOIN members m USING (member_id) WHERE c.document_id = %s""",
                 (doc["document_id"],)).fetchone()
             doc["checkout"] = dict(held) if held else None
+            from app.access import bulk
+
+            doc["can_download"] = bulk.may_download(conn, member_id, doc["document_id"])
             doc["is_favourite"] = bool(member_id) and conn.execute(
                 "SELECT 1 FROM member_favourites WHERE member_id = %s AND object_type = 'document' AND object_id = %s",
                 (member_id, doc["document_id"])).fetchone() is not None

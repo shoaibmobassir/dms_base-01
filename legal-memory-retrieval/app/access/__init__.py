@@ -125,6 +125,33 @@ def can_see_matter(conn, member_id: str | None, matter_id: str) -> bool:
 FROZEN = ("Closed", "Archived")
 
 
+def may_edit_content(conn, member_id: str | None) -> bool:
+    """False for a read-only person: they hold roles, and none of them allows adding or changing content."""
+    if member_id is None:
+        return True
+    perms = member_permissions(conn, member_id)
+    if ALL in perms or "content.edit" in perms:
+        return True
+    return not _one(conn, "SELECT 1 AS ok FROM member_roles WHERE member_id = %s", (member_id,))  # no roles at all: not restricted
+
+
+def manages_access(conn, member_id: str | None, matter_id: str) -> bool:
+    """May this person change who can see the matter? Its managers (also once it is closed), and Risk for any matter."""
+    if not _one(conn, "SELECT 1 AS ok FROM matters WHERE matter_id = %s", (matter_id,)):
+        return False
+    if member_id is None or has_permission(conn, member_id, "walls.manage"):
+        return True
+    return matter_level(conn, member_id, matter_id, frozen_ok=True) == "manage"
+
+
+def require_access_manager(conn, member_id: str | None, matter_id: str) -> None:
+    if not _one(conn, "SELECT 1 AS ok FROM matters WHERE matter_id = %s", (matter_id,)):
+        raise AccessError(404, "Matter not found or access denied")
+    if member_id is None or has_permission(conn, member_id, "walls.manage"):
+        return
+    require_matter_level(conn, member_id, matter_id, "manage", frozen_ok=True)
+
+
 def matter_frozen(conn, matter_id: str) -> str | None:
     """"Closed" or "Archived" when the matter is read-only because of that status, else None."""
     row = _one(conn, "SELECT status FROM matters WHERE matter_id = %s", (matter_id,))
@@ -151,21 +178,21 @@ def matter_level(conn, member_id: str | None, matter_id: str, *, frozen_ok: bool
 def _matter_level(conn, member_id: str | None, matter_id: str) -> str:
     """The level before the read-only cap.
 
-    manage: walls.manage permission, a manage grant (direct or via team), or lead on the matter.
+    manage: a manage grant (direct or via team), or lead on the matter.
     edit:   an edit grant, or on the matter team.
     read:   can see the matter (compiled ACL).
-    A screen always yields none (even for walls.manage it only allows managing the wall).
+    A screen always yields none. Risk's walls.manage is not a level on the matter: it lets Risk change who
+    can see any matter (see ``manages_access``), never read or change what is in it.
+    A person whose roles do not allow adding or changing content is capped at read.
     """
     if member_id is None:
         return "manage"
-    screened = _one(conn, "SELECT 1 AS ok FROM matter_screens WHERE matter_id = %s AND member_id = %s", (matter_id, member_id))
-    walls = has_permission(conn, member_id, "walls.manage")
-    if screened:
-        return "manage" if walls else "none"
-    if walls:
-        return "manage"
+    if _one(conn, "SELECT 1 AS ok FROM matter_screens WHERE matter_id = %s AND member_id = %s", (matter_id, member_id)):
+        return "none"
     if not can_see_matter(conn, member_id, matter_id):
         return "none"
+    if not may_edit_content(conn, member_id):
+        return "read"
     grant = _one(
         conn,
         """
@@ -334,8 +361,8 @@ def require_document_level(conn, member_id: str | None, document_id: str, needed
 # ── Matter access: read ──────────────────────────────────────────────────────
 
 def matter_access_summary(conn, actor: str | None, matter_id: str) -> dict[str, Any]:
-    require_matter_level(conn, actor, matter_id, "manage", frozen_ok=True)
-    access = _one(conn, "SELECT mode, hide_existence, updated_by, updated_at, row_version FROM matter_access WHERE matter_id = %s", (matter_id,))
+    require_access_manager(conn, actor, matter_id)
+    access = _one(conn, "SELECT mode, hide_existence, readers_view_only, updated_by, updated_at, row_version FROM matter_access WHERE matter_id = %s", (matter_id,))
     if access is None:
         raise AccessError(404, "Matter not found")
     grants = _rows(
@@ -392,6 +419,7 @@ def matter_access_summary(conn, actor: str | None, matter_id: str) -> dict[str, 
         "matter_id": matter_id,
         "mode": access["mode"],
         "hide_existence": access["hide_existence"],
+        "readers_view_only": access["readers_view_only"],
         "row_version": access["row_version"],
         "updated_by": access["updated_by"],
         "updated_at": access["updated_at"],
@@ -414,7 +442,7 @@ def _audit(actor: str | None, action: str, matter_id: str, detail: dict[str, Any
 def set_matter_mode(conn, actor: str | None, matter_id: str, mode: str, hide_existence: bool | None, row_version: int | None) -> dict[str, Any]:
     if mode not in MODES:
         raise AccessError(422, f"mode must be one of {', '.join(MODES)}")
-    require_matter_level(conn, actor, matter_id, "manage", frozen_ok=True)
+    require_access_manager(conn, actor, matter_id)
     current = _one(conn, "SELECT mode, hide_existence, row_version FROM matter_access WHERE matter_id = %s FOR UPDATE", (matter_id,))
     if current is None:
         raise AccessError(404, "Matter not found")
@@ -453,7 +481,7 @@ def add_grant(conn, actor: str | None, matter_id: str, principal_type: str, prin
         raise AccessError(422, "principal_type must be member or team")
     if level not in ("read", "edit", "manage"):
         raise AccessError(422, "level must be read, edit or manage")
-    require_matter_level(conn, actor, matter_id, "manage", frozen_ok=True)
+    require_access_manager(conn, actor, matter_id)
     table = "members" if principal_type == "member" else "teams"
     key = "member_id" if principal_type == "member" else "team_id"
     if not _one(conn, f"SELECT 1 AS ok FROM {table} WHERE {key} = %s", (principal_id,)):
@@ -479,7 +507,7 @@ def add_grant(conn, actor: str | None, matter_id: str, principal_type: str, prin
 
 
 def remove_grant(conn, actor: str | None, matter_id: str, grant_id: str) -> None:
-    require_matter_level(conn, actor, matter_id, "manage", frozen_ok=True)
+    require_access_manager(conn, actor, matter_id)
     row = _one(conn, "DELETE FROM matter_grants WHERE matter_id = %s AND grant_id = %s RETURNING principal_type, principal_id, level", (matter_id, grant_id))
     if row is None:
         conn.rollback()
@@ -542,6 +570,8 @@ def access_status(conn, member_id: str | None, matter_id: str) -> dict[str, Any]
         "matter_code": info["matter_code"],
         "title": info["title"],
         "level": level,
+        # Who can see the matter stays manageable after it is closed, and by Risk without a place on it.
+        "can_manage_access": manages_access(conn, member_id, matter_id),
         "can_request": level in ("none", "read") and member_id is not None and pending is None,
         "pending_request_id": pending["request_id"] if pending else None,
     }

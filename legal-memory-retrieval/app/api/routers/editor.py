@@ -29,6 +29,17 @@ def _run(fn, *args, **kwargs):
                                 detail=jsonable_encoder({"message": exc.detail, **exc.extra})) from exc
 
 
+def _require_download(member_id: str | None, document_id: str) -> None:
+    from app import access
+    from app.access import bulk
+
+    with connect() as conn:
+        try:
+            bulk.require_download(conn, member_id, document_id.upper())
+        except access.AccessError as exc:
+            raise HTTPException(status_code=exc.status, detail={"message": exc.detail}) from exc
+
+
 class EditRun(BaseModel):
     text: str = Field(max_length=editing.MAX_OP_TEXT)
     bold: bool = False
@@ -238,6 +249,7 @@ def get_compare(document_id: str, from_: str = Query(alias="from"), to: str = Qu
 @router.get("/documents/{document_id}/compare.docx")
 def get_compare_docx(document_id: str, from_: str = Query(alias="from"), to: str = Query(...),
                      member_id: str | None = Depends(resolve_member)) -> Response:
+    _require_download(member_id, document_id)
     data, name = _run(editing.compare_docx, document_id.upper(), member_id, from_, to)
     return Response(content=data, media_type=editing.DOCX_MIME,
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
@@ -455,6 +467,7 @@ def get_contributors(document_id: str, member_id: str | None = Depends(resolve_m
 def get_download_with_comments(document_id: str, version_id: str | None = Query(default=None),
                                member_id: str | None = Depends(resolve_member)) -> Response:
     """The Word file with every Precentis comment, reply and resolution written into it."""
+    _require_download(member_id, document_id)
     data, name = _run(review.download_with_comments, document_id.upper(), member_id, version_id)
     return Response(content=data, media_type=editing.DOCX_MIME,
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})

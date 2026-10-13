@@ -108,7 +108,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   // The open tab lives in the URL: it survives a reload, the back button and a shared link.
   const [params, setParams] = useSearchParams();
   const status = useMatterAccessStatus(m.matter_id, true);
-  const tabs = TABS.filter((t) => t !== "Access" || status.data?.level === "manage");
+  const tabs = TABS.filter((t) => t !== "Access" || (status.data?.can_manage_access ?? status.data?.level === "manage"));
   const asked = params.get("tab");
   const tab: Tab = tabs.find((t) => t.toLowerCase() === asked) ?? "Overview";
   const setTab = (next: Tab) =>

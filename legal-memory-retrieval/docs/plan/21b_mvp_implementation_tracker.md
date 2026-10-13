@@ -104,8 +104,8 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 | Document privacy / shares | ✅ | `document_access`, `document_shares` |
 | Wall policy objects (types, scope above matter, locked) | 🟡 | per-matter screens only; no client-level or opposing-team policies |
 | Two-person wall removal | ⬜ | |
-| Apply security to contents, mass access change | ⬜ | |
-| View-only switch (no download) | ⬜ | |
+| Apply security to contents, mass access change | ✅ | `app/access/bulk.py`: reset per-document access, `/api/access/bulk`, `/api/access/handover` (+ `/plan`, which changes nothing) |
+| View-only switch (no download) | ✅ | `matter_access.readers_view_only`; the three download routes refuse and audit; the page hides Download |
 | Access report between dates, blocked attempts | 🟡 | audit rows exist; no report |
 | Unusual-activity alerts | ⬜ | |
 
@@ -160,7 +160,9 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | S8b | Matter rules: who can do what (create, read, change, delete), closed and archived matters read-only, uploads need edit access | P1 | ✅ (matrix in 21c §5a) |
 | S9 | Check-out / check-in workflow, official and locked versions, required version comment, reminders | P3 | ✅ |
 | S10 | Recents, favourites, My Matters lists, My Documents, saved searches, related documents | P2 | ✅ |
-| S11 | Roles to Appendix G, apply-to-contents, mass access change, view-only, wall policies, two-person removal, access report | P4 | ⬜ |
+| S11a | Roles and what they allow (nine shipped, firm-defined, editable matrix); read-only people; Risk manages access, not content | P4 | ✅ |
+| S11b | View-only matters, documents back on the matter's access, the same change on many matters, hand one person's matters to another | P4 | ✅ (bulk grant/screen has an API, no screen yet) |
+| S11c | Walls above the matter (client-level), two-person wall removal, access report between dates | P4 | ⬜ |
 | S12 | Search operators and filters; Ask find-only shape and matter facts card | P5 | ⬜ |
 | S13 | Email pipeline: parse, dedupe, attachments, threads; filing address; mailbox sync; Filing inbox | P6 | ⬜ |
 | S14 | Records: declare, retention, holds, disposition, export; follow and notifications | P7 | ⬜ |
@@ -186,6 +188,8 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | 2026-10-13 | S8b | Matter rules after the owner asked who can do what. Found and closed three gaps: no way to delete a matter, administrators could not open one, and anyone who could read a matter could upload into it. Closed and archived matters are now read-only (life cycle, team and access list excepted). Delete: administrators and Risk, or the lead while Pending; only an empty matter; reason required; `matter_tombstones` keeps what happened and protects the number. Page controls come from `abilities`. 14 API tests + 3 browser tests. |
 | 2026-10-13 | S9 | Check-out for days (not the minutes-long editor lock), check-in as the next version, cancel, release with a reason; official and locked versions; a note required with a new version (firm setting); a new version takes any accepted file type; a document's status is no longer rewritten by saving a version. The document page gets Check out / New version / Check in (the MVP build had no way to add a version without the Word editor). 13 API tests + 1 browser test. |
 | 2026-10-13 | S10 | Recently opened (documents and matters), favourites, "Added by me", saved searches (own and shared), related documents. None of them grants access: each list is read through the access rules. 7 API tests + 1 browser test. |
+| 2026-10-13 | S11a | Roles: `content.edit` is the permission that separates working people from read-only ones; records manager, paralegal and read-only roles added; a firm can add roles and edit the matrix (Admin, Roles), with a lock-out guard. Risk's `walls.manage` no longer counts as manage on every matter: it reaches the access list only. The Access tab stays available on a closed matter. 7 API tests + 1 browser test. |
+| 2026-10-13 | S11b | View-only matters; putting restricted documents back on the matter's access (private ones only by Risk); bulk grant, revoke, screen, unscreen; handover of one person's matters with a plan shown first. 5 API tests + 2 browser tests. |
 
 ## 5. Things found along the way
 
@@ -200,7 +204,8 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 - **Leftover browser-test data breaks other tests.** The cleanup script crashed on a foreign key, leaving test matters that changed Ask the Firm's answers. Cleanup now removes a matter's source rows, folders and upload batches first.
 - **Reading was enough to upload.** The upload route only checked that the matter was visible. It now needs edit access, like every other change to a matter's contents.
 - **Most seeded matters are Closed**, and the older suite edits their documents. It runs with the read-only rule pinned off (like the conflict-check rule); the rule is tested where it is switched on.
-- **Risk's `walls.manage` counts as manage on every matter** (so Risk can change a matter's details, not only its access list). To be narrowed in S11.
+- **Risk's `walls.manage` counted as manage on every matter** (so Risk could change a matter's details and staff it). Narrowed in S11a; one older test that staffed a matter as the administrator now acts as the matter's lead.
 - **A seeded person holds both administrator and Risk roles**, so tests that need one without the other create their own people and remove them.
 - **An upload leaves `source_files` rows** that outlive a purged document and block deleting the matter by foreign key. Matter deletion removes them once it has checked the matter holds no documents.
+- **A deleted person's id can be reused within 15 seconds** (only in tests, which delete people), and the "is this person active" cache then answered for the earlier holder. Creating a person now clears it.
 
