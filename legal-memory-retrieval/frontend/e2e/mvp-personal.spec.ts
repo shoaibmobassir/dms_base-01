@@ -46,7 +46,7 @@ async function setup(request: APIRequestContext) {
       id = b.batch.files[0]?.status === "indexed" ? b.batch.files[0].document_id : null;
       return id;
     }, { timeout: 60_000 }).not.toBeNull();
-    const doc = (await (await request.get(`/api/documents/${id}?lean=true`, { headers })).json()) as { doc_number?: number; document?: { doc_number: number } };
+    const doc = (await (await request.get(`/api/documents/${id}?lean=true&track=false`, { headers })).json()) as { doc_number?: number; document?: { doc_number: number } };
     return { id: id!, name, number: doc.doc_number ?? doc.document?.doc_number };
   };
   const lease = await upload("lease");

@@ -51,7 +51,7 @@ export function ReviewTableCard({
         run: true,
       };
       const docs = await Promise.all(table.rows.slice(0, 50).map((r) =>
-        apiFetch<{ matter_id?: string | null }>(`/api/documents/${encodeURIComponent(r.document_id)}?lean=true`).catch(() => null)));
+        apiFetch<{ matter_id?: string | null }>(`/api/documents/${encodeURIComponent(r.document_id)}?lean=true&track=false`).catch(() => null)));
       const matters = new Set(docs.map((d) => d?.matter_id ?? ""));
       const matter = matters.size === 1 && table.rows.length <= 50 ? [...matters][0] : "";
       let review: { review_id: string } | null = null;

@@ -182,8 +182,102 @@ def post_screen(matter_id: str, body: ScreenCreate, member_id: str | None = Depe
 
 
 @router.delete("/matters/{matter_id}/screens/{screened_id}", status_code=204)
-def delete_screen(matter_id: str, screened_id: str, member_id: str | None = Depends(resolve_member)) -> None:
-    _run(access.remove_screen, member_id, matter_id, screened_id)
+def delete_screen(matter_id: str, screened_id: str, reason: str = Query(default="", max_length=500),
+                  member_id: str | None = Depends(resolve_member)):
+    """Lift a screen: 204 when it is lifted now; 202 with the request when the firm needs a second person to approve."""
+    from fastapi.encoders import jsonable_encoder
+    from fastapi.responses import JSONResponse, Response
+
+    from app.access import walls
+
+    out = _run(walls.lift, member_id, "matter", matter_id, screened_id, reason)
+    return Response(status_code=204) if out["lifted"] else JSONResponse(status_code=202, content=jsonable_encoder(out))
+
+
+# ── client walls, two-person removal, access report (plan 21, S11c) ──────────
+
+class ClientScreen(BaseModel):
+    member_id: str = Field(min_length=1, max_length=64)
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class RemovalDecision(BaseModel):
+    approve: bool
+    note: str = Field(default="", max_length=500)
+
+
+@router.get("/client-screens")
+def get_all_client_screens(member_id: str | None = Depends(resolve_member)) -> dict:
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import walls
+
+    return {"items": jsonable_encoder(_run(walls.all_client_screens, member_id))}
+
+
+@router.get("/clients/{client_id}/screens")
+def get_client_screens(client_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import walls
+
+    return {"items": jsonable_encoder(_run(walls.client_screens, member_id, client_id))}
+
+
+@router.post("/clients/{client_id}/screens", status_code=201)
+def post_client_screen(client_id: str, body: ClientScreen, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Screen a person from every matter of this client, including matters opened later."""
+    from app.access import walls
+
+    return _run(walls.add_client_screen, member_id, client_id, body.member_id, body.reason)
+
+
+@router.delete("/clients/{client_id}/screens/{screened_id}", status_code=204)
+def delete_client_screen(client_id: str, screened_id: str, reason: str = Query(default="", max_length=500),
+                         member_id: str | None = Depends(resolve_member)):
+    from fastapi.encoders import jsonable_encoder
+    from fastapi.responses import JSONResponse, Response
+
+    from app.access import walls
+
+    out = _run(walls.lift, member_id, "client", client_id, screened_id, reason)
+    return Response(status_code=204) if out["lifted"] else JSONResponse(status_code=202, content=jsonable_encoder(out))
+
+
+@router.get("/screen-removals")
+def get_screen_removals(status: Literal["pending", "approved", "refused"] = Query(default="pending"),
+                        member_id: str | None = Depends(resolve_member)) -> dict:
+    """Requests to lift a screen that wait for (or had) a second person."""
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import walls
+
+    return {"items": jsonable_encoder(_run(walls.removals, member_id, status))}
+
+
+@router.post("/screen-removals/{request_id}/decision")
+def post_screen_removal_decision(request_id: str, body: RemovalDecision, member_id: str | None = Depends(resolve_member)) -> dict:
+    from fastapi.encoders import jsonable_encoder
+
+    from app.access import walls
+
+    return jsonable_encoder(_run(walls.decide, member_id, request_id, body.approve, body.note))
+
+
+@router.get("/matters/{matter_id}/report")
+def get_access_report(matter_id: str, date_from: str | None = Query(default=None, alias="from"), date_to: str | None = Query(default=None, alias="to"),
+                      format: Literal["json", "csv"] = Query(default="json"), member_id: str | None = Depends(resolve_member)):
+    """Who touched this matter between two dates, and who was turned away."""
+    from fastapi.encoders import jsonable_encoder
+    from fastapi.responses import Response
+
+    from app.access import walls
+
+    data = _run(walls.report, member_id, matter_id, date_from, date_to)
+    if format == "csv":
+        return Response(content=walls.report_csv(data), media_type="text/csv",
+                        headers={"Content-Disposition": f'attachment; filename="access-report-{matter_id}.csv"'})
+    return jsonable_encoder(data)
 
 
 @router.post("/matters/{matter_id}/requests", status_code=201)

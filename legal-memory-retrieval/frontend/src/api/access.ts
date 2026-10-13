@@ -22,7 +22,7 @@ export type MatterGrant = {
   granted_at: string
 }
 
-export type MatterScreen = { member_id: string; name: string; reason: string; created_by: string | null; created_at: string }
+export type MatterScreen = { member_id: string; name: string; reason: string; created_by: string | null; created_at: string; via_client?: boolean }
 
 export type AccessRequest = {
   request_id: string
@@ -54,6 +54,9 @@ export type MatterAccess = {
   pending_requests: AccessRequest[]
   history: { occurred_at: string; member_id: string | null; action: string; detail: Record<string, unknown> }[]
   can_manage_screens: boolean
+  /** The firm's rule: lifting a screen takes a second person. */
+  two_person_removal?: boolean
+  pending_removals?: { request_id: string; member_id: string; reason: string; requested_by: string }[]
 }
 
 export type MatterAccessStatus = {

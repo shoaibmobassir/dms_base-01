@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { ListsSection, SettingsSection } from "@/components/admin/FirmConfig";
 import { RolesSection } from "@/components/admin/RolesAdmin";
 import { HandoverMatters } from "@/components/admin/HandoverMatters";
+import { ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
 
 type Section = "users" | "roles" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive";
 
@@ -40,7 +41,7 @@ const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "users", label: "Users & roles", permission: ["users.manage", "roles.manage", "walls.manage"] },
   { key: "roles", label: "Roles", permission: ["roles.manage", "users.manage"] },
   { key: "teams", label: "Teams", permission: ["teams.manage"] },
-  { key: "walls", label: "Ethical walls", permission: ["walls.manage", "audit.read"] },
+  { key: "walls", label: "Ethical walls", permission: ["walls.manage", "audit.read", "roles.manage"] },
   { key: "requests", label: "Access requests", permission: ["access_requests.decide", "walls.manage"] },
   { key: "settings", label: "Settings", permission: ["settings.manage"] },
   { key: "lists", label: "Lists", permission: ["settings.manage"] },
@@ -82,6 +83,8 @@ export function AdminPage() {
       {active === "users" && <UsersSection canEdit={can(me.data, "roles.manage")} />}
       {active === "roles" && <RolesSection canEdit={can(me.data, "roles.manage")} />}
       {active === "teams" && <TeamsSection />}
+      {active === "walls" && <ScreenRemovals />}
+      {active === "walls" && can(me.data, "walls.manage") && <ClientWalls />}
       {active === "walls" && can(me.data, "walls.manage") && <HandoverMatters />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}

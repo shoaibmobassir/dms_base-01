@@ -33,7 +33,8 @@ test("the roles screen: add a role, change what it allows, delete it", async ({ 
 
     const box = screen.getByTestId(`role-permission-${made.role_key}-matters.create`);
     await expect(box).not.toBeChecked();
-    await box.check();
+    await box.click(); // the box follows the server, so it ticks once the change is saved
+    await expect(box).toBeChecked();
     await expect.poll(async () => (await roles()).find((r) => r.role_key === made.role_key)?.permissions).toEqual(["content.edit", "matters.create"]);
 
     await screen.getByTestId(`role-delete-${made.role_key}`).click();

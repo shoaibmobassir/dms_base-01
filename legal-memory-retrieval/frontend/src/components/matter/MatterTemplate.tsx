@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { applyTemplate, useMatterTemplateState, useMatterTemplates, type MatterTemplate } from "@/api/templates";
 import { firmError } from "@/api/firm";
@@ -18,9 +18,13 @@ export function TemplatePicker({ matterType, value, onChange, optional, onOption
   const templates = useMatterTemplates(matterType);
   const items = templates.data?.items ?? [];
   const suggested = templates.data?.suggested ?? null;
-  // Follow the suggestion until the person chooses for themselves (undefined = not chosen yet).
+  // Follow the suggestion (it changes as the matter type is typed) until the person chooses for themselves:
+  // the value is still ours to change while it is unset or is the suggestion we last put there.
+  const applied = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (value === undefined && templates.data) onChange(suggested);
+    if (!templates.data || (value !== undefined && value !== applied.current)) return;
+    applied.current = suggested;
+    if (value !== suggested) onChange(suggested);
   }, [value, suggested, templates.data, onChange]);
   const current: MatterTemplate | undefined = items.find((t) => t.template_id === value);
   const made = current?.folders.filter((f) => f.creation === "with_matter") ?? [];

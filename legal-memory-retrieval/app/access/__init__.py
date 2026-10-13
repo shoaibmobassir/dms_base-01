@@ -382,7 +382,7 @@ def matter_access_summary(conn, actor: str | None, matter_id: str) -> dict[str, 
     screens = _rows(
         conn,
         """
-        SELECT s.member_id, mb.name, s.reason, s.created_by, s.created_at
+        SELECT s.member_id, mb.name, s.reason, s.via_client, s.created_by, s.created_at
         FROM matter_screens s JOIN members mb USING (member_id)
         WHERE s.matter_id = %s ORDER BY mb.name
         """,
@@ -430,7 +430,16 @@ def matter_access_summary(conn, actor: str | None, matter_id: str) -> dict[str, 
         "pending_requests": requests,
         "history": history,
         "can_manage_screens": has_permission(conn, actor, "walls.manage"),
+        "two_person_removal": bool(_two_person(conn)),
+        "pending_removals": _rows(conn, "SELECT request_id, member_id, reason, requested_by FROM screen_removals "
+                                        "WHERE scope = 'matter' AND scope_id = %s AND status = 'pending'", (matter_id,)),
     }
+
+
+def _two_person(conn) -> bool:
+    from app.firm import settings as firm_settings
+
+    return bool(firm_settings.get(conn, "walls.two_person_removal"))
 
 
 # ── Matter access: write ─────────────────────────────────────────────────────

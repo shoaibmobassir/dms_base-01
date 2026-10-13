@@ -156,6 +156,12 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
         _member(conn, t.get("member_id", ""))
         if (t.get("role") or "Associate") not in ROLES:
             raise FirmError(422, f"role must be one of {', '.join(ROLES)}")
+    from app.access import walls
+
+    walled = walls.screened_from_client(conn, client["client_id"], [lead, *[t.get("member_id", "") for t in team]])
+    if walled:
+        raise FirmError(409, f"{', '.join(w['name'] for w in walled)} cannot be put on a matter of this client: screened by a client wall",
+                        {"screened": [w["member_id"] for w in walled]})
     opened = data.get("opened_date") or db_today(conn)
     year = int(str(opened)[:4])
     number = one(conn, "SELECT nextval('matter_number_seq') AS n")["n"]
@@ -194,6 +200,7 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
          "claim": data.get("claim_amount"), "issues": _list(data.get("legal_issues"), "legal_issues"),
          "facts": _list(data.get("facts"), "facts"), "actor": actor},
     )
+    walls.apply_to_new_matter(conn, matter_id, client["client_id"])  # a walled client's screens reach its new matters
     # The insert trigger created matter_access (open); set the chosen mode.
     conn.execute("UPDATE matter_access SET mode = %s, updated_by = %s, updated_at = now() WHERE matter_id = %s",
                  (mode, actor, matter_id))

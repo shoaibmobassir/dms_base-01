@@ -8,7 +8,6 @@ import {
   resetDocumentAccess,
   setViewOnly,
   removeGrant,
-  removeScreen,
   setMatterMode,
   useMatterAccess,
   useTeams,
@@ -16,6 +15,8 @@ import {
   type AccessMode,
 } from "@/api/access";
 import { usePeople } from "@/api/resources";
+import { liftMatterScreen } from "@/api/walls";
+import { AccessReport } from "@/components/access/AccessReport";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -224,9 +225,23 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
                   <span>
                     {s.name} <span className="text-xs text-muted-foreground">· {s.reason}</span>
                   </span>
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(() => removeScreen(matterId, s.member_id), "Screen lifted")}>
-                    Lift
-                  </Button>
+                  {s.via_client ? (
+                    <span className="text-xs text-muted-foreground" data-testid="access-screen-via-client">From a client wall (lifted in Admin)</span>
+                  ) : (a.pending_removals ?? []).some((p) => p.member_id === s.member_id) ? (
+                    <span className="text-xs text-muted-foreground" data-testid="access-screen-pending">Waiting for a second person to lift it</span>
+                  ) : (
+                    <Button size="sm" variant="ghost" disabled={busy} data-testid="access-screen-lift" onClick={() => {
+                      // Two people: the one who asks says why; another approves in Admin.
+                      const why = a.two_person_removal ? window.prompt(`Ask for the screen on ${s.name} to be lifted? Say why. A second person must approve.`) : "";
+                      if (a.two_person_removal && (!why || why.trim().length < 3)) return;
+                      void run(async () => {
+                        const out = await liftMatterScreen(matterId, s.member_id, (why ?? "").trim());
+                        toast(out.lifted ? "Screen lifted" : "Asked: a second person must approve before the screen is lifted");
+                      });
+                    }}>
+                      Lift
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -238,6 +253,8 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
           />
         </section>
       )}
+
+      <AccessReport matterId={matterId} />
 
       {a.history.length > 0 && (
         <section>

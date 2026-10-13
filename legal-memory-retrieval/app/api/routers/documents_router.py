@@ -339,6 +339,7 @@ def document_detail(
     chunk_id: str | None = Query(default=None, description="alias for highlight_chunk"),
     q: str | None = Query(default=None),
     lean: bool = Query(default=False, description="Header only — no body or chunks"),
+    track: bool = Query(default=True, description="false: a lookup by a program, not a person opening the document (kept off their recent list)"),
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     chunk = highlight_chunk or chunk_id
@@ -356,7 +357,7 @@ def document_detail(
         raise
     audit.record("document.view", member_id=member_id, object_type="document", object_id=document_id,
                  matter_id=result.get("matter_id"))
-    if not lean:  # a header-only fetch is a list or a preview, not a person opening the document
+    if track:
         from app import personal
 
         personal.touch(member_id, "document", result.get("document_id") or document_id.upper())

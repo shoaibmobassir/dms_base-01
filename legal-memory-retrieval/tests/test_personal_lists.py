@@ -94,9 +94,9 @@ def test_opening_a_document_or_matter_puts_it_on_top_of_the_recent_list(client, 
     assert hits == 2
     assert client.get(f"/api/matters/{space['matter']}", headers=as_member(me)).status_code == 200
     assert _ids(client, me, "/api/me/recents?type=matter&limit=1") == [space["matter"]]
-    # Someone else's opening is theirs alone; a header-only fetch (a list, a preview) does not count.
+    # Someone else's opening is theirs alone; a lookup made by a program (track=false) does not count.
     assert space["lease"] not in _ids(client, cast["lead"], "/api/me/recents?type=document")
-    assert client.get(f"/api/documents/{space['notice']}?lean=true", headers=as_member(cast["lead"])).status_code == 200
+    assert client.get(f"/api/documents/{space['notice']}?lean=true&track=false", headers=as_member(cast["lead"])).status_code == 200
     assert space["notice"] not in _ids(client, cast["lead"], "/api/me/recents?type=document")
     listed = client.get(f"/api/documents?matter_id={space['matter']}&recent=true&sort=opened&dir=desc", headers=as_member(me)).json()["items"]
     assert [d["document_id"] for d in listed] == [space["lease"], space["notice"]] and listed[0]["opened_at"]

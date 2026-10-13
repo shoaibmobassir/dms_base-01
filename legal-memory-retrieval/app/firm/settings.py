@@ -60,6 +60,8 @@ REGISTRY: tuple[Setting, ...] = (
        "Off: uploads and email wait until the matter is open.", "Matters"),
     _s("matters.closed_read_only", "bool", True, "A closed or archived matter is read-only",
        "Nothing can be added or changed until the matter is reopened. Its access list and team can still be updated.", "Matters"),
+    _s("walls.two_person_removal", "bool", True, "Lifting a screen takes two people",
+       "One person asks, another who manages walls approves. Putting a screen up always takes one.", "Matters"),
     _s("matters.default_access", "choice", "team", "Who can see a new matter",
        "The starting point; the responsible partner can change it per matter.", "Matters",
        choices=(("open", "Everyone in the firm"), ("team", "The matter team only"), ("restricted", "Named people only"))),

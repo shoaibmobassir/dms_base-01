@@ -45,7 +45,7 @@ def client() -> TestClient:
 # Likewise it edits documents in seeded matters that are closed; the read-only rule is covered by
 # tests/test_matter_rules.py, which switches it on for itself.
 _PINNED_SETTINGS = {"matters.require_conflict_check": False, "matters.closed_read_only": False,
-                    "documents.require_version_comment": False}
+                    "documents.require_version_comment": False, "walls.two_person_removal": False}
 
 
 @pytest.fixture(scope="session", autouse=True)
