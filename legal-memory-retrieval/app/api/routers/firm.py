@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from app.auth.deps import resolve_member
 from app.db.connection import connect
 from app.firm import FirmError, clients as client_svc, feed, imports as import_svc, matters as matter_svc, people as people_svc
+from app.firm import templates as template_svc
 
 matters_router = APIRouter(tags=["matters (write)"])
 clients_router = APIRouter(tags=["clients (write)"])
@@ -58,10 +59,16 @@ class MatterCreate(BaseModel):
     claim_amount: float | None = None
     legal_issues: list[str] = Field(default_factory=list, max_length=50)
     facts: list[str] = Field(default_factory=list, max_length=50)
-    access_mode: Literal["open", "team", "restricted"] = "team"
+    # Left out: the template's default, else the firm's setting (team unless the firm changed it).
+    access_mode: Literal["open", "team", "restricted"] | None = None
     lead_member_id: str | None = None
+    # The folder tree and starting values to use; optional_folders names the template's optional folders to add now.
+    template_id: str | None = None
+    optional_folders: list[str] = Field(default_factory=list, max_length=300)
     # A cleared conflict check opens the matter at once; without one it starts Pending (firm setting).
     conflict_check_id: str | None = None
+    # Profile fields (case number, bench, opposing counsel, the firm's own fields…): {field_key: value}.
+    profile: dict[str, Any] | None = None
     team: list[TeamEntry] = Field(default_factory=list, max_length=50)
 
 
@@ -143,6 +150,29 @@ def post_close(matter_id: str, body: CloseBody, member_id: str | None = Depends(
 @matters_router.post("/{matter_id}/reopen")
 def post_reopen(matter_id: str, body: ReopenBody, member_id: str | None = Depends(resolve_member)) -> dict:
     return jsonable_encoder(_run(matter_svc.reopen_matter, member_id, matter_id, body.reason))
+
+
+class TemplateApply(BaseModel):
+    template_id: str | None = None  # left out: re-apply the matter's own template
+    optional_folders: list[str] = Field(default_factory=list, max_length=300)
+
+
+@matters_router.get("/{matter_id}/template")
+def get_matter_template(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """The matter's template, folders added to the template since, and optional folders not added yet."""
+    def read(conn):
+        from app.firm import require_level
+
+        require_level(conn, member_id, matter_id, "read")
+        return template_svc.for_matter(conn, matter_id)
+
+    return jsonable_encoder(_run(matter_svc.guard(read)))
+
+
+@matters_router.post("/{matter_id}/template")
+def post_matter_template(matter_id: str, body: TemplateApply, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Apply or re-apply a template: adds the folders the matter is missing, never removes any."""
+    return jsonable_encoder(_run(template_svc.apply_to_matter, member_id, matter_id, body.template_id, body.optional_folders))
 
 
 class ConflictBody(BaseModel):
@@ -261,6 +291,7 @@ class ClientCreate(BaseModel):
     locations: list[str] = Field(default_factory=list, max_length=30)
     subsidiaries: list[str] = Field(default_factory=list, max_length=30)
     aliases: list[str] = Field(default_factory=list, max_length=30)
+    profile: dict[str, Any] | None = None
 
 
 class CheckBody(BaseModel):
@@ -289,6 +320,7 @@ class ClientPatch(BaseModel):
     locations: list[str] | None = Field(default=None, max_length=30)
     subsidiaries: list[str] | None = Field(default=None, max_length=30)
     status: Literal["active", "on_hold", "inactive"] | None = None
+    profile: dict[str, Any] | None = None
 
 
 class NoteBody(BaseModel):

@@ -1,7 +1,8 @@
+import { ProfileCard, ProfileDialog } from "@/components/profile/ProfileFields";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { can, useMyAccess } from "@/api/access";
-import { deleteClientNote, firmError } from "@/api/firm";
+import { deleteClientNote, firmError, updateClient } from "@/api/firm";
 import { AddNoteDialog, EditClientDialog } from "@/components/clients/ClientEditors";
 import { useConfirm } from "@/components/common/Confirm";
 import { NewMatterDialog } from "@/components/matter/MatterEditors";
@@ -28,6 +29,7 @@ export function ClientDetailPage() {
   const mayEdit = can(access.data, "clients.create");
   const [editing, setEditing] = useState(false);
   const [noting, setNoting] = useState(false);
+  const [details, setDetails] = useState(false);
   const [newMatter, setNewMatter] = useState(false);
   const { identityKey, toast } = useApp();
   const queryClient = useQueryClient();
@@ -119,6 +121,23 @@ export function ClientDetailPage() {
               </div>
             )}
           </section>
+
+          {(c.profile_sections?.length ?? 0) > 0 && (
+            <ProfileCard sections={c.profile_sections ?? []} canEdit={mayEdit} onEdit={() => setDetails(true)} testId="client-details" />
+          )}
+          {details && (
+            <ProfileDialog open onClose={() => setDetails(false)} title="Client details" sections={c.profile_sections ?? []}
+              onSave={async (changes) => {
+                try {
+                  await updateClient(c.client_id, { profile: changes });
+                  await queryClient.invalidateQueries({ queryKey: [identityKey, "client", id] });
+                  toast("Details saved");
+                  return null;
+                } catch (err) {
+                  return firmError(err);
+                }
+              }} />
+          )}
 
           <section>
             <SectionLabel>Matters in your scope</SectionLabel>

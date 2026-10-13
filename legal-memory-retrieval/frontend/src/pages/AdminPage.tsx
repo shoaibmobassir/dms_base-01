@@ -1,3 +1,5 @@
+import { TemplatesSection } from "@/components/admin/TemplatesAdmin";
+import { FieldsSection } from "@/components/admin/ProfileFieldsAdmin";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,7 +32,7 @@ import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 import { ListsSection, SettingsSection } from "@/components/admin/FirmConfig";
 
-type Section = "users" | "teams" | "walls" | "requests" | "settings" | "lists" | "import" | "archive";
+type Section = "users" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive";
 
 const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "users", label: "Users & roles", permission: ["users.manage", "roles.manage", "walls.manage"] },
@@ -39,6 +41,8 @@ const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "requests", label: "Access requests", permission: ["access_requests.decide", "walls.manage"] },
   { key: "settings", label: "Settings", permission: ["settings.manage"] },
   { key: "lists", label: "Lists", permission: ["settings.manage"] },
+  { key: "fields", label: "Fields", permission: ["settings.manage"] },
+  { key: "templates", label: "Templates", permission: ["settings.manage"] },
   { key: "import", label: "Import", permission: ["users.manage", "clients.create", "matters.create"] },
   { key: "archive", label: "Archive", permission: ["users.manage"] },
 ];
@@ -78,6 +82,8 @@ export function AdminPage() {
       {active === "requests" && <RequestsSection />}
       {active === "settings" && <SettingsSection />}
       {active === "lists" && <ListsSection />}
+      {active === "fields" && <FieldsSection />}
+      {active === "templates" && <TemplatesSection />}
       {active === "import" && <ImportSection />}
       {active === "archive" && <ArchiveSection />}
     </div>

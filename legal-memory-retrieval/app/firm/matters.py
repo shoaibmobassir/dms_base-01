@@ -7,7 +7,7 @@ from typing import Any
 from app import access
 from app.audit import events as audit
 from app.firm import FirmError, check_version, db_today, emit, guard, new_id, one, refresh_matter_profile, require_level
-from app.firm import numbering, settings as firm_settings
+from app.firm import numbering, profile_fields, settings as firm_settings
 
 # The lifecycle (plan 21 S4): Pending -> Open <-> On hold -> Closed -> Archived.
 STATUSES = ("Pending", "Open", "On hold", "Closed", "Archived")
@@ -110,7 +110,16 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     if client["status"] != "active":
         raise FirmError(422, f"{client['name']} is {client['status']}: clear the conflict check before opening matters")
     practice = _text(data.get("practice_area"), "practice_area", required=True)
-    mode = data.get("access_mode") or "team"
+    # The template (if one is chosen) supplies the folder tree and starting values; what the person typed wins.
+    template = None
+    if data.get("template_id"):
+        from app.firm import templates
+
+        template = templates._template(conn, data["template_id"])
+        if not template["active"]:
+            raise FirmError(422, "That template is retired")
+    # Who can see it: what was asked for, else the template's default, else the firm's.
+    mode = data.get("access_mode") or (template or {}).get("access_mode") or firm_settings.get(conn, "matters.default_access")
     if mode not in access.MODES:
         raise FirmError(422, f"access_mode must be one of {', '.join(access.MODES)}")
     lead = data.get("lead_member_id") or actor
@@ -134,22 +143,28 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     required = firm_settings.get(conn, "matters.require_conflict_check")
     check = _covering_check(conn, data["conflict_check_id"], client["name"], opposing) if data.get("conflict_check_id") else None
     status = "Open" if _cleared(check) or not required else "Pending"
+    matter_type = _text(data.get("matter_type"), "matter_type") or "General"
+    profile = profile_fields.clean_values(conn, "matter", data.get("profile"), (template or {}).get("default_profile") or {},
+                                          applies=matter_type, enforce_required=True)
     seq, matter_number = numbering.next_matter_number(conn, client["client_id"], year)
 
     conn.execute(
         """INSERT INTO matters (matter_id, matter_code, title, client_id, client_name, opposing_party, practice_area,
                                 matter_type, jurisdiction, court, opened_date, status, office, claim_amount,
                                 legal_issues, facts, created_by_member_id, created_at, updated_at,
-                                client_matter_seq, matter_number, conflict_check_id, conflict_recorded_by, conflict_recorded_at)
+                                client_matter_seq, matter_number, conflict_check_id, conflict_recorded_by, conflict_recorded_at,
+                                profile, template_id)
            VALUES (%(id)s, %(code)s, %(title)s, %(client_id)s, %(client_name)s, %(opp)s, %(practice)s, %(type)s,
                    %(jur)s, %(court)s, %(opened)s, %(status)s, %(office)s, %(claim)s, %(issues)s, %(facts)s,
                    %(actor)s, now(), now(),
-                   %(seq)s, %(number)s, %(check)s, %(check_by)s, CASE WHEN %(check)s::text IS NULL THEN NULL ELSE now() END)""",
+                   %(seq)s, %(number)s, %(check)s, %(check_by)s, CASE WHEN %(check)s::text IS NULL THEN NULL ELSE now() END,
+                   %(profile)s::jsonb, %(template)s)""",
         {"id": matter_id, "code": code, "title": title, "client_id": client["client_id"], "client_name": client["name"],
          "status": status, "seq": seq, "number": matter_number, "check": check["check_id"] if check else None,
-         "check_by": actor if check else None,
+         "check_by": actor if check else None, "profile": profile_fields.to_json(profile),
+         "template": template["template_id"] if template else None,
          "opp": opposing, "practice": practice,
-         "type": _text(data.get("matter_type"), "matter_type") or "General", "jur": _text(data.get("jurisdiction"), "jurisdiction"),
+         "type": matter_type, "jur": _text(data.get("jurisdiction"), "jurisdiction"),
          "court": _text(data.get("court"), "court"), "opened": opened, "office": _text(data.get("office"), "office"),
          "claim": data.get("claim_amount"), "issues": _list(data.get("legal_issues"), "legal_issues"),
          "facts": _list(data.get("facts"), "facts"), "actor": actor},
@@ -166,8 +181,14 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
                 """INSERT INTO matter_grants (grant_id, matter_id, principal_type, principal_id, level, reason, granted_by)
                    VALUES (%s, %s, 'member', %s, %s, 'Matter team at opening', %s) ON CONFLICT DO NOTHING""",
                 (new_id("GRT"), matter_id, s["member_id"], "manage" if s["role"] == "Lead" else "edit", actor))
+    folders_added: list[str] = []
+    if template:
+        from app.firm import templates
+
+        folders_added = templates.add_folders(conn, actor, matter_id, template["template_id"], data.get("optional_folders"))
     emit(conn, "matter.created", "matter", matter_id, actor=actor, matter_id=matter_id,
-         payload={"title": title, "code": code, "number": matter_number, "status": status})
+         payload={"title": title, "code": code, "number": matter_number, "status": status,
+                  "template_id": template["template_id"] if template else None, "folders": len(folders_added)})
     conn.commit()
     audit.record("matter.create", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
                  detail={"code": code, "number": matter_number, "status": status, "client_id": client["client_id"], "mode": mode,
@@ -179,7 +200,7 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
 def get_matter_brief(conn, matter_id: str) -> dict:
     row = one(conn, """SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.client_id, m.client_name, m.practice_area,
                               m.matter_type, m.status, m.opened_date, m.closed_date, m.outcome, m.row_version,
-                              a.mode AS access_mode, m.conflict_check_id, cc.decision AS conflict_decision
+                              a.mode AS access_mode, m.conflict_check_id, cc.decision AS conflict_decision, m.template_id
                        FROM matters m LEFT JOIN matter_access a USING (matter_id)
                        LEFT JOIN conflict_checks cc ON cc.check_id = m.conflict_check_id
                        WHERE m.matter_id = %s""", (matter_id,))
@@ -191,6 +212,14 @@ def update_matter(conn, actor: str | None, matter_id: str, changes: dict, row_ve
     require_level(conn, actor, matter_id, "manage")
     before = _matter(conn, matter_id)
     check_version(before["row_version"], row_version, "matter")
+    changes = dict(changes)
+    # Profile fields arrive as {field: value}; only the fields named change, the rest keep their values.
+    new_profile = None
+    if "profile" in changes:
+        applies = changes.get("matter_type") or before["matter_type"]
+        new_profile = profile_fields.clean_values(conn, "matter", changes.pop("profile"), before.get("profile") or {}, applies=applies)
+        if new_profile == (before.get("profile") or {}):
+            new_profile = None
     unknown = set(changes) - set(EDITABLE)
     if unknown:
         raise FirmError(422, f"Cannot change {', '.join(sorted(unknown))}")
@@ -218,12 +247,17 @@ def update_matter(conn, actor: str | None, matter_id: str, changes: dict, row_ve
         clean["closed_date"] = date.today().isoformat()
     if clean.get("status") in ("Open", "On hold") and "closed_date" not in clean:
         clean["closed_date"] = None
-    if not clean:
+    if not clean and new_profile is None:
         return get_matter_brief(conn, matter_id)
-    sets = ", ".join(f"{k} = %({k})s" for k in clean)
+    sets = ", ".join([f"{k} = %({k})s" for k in clean] + (["profile = %(profile_json)s::jsonb"] if new_profile is not None else []))
     conn.execute(f"UPDATE matters SET {sets}, updated_at = now(), row_version = row_version + 1 WHERE matter_id = %(mid)s",
-                 {**clean, "mid": matter_id})
+                 {**clean, "mid": matter_id, "profile_json": profile_fields.to_json(new_profile or {})})
     diff = {k: {"from": before.get(k), "to": v} for k, v in clean.items() if before.get(k) != v}
+    if new_profile is not None:
+        old_profile = before.get("profile") or {}
+        for key in sorted(set(old_profile) | set(new_profile)):
+            if old_profile.get(key) != new_profile.get(key):
+                diff[f"profile.{key}"] = {"from": old_profile.get(key), "to": new_profile.get(key)}
     emit(conn, "matter.updated", "matter", matter_id, actor=actor, matter_id=matter_id, payload={"fields": sorted(diff)})
     conn.commit()
     audit.record("matter.update", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,

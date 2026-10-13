@@ -392,12 +392,31 @@ def copy_document(conn, actor: str | None, document_id: str, kind: str, cid: str
 
 # ── folders ──────────────────────────────────────────────────────────────────
 
+def _manages_matter(conn, actor: str | None, kind: str, cid: str) -> bool:
+    return kind == "matter" and access.LEVELS.index(access.matter_level(conn, actor, cid)) >= access.LEVELS.index("manage")
+
+
+def _guard_fixed(conn, actor: str | None, kind: str, cid: str, path: str, verb: str) -> None:
+    """A matter template's fixed folders (and anything holding one) are only renamed or removed by whoever manages the matter."""
+    if kind != "matter":
+        return
+    fixed = one(conn, """SELECT path FROM workspace_folders WHERE container_kind = 'matter' AND container_id = %s AND fixed
+                              AND (path = %s OR path LIKE %s) ORDER BY path LIMIT 1""", (cid, path, path + "/%"))
+    if fixed and not _manages_matter(conn, actor, kind, cid):
+        raise FirmError(403, f"'{fixed['path']}' is part of this matter's template; only someone who manages the matter can {verb} it")
+
+
 @guard
 def create_folder(conn, actor: str | None, kind: str, cid: str, path: str) -> dict:
     require_container(conn, actor, kind, cid, "edit")
     path = clean_path(path)
     if not path:
         raise FirmError(422, "Name the folder")
+    if kind == "matter":
+        from app.firm import settings as firm_settings
+
+        if not firm_settings.get(conn, "documents.allow_adhoc_folders") and not _manages_matter(conn, actor, kind, cid):
+            raise FirmError(403, "This firm's matters use the folders from their template; ask whoever manages the matter to add one")
     parts = path.split("/")
     for i in range(1, len(parts) + 1):
         conn.execute("INSERT INTO workspace_folders (container_kind, container_id, path, created_by) "
@@ -416,6 +435,7 @@ def rename_folder(conn, actor: str | None, kind: str, cid: str, path: str, new_p
         raise FirmError(422, "Name the folder")
     if new_path == path or new_path.startswith(path + "/"):
         raise FirmError(422, "A folder cannot be moved into itself")
+    _guard_fixed(conn, actor, kind, cid, path, "rename or move")
     p = {"kind": kind, "cid": cid, "old": path, "new": new_path, "like": path + "/%"}
     swap = "%(new)s || substr({col}, char_length(%(old)s) + 1)"
     conn.execute(f"""UPDATE documents d SET folder_path = {swap.format(col='folder_path')}
@@ -426,8 +446,8 @@ def rename_folder(conn, actor: str | None, kind: str, cid: str, path: str, new_p
     conn.execute(f"""UPDATE document_links SET folder_path = {swap.format(col='folder_path')}
                      WHERE container_kind = %(kind)s AND container_id = %(cid)s
                        AND (folder_path = %(old)s OR folder_path LIKE %(like)s)""", p)
-    conn.execute(f"""INSERT INTO workspace_folders (container_kind, container_id, path, created_by)
-                     SELECT container_kind, container_id, {swap.format(col='path')}, created_by FROM workspace_folders
+    conn.execute(f"""INSERT INTO workspace_folders (container_kind, container_id, path, created_by, from_template, fixed, purpose)
+                     SELECT container_kind, container_id, {swap.format(col='path')}, created_by, from_template, fixed, purpose FROM workspace_folders
                      WHERE container_kind = %(kind)s AND container_id = %(cid)s AND (path = %(old)s OR path LIKE %(like)s)
                      ON CONFLICT DO NOTHING""", p)
     conn.execute("""DELETE FROM workspace_folders WHERE container_kind = %(kind)s AND container_id = %(cid)s
@@ -447,6 +467,7 @@ def delete_folder(conn, actor: str | None, kind: str, cid: str, path: str) -> di
     """Only empty folders are deleted (documents are moved or removed first)."""
     require_container(conn, actor, kind, cid, "edit")
     path = clean_path(path)
+    _guard_fixed(conn, actor, kind, cid, path, "remove")
     p = {"kind": kind, "cid": cid, "old": path, "like": path + "/%"}
     used = one(conn, f"""SELECT (SELECT count(*) FROM documents d WHERE {_home_where(kind)} AND d.archived_at IS NULL
                                   AND (d.folder_path = %(old)s OR d.folder_path LIKE %(like)s))

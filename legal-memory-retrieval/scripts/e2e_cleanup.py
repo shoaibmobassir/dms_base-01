@@ -68,6 +68,10 @@ def main() -> int:
             collect(conn, grace=timedelta(0), only=projects_shas)
     with connect() as conn:
         conn.execute("DELETE FROM workbench_state WHERE scope_key = ANY(%s)", ([f"project:{p}" for p in projects],))
+        # Profile fields and pick-lists the specs defined ("E2E …"); their matters are gone by now.
+        if conn.execute("SELECT to_regclass('profile_fields') IS NOT NULL AS ok").fetchone()["ok"]:
+            conn.execute("DELETE FROM profile_fields WHERE NOT is_system AND label LIKE 'E2E %%'")
+            conn.execute("DELETE FROM lookup_lists WHERE NOT is_system AND name LIKE 'E2E %%'")
         conn.commit()
         if shas:
             collect(conn, grace=timedelta(0), only=shas)

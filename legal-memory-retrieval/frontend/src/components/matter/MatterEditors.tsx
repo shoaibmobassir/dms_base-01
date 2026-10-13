@@ -1,3 +1,7 @@
+import { TemplatePicker } from "@/components/matter/MatterTemplate";
+import { useLookups } from "@/api/firmConfig";
+import { useProfileFields } from "@/api/profileFields";
+import { ProfileForm, tidyProfile, type ProfileValues } from "@/components/profile/ProfileFields";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -103,10 +107,23 @@ export function NewMatterDialog({ open, onClose, onCreated, defaultClientId }: {
   const [facts, setFacts] = useState("");
   const [team, setTeam] = useState<string[]>([]);
   const set = (patch: Partial<MatterInput>) => setForm((f) => ({ ...f, ...patch }));
+  // Profile fields: the required ones are always on the form; the rest open on request.
+  const fields = useProfileFields("matter");
+  const lists = useLookups();
+  const options = (key: string) => lists.data?.find((l) => l.list_key === key)?.values ?? [];
+  const [profile, setProfile] = useState<ProfileValues>({});
+  const [more, setMore] = useState(false);
+  // undefined until the person (or the suggestion for the matter type) picks; null = no template.
+  const [templateId, setTemplateId] = useState<string | null | undefined>(undefined);
+  const [optionalFolders, setOptionalFolders] = useState<string[]>([]);
+  const hasRequired = (fields.data ?? []).some((f) => f.required);
 
   const submit = async () => {
+    const filled = Object.fromEntries(Object.entries(tidyProfile(profile)).filter(([, v]) => v !== null));
     const out = await run(() => createMatter({
       ...form,
+      ...(Object.keys(filled).length ? { profile: filled } : {}),
+      ...(templateId ? { template_id: templateId, optional_folders: optionalFolders } : {}),
       facts: lines(facts),
       team: team.map((member_id) => ({ member_id, role: "Associate" })),
     }), "Matter opened");
@@ -119,11 +136,22 @@ export function NewMatterDialog({ open, onClose, onCreated, defaultClientId }: {
       <Field label="Title">{(f) => <input {...f} className={inputCls} value={form.title} onChange={(e) => set({ title: e.target.value })} data-testid="new-matter-title" />}</Field>
       <ClientPicker value={form.client_id || null} onChange={(id) => set({ client_id: id ?? "" })} testId="new-matter-client" />
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Practice area">{(f) => <input {...f} className={inputCls} value={form.practice_area} onChange={(e) => set({ practice_area: e.target.value })} data-testid="new-matter-practice" />}</Field>
+        <Field label="Practice area">{(f) => <input {...f} list="new-matter-practice-list" className={inputCls} value={form.practice_area} onChange={(e) => set({ practice_area: e.target.value })} data-testid="new-matter-practice" />}</Field>
         <Field label="Office">{(f) => <input {...f} className={inputCls} value={form.office ?? ""} onChange={(e) => set({ office: e.target.value })} />}</Field>
         <Field label="Opposing party">{(f) => <input {...f} className={inputCls} value={form.opposing_party ?? ""} onChange={(e) => set({ opposing_party: e.target.value })} />}</Field>
-        <Field label="Forum or court">{(f) => <input {...f} className={inputCls} value={form.court ?? ""} onChange={(e) => set({ court: e.target.value })} />}</Field>
+        <Field label="Forum or court">{(f) => <input {...f} list="new-matter-court-list" className={inputCls} value={form.court ?? ""} onChange={(e) => set({ court: e.target.value })} />}</Field>
+        <Field label="Matter type">{(f) => <input {...f} list="new-matter-type-list" className={inputCls} value={form.matter_type ?? ""} onChange={(e) => set({ matter_type: e.target.value })} data-testid="new-matter-type" />}</Field>
       </div>
+      {/* The firm's own lists suggest values; typing something else is still allowed. */}
+      <datalist id="new-matter-practice-list">{options("practice_area").map((o) => <option key={o.value_key} value={o.label} />)}</datalist>
+      <datalist id="new-matter-court-list">{options("court").map((o) => <option key={o.value_key} value={o.label} />)}</datalist>
+      <datalist id="new-matter-type-list">{options("matter_type").map((o) => <option key={o.value_key} value={o.label} />)}</datalist>
+      {hasRequired && !more && <ProfileForm fields={fields.data ?? []} values={profile} onChange={setProfile} applies={form.matter_type} requiredOnly />}
+      {more && <ProfileForm fields={fields.data ?? []} values={profile} onChange={setProfile} applies={form.matter_type} />}
+      <button type="button" className="text-xs font-semibold text-wine hover:underline" onClick={() => setMore((v) => !v)} data-testid="new-matter-more">
+        {more ? "Fewer details" : "More details (case number, parties, references…)"}
+      </button>
+      <TemplatePicker matterType={form.matter_type} value={templateId} onChange={setTemplateId} optional={optionalFolders} onOptional={setOptionalFolders} />
       <Field label="Key facts" hint="One per line.">{(f) => <textarea {...f} className={`${inputCls} min-h-20`} value={facts} onChange={(e) => setFacts(e.target.value)} />}</Field>
       <Field label="Who can see it">
         {(f) => (

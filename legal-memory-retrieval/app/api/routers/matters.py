@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg.rows import dict_row
 
+from app.firm import profile_fields
 from app.api.acl import ACL_CLAUSE, doc_acl
 from app.api.sorting import order_by
 from app.auth.deps import resolve_member
@@ -49,6 +50,8 @@ def matters_list(
             "(m.title ILIKE %(q_like)s"
             " OR m.matter_code ILIKE %(q_like)s"
             " OR m.matter_number ILIKE %(q_like)s"
+            # case number, opposing counsel, the client's reference and any other profile field
+            " OR " + profile_fields.search_clause("m") +
             " OR m.client_name ILIKE %(q_like)s)"
         )
         params["q_like"] = f"%{q}%"
@@ -212,7 +215,12 @@ def matter_detail(
 
             # What the viewer may do here (the page shows edit controls accordingly).
             my_level = access.matter_level(conn, member_id, matter_id)
-    return {"service": SERVICE, "matter": matter, "team": team, "documents": docs, "my_level": my_level}
+            from app.firm import profile_fields
+
+            # Profile fields grouped under their headings, with list labels and people's names resolved.
+            profile = profile_fields.sections(conn, "matter", matter.get("profile"), applies=matter.get("matter_type"))
+    return {"service": SERVICE, "matter": matter, "team": team, "documents": docs, "my_level": my_level,
+            "profile_sections": profile}
 
 
 @router.get("/{matter_id}/arguments")

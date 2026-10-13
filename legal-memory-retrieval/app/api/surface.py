@@ -177,6 +177,8 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
 
     mount("settings", firm_config.settings_router)
     mount("lookups", firm_config.lookups_router)
+    mount("profile-fields", firm_config.fields_router)
+    mount("matter-templates", firm_config.templates_router)
 
     # Workspaces (plan 22, W0): single-copy documents shown in many workspaces. Matters
     # use the workspaces service for folders, links and moves even when projects are off.

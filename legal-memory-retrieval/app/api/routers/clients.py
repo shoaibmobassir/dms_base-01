@@ -100,6 +100,9 @@ def client_detail(client_id: str, member_id: str | None = Depends(resolve_member
             client = cur.fetchone()
             if not client:
                 raise HTTPException(status_code=404, detail="Client not found")
+            from app.firm import profile_fields
+
+            client["profile_sections"] = profile_fields.sections(conn, "client", client.get("profile"))
 
             params = {"cid": client_id, "member_id": member_id}
             cur.execute(

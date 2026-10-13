@@ -183,17 +183,20 @@ def create_client(conn, actor: str | None, data: dict) -> dict:
         if not one(conn, "SELECT 1 AS ok FROM clients WHERE client_id = %s OR client_seq = %s", (client_id, seq)):
             break
     status = "active" if check["decision"] in ("clear", "waived") else "prospective"
+    from app.firm import profile_fields
+
+    profile = profile_fields.clean_values(conn, "client", data.get("profile"), enforce_required=True)
 
     def lst(key: str) -> list[str]:
         return [str(x).strip() for x in (data.get(key) or []) if str(x).strip()][:30]
 
     conn.execute(
         """INSERT INTO clients (client_id, client_seq, name, industry, size, headquarters, locations, subsidiaries,
-                                preferred_lawyer_ids, aliases, status, intake_check_id, created_by_member_id, created_at)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, '{}', %s, %s, %s, %s, now())""",
+                                preferred_lawyer_ids, aliases, status, intake_check_id, created_by_member_id, created_at, profile)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, '{}', %s, %s, %s, %s, now(), %s::jsonb)""",
         (client_id, seq, name, (data.get("industry") or "")[:100] or None, (data.get("size") or "")[:50] or None,
          (data.get("headquarters") or "")[:100] or None, lst("locations"), lst("subsidiaries"), lst("aliases"),
-         status, check["check_id"], actor),
+         status, check["check_id"], actor, profile_fields.to_json(profile)),
     )
     from app.firm import numbering
 
@@ -255,13 +258,26 @@ def update_client(conn, actor: str | None, client_id: str, data: dict) -> dict:
             if n:
                 raise FirmError(409, f"{n} matter(s) for this client are still open: close them first", {"open_matters": n})
         clean["status"] = status
-    if not clean:
+    new_profile = None
+    if "profile" in data:
+        from app.firm import profile_fields
+
+        new_profile = profile_fields.clean_values(conn, "client", data["profile"], before.get("profile") or {})
+        if new_profile == (before.get("profile") or {}):
+            new_profile = None
+    if not clean and new_profile is None:
         return _client(conn, client_id)
-    sets = ", ".join(f"{k} = %({k})s" for k in clean)
-    conn.execute(f"UPDATE clients SET {sets} WHERE client_id = %(cid)s", {**clean, "cid": client_id})
+    sets = ", ".join([f"{k} = %({k})s" for k in clean] + (["profile = %(profile_json)s::jsonb"] if new_profile is not None else []))
+    conn.execute(f"UPDATE clients SET {sets} WHERE client_id = %(cid)s",
+                 {**clean, "cid": client_id, "profile_json": json.dumps(new_profile or {}, default=str)})
     if "name" in clean:  # matters carry the client's name for lists and search
         conn.execute("UPDATE matters SET client_name = %s WHERE client_id = %s", (clean["name"], client_id))
     changed = {k: {"from": str(before.get(k)), "to": str(v)} for k, v in clean.items() if before.get(k) != v}
+    if new_profile is not None:
+        old_profile = before.get("profile") or {}
+        for key in sorted(set(old_profile) | set(new_profile)):
+            if old_profile.get(key) != new_profile.get(key):
+                changed[f"profile.{key}"] = {"from": str(old_profile.get(key)), "to": str(new_profile.get(key))}
     emit(conn, "client.updated", "client", client_id, actor=actor, payload={"fields": sorted(changed)})
     conn.commit()
     audit.record("client.update", member_id=actor, object_type="client", object_id=client_id, detail=changed)

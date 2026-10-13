@@ -54,9 +54,12 @@ export type MatterDetail = {
     conflict_check_id?: string | null
     conflict_decision?: 'clear' | 'conflict' | 'waived' | null
     archived_at?: string | null
+    profile?: Record<string, unknown>
   }
   team: TeamMember[]
   documents: DocumentItem[]
+  /** Profile fields grouped under their headings (plan 21 S5). */
+  profile_sections?: import('./profileFields').ProfileSection[]
   /** What the viewer may do on this matter. */
   my_level?: 'none' | 'read' | 'edit' | 'manage'
 }
@@ -208,6 +211,7 @@ export type ClientNote = {
 }
 
 export type ClientDetail = ClientItem & {
+  profile_sections?: import('./profileFields').ProfileSection[]
   locations: string[]
   aliases: string[]
   matters: Pick<Matter, 'matter_id' | 'matter_code' | 'title' | 'practice_area' | 'status' | 'opened_date'>[]

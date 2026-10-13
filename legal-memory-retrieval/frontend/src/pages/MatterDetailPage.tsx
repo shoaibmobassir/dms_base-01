@@ -1,3 +1,7 @@
+import { MatterTemplateDialog } from "@/components/matter/MatterTemplate";
+import { firmError, updateMatter } from "@/api/firm";
+import { useFirmWrite } from "@/components/matter/MatterEditors";
+import { ProfileCard, ProfileDialog } from "@/components/profile/ProfileFields";
 import { ArchiveMatterAction, ArchivedMatterBanner, PendingMatterBanner } from "@/components/matter/MatterLifecycle";
 import { IfFeature } from "@/components/common/IfFeature";
 import { useMatterAccessStatus } from "@/api/access";
@@ -122,6 +126,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   const [editing, setEditing] = useState(false);
   const [closing, setClosing] = useState(false);
   const [reopening, setReopening] = useState(false);
+  const [templating, setTemplating] = useState(false);
   const closed = m.status === "Closed";
   const pending = m.status === "Pending";
   const archived = m.status === "Archived";
@@ -158,6 +163,11 @@ function MatterView({ detail }: { detail: MatterDetail }) {
                   <DropdownMenuItem onSelect={() => setEditing(true)} data-testid="matter-edit">
                     <Icon name="edit" style={{ fontSize: 16 }} /> Edit details
                   </DropdownMenuItem>
+                  {!closed && !archived && (
+                    <DropdownMenuItem onSelect={() => setTemplating(true)} data-testid="matter-template">
+                      <Icon name="create_new_folder" style={{ fontSize: 16 }} /> Folders from a template
+                    </DropdownMenuItem>
+                  )}
                   {!closed && !pending && !archived && (
                     <DropdownMenuItem onSelect={() => setClosing(true)} data-testid="matter-close">
                       <Icon name="task_alt" style={{ fontSize: 16 }} /> Close matter
@@ -232,9 +242,37 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         {tab === "Access" && <MatterAccessTab matterId={m.matter_id} />}
       </div>
       {editing && <EditMatterDialog detail={detail} open onClose={() => setEditing(false)} />}
+      {templating && <MatterTemplateDialog matterId={m.matter_id} matterType={m.matter_type} open onClose={() => setTemplating(false)} />}
       {closing && <CloseMatterDialog detail={detail} open onClose={() => setClosing(false)} />}
       {reopening && <ReopenMatterDialog detail={detail} open onClose={() => setReopening(false)} />}
     </div>
+  );
+}
+
+/** The matter's profile fields (case number, bench, opposing counsel, the firm's own fields…), with an edit dialog. */
+function MatterDetailsCard({ detail, canManage }: { detail: MatterDetail; canManage: boolean }) {
+  const m = detail.matter;
+  const [editing, setEditing] = useState(false);
+  const { run } = useFirmWrite(m.matter_id);
+  const sections = detail.profile_sections ?? [];
+  if (!sections.length) return null;
+  return (
+    <>
+      <ProfileCard sections={sections} canEdit={canManage && m.status !== "Archived"} onEdit={() => setEditing(true)} testId="matter-details" />
+      {editing && (
+        <ProfileDialog open onClose={() => setEditing(false)} title="Matter details" sections={sections} applies={m.matter_type}
+          onSave={async (changes) => {
+            let problem: string | null = null;
+            try {
+              await updateMatter(m.matter_id, { profile: changes }, m.row_version);
+              await run(async () => undefined, "Details saved");
+            } catch (err) {
+              problem = firmError(err);
+            }
+            return problem;
+          }} />
+      )}
+    </>
   );
 }
 
@@ -275,6 +313,8 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
             </ul>
           </section>
         )}
+
+        <MatterDetailsCard detail={detail} canManage={canManage} />
 
         <section>
           <SectionLabel>Facts</SectionLabel>

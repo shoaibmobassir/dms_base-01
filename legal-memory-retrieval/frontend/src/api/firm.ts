@@ -41,6 +41,9 @@ export type MatterInput = {
   team?: { member_id: string; role: string }[]
   legal_issues?: string[]
   facts?: string[]
+  profile?: Record<string, unknown>
+  template_id?: string | null
+  optional_folders?: string[]
 }
 export type MatterBrief = { matter_id: string; matter_code: string; title: string; status: string; row_version: number; access_mode: string }
 
@@ -215,6 +218,7 @@ export function useLiveEvents() {
 
 // ── client upkeep ────────────────────────────────────────────────────────────
 export type ClientPatch = {
+  profile?: Record<string, unknown>
   name?: string
   industry?: string
   size?: string
