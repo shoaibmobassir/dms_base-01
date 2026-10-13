@@ -222,6 +222,9 @@ def matter_detail(
 
             # Profile fields grouped under their headings, with list labels and people's names resolved.
             profile = profile_fields.sections(conn, "matter", matter.get("profile"), applies=matter.get("matter_type"))
+    from app import personal
+
+    personal.touch(member_id, "matter", matter_id)
     return {"service": SERVICE, "matter": matter, "team": team, "documents": docs, "my_level": my_level, "abilities": able,
             "profile_sections": profile}
 

@@ -180,6 +180,11 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     mount("profile-fields", firm_config.fields_router)
     mount("matter-templates", firm_config.templates_router)
 
+    # A person's own lists (plan 21 S10): recently opened, favourites, saved searches.
+    from app.api.routers import personal as personal_routes
+
+    mount("me", personal_routes.router)
+
     # Workspaces (plan 22, W0): single-copy documents shown in many workspaces. Matters
     # use the workspaces service for folders, links and moves even when projects are off.
     mount("projects", workspaces.projects_router)

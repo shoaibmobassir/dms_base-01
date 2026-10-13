@@ -3,7 +3,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
 
 from app.api.sorting import order_by
@@ -51,6 +51,7 @@ DOCUMENT_SORT = {
     "author": "lower(d.author_name)",
     "matter": "lower(m.title)",
     "number": "d.doc_number",
+    "opened": "rc.last_at",
 }
 
 SERVICE = "documents"
@@ -70,6 +71,9 @@ def documents_list(
     author: str | None = Query(default=None),
     status: str | None = Query(default=None, description="document status, e.g. Final"),
     checked_out: str | None = Query(default=None, pattern="^(mine|any)$", description="only documents checked out: by you, or by anyone"),
+    mine: bool = Query(default=False, description="only documents you added or saved a version of"),
+    favourite: bool = Query(default=False, description="only your favourites"),
+    recent: bool = Query(default=False, description="only documents you opened recently (sort=opened lists them newest first)"),
     sort: str | None = Query(default=None, description="date, title, type, author, matter or number"),
     dir: str | None = Query(default=None, pattern="^(asc|desc)$"),
     homes: str = Query(default="matter", pattern="^(matter|all)$",
@@ -114,6 +118,14 @@ def documents_list(
     if status:
         wheres.append("lower(d.status) = lower(%(status)s)")
         params["status"] = status
+    if mine:
+        wheres.append("""(EXISTS (SELECT 1 FROM document_versions mv WHERE mv.document_id = d.document_id AND mv.created_by_member_id = %(member_id)s)
+                          OR EXISTS (SELECT 1 FROM upload_batch_files uf JOIN upload_batches ub ON ub.batch_id = uf.batch_id
+                                     WHERE uf.document_id = d.document_id AND ub.created_by = %(member_id)s))""")
+    if favourite:
+        wheres.append("EXISTS (SELECT 1 FROM member_favourites mf WHERE mf.member_id = %(member_id)s AND mf.object_type = 'document' AND mf.object_id = d.document_id)")
+    if recent:
+        wheres.append("EXISTS (SELECT 1 FROM member_recents mr WHERE mr.member_id = %(member_id)s AND mr.object_type = 'document' AND mr.object_id = d.document_id)")
     if checked_out:
         wheres.append("EXISTS (SELECT 1 FROM document_checkouts co WHERE co.document_id = d.document_id"
                       + (" AND co.member_id = %(member_id)s)" if checked_out == "mine" else ")"))
@@ -127,6 +139,7 @@ def documents_list(
                d.mime_type, m.title AS matter_title, m.matter_number, da.visibility AS privacy, d.profile,
                d.home_kind, d.home_id, coalesce(d.folder_path, '') AS folder_path,
                ck.member_id AS checked_out_by, ckm.name AS checked_out_by_name, ck.due_at < now() AS checkout_overdue,
+               fv.object_id IS NOT NULL AS is_favourite, rc.last_at AS opened_at,
                CASE d.home_kind WHEN 'project' THEN pr.title
                     WHEN 'library' THEN CASE WHEN d.home_id = %(member_id)s THEN 'My library' ELSE 'Library of ' || lo.name END
                     WHEN 'firm' THEN 'Firm templates' ELSE m.title END AS home_label
@@ -138,6 +151,8 @@ def documents_list(
         LEFT JOIN document_access da ON da.document_id = d.document_id
         LEFT JOIN document_checkouts ck ON ck.document_id = d.document_id
         LEFT JOIN members ckm ON ckm.member_id = ck.member_id
+        LEFT JOIN member_favourites fv ON fv.member_id = %(member_id)s AND fv.object_type = 'document' AND fv.object_id = d.document_id
+        LEFT JOIN member_recents rc ON rc.member_id = %(member_id)s AND rc.object_type = 'document' AND rc.object_id = d.document_id
         WHERE {where}
         {order_by(sort, dir, DOCUMENT_SORT, 'date', 'd.document_id')}
         LIMIT %(limit)s OFFSET %(offset)s
@@ -341,8 +356,53 @@ def document_detail(
         raise
     audit.record("document.view", member_id=member_id, object_type="document", object_id=document_id,
                  matter_id=result.get("matter_id"))
+    if not lean:  # a header-only fetch is a list or a preview, not a person opening the document
+        from app import personal
+
+        personal.touch(member_id, "document", result.get("document_id") or document_id.upper())
     result["service"] = SERVICE
     return result
+
+
+# ── Related documents (plan 21 S10) ─────────────────────────────────────────
+
+class RelateBody(BaseModel):
+    document_id: str = Field(min_length=1, max_length=64)
+    relation: str = Field(default="related", max_length=40)
+    note: str = Field(default="", max_length=500)
+
+
+@router.get("/{document_id}/related")
+def get_related(document_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Documents linked to this one (either direction) that the caller may open."""
+    from app import personal
+    from app.api.routers.personal import run
+
+    return {"service": SERVICE, "items": run(personal.related, member_id, document_id.upper()),
+            "relations": [{"value": k, "label": v} for k, v in personal.RELATION_LABELS.items()]}
+
+
+@router.post("/{document_id}/related", status_code=201)
+def post_related(document_id: str, body: RelateBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Link another document: by its id or its number ("85423")."""
+    from app import personal
+    from app.api.routers.personal import run
+    from app.documents import numbers
+
+    other = body.document_id.strip()
+    if numbers.parse(other):
+        with connect() as conn:
+            found = numbers.resolve(conn, member_id, other)
+        other = (found or {}).get("document_id") or other
+    return {"service": SERVICE, "items": run(personal.relate, member_id, document_id.upper(), other.upper(), body.relation, body.note)}
+
+
+@router.delete("/{document_id}/related/{other_id}")
+def delete_related(document_id: str, other_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app import personal
+    from app.api.routers.personal import run
+
+    return {"service": SERVICE, "items": run(personal.unrelate, member_id, document_id.upper(), other_id.upper())}
 
 
 # ── Document Versioning ─────────────────────────────────────────────────────

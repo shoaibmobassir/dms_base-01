@@ -67,14 +67,14 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 | Profile on upload, inheritance, mass edit | ✅ | `app/documents/profile.py`: class, status, date, author, 13 seeded fields + firm-defined ones; starting values from the folder, then the matter; `/profile/bulk`. Profile templates per class: Wave 2 |
 | Folders per matter | ✅ | `workspace_folders`, workspaces routes |
 | Move / copy / also-file (single copy, many places) | ✅ | `document_links`, move-home, copy routes |
-| Related documents | ⬜ | |
+| Related documents | ✅ | `document_relations`: one row per pair, read from both sides with the inverse label; linked by document number |
 | Tags | ✅ | `document_tags` |
 | Duplicate detection | ✅ | `/api/workspaces/duplicates`, `content_sha256`, `blobs` |
 | Preview (PDF, Office → PDF), find in document, outline | ✅ | Gotenberg rendition, blocks/search/outline routes |
 | Download original / PDF | 🟡 | original yes; zip of folder/matter no |
 | Trash and restore | ✅ | `documents.archived_at`, archive/restore routes |
-| Favourites, recents, My Documents, checked-out list | ⬜ | |
-| Saved filters / saved searches | ⬜ | |
+| Favourites, recents, My Documents, checked-out list | ✅ | `app/personal.py`, `/api/me`; documents list filters `recent`, `favourite`, `mine`, `checked_out`; Home "Recently opened" |
+| Saved filters / saved searches | ✅ | `saved_searches`: own and shared with the firm; on the documents list (matters list and search page: S12) |
 | Activities panel (job progress, retry, undo) | 🟡 | upload batch status only |
 
 ### M4 Versions and check-out
@@ -157,8 +157,9 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | S6 | Matter templates: folder tree, defaults, re-apply | P1 | ✅ |
 | S7 | Document profile (Appendix B.2), profile on upload, inheritance, mass edit | P2 | ✅ |
 | S8 | Text extraction for xlsx, pptx, rtf, doc; OCR for scans; zip upload | P2 | ✅ (`.msg` text and resumable upload carried to S13 / Wave 2) |
-| S9 | Check-out / check-in workflow, official and locked versions, required version comment, reminders | P3 | ⬜ |
-| S10 | Recents, favourites, My Matters lists, My Documents, saved searches, related documents | P2 | ⬜ |
+| S8b | Matter rules: who can do what (create, read, change, delete), closed and archived matters read-only, uploads need edit access | P1 | ✅ (matrix in 21c §5a) |
+| S9 | Check-out / check-in workflow, official and locked versions, required version comment, reminders | P3 | ✅ |
+| S10 | Recents, favourites, My Matters lists, My Documents, saved searches, related documents | P2 | ✅ |
 | S11 | Roles to Appendix G, apply-to-contents, mass access change, view-only, wall policies, two-person removal, access report | P4 | ⬜ |
 | S12 | Search operators and filters; Ask find-only shape and matter facts card | P5 | ⬜ |
 | S13 | Email pipeline: parse, dedupe, attachments, threads; filing address; mailbox sync; Filing inbox | P6 | ⬜ |
@@ -182,6 +183,9 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | 2026-10-13 | S6 | Matter templates: folder tree, default document class per folder, default access mode, suggested by matter type; applied at creation, re-applied later (adds only); template folders can be fixed. 5 templates seeded. 22 tests. |
 | 2026-10-13 | S7 | Document profile: details asked at upload, inherited from folder then matter, edited one at a time or in bulk, shown in lists, filterable and searchable. 29 tests. |
 | 2026-10-13 | S8 | Readers for Excel, PowerPoint, RTF, email files, pictures (OCR) and old Office formats; zip uploads unpacked with guards; the browser accepts the same types as the server and reports each file inside a zip. 22 tests. Older browser suite with every feature on: 104 passed, 1 failed (New matter dialog taller than the window; fixed: dialogs now scroll inside the window). |
+| 2026-10-13 | S8b | Matter rules after the owner asked who can do what. Found and closed three gaps: no way to delete a matter, administrators could not open one, and anyone who could read a matter could upload into it. Closed and archived matters are now read-only (life cycle, team and access list excepted). Delete: administrators and Risk, or the lead while Pending; only an empty matter; reason required; `matter_tombstones` keeps what happened and protects the number. Page controls come from `abilities`. 14 API tests + 3 browser tests. |
+| 2026-10-13 | S9 | Check-out for days (not the minutes-long editor lock), check-in as the next version, cancel, release with a reason; official and locked versions; a note required with a new version (firm setting); a new version takes any accepted file type; a document's status is no longer rewritten by saving a version. The document page gets Check out / New version / Check in (the MVP build had no way to add a version without the Word editor). 13 API tests + 1 browser test. |
+| 2026-10-13 | S10 | Recently opened (documents and matters), favourites, "Added by me", saved searches (own and shared), related documents. None of them grants access: each list is read through the access rules. 7 API tests + 1 browser test. |
 
 ## 5. Things found along the way
 
@@ -194,4 +198,9 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 - **A document's status was coupled to its version's status.** Saving a new version reset the document's status; S7 re-applies the status the uploader chose, and S9 separates the two properly.
 - **The browser and the server disagreed about accepted files.** The server accepted 13 types while the upload dialog allowed three; S8 made the browser's list match.
 - **Leftover browser-test data breaks other tests.** The cleanup script crashed on a foreign key, leaving test matters that changed Ask the Firm's answers. Cleanup now removes a matter's source rows, folders and upload batches first.
+- **Reading was enough to upload.** The upload route only checked that the matter was visible. It now needs edit access, like every other change to a matter's contents.
+- **Most seeded matters are Closed**, and the older suite edits their documents. It runs with the read-only rule pinned off (like the conflict-check rule); the rule is tested where it is switched on.
+- **Risk's `walls.manage` counts as manage on every matter** (so Risk can change a matter's details, not only its access list). To be narrowed in S11.
+- **A seeded person holds both administrator and Risk roles**, so tests that need one without the other create their own people and remove them.
+- **An upload leaves `source_files` rows** that outlive a purged document and block deleting the matter by foreign key. Matter deletion removes them once it has checked the matter holds no documents.
 

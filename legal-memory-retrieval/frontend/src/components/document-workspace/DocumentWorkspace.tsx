@@ -16,6 +16,9 @@ import { Icon, MonoId, SectionLabel } from "@/components/common/primitives";
 import { QueryState } from "@/components/common/QueryState";
 import { PrivacyControl } from "@/components/editor/PrivacyControl";
 import { ArchiveDocument } from "@/components/document-workspace/ArchiveDocument";
+import { CheckOutControl } from "@/components/document-workspace/CheckOut";
+import { FavouriteStar, RelatedDocuments } from "@/components/documents/Personal";
+import { useCheckout } from "@/api/checkout";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -961,6 +964,11 @@ function Toolbar({
           <Icon name="download" style={{ fontSize: 16 }} /> Download
         </Button>
       )}
+      <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
+      <CheckOutControl
+        documentId={doc.document_id}
+        onDownload={doc.has_original ? () => void downloadDocument(doc.document_id, undefined).catch(() => undefined) : undefined}
+      />
       {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
       {canReview && surface.word_editor && (
         <Button type="button" size="sm" variant="outline" onClick={onReview} data-testid="document-review-changes">
@@ -1238,6 +1246,12 @@ function ThumbnailList({
   );
 }
 
+/** Related documents; who may change the links follows who may edit the document. */
+function RelatedInfo({ documentId }: { documentId: string }) {
+  const status = useCheckout(documentId);
+  return <RelatedDocuments documentId={documentId} canEdit={!!status.data?.can_edit} />;
+}
+
 function InfoPanel({
   doc,
   openVersion,
@@ -1252,6 +1266,7 @@ function InfoPanel({
   return (
     <div className="space-y-4 text-sm" data-testid="document-info">
       <DocumentProfilePanel doc={doc} />
+      <RelatedInfo documentId={doc.document_id} />
       <div>
         <SectionLabel>{unitLabel}s</SectionLabel>
         <p className="mt-1">{unitTotal.toLocaleString()}</p>

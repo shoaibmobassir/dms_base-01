@@ -113,6 +113,8 @@ export type DocumentItem = {
   checked_out_by?: string | null
   checked_out_by_name?: string | null
   checkout_overdue?: boolean | null
+  /** The viewer starred it. */
+  is_favourite?: boolean
   matter_title?: string | null
   /** Where it lives (list view with homes=all). */
   home_kind?: 'matter' | 'project' | 'library' | 'firm'

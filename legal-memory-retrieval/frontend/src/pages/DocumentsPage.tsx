@@ -1,3 +1,4 @@
+import { FavouriteStar, SavedSearches } from "@/components/documents/Personal";
 import { BulkProfileDialog } from "@/components/documents/DocumentProfile";
 import { IfFeature } from "@/components/common/IfFeature";
 import { useEffect, useState } from "react";
@@ -89,7 +90,46 @@ export function DocumentsPage() {
     else next.delete("home");
     return next;
   }, { replace: true });
-  const documents = useDocuments({ q, page, sort, doc_type: docType || undefined, matter_id: matterId || undefined, homes: "all", home_kind: home || undefined });
+  // "Checked out to me": what I owe back. Also in the address bar, so Home can link straight to it.
+  const checkedOut = params.get("checked_out") === "mine" ? "mine" : params.get("checked_out") === "any" ? "any" : undefined;
+  const setCheckedOut = (v: "" | "mine" | "any") => setParams((prev) => {
+    const next = new URLSearchParams(prev);
+    if (v) next.set("checked_out", v);
+    else next.delete("checked_out");
+    return next;
+  }, { replace: true });
+  // Whose list: everything, or one of the viewer's own (in the address bar, so Home can link to them).
+  const view = (["recent", "favourites", "mine"].includes(params.get("view") ?? "") ? params.get("view") : "") as "" | "recent" | "favourites" | "mine";
+  const setView = (v: string) => setParams((prev) => {
+    const next = new URLSearchParams(prev);
+    if (v) next.set("view", v);
+    else next.delete("view");
+    return next;
+  }, { replace: true });
+  const documents = useDocuments({
+    q, page, doc_type: docType || undefined, matter_id: matterId || undefined, homes: "all", home_kind: home || undefined, checked_out: checkedOut,
+    // Recently opened reads newest first unless a column was chosen.
+    sort: sort ?? (view === "recent" ? { key: "opened", dir: "desc" } : undefined),
+    recent: view === "recent", favourite: view === "favourites", mine: view === "mine",
+  });
+  // What "Save this search" keeps, and what choosing a saved search puts back.
+  const filters: Record<string, string> = {
+    ...(query.trim() ? { q: query.trim() } : {}), ...(docType ? { type: docType } : {}), ...(matterId ? { matter: matterId } : {}),
+    ...(home ? { home } : {}), ...(checkedOut ? { checked_out: checkedOut } : {}), ...(view ? { view } : {}),
+  };
+  const applySaved = (p: Record<string, string>) => {
+    setQuery(p.q ?? "");
+    setDocType(p.type ?? "");
+    setMatterId(p.matter ?? "");
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      for (const key of ["home", "checked_out", "view"]) {
+        if (p[key]) next.set(key, p[key]);
+        else next.delete(key);
+      }
+      return next;
+    }, { replace: true });
+  };
   const facets = useDocumentFacets();
 
   useEffect(() => {
@@ -127,6 +167,15 @@ export function DocumentsPage() {
           </button>
         ))}
       </div>
+      <div className="flex flex-wrap gap-1 text-sm" role="radiogroup" aria-label="Whose documents" data-testid="documents-view">
+        {([["", "All documents"], ["recent", "Recently opened"], ["favourites", "Favourites"], ["mine", "Added by me"]] as const).map(([v, label]) => (
+          <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} data-testid={`documents-view-${v || "all"}`}
+            className={`rounded-md px-3 py-1.5 font-medium ${view === v ? "bg-wine-soft text-wine" : "text-muted-foreground hover:bg-secondary"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <SavedSearches kind="documents" current={filters} onApply={applySaved} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="flex-1">
           <SearchField value={query} onChange={setQuery} placeholder="Search title, author, id or full text…" testId="documents-search" />
@@ -142,6 +191,11 @@ export function DocumentsPage() {
         <div className="sm:w-64">
           <MatterPicker value={matterId || null} onChange={(m) => setMatterId(m?.matter_id ?? "")} allowNone noneLabel="All matters" testId="documents-matter" />
         </div>
+        <select value={checkedOut ?? ""} onChange={(e) => setCheckedOut(e.target.value as "" | "mine" | "any")} aria-label="Check-out" data-testid="documents-checked-out" className={selectClass}>
+          <option value="">Checked out or not</option>
+          <option value="mine">Checked out to me</option>
+          <option value="any">Checked out by anyone</option>
+        </select>
         {(docType || matterId) && (
           <button type="button" onClick={() => { setDocType(""); setMatterId(""); }} className="text-xs font-medium text-wine hover:underline">
             Clear filters
@@ -230,8 +284,15 @@ export function DocumentsPage() {
                   sortKey: "title",
                   render: (doc) => (
                     <span className="flex items-center gap-2">
+                      <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} />
                       <Icon name="description" className="shrink-0 text-muted-foreground" style={{ fontSize: 16 }} />
                       {displayTitle(doc.title)}
+                      {doc.checked_out_by_name && (
+                        <span className={`inline-flex items-center gap-0.5 text-xs ${doc.checkout_overdue ? "text-destructive" : "text-muted-foreground"}`}
+                          title={`Checked out by ${doc.checked_out_by_name}${doc.checkout_overdue ? " (overdue)" : ""}`} data-testid="doc-checked-out">
+                          <Icon name="edit_lock" style={{ fontSize: 14 }} /> {doc.checked_out_by_name}
+                        </span>
+                      )}
                       {doc.privacy && (
                         <Icon name={doc.privacy === "private" ? "lock" : "shield_lock"} className="text-warning-ink"
                           style={{ fontSize: 14 }} aria-label={doc.privacy === "private" ? "Private" : "Restricted"} data-testid="doc-privacy-icon" />
