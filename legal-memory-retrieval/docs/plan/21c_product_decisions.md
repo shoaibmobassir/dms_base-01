@@ -1,0 +1,154 @@
+# 21c — Product decisions (owner delegated them on 2026-10-13)
+
+The owner's instruction: build Precentis as close as possible to iManage and NetDocuments, every feature, plus what
+only we offer; keep Ask the Firm as it was; make the identifier logic sound; never let the DMS work make it harder to
+launch the Assistant, tabular review and the rest later; and take the product calls myself. This file is where those
+calls are written down, with the reason for each, so they can be challenged.
+
+Companions: `21_mvp_dms_launch.md` (plan and feature catalog), `21a_mvp_owner_requirements.md` (what only the owner
+can supply), `21b_mvp_implementation_tracker.md` (status and log).
+
+---
+
+## 1. What Precentis is
+
+**A complete legal document management system with the firm's memory built in.** Not a layer on someone else's DMS
+and not an AI tool with a file store attached. A firm that has nothing (shared drives, email, WhatsApp) can run on it
+alone; a firm that has iManage or NetDocuments can later connect it (the connector framework in `app/sources` is kept
+for that), but the product must stand without them.
+
+Three consequences drive everything below:
+
+1. **One store, one permission rule, one history.** Every feature, present and future (Ask, Assistant, tabular
+   review, drafting, research), reads the same documents through the same access check and writes to the same audit
+   trail. No feature gets a private copy of documents or its own idea of who may see what.
+2. **Features are switches, not branches.** The Assistant, AI review, research, in-browser editing, projects and the
+   arguments page stay in this code base, tested on every run, and switched off in the launch build
+   (`app/api/surface.py`). Launching one later is a configuration change plus its own readiness review, not a merge.
+3. **Parity is the floor, not the goal.** Every capability in the plan's catalog (Appendix A) gets built unless it is
+   a vendor's internal mechanism rather than something a lawyer or administrator uses. What we add on top is that the
+   system understands what it stores.
+
+## 2. Launch scope and the waves after it
+
+"Out" is retired as a decision. Every catalog row is now **Launch**, **Wave 2**, **Wave 3** or **Not ours** (a vendor
+internal with no user-visible job, listed in §2.4).
+
+### 2.1 Launch (the MVP: a firm can run on it)
+Sign-in (SSO), users, roles, teams · clients and matters with numbers, lifecycle, conflict check, templates, profile
+fields · documents with numbers, profiles, folders, single-copy filing in several places, versions, check-out,
+compare, restore, preview, OCR, full text · email capture without installing anything (upload, filing address,
+Outlook and Gmail folder sync, Filing inbox, dedupe, attachments as documents, threads) · access modes, grants,
+ethical walls, access requests, view-only, access reports · search with filters and saved searches · **Ask the Firm**
+· records (declare, retention, legal hold, disposition, matter export) · audit · external links, guests and upload
+requests · import from drives, SharePoint and mail archives · admin console · recents, favourites, My Matters,
+follow and notifications.
+
+### 2.2 Wave 2 (what a firm leaving iManage or NetDocuments will ask for in the first month)
+Outlook add-in (send-and-file prompt, side panel, suggestions) and Gmail extension · Word, Excel and PowerPoint
+add-in (open, save, version, footer stamp) · court paper books and closing binders (order, index, pagination,
+bookmarks) · PDF tools (merge, stamps, redaction) · in-browser Word editing and co-authoring (already built, switched
+off; launch after a readiness review) · matter tasks and checklists · comments and margin notes · client portal and
+deal rooms · predictive filing from the firm's own history · Assistant and tabular review (already built, switched
+off).
+
+### 2.3 Wave 3 (enterprise and scale)
+Customer-managed keys and bring-your-own-key · per-matter storage region · desktop sync and a mapped drive · native
+mobile apps · practice-management, billing and e-signature connectors · a workflow and intake-form builder ·
+federated search over outside systems · an MCP server so approved outside agents can use the firm's documents under
+the same permissions · insider-risk analytics · connectors that read from and write to iManage and NetDocuments.
+
+### 2.4 Not ours
+Quantum random number generation, near-site encryption caches, a vendor's own hosting topology, a vendor's app-builder
+block names. We meet the *need* (strong encryption, residency, automation) our own way.
+
+## 3. Identifiers (the "random numbers" problem)
+
+Today a person can see `DOC-3C5E492AE0`, `MTR-2026-10042`, `CLI-20903` and `CORP/BEN/10042/2026`. Some are internal
+keys that leaked onto the screen; none is a number a lawyer would quote on a call. The rule from now on:
+
+**Every record has three kinds of identifier, and people only ever see the second.**
+
+| Layer | What it is | Rules | Examples |
+|---|---|---|---|
+| 1. Internal key | The record's permanent identity inside the system | Opaque. Never changes (not on rename, move, re-numbering or migration). Never reused. Can be made anywhere without coordination. Used in URLs, the API, the audit trail and AI citations. Never the thing a person is asked to read or type. | `DOC-3C5E492AE0`, `MTR-2026-10042`, `CLI-00903`, `VER-…` |
+| 2. Number | What people say, print and type | Sequential and short. Permanent once given. Never reused, even after a purge. A firm chooses the *format*; a format change affects new records only. Accepted everywhere a person can type. | Client `00903` · Matter `00903-0004` · Document `85423`, version `85423.4` |
+| 3. Outside reference | Someone else's identifier for the same thing | Stored as an attribute, searchable, never used as identity. Many per record. | Court case number `CS(COMM) 123/2024`, the client's own reference, the number the document had in the old system |
+
+Decisions that follow:
+
+- **Clients**: one firm-wide running number, format a firm setting (default five digits). From now on a new client's
+  internal key carries the same number (`CLI-00903`), replacing the count-based key that could race.
+- **Matters**: the client's number plus a running number *per client* (`00903-0004`). Lawyers think "the fourth matter
+  for this client"; billing systems and court staff use the same shape. This is the one matter identifier shown in
+  lists, headers, breadcrumbs, exports and downloads.
+- **The older matter reference** (`CORP/BEN/10042/2026`, practice/office/sequence/year) stays as a searchable
+  *reference* on the matter's details, because search, Ask and saved citations recognise it and firms like a
+  mnemonic. It is no longer shown as the identifier, and new matters can leave it to be generated.
+- **Documents**: one firm-wide running number, never per matter. A document can be filed in several matters and can
+  move; a number tied to a matter would have to change, which a number must never do. Versions are `number.version`.
+- **Emails** are documents: a filed email gets a document number. Its message-id is an outside reference used for
+  de-duplication.
+- **Numbers from a previous system** come in as outside references during migration, and a firm may also choose to
+  start our sequences above their highest old number so old and new never collide.
+- **AI citations** keep using internal keys under the hood (they must survive renumbering) and are *shown* as
+  numbers.
+- **One place makes identifiers** (`app/firm/numbering.py` for numbers; a single key helper for internal keys), so no
+  screen or service invents its own.
+
+Work this creates is in the tracker as step S4b (below).
+
+## 4. The decisions in 21a, decided
+
+| Id | Decision | Why |
+|---|---|---|
+| D1 | Client `00903`, matter `00903-0004`; formats are firm settings | §3 |
+| D2 | "Client / Matter", renamable per firm, applied to every heading and label (not only the sidebar) | In-house teams are a real second market; one setting is cheap |
+| D3 | A new matter is visible to **its team only** | Need-to-know is the defensible default for a law firm; a partner can open one firm-wide in one click. (Existing code already defaults to team.) |
+| D4 | A conflict check must be on record and clear before a matter opens; a firm may switch this off | Regulatory expectation; the search already exists |
+| D5 | No filing into a pending matter (a firm may allow it) | A matter that fails its conflict check must not already hold the client's documents |
+| D6 | Roles: Firm administrator, Records manager, Partner, Fee earner (associate), Paralegal, Staff, Read-only, Guest. The six existing roles map onto these; "Risk & compliance" and "Knowledge manager" remain as additional roles | Keeps every existing permission working while adding the two the catalog needs |
+| D7 | Twelve document classes, firm-editable | Built |
+| D8 | Practice areas and matter types are firm-editable lists | Built |
+| D9 | Check-out reminder after 7 days, then every 3; force-unlock by the matter lead, records manager or administrator, with a reason | Standard |
+| D10 | Every change is a new version; nothing overwrites | Immutability is what makes audit, restore and AI citations trustworthy |
+| D11 | Every document sits in a folder (firm may relax) | Templates only help if they are used |
+| D12 | Removing or weakening an ethical wall needs a second approver (records manager or a partner flagged as general counsel) | One compromised or careless account must not be able to drop a wall |
+| D13 | External sharing on at launch: expiring links (7 days default, 90 max), passcode optional, download off by default, guests verify by emailed code | Firms share by email attachment today; this is strictly safer |
+| D14 | No retention schedules shipped; nothing is destroyed without a records manager approving | Retention law varies; we never guess |
+| D15 | Ask the Firm answers only from retrieved passages, with citations, and says so when it finds nothing. **Its interface stays as it is** | It is the product's best feature; the launch must not disturb it |
+| D16 | Demo data may use the current model setup. A real firm's documents go only to a provider and region that firm approves; until then Ask is off for that firm | Confidentiality is the product |
+| D17 | India region on Azure by default | DPDP and client expectations |
+| D18 | Switched off at launch: Assistant, AI review and tabular review, research, in-browser editing, projects and personal library, arguments page. Calendar stays | §1.2 |
+| D19 | Product name "Precentis" | |
+| D20 | OCR in English and Hindi by default; a firm can add languages | |
+| D21 | Email may be filed into any folder the filer can edit | Fewer rules, fewer misfiled emails left in inboxes |
+| D22 | A filed email is readable by whoever can read its folder; the filer may narrow it to the people on the email or to themselves | Matches how firms treat correspondence |
+| D23 | Superseded by §3: the matter number is the identifier; the older reference stays as a searchable field | |
+| D24 | The conflict check must cover every party on the other side, or the client when none is named | Built |
+| D25 | Closed and archived matters are **read-only**; reopening is the way back and is audited | A closed file that keeps changing is not a record. Enforced in one write guard (S14) so every route obeys it |
+| D26 | Sequences start after the highest number in the database; migration can raise the starting point per firm | §3 |
+
+## 5. Engineering rules that keep later features cheap
+
+1. **One access predicate.** Every read path (lists, search, Ask, preview, download, export, share links, email
+   threads, and any AI feature) uses the same SQL condition. New features call it; they never re-implement it.
+2. **One write guard.** Whether a matter or document may change right now (pending, closed, archived, on legal hold,
+   declared a record, checked out by someone else) is answered in one function that every write route calls.
+3. **Everything that happens is an event.** Writes add a row to the domain-event table in the same transaction.
+   Notifications, webhooks, mail sync, search indexing and, later, Assistant memory and workflow triggers subscribe to
+   it instead of being called from each route.
+4. **Additive schema.** New tables and nullable columns only; old columns stay until nothing reads them. The Assistant
+   and tabular review keep working against the same tables.
+5. **The whole code base is tested on every run**, with every feature switched on; the launch build's reduced surface
+   has its own tests, including a browser sweep that fails if any launch screen calls a switched-off service.
+6. **AI is never in the critical path of the record.** Filing, versioning, search by number or field, permissions and
+   migration work with every model unreachable. AI adds to the record; it is never needed to keep it.
+7. **Clean-room.** Vendor documentation tells us what lawyers need; schema, names, screens and words are our own.
+
+## 6. What still needs the owner
+
+Only things I cannot create or sign: the identity and mail accounts (I1–I3), cloud account and region approval (I4,
+D17), the virus-scanner and OCR choices that have licence or data-location consequences (I5, I6), a pilot firm's real
+files and lists (F1–F8), and the legal sign-offs (L1–L3). Until they arrive each is built and tested against a local
+stand-in, and the tracker says which parts have never touched the real service.

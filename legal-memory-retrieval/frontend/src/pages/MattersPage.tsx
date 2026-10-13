@@ -182,7 +182,7 @@ export function MattersPage() {
                   sortKey: "title",
                   render: (m) => (
                     <div>
-                      <div className="font-mono-id text-xs text-muted-foreground">{[m.matter_number, m.matter_code].filter(Boolean).join(" · ")}</div>
+                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_number || m.matter_code}</div>
                       <div className="text-foreground">{m.title}</div>
                     </div>
                   ),

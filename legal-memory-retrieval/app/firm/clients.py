@@ -174,21 +174,24 @@ def create_client(conn, actor: str | None, data: dict) -> dict:
         raise FirmError(409, "The conflict check found a conflict; the client cannot be taken on")
     if one(conn, "SELECT 1 AS ok FROM clients WHERE lower(name) = lower(%s)", (name,)):
         raise FirmError(409, f"{name} is already a client")
-    n = one(conn, "SELECT count(*) AS n FROM clients")["n"]
-    client_id = f"CLI-{n + 20001:05d}"
-    while one(conn, "SELECT 1 AS ok FROM clients WHERE client_id = %s", (client_id,)):
-        n += 1
-        client_id = f"CLI-{n + 20001:05d}"
+    # The key carries the client's running number (CLI-00903 is client 00903). The sequence makes
+    # it safe when two people take on clients at the same moment; a key already used by an older
+    # record is skipped.
+    while True:
+        seq = one(conn, "SELECT nextval('client_number_seq') AS n")["n"]
+        client_id = f"CLI-{seq:05d}"
+        if not one(conn, "SELECT 1 AS ok FROM clients WHERE client_id = %s OR client_seq = %s", (client_id, seq)):
+            break
     status = "active" if check["decision"] in ("clear", "waived") else "prospective"
 
     def lst(key: str) -> list[str]:
         return [str(x).strip() for x in (data.get(key) or []) if str(x).strip()][:30]
 
     conn.execute(
-        """INSERT INTO clients (client_id, name, industry, size, headquarters, locations, subsidiaries, preferred_lawyer_ids,
-                                aliases, status, intake_check_id, created_by_member_id, created_at)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, '{}', %s, %s, %s, %s, now())""",
-        (client_id, name, (data.get("industry") or "")[:100] or None, (data.get("size") or "")[:50] or None,
+        """INSERT INTO clients (client_id, client_seq, name, industry, size, headquarters, locations, subsidiaries,
+                                preferred_lawyer_ids, aliases, status, intake_check_id, created_by_member_id, created_at)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, '{}', %s, %s, %s, %s, now())""",
+        (client_id, seq, name, (data.get("industry") or "")[:100] or None, (data.get("size") or "")[:50] or None,
          (data.get("headquarters") or "")[:100] or None, lst("locations"), lst("subsidiaries"), lst("aliases"),
          status, check["check_id"], actor),
     )

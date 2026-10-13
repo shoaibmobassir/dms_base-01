@@ -220,3 +220,24 @@ def test_download_carries_number_and_version(client, seeded):
         assert name.lower().endswith(row["storage_uri"].rsplit(".", 1)[-1].lower())
         return
     pytest.skip("no seeded matter document has a stored file in this object store")
+
+
+def test_global_search_finds_by_number_and_shows_numbers_not_keys(client, versioned):
+    """Decision record 21c §3: people type and see numbers; internal keys stay internal."""
+    h = {"X-Member-Id": versioned["member"]}
+    n = versioned["doc_number"]
+    docs = [r for r in client.get(f"/api/search?q={n}&kind=document&limit=50", headers=h).json()["results"]]
+    hit = next(r for r in docs if r["id"] == versioned["document_id"])
+    assert hit["code"] == str(n)
+
+    with connect() as conn:
+        m = conn.execute("SELECT matter_id, matter_number, matter_code FROM matters WHERE matter_id = %s", (versioned["matter_id"],)).fetchone()
+        c = conn.execute("SELECT client_id, client_number FROM clients WHERE client_number IS NOT NULL ORDER BY client_seq LIMIT 1").fetchone()
+    matters = client.get(f"/api/search?q={m['matter_number']}&kind=matter&limit=50", headers=h).json()["results"]
+    hit = next(r for r in matters if r["id"] == m["matter_id"])
+    assert hit["code"] == m["matter_number"] and hit["reference"] == m["matter_code"]
+    # The older reference still finds the matter.
+    assert m["matter_id"] in {r["id"] for r in client.get(f"/api/search?q={m['matter_code']}&kind=matter&limit=50", headers=h).json()["results"]}
+
+    clients = client.get(f"/api/search?q={c['client_number']}&kind=client&limit=50", headers=h).json()["results"]
+    assert any(r["id"] == c["client_id"] and r["code"] == c["client_number"] for r in clients)

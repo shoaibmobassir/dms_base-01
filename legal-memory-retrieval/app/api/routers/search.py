@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from psycopg.rows import dict_row
 
+from app.documents import numbers
 from app.api.acl import ACL_CLAUSE, doc_acl
 from app.auth.deps import resolve_member
 from app.db.connection import connect
@@ -65,13 +66,13 @@ def search(
                 cur.execute(
                     f"""
                     SELECT 'matter' AS kind, m.matter_id AS id,
-                           m.matter_code AS code, m.title,
+                           coalesce(m.matter_number, m.matter_code) AS code, m.matter_code AS reference, m.title,
                            m.client_name AS subtitle, m.practice_area AS meta,
                            m.status
                     FROM matters m
                     LEFT JOIN permissions p ON p.matter_id = m.matter_id
                     WHERE (m.title ILIKE %(like)s OR m.matter_code ILIKE %(like)s
-                           OR m.client_name ILIKE %(like)s)
+                           OR m.matter_number ILIKE %(like)s OR m.client_name ILIKE %(like)s)
                       AND {ACL_CLAUSE}
                     ORDER BY m.opened_date DESC NULLS LAST
                     LIMIT %(limit)s
@@ -94,19 +95,19 @@ def search(
                         ORDER BY c.document_id, rank DESC
                     ),
                     cand AS (
-                        SELECT d.document_id, d.title, d.document_type, d.matter_code, d.status, d.doc_date,
+                        SELECT d.document_id, d.doc_number, d.title, d.document_type, d.matter_code, d.status, d.doc_date,
                                (d.title ILIKE %(like)s OR d.document_type ILIKE %(like)s) AS title_hit,
                                h.rank, h.text
                         FROM documents d
                         LEFT JOIN permissions p ON p.matter_id = d.matter_id
                         LEFT JOIN hits h ON h.document_id = d.document_id
                         WHERE (d.title ILIKE %(like)s OR d.document_type ILIKE %(like)s
-                               OR h.document_id IS NOT NULL)
+                               OR h.document_id IS NOT NULL OR d.doc_number = %(number)s)
                           AND {ACL_CLAUSE} AND {doc_acl('d')}
                         ORDER BY title_hit DESC, h.rank DESC NULLS LAST, d.doc_date DESC NULLS LAST
                         LIMIT %(limit)s
                     )
-                    SELECT 'document' AS kind, document_id AS id, document_id AS code, title,
+                    SELECT 'document' AS kind, document_id AS id, doc_number::text AS code, title,
                            document_type AS subtitle, matter_code AS meta, status,
                            CASE WHEN title_hit THEN 'title' ELSE 'content' END AS match_kind,
                            CASE WHEN text IS NULL THEN NULL ELSE ts_headline(
@@ -116,15 +117,16 @@ def search(
                     FROM cand
                     ORDER BY title_hit DESC, rank DESC NULLS LAST, doc_date DESC NULLS LAST
                     """,
-                    {"like": like, "q": q, "member_id": member_id, "limit": fetch},
+                    {"like": like, "q": q, "member_id": member_id, "limit": fetch,
+                     "number": (numbers.parse(q) or (None,))[0]},
                 )
                 by_kind["document"] = cur.fetchall()
             if kind in ("all", "client"):
                 cur.execute(
-                    "SELECT 'client' AS kind, client_id AS id, client_id AS code,"
+                    "SELECT 'client' AS kind, client_id AS id, coalesce(client_number, client_id) AS code,"
                     " name AS title, industry AS subtitle, headquarters AS meta,"
                     " NULL AS status"
-                    " FROM clients WHERE name ILIKE %(like)s OR industry ILIKE %(like)s"
+                    " FROM clients WHERE name ILIKE %(like)s OR industry ILIKE %(like)s OR client_number ILIKE %(like)s"
                     " LIMIT %(limit)s",
                     {"like": like, "limit": fetch},
                 )

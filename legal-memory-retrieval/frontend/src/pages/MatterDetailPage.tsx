@@ -171,7 +171,9 @@ function MatterView({ detail }: { detail: MatterDetail }) {
       >
         <div className="mt-4 flex flex-wrap items-center gap-4">
           {m.matter_number && <MonoId className="text-sm" data-testid="matter-number">No. {m.matter_number}</MonoId>}
-          <MonoId className="text-sm">{m.matter_code}</MonoId>
+          {m.matter_code && m.matter_code !== m.matter_number && (
+            <MonoId className="text-sm" data-testid="matter-reference">{m.matter_number ? `Ref ${m.matter_code}` : m.matter_code}</MonoId>
+          )}
           <StatusLabel status={m.status || "Open"} />
           {m.restricted && <StatusLabel status="Restricted" />}
           <span className="text-sm text-muted-foreground">

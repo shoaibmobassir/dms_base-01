@@ -144,6 +144,8 @@ def test_a_new_client_gets_the_next_number_in_the_firms_format(client, cast, mad
     with connect() as conn:
         row = conn.execute("SELECT client_seq, client_number FROM clients WHERE client_id = %s", (r.json()["client_id"],)).fetchone()
     assert r.json()["client_number"] == row["client_number"] == f"C{row['client_seq']:06d}"
+    # The internal key carries the same running number (CLI-00903 is client 903), whatever the display format.
+    assert r.json()["client_id"] == f"CLI-{row['client_seq']:05d}"
 
 
 # ── a matter is Pending until a conflict check clears it ─────────────────────
