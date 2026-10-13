@@ -60,10 +60,15 @@ def next_matter_number(conn, client_id: str, year: int) -> tuple[int, str]:
         raise FirmError(422, "Unknown client")
     client_number = client["client_number"] or str(client["client_seq"] or "").zfill(5)
     pattern = firm_settings.get(conn, "numbering.matter_format")
-    seq = (one(conn, "SELECT coalesce(max(client_matter_seq), 0) AS n FROM matters WHERE client_id = %s", (client_id,))["n"]) + 1
+    # Deleted matters count too (matter_tombstones): a deleted matter's number is never given to another.
+    seq = one(conn, """SELECT greatest(
+                           (SELECT coalesce(max(client_matter_seq), 0) FROM matters WHERE client_id = %(c)s),
+                           (SELECT coalesce(max(client_matter_seq), 0) FROM matter_tombstones WHERE client_id = %(c)s)) AS n""",
+              {"c": client_id})["n"] + 1
     for _ in range(MAX_TRIES):
         number = render(pattern, client=client_number, seq=seq, year=year)
-        if not one(conn, "SELECT 1 AS ok FROM matters WHERE lower(matter_number) = lower(%s)", (number,)):
+        if not one(conn, """SELECT 1 AS ok FROM matters WHERE lower(matter_number) = lower(%(n)s)
+                            UNION ALL SELECT 1 FROM matter_tombstones WHERE lower(matter_number) = lower(%(n)s) LIMIT 1""", {"n": number}):
             return seq, number
         seq += 1
     raise FirmError(409, "Could not find a free matter number; check the matter number format")

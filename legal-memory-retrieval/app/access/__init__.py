@@ -122,8 +122,34 @@ def can_see_matter(conn, member_id: str | None, matter_id: str) -> bool:
     return row is not None
 
 
-def matter_level(conn, member_id: str | None, matter_id: str) -> str:
+FROZEN = ("Closed", "Archived")
+
+
+def matter_frozen(conn, matter_id: str) -> str | None:
+    """"Closed" or "Archived" when the matter is read-only because of that status, else None."""
+    row = _one(conn, "SELECT status FROM matters WHERE matter_id = %s", (matter_id,))
+    if not row or row["status"] not in FROZEN:
+        return None
+    from app.firm import settings as firm_settings
+
+    return row["status"] if firm_settings.get(conn, "matters.closed_read_only") else None
+
+
+def matter_level(conn, member_id: str | None, matter_id: str, *, frozen_ok: bool = False) -> str:
     """none | read | edit | manage for one member on one matter.
+
+    A closed or archived matter is read-only: the level is capped at read, whoever asks. ``frozen_ok`` gives
+    the level without that cap, for the few things that stay possible on such a matter (reopening it,
+    archiving it, its team and its access list).
+    """
+    level = _matter_level(conn, member_id, matter_id)
+    if not frozen_ok and level in ("edit", "manage") and matter_frozen(conn, matter_id):
+        return "read"
+    return level
+
+
+def _matter_level(conn, member_id: str | None, matter_id: str) -> str:
+    """The level before the read-only cap.
 
     manage: walls.manage permission, a manage grant (direct or via team), or lead on the matter.
     edit:   an edit grant, or on the matter team.
@@ -160,13 +186,19 @@ def matter_level(conn, member_id: str | None, matter_id: str) -> str:
     return LEVELS[level]
 
 
-def require_matter_level(conn, member_id: str | None, matter_id: str, needed: str) -> str:
-    level = matter_level(conn, member_id, matter_id)
-    if level == "none":
+def require_matter_level(conn, member_id: str | None, matter_id: str, needed: str, *, frozen_ok: bool = False) -> str:
+    own = matter_level(conn, member_id, matter_id, frozen_ok=True)
+    if own == "none":
         raise AccessError(404, "Matter not found or access denied")
-    if LEVELS.index(level) < LEVELS.index(needed):
+    if LEVELS.index(own) < LEVELS.index(needed):
         raise AccessError(403, f"Requires {needed} access to this matter")
-    return level
+    if not frozen_ok and needed in ("edit", "manage"):
+        frozen = matter_frozen(conn, matter_id)
+        if frozen:
+            raise AccessError(409, f"This matter is {frozen.lower()}, so it is read-only. "
+                                   + ("Reopen it to make changes." if frozen == "Closed"
+                                      else "Bring it back from the archive and reopen it to make changes."))
+    return own if frozen_ok else matter_level(conn, member_id, matter_id)
 
 
 # ── Document level (document privacy, plan 17 P1b) ──────────────────────────
@@ -302,7 +334,7 @@ def require_document_level(conn, member_id: str | None, document_id: str, needed
 # ── Matter access: read ──────────────────────────────────────────────────────
 
 def matter_access_summary(conn, actor: str | None, matter_id: str) -> dict[str, Any]:
-    require_matter_level(conn, actor, matter_id, "manage")
+    require_matter_level(conn, actor, matter_id, "manage", frozen_ok=True)
     access = _one(conn, "SELECT mode, hide_existence, updated_by, updated_at, row_version FROM matter_access WHERE matter_id = %s", (matter_id,))
     if access is None:
         raise AccessError(404, "Matter not found")
@@ -382,7 +414,7 @@ def _audit(actor: str | None, action: str, matter_id: str, detail: dict[str, Any
 def set_matter_mode(conn, actor: str | None, matter_id: str, mode: str, hide_existence: bool | None, row_version: int | None) -> dict[str, Any]:
     if mode not in MODES:
         raise AccessError(422, f"mode must be one of {', '.join(MODES)}")
-    require_matter_level(conn, actor, matter_id, "manage")
+    require_matter_level(conn, actor, matter_id, "manage", frozen_ok=True)
     current = _one(conn, "SELECT mode, hide_existence, row_version FROM matter_access WHERE matter_id = %s FOR UPDATE", (matter_id,))
     if current is None:
         raise AccessError(404, "Matter not found")
@@ -421,7 +453,7 @@ def add_grant(conn, actor: str | None, matter_id: str, principal_type: str, prin
         raise AccessError(422, "principal_type must be member or team")
     if level not in ("read", "edit", "manage"):
         raise AccessError(422, "level must be read, edit or manage")
-    require_matter_level(conn, actor, matter_id, "manage")
+    require_matter_level(conn, actor, matter_id, "manage", frozen_ok=True)
     table = "members" if principal_type == "member" else "teams"
     key = "member_id" if principal_type == "member" else "team_id"
     if not _one(conn, f"SELECT 1 AS ok FROM {table} WHERE {key} = %s", (principal_id,)):
@@ -447,7 +479,7 @@ def add_grant(conn, actor: str | None, matter_id: str, principal_type: str, prin
 
 
 def remove_grant(conn, actor: str | None, matter_id: str, grant_id: str) -> None:
-    require_matter_level(conn, actor, matter_id, "manage")
+    require_matter_level(conn, actor, matter_id, "manage", frozen_ok=True)
     row = _one(conn, "DELETE FROM matter_grants WHERE matter_id = %s AND grant_id = %s RETURNING principal_type, principal_id, level", (matter_id, grant_id))
     if row is None:
         conn.rollback()
@@ -565,14 +597,14 @@ def list_requests(conn, actor: str | None, scope: str = "to_decide") -> list[dic
     )
     if has_permission(conn, actor, "walls.manage"):
         return rows
-    return [r for r in rows if matter_level(conn, actor, r["matter_id"]) == "manage"]
+    return [r for r in rows if matter_level(conn, actor, r["matter_id"], frozen_ok=True) == "manage"]
 
 
 def decide_request(conn, actor: str | None, request_id: str, approve: bool, note: str = "") -> dict[str, Any]:
     req = _one(conn, "SELECT * FROM access_requests WHERE request_id = %s", (request_id,))
     if req is None:
         raise AccessError(404, "Request not found")
-    if not (has_permission(conn, actor, "access_requests.decide") or matter_level(conn, actor, req["matter_id"]) == "manage"):
+    if not (has_permission(conn, actor, "access_requests.decide") or matter_level(conn, actor, req["matter_id"], frozen_ok=True) == "manage"):
         raise AccessError(403, "Only the matter's managers or risk & compliance can decide")
     if req["status"] != "pending":
         raise AccessError(409, f"Request is already {req['status']}")

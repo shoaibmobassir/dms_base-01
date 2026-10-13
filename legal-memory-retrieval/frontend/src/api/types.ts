@@ -62,6 +62,8 @@ export type MatterDetail = {
   profile_sections?: import('./profileFields').ProfileSection[]
   /** What the viewer may do on this matter. */
   my_level?: 'none' | 'read' | 'edit' | 'manage'
+  /** The same, spelled out: lifecycle (close, reopen, archive) stays true on a read-only matter for its managers. */
+  abilities?: { level: string; edit: boolean; manage: boolean; lifecycle: boolean; read_only: boolean; delete: boolean }
 }
 
 export type TimelineEvent = {
@@ -107,15 +109,24 @@ export type DocumentItem = {
   mime_type?: string | null
   /** Document privacy; null/absent = follows the matter. */
   privacy?: 'private' | 'restricted' | null
+  /** Who has it checked out (list view), if anyone. */
+  checked_out_by?: string | null
+  checked_out_by_name?: string | null
+  checkout_overdue?: boolean | null
   matter_title?: string | null
   /** Where it lives (list view with homes=all). */
   home_kind?: 'matter' | 'project' | 'library' | 'firm'
   home_id?: string | null
   home_label?: string | null
   folder_path?: string
+  matter_number?: string | null
+  /** Profile field values ({field_key: value}). */
+  profile?: Record<string, unknown>
 }
 
 export type DocumentDetail = DocumentItem & {
+  /** Profile fields grouped under their headings (plan 21 S7). */
+  profile_sections?: import('./profileFields').ProfileSection[]
   /** Number with the open version, e.g. "85423.4". */
   display_number?: string | null
   client_id: string | null

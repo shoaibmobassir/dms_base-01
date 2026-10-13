@@ -32,12 +32,15 @@ def _require_matter_access(matter_id: str, member_id: str | None) -> None:
     if row is None:
         audit.record("matter.access", member_id=member_id, outcome="denied", object_type="matter", object_id=matter_id)
         raise HTTPException(status_code=404, detail="Matter not found or access denied")
+    from app import access
     from app.firm.matters import filing_block
 
     with connect() as conn:
         blocked = filing_block(conn, matter_id)
-    if blocked:
-        raise HTTPException(status_code=409, detail=blocked)
+        if blocked:
+            raise HTTPException(status_code=409, detail=blocked)
+        if access.LEVELS.index(access.matter_level(conn, member_id, matter_id)) < access.LEVELS.index("edit"):
+            raise HTTPException(status_code=403, detail="You can read this matter but not add documents to it. Ask its lead to add you to the team.")
 
 
 def _require_workspace(kind: str, container_id: str, member_id: str | None) -> None:

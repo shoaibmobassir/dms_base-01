@@ -191,6 +191,29 @@ def post_open(matter_id: str, member_id: str | None = Depends(resolve_member)) -
     return jsonable_encoder(_run(matter_svc.open_matter, member_id, matter_id))
 
 
+class DeleteBody(BaseModel):
+    reason: str = Field(min_length=1, max_length=1000)
+
+
+def _delete_check(conn, actor: str | None, matter_id: str) -> dict:
+    able = matter_svc.abilities(conn, actor, matter_id)
+    if able["level"] == "none":
+        raise FirmError(404, "Matter not found or access denied")
+    return {"allowed": able["delete"], "holds": matter_svc.delete_blockers(conn, matter_id)}
+
+
+@matters_router.get("/{matter_id}/delete-check")
+def get_delete_check(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Whether this person may delete the matter, and what it holds that prevents it."""
+    return _run(_delete_check, member_id, matter_id)
+
+
+@matters_router.delete("/{matter_id}")
+def delete_matter(matter_id: str, body: DeleteBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Remove a matter created by mistake (never one that holds documents). The reason is audited."""
+    return _run(matter_svc.delete_matter, member_id, matter_id, body.reason)
+
+
 @matters_router.post("/{matter_id}/archive")
 def post_archive(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     return jsonable_encoder(_run(matter_svc.archive_matter, member_id, matter_id))

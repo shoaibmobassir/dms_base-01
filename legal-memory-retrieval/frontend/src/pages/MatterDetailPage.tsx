@@ -40,6 +40,7 @@ import {
   ArgumentDialog,
   CloseMatterDialog,
   EditMatterDialog,
+  DeleteMatterDialog,
   ReopenMatterDialog,
   LinkMatterDialog,
   TeamEditor,
@@ -121,8 +122,14 @@ function MatterView({ detail }: { detail: MatterDetail }) {
       { replace: true },
     );
   const level = detail.my_level ?? "read";
-  const canEdit = level === "edit" || level === "manage";
-  const canManage = level === "manage";
+  const able = detail.abilities;
+  const canEdit = able ? able.edit : level === "edit" || level === "manage";
+  const canManage = able ? able.manage : level === "manage";
+  // Closing, reopening and archiving stay with the matter's managers while it is read-only.
+  const canLifecycle = able ? able.lifecycle : canManage;
+  const canDelete = !!able?.delete;
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [closing, setClosing] = useState(false);
   const [reopening, setReopening] = useState(false);
@@ -151,7 +158,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
               <AssistantAction matterId={m.matter_id} />
             </IfFeature>
             <PinAction matterId={m.matter_id} />
-            {canManage && (
+            {(canManage || canDelete) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button type="button" aria-label="More actions" data-testid="matter-more"
@@ -160,15 +167,22 @@ function MatterView({ detail }: { detail: MatterDetail }) {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem onSelect={() => setEditing(true)} data-testid="matter-edit">
-                    <Icon name="edit" style={{ fontSize: 16 }} /> Edit details
-                  </DropdownMenuItem>
-                  {!closed && !archived && (
+                  {canManage && (
+                    <DropdownMenuItem onSelect={() => setEditing(true)} data-testid="matter-edit">
+                      <Icon name="edit" style={{ fontSize: 16 }} /> Edit details
+                    </DropdownMenuItem>
+                  )}
+                  {canDelete && (
+                    <DropdownMenuItem onSelect={() => setDeleting(true)} data-testid="matter-delete">
+                      <Icon name="delete" style={{ fontSize: 16 }} /> Delete matter
+                    </DropdownMenuItem>
+                  )}
+                  {canManage && !closed && !archived && (
                     <DropdownMenuItem onSelect={() => setTemplating(true)} data-testid="matter-template">
                       <Icon name="create_new_folder" style={{ fontSize: 16 }} /> Folders from a template
                     </DropdownMenuItem>
                   )}
-                  {!closed && !pending && !archived && (
+                  {canManage && !closed && !pending && !archived && (
                     <DropdownMenuItem onSelect={() => setClosing(true)} data-testid="matter-close">
                       <Icon name="task_alt" style={{ fontSize: 16 }} /> Close matter
                     </DropdownMenuItem>
@@ -197,17 +211,18 @@ function MatterView({ detail }: { detail: MatterDetail }) {
           <Icon name="task_alt" className="text-muted-foreground" />
           <span className="min-w-0 flex-1">
             Closed{m.closed_date ? ` on ${formatDate(m.closed_date)}` : ""}.{m.outcome ? ` Outcome: ${m.outcome}` : ""}
+            {able?.read_only && <span data-testid="matter-read-only"> It is read-only until it is reopened.</span>}
           </span>
-          {canManage && (
+          {canLifecycle && (
             <Action onClick={() => setReopening(true)} icon="undo" testId="matter-reopen">
               Reopen
             </Action>
           )}
-          {canManage && <ArchiveMatterAction detail={detail} />}
+          {canLifecycle && <ArchiveMatterAction detail={detail} />}
         </div>
       )}
       {pending && <PendingMatterBanner detail={detail} canManage={canManage} />}
-      {archived && <ArchivedMatterBanner detail={detail} canManage={canManage} />}
+      {archived && <ArchivedMatterBanner detail={detail} canManage={canLifecycle} />}
 
       <div className="sticky top-0 z-10 -mx-6 border-b border-border bg-background/90 px-6 backdrop-blur lg:-mx-10 lg:px-10">
         <div className="flex gap-1 overflow-x-auto" role="tablist">
@@ -245,6 +260,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
       {templating && <MatterTemplateDialog matterId={m.matter_id} matterType={m.matter_type} open onClose={() => setTemplating(false)} />}
       {closing && <CloseMatterDialog detail={detail} open onClose={() => setClosing(false)} />}
       {reopening && <ReopenMatterDialog detail={detail} open onClose={() => setReopening(false)} />}
+      {deleting && <DeleteMatterDialog detail={detail} open onClose={() => setDeleting(false)} onDeleted={() => navigate("/matters", { replace: true })} />}
     </div>
   );
 }

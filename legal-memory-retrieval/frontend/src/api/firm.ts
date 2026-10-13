@@ -109,6 +109,10 @@ export const runConflictCheck = (names: string[], purpose = '', matterId?: strin
 export const recordConflictCheck = (id: string, checkId: string) =>
   apiFetch<MatterBrief>(`/api/matters/${enc(id)}/conflict-check`, json('POST', { check_id: checkId }))
 export const openMatter = (id: string) => apiFetch<MatterBrief>(`/api/matters/${enc(id)}/open`, json('POST'))
+export const deleteCheck = (id: string) =>
+  apiFetch<{ allowed: boolean; holds: Record<string, number> }>(`/api/matters/${enc(id)}/delete-check`)
+export const deleteMatter = (id: string, reason: string) =>
+  apiFetch<{ deleted: boolean; matter_number: string | null }>(`/api/matters/${enc(id)}`, json('DELETE', { reason }))
 export const archiveMatter = (id: string) => apiFetch<MatterBrief>(`/api/matters/${enc(id)}/archive`, json('POST'))
 export const unarchiveMatter = (id: string, reason: string) =>
   apiFetch<MatterBrief>(`/api/matters/${enc(id)}/unarchive`, json('POST', { reason }))

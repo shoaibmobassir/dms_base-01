@@ -42,7 +42,9 @@ def client() -> TestClient:
 # Firm settings the suite written before plan 21 assumes: a new matter opens at once. The
 # MVP default (a conflict check first) is covered by tests/test_matter_numbers_and_opening.py, which
 # sets it for itself. Whatever the firm had stored is put back when the run ends.
-_PINNED_SETTINGS = {"matters.require_conflict_check": False}
+# Likewise it edits documents in seeded matters that are closed; the read-only rule is covered by
+# tests/test_matter_rules.py, which switches it on for itself.
+_PINNED_SETTINGS = {"matters.require_conflict_check": False, "matters.closed_read_only": False}
 
 
 @pytest.fixture(scope="session", autouse=True)

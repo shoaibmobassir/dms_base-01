@@ -215,11 +215,14 @@ def matter_detail(
 
             # What the viewer may do here (the page shows edit controls accordingly).
             my_level = access.matter_level(conn, member_id, matter_id)
+            from app.firm.matters import abilities
+
+            able = abilities(conn, member_id, matter_id)
             from app.firm import profile_fields
 
             # Profile fields grouped under their headings, with list labels and people's names resolved.
             profile = profile_fields.sections(conn, "matter", matter.get("profile"), applies=matter.get("matter_type"))
-    return {"service": SERVICE, "matter": matter, "team": team, "documents": docs, "my_level": my_level,
+    return {"service": SERVICE, "matter": matter, "team": team, "documents": docs, "my_level": my_level, "abilities": able,
             "profile_sections": profile}
 
 

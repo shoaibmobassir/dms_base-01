@@ -14,6 +14,8 @@ import {
   createMatter,
   getCloseCheck,
   reopenMatter,
+  deleteCheck,
+  deleteMatter,
   deleteArgument,
   deleteEvent,
   firmError,
@@ -248,6 +250,40 @@ export function ReopenMatterDialog({ detail, open, onClose }: { detail: MatterDe
         {(f) => <textarea {...f} className={`${inputCls} min-h-20`} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="reopen-reason" />}
       </Field>
       <Footer busy={busy} error={error} onCancel={onClose} onSubmit={() => void submit()} label="Reopen matter" disabled={!reason.trim()} testId="reopen-matter-submit" />
+    </Shell>
+  );
+}
+
+// ── delete ───────────────────────────────────────────────────────────────────
+
+const HOLDS: Record<string, string> = { documents: "documents", synced_files: "synced files", arguments: "arguments", projects: "projects" };
+
+/** Remove a matter created by mistake. One that holds documents cannot be deleted: it is closed and archived. */
+export function DeleteMatterDialog({ detail, open, onClose, onDeleted }: { detail: MatterDetail; open: boolean; onClose: () => void; onDeleted: () => void }) {
+  const m = detail.matter;
+  const { identityKey } = useApp();
+  const { run, busy, error } = useFirmWrite();
+  const [reason, setReason] = useState("");
+  const check = useQuery({ queryKey: [identityKey, "matter-delete-check", m.matter_id], queryFn: () => deleteCheck(m.matter_id) });
+  const holds = Object.entries(check.data?.holds ?? {});
+  const submit = async () => {
+    const out = await run(() => deleteMatter(m.matter_id, reason.trim()), `Matter ${m.matter_number ?? ""} deleted`.replace("  ", " "));
+    if (out) onDeleted();
+  };
+  return (
+    <Shell open={open} onClose={onClose} title={`Delete matter ${m.matter_number ?? m.matter_code}`} testId="delete-matter-dialog"
+      description="For a matter created by mistake. Its team, timeline and dates go with it; its number is not used again.">
+      {holds.length > 0 ? (
+        <p className="rounded-md border border-border bg-secondary/50 px-3 py-2" data-testid="delete-matter-blocked">
+          This matter holds {holds.map(([k, n]) => `${n} ${HOLDS[k] ?? k}`).join(", ")}, so it cannot be deleted. Close and archive it instead.
+        </p>
+      ) : (
+        <Field label="Why is it being deleted?" hint="Recorded in the audit trail. Required.">
+          {(f) => <textarea {...f} className={`${inputCls} min-h-20`} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="delete-matter-reason" />}
+        </Field>
+      )}
+      <Footer busy={busy} error={error} onCancel={onClose} onSubmit={() => void submit()} label="Delete matter"
+        disabled={!reason.trim() || holds.length > 0 || !check.data} testId="delete-matter-submit" />
     </Shell>
   );
 }

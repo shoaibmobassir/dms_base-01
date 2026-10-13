@@ -146,6 +146,48 @@ Work this creates is in the tracker as step S4b (below).
    migration work with every model unreachable. AI adds to the record; it is never needed to keep it.
 7. **Clean-room.** Vendor documentation tells us what lawyers need; schema, names, screens and words are our own.
 
+## 5a. Matters: who can do what
+
+A person's power over a matter comes from two places only: a **firm permission** (what their role lets them
+do anywhere) and their **level on that matter** (none, read, edit, manage). The page shows controls from the
+same answer the server enforces (`abilities` on the matter), so nobody sees a button that will be refused.
+
+**Level on a matter**
+
+| Level | Who has it |
+|---|---|
+| manage | The lead; anyone given a manage grant (directly or through a team); Risk, for the purpose of walls |
+| edit | Everyone on the matter team within their dates; anyone given an edit grant |
+| read | Anyone the matter's access mode lets in: *open* = the whole firm, *team* = the team and grants, *restricted* = named people only |
+| none | Everyone else, and anyone screened off (a screen beats every grant and every role) |
+
+**What each action needs**
+
+| Action | Needs | Notes |
+|---|---|---|
+| Open a new matter | `matters.create` (partners, Risk, administrators) | An administrator who opens a matter gets no place on it: opening is clerical. The lead named on the form manages it. |
+| See it, list it, find it, ask about it | read | One compiled access list feeds pages, search, Ask the Firm and counts alike. A hidden matter answers "not found", never "forbidden". |
+| Add or change contents: documents, folders, timeline, dates, arguments, related matters | edit | Reading is not enough to add a document, even on a matter open to the whole firm. |
+| Change its details, profile, template folders, team, access mode, grants | manage | |
+| Screen a person off; decide access requests | `walls.manage` / `access_requests.decide` (Risk) | |
+| Record the conflict check, open a pending matter | manage | Opening needs a cleared or waived check when the firm requires one. |
+| Close, reopen, archive, bring back | manage | Reopening and bringing back need a reason. Open court dates must be dealt with before closing. |
+| Delete | `matters.delete` (administrators, Risk) and being able to see the matter; or manage, while the matter is still Pending | Only a matter that holds nothing: no documents (the trash counts), synced files, arguments or projects. Otherwise: close and archive. A reason is required and audited. The number is never given to another matter. |
+
+**Closed and archived matters are read-only.** Whoever asks, the level is capped at read: nothing is added
+or changed until the matter is reopened. Three things stay possible for those who manage it, because the
+world keeps moving after a matter closes: its life cycle (reopen, archive, bring back), its team (people
+leave), and its access list (walls go up). A firm can switch the rule off (`matters.closed_read_only`).
+
+**Why this shape.** iManage and NetDocuments both separate *who administers the system* from *who can read a
+client's file*, and both make a closed workspace read-only. We keep both ideas and add two of our own: the
+reason for every refusal is said in plain words, and an empty matter created by mistake can be removed
+cleanly instead of lingering as a closed stub. Deleting a matter with documents is deliberately impossible
+from the matter page; destroying records is a retention decision with its own approval (step S14).
+
+**Known gap, for S11.** Risk's `walls.manage` currently counts as manage on every matter, which also lets
+Risk change a matter's details. It should cover the access list only. Tightened with the roles work.
+
 ## 6. What still needs the owner
 
 Only things I cannot create or sign: the identity and mail accounts (I1–I3), cloud account and region approval (I4,

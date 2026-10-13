@@ -22,7 +22,7 @@ const ALL_FEATURES = {
   FEATURE_PROJECTS: "true",
   FEATURE_KNOWLEDGE: "true",
   // …and assume a matter opens as soon as it is created (the MVP default asks for a conflict check first).
-  FIRM_SETTING_DEFAULTS: JSON.stringify({ "matters.require_conflict_check": false }),
+  FIRM_SETTING_DEFAULTS: JSON.stringify({ "matters.require_conflict_check": false, "matters.closed_read_only": false }),
 };
 // Anchored to the file name: a checkout's own folder may contain "mvp-".
 const MVP_SPECS = /[\\/]mvp-[^\\/]*\.spec\.ts$/;

@@ -94,7 +94,29 @@ def filing_block(conn, matter_id: str) -> str | None:
     row = one(conn, "SELECT status FROM matters WHERE matter_id = %s", (matter_id,))
     if row and row["status"] == "Pending" and not firm_settings.get(conn, "matters.pending_accepts_documents"):
         return "This matter is still pending. It opens once its conflict check is cleared; documents can be added after that."
+    if row and row["status"] in access.FROZEN and firm_settings.get(conn, "matters.closed_read_only"):
+        return f"This matter is {row['status'].lower()}, so it is read-only. Reopen it to add documents."
     return None
+
+
+def abilities(conn, member_id: str | None, matter_id: str) -> dict:
+    """What this person may do on this matter: the page shows controls from this, the server enforces the same.
+
+    edit: add and change its contents. manage: change its details, team and access. lifecycle: close, reopen,
+    archive (stays true on a read-only matter for those who manage it). delete: see ``delete_matter``.
+    """
+    own = access.matter_level(conn, member_id, matter_id, frozen_ok=True)
+    now = access.matter_level(conn, member_id, matter_id)
+    status = (one(conn, "SELECT status FROM matters WHERE matter_id = %s", (matter_id,)) or {}).get("status")
+    holder = access.has_permission(conn, member_id, "matters.delete")
+    return {
+        "level": now,
+        "edit": now in ("edit", "manage"),
+        "manage": now == "manage",
+        "lifecycle": own == "manage",
+        "read_only": own in ("edit", "manage") and now == "read",
+        "delete": own != "none" and (holder or (status == "Pending" and own == "manage")),
+    }
 
 
 # ── matters ──────────────────────────────────────────────────────────────────
@@ -283,7 +305,7 @@ def _open_items(conn, matter_id: str) -> dict:
 @guard
 def close_check(conn, actor: str | None, matter_id: str) -> dict:
     """What is still open on the matter: shown before closing it."""
-    require_level(conn, actor, matter_id, "manage")
+    require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     m = _matter(conn, matter_id)
     return {"matter_id": matter_id, "status": m["status"], **_open_items(conn, matter_id)}
 
@@ -292,13 +314,13 @@ def close_check(conn, actor: str | None, matter_id: str) -> dict:
 def close_matter(conn, actor: str | None, matter_id: str, outcome: str, closed_date: str | None = None,
                  resolve_deadlines: bool = False, row_version: int | None = None) -> dict:
     """Resolve a matter: close it with an outcome. Open court dates must be handled first (or marked done here)."""
-    require_level(conn, actor, matter_id, "manage")
+    require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     before = _matter(conn, matter_id)
     check_version(before["row_version"], row_version, "matter")
     if before["status"] in ("Closed", "Archived"):
         raise FirmError(409, "The matter is already closed")
     if before["status"] == "Pending":
-        raise FirmError(409, "A pending matter was never opened; delete it or open it first")
+        raise FirmError(409, "A pending matter was never opened: open it first, or delete it")
     outcome = _text(outcome, "outcome", required=True, limit=2000)
     day = str(closed_date or date.today().isoformat())
     if day < str(before.get("opened_date") or "0000-00-00"):
@@ -325,7 +347,7 @@ def close_matter(conn, actor: str | None, matter_id: str, outcome: str, closed_d
 @guard
 def reopen_matter(conn, actor: str | None, matter_id: str, reason: str) -> dict:
     """Reopen a closed matter; the reason is recorded."""
-    require_level(conn, actor, matter_id, "manage")
+    require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     before = _matter(conn, matter_id)
     if before["status"] != "Closed":
         raise FirmError(409, "Only a closed matter can be reopened")
@@ -340,6 +362,56 @@ def reopen_matter(conn, actor: str | None, matter_id: str, reason: str) -> dict:
                  detail={"reason": reason, "previous_outcome": str(before.get("outcome") or "")[:500]})
     refresh_matter_profile(matter_id)
     return get_matter_brief(conn, matter_id)
+
+
+# ── delete ───────────────────────────────────────────────────────────────────
+
+def delete_blockers(conn, matter_id: str) -> dict:
+    """What the matter holds that must never be lost by deleting it. Empty = it can be deleted."""
+    counts = one(conn, """
+        SELECT (SELECT count(*) FROM documents WHERE matter_id = %(m)s) AS documents,
+               (SELECT count(*) FROM arguments WHERE matter_id = %(m)s) AS arguments,
+               (SELECT count(*) FROM projects WHERE matter_id = %(m)s) AS projects""", {"m": matter_id})
+    return {k: v for k, v in counts.items() if v}
+
+
+@guard
+def delete_matter(conn, actor: str | None, matter_id: str, reason: str) -> dict:
+    """Remove a matter that was created by mistake. Its number is not given to another matter.
+
+    Who: holders of the ``matters.delete`` permission (administrators, Risk) who can see the matter; and the
+    people who manage a matter that is still Pending (it was never opened, so nothing rests on it).
+    Never when it holds documents (including ones in the trash), arguments or projects: such a
+    matter is closed and archived instead, and its records follow the retention rules.
+    """
+    own = access.matter_level(conn, actor, matter_id, frozen_ok=True)
+    before = one(conn, "SELECT * FROM matters WHERE matter_id = %s FOR UPDATE", (matter_id,))
+    if before is None or own == "none":
+        raise FirmError(404, "Matter not found or access denied")
+    if not (access.has_permission(conn, actor, "matters.delete") or (before["status"] == "Pending" and own == "manage")):
+        raise FirmError(403, "Only an administrator or Risk can delete a matter. A matter that is no longer needed is closed and archived.")
+    reason = _text(reason, "reason", required=True, limit=1000)
+    holds = delete_blockers(conn, matter_id)
+    if holds:
+        said = ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in holds.items())
+        raise FirmError(409, f"This matter holds {said}, so it cannot be deleted. Close and archive it instead.", {"holds": holds})
+    # Rows an upload or a sync left behind for documents that are gone (the matter holds none, checked above).
+    conn.execute("DELETE FROM source_file_permissions WHERE source_file_id IN (SELECT source_file_id FROM source_files WHERE matter_id = %s)", (matter_id,))
+    conn.execute("DELETE FROM source_files WHERE matter_id = %s", (matter_id,))
+    conn.execute("DELETE FROM workspace_folders WHERE container_kind = 'matter' AND container_id = %s", (matter_id,))
+    conn.execute("DELETE FROM upload_batches WHERE matter_id = %s", (matter_id,))
+    conn.execute(
+        """INSERT INTO matter_tombstones (matter_id, client_id, client_matter_seq, matter_number, matter_code, title, status, deleted_by, reason)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (matter_id) DO NOTHING""",
+        (matter_id, before.get("client_id"), before.get("client_matter_seq"), before.get("matter_number"), before.get("matter_code"),
+         before["title"], before["status"], actor, reason))
+    conn.execute("DELETE FROM matters WHERE matter_id = %s", (matter_id,))  # team, grants, timeline, dates go with it
+    gone = {"matter_number": before.get("matter_number"), "matter_code": before.get("matter_code"), "title": before["title"],
+            "client_id": before.get("client_id"), "status": before["status"], "reason": reason}
+    emit(conn, "matter.deleted", "matter", matter_id, actor=actor, payload=gone)
+    conn.commit()
+    audit.record("matter.delete", member_id=actor, object_type="matter", object_id=matter_id, detail=gone)
+    return {"deleted": True, "matter_id": matter_id, "matter_number": before.get("matter_number")}
 
 
 # ── pending -> open, closed -> archived ──────────────────────────────────────
@@ -361,7 +433,7 @@ def _status_change(conn, actor: str | None, matter_id: str, before: dict, status
 @guard
 def record_conflict_check(conn, actor: str | None, matter_id: str, check_id: str) -> dict:
     """Attach the conflict check that covers this matter's parties. It does not open the matter."""
-    require_level(conn, actor, matter_id, "manage")
+    require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     before = _matter(conn, matter_id)
     if before["status"] == "Archived":
         raise FirmError(409, "An archived matter cannot be changed")
@@ -382,7 +454,7 @@ def record_conflict_check(conn, actor: str | None, matter_id: str, check_id: str
 @guard
 def open_matter(conn, actor: str | None, matter_id: str) -> dict:
     """Pending -> Open. Needs a cleared (or waived) conflict check on record when the firm requires one."""
-    require_level(conn, actor, matter_id, "manage")
+    require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     before = _matter(conn, matter_id)
     if before["status"] != "Pending":
         raise FirmError(409, "Only a pending matter can be opened this way")
@@ -399,7 +471,7 @@ def open_matter(conn, actor: str | None, matter_id: str) -> dict:
 @guard
 def archive_matter(conn, actor: str | None, matter_id: str) -> dict:
     """Closed -> Archived: the matter leaves everyday lists; nothing is deleted."""
-    require_level(conn, actor, matter_id, "manage")
+    require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     before = _matter(conn, matter_id)
     if before["status"] != "Closed":
         raise FirmError(409, "Only a closed matter can be archived")
@@ -409,7 +481,7 @@ def archive_matter(conn, actor: str | None, matter_id: str) -> dict:
 @guard
 def unarchive_matter(conn, actor: str | None, matter_id: str, reason: str) -> dict:
     """Archived -> Closed; the reason is recorded."""
-    require_level(conn, actor, matter_id, "manage")
+    require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     before = _matter(conn, matter_id)
     if before["status"] != "Archived":
         raise FirmError(409, "The matter is not archived")
@@ -424,7 +496,7 @@ def unarchive_matter(conn, actor: str | None, matter_id: str, reason: str) -> di
 def set_staff(conn, actor: str | None, matter_id: str, member_id: str, role: str, started_at: str | None,
               ended_at: str | None) -> dict:
     """Add someone to the matter team or change their role/dates (dates control team access)."""
-    require_level(conn, actor, matter_id, "manage")
+    require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     _member(conn, member_id)
     if role not in ROLES:
         raise FirmError(422, f"role must be one of {', '.join(ROLES)}")
@@ -460,7 +532,7 @@ def set_staff(conn, actor: str | None, matter_id: str, member_id: str, role: str
 
 @guard
 def remove_staff(conn, actor: str | None, matter_id: str, member_id: str) -> dict:
-    require_level(conn, actor, matter_id, "manage")
+    require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     row = one(conn, "SELECT role_on_matter FROM matter_members WHERE matter_id = %s AND member_id = %s", (matter_id, member_id))
     if row is None:
         raise FirmError(404, "Not on the matter team")

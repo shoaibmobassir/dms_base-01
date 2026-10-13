@@ -65,10 +65,11 @@ def guard(fn):
     return wrapped
 
 
-def require_level(conn, member_id: str | None, matter_id: str, level: str) -> str:
+def require_level(conn, member_id: str | None, matter_id: str, level: str, *, frozen_ok: bool = False) -> str:
+    """``frozen_ok``: allowed on a closed or archived matter too (its life cycle, its team)."""
     if one(conn, "SELECT 1 AS ok FROM matters WHERE matter_id = %s", (matter_id,)) is None:
         raise FirmError(404, "Matter not found or access denied")
-    return access.require_matter_level(conn, member_id, matter_id, level)
+    return access.require_matter_level(conn, member_id, matter_id, level, frozen_ok=frozen_ok)
 
 
 def check_version(current: int, given: int | None, what: str) -> None:

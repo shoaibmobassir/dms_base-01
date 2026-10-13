@@ -58,6 +58,8 @@ REGISTRY: tuple[Setting, ...] = (
        "A new matter stays Pending until a conflict check with a result is attached.", "Matters"),
     _s("matters.pending_accepts_documents", "bool", False, "Documents can be filed into a Pending matter",
        "Off: uploads and email wait until the matter is open.", "Matters"),
+    _s("matters.closed_read_only", "bool", True, "A closed or archived matter is read-only",
+       "Nothing can be added or changed until the matter is reopened. Its access list and team can still be updated.", "Matters"),
     _s("matters.default_access", "choice", "team", "Who can see a new matter",
        "The starting point; the responsible partner can change it per matter.", "Matters",
        choices=(("open", "Everyone in the firm"), ("team", "The matter team only"), ("restricted", "Named people only"))),
