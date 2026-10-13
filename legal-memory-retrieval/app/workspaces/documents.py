@@ -446,8 +446,10 @@ def rename_folder(conn, actor: str | None, kind: str, cid: str, path: str, new_p
     conn.execute(f"""UPDATE document_links SET folder_path = {swap.format(col='folder_path')}
                      WHERE container_kind = %(kind)s AND container_id = %(cid)s
                        AND (folder_path = %(old)s OR folder_path LIKE %(like)s)""", p)
-    conn.execute(f"""INSERT INTO workspace_folders (container_kind, container_id, path, created_by, from_template, fixed, purpose)
-                     SELECT container_kind, container_id, {swap.format(col='path')}, created_by, from_template, fixed, purpose FROM workspace_folders
+    conn.execute(f"""INSERT INTO workspace_folders (container_kind, container_id, path, created_by, from_template, fixed, purpose,
+                                                    default_class, default_profile)
+                     SELECT container_kind, container_id, {swap.format(col='path')}, created_by, from_template, fixed, purpose,
+                            default_class, default_profile FROM workspace_folders
                      WHERE container_kind = %(kind)s AND container_id = %(cid)s AND (path = %(old)s OR path LIKE %(like)s)
                      ON CONFLICT DO NOTHING""", p)
     conn.execute("""DELETE FROM workspace_folders WHERE container_kind = %(kind)s AND container_id = %(cid)s

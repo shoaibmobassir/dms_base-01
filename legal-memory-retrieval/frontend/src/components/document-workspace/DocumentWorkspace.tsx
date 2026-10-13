@@ -1,3 +1,4 @@
+import { DocumentProfilePanel } from "@/components/documents/DocumentProfile";
 import { useSurface } from "@/api/surface";
 import { IfFeature } from "@/components/common/IfFeature";
 import { DocNumber } from "@/components/documents/DocNumber";
@@ -1250,11 +1251,7 @@ function InfoPanel({
 }) {
   return (
     <div className="space-y-4 text-sm" data-testid="document-info">
-      <div>
-        <SectionLabel>Document</SectionLabel>
-        <p className="mt-1 font-medium">{doc.title}</p>
-        <p className="text-xs text-muted-foreground">{doc.document_type}</p>
-      </div>
+      <DocumentProfilePanel doc={doc} />
       <div>
         <SectionLabel>{unitLabel}s</SectionLabel>
         <p className="mt-1">{unitTotal.toLocaleString()}</p>

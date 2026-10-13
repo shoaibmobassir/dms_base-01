@@ -1,8 +1,9 @@
+import { UploadProfileFields, type UploadProfile } from "@/components/documents/DocumentProfile";
 import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ingestDocument } from "@/api/resources";
-import { ACCEPTED_TYPES, fileProblem, pathOf, uploadToMatter, type UploadOutcome } from "@/api/uploads";
+import { ACCEPTED_HINT, ACCEPTED_TYPES, fileProblem, pathOf, uploadToMatter, type UploadOutcome } from "@/api/uploads";
 import { MatterPicker, type MatterOption } from "@/components/common/MatterPicker";
 import { Icon } from "@/components/common/primitives";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,8 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [outcomes, setOutcomes] = useState<UploadOutcome[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // What the files are; left empty, the folder's defaults apply and the documents start as drafts.
+  const [said, setSaid] = useState<UploadProfile>({});
 
   const add = (list: FileList | File[]) => {
     const next = [...files];
@@ -104,6 +107,7 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
       const result = await uploadToMatter(matter.matter_id, valid, {
         signal: abort.current.signal,
         onProgress: (done, total) => setProgress([done, total]),
+        profile: said,
       });
       setOutcomes(result);
       await queryClient.invalidateQueries();
@@ -124,14 +128,14 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
       <div className="space-y-3" data-testid="upload-results">
         <ul className="divide-y divide-border rounded-md border border-border">
           {outcomes.map((o) => (
-            <li key={pathOf(o.file)} className="flex items-center gap-2 px-3 py-2 text-sm">
+            <li key={o.path} className="flex items-center gap-2 px-3 py-2 text-sm">
               <Icon
                 name={o.status === "failed" ? "error" : o.status === "duplicate" ? "content_copy" : "check_circle"}
                 className={o.status === "failed" ? "text-destructive" : o.status === "duplicate" ? "text-muted-foreground" : "text-success"}
                 style={{ fontSize: 18 }}
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate">{pathOf(o.file)}</span>
+                <span className="block truncate">{o.path}</span>
                 <span className="block text-xs text-muted-foreground">
                   {o.status === "indexed" ? "Added and indexed" : o.status === "duplicate" ? "Already in the firm's records" : o.error}
                 </span>
@@ -153,6 +157,7 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
 
   return (
     <div className="space-y-3">
+      <UploadProfileFields value={said} onChange={setSaid} />
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -185,7 +190,7 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
             e.target.value = "";
           }}
         />
-        <p className="text-xs text-muted-foreground">PDF, Word (.docx) or text, up to 50 MB each. A folder keeps its folder names.</p>
+        <p className="text-xs text-muted-foreground">{ACCEPTED_HINT}. A folder or a zip keeps its folder names.</p>
         <input
           ref={input}
           type="file"

@@ -33,6 +33,7 @@ from app.documents import (
 )
 from app.documents import archive as archive_svc
 from app.documents import numbers
+from app.firm import profile_fields
 from app.documents.anchor import AnchorTarget, resolve_anchor
 from app.documents.canonical import (
     get_version_blocks,
@@ -67,7 +68,8 @@ def documents_list(
     client_id: str | None = Query(default=None),
     doc_type: str | None = Query(default=None),
     author: str | None = Query(default=None),
-    sort: str | None = Query(default=None, description="date, title, type, author or matter"),
+    status: str | None = Query(default=None, description="document status, e.g. Final"),
+    sort: str | None = Query(default=None, description="date, title, type, author, matter or number"),
     dir: str | None = Query(default=None, pattern="^(asc|desc)$"),
     homes: str = Query(default="matter", pattern="^(matter|all)$",
                        description="matter: the firm's matter documents (default); all: also projects, your library and templates"),
@@ -90,6 +92,8 @@ def documents_list(
             " OR d.document_id ILIKE %(q_like)s"
             " OR d.author_name ILIKE %(q_like)s"
             " OR d.body ILIKE %(q_like)s"
+            # …or any profile value (court filing number, parties, the firm's own fields)
+            " OR " + profile_fields.search_clause("d")
             # A document number ("85423" or "85423.4") finds that document even when no text matches.
             + (" OR d.doc_number = %(q_number)s" if numbers.parse(q) else "")
             + ")"
@@ -106,6 +110,9 @@ def documents_list(
     if doc_type:
         wheres.append("d.document_type = %(doc_type)s")
         params["doc_type"] = doc_type
+    if status:
+        wheres.append("lower(d.status) = lower(%(status)s)")
+        params["status"] = status
     if author:
         wheres.append("d.author_name ILIKE %(author_like)s")
         params["author_like"] = f"%{author}%"
@@ -113,7 +120,7 @@ def documents_list(
     sql = f"""
         SELECT d.document_id, d.doc_number, d.matter_id, d.matter_code, d.title,
                d.document_type, d.author_name, d.doc_date, d.status, d.version,
-               d.mime_type, m.title AS matter_title, da.visibility AS privacy,
+               d.mime_type, m.title AS matter_title, m.matter_number, da.visibility AS privacy, d.profile,
                d.home_kind, d.home_id, coalesce(d.folder_path, '') AS folder_path,
                CASE d.home_kind WHEN 'project' THEN pr.title
                     WHEN 'library' THEN CASE WHEN d.home_id = %(member_id)s THEN 'My library' ELSE 'Library of ' || lo.name END
@@ -245,6 +252,49 @@ def ingest_job_retry(
     result = retry_ingest_job(job_id, req.manifest)
     result["service"] = SERVICE
     return result
+
+
+class ProfilePatch(BaseModel):
+    """Any of: title, document_type, status, doc_date, author_name, profile ({field: value}; null clears a field)."""
+    changes: dict
+
+
+class ProfileBulk(BaseModel):
+    document_ids: list[str]
+    changes: dict
+
+
+def _profile_call(fn, *args):
+    from app.firm import FirmError
+
+    with connect() as conn:
+        try:
+            return fn(conn, *args)
+        except FirmError as exc:
+            conn.rollback()
+            raise HTTPException(status_code=exc.status, detail={"message": exc.detail, **exc.extra}) from exc
+
+
+@router.post("/profile/bulk")
+def documents_profile_bulk(body: ProfileBulk, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Give many documents the same class, status, date or profile values; says which succeeded."""
+    from app.documents import profile as doc_profile
+
+    return {"service": SERVICE, **_profile_call(doc_profile.bulk_update, member_id, body.document_ids, body.changes)}
+
+
+@router.get("/{document_id}/profile")
+def document_profile(document_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.documents import profile as doc_profile
+
+    return {"service": SERVICE, **_profile_call(doc_profile.get_profile, member_id, document_id)}
+
+
+@router.patch("/{document_id}/profile")
+def document_profile_update(document_id: str, body: ProfilePatch, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.documents import profile as doc_profile
+
+    return {"service": SERVICE, **_profile_call(doc_profile.update_profile, member_id, document_id, body.changes)}
 
 
 @router.get("/by-number/{ref}")

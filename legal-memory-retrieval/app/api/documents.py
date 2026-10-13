@@ -222,7 +222,7 @@ def document_detail_enriched(
         SELECT d.document_id, d.matter_id, d.matter_code, d.client_id, d.title,
                d.document_type, d.author_name, d.doc_date, d.status, d.version,
                d.parent_document_id, d.version_group, d.current_version_id,
-               d.source_uri, d.doc_number,
+               d.source_uri, d.doc_number, d.profile,
                CASE WHEN %(lean)s THEN NULL ELSE d.body END AS body
         FROM documents d
         LEFT JOIN permissions p ON p.matter_id = d.matter_id
@@ -282,6 +282,9 @@ def document_detail_enriched(
             doc["display_number"] = numbers.display(
                 doc.get("doc_number"), (doc.get("current_version") or {}).get("version_number") or 1
             )
+            from app.firm import profile_fields
+
+            doc["profile_sections"] = profile_fields.sections(conn, "document", doc.get("profile"))
             doc["chunk_count"] = chunk_count
             doc["block_count"] = block_count
             doc["page_count"] = page_count

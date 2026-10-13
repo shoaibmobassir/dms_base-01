@@ -7,7 +7,7 @@ import { CitationDocumentPanel, type PanelSource, sourceFromCitation } from "@/c
 import { HistoryPane } from "@/components/chat/HistoryPane";
 import { type MatterChoice, MatterScopePicker } from "@/components/chat/MatterScopePicker";
 import type { MatterOption } from "@/components/common/MatterPicker";
-import { fileProblem, uploadToMatter } from "@/api/uploads";
+import { fileProblem, isZip, uploadToMatter } from "@/api/uploads";
 import { useMatter } from "@/api/resources";
 import { errorText } from "@/components/chat/MessageParts";
 import { Icon } from "@/components/common/primitives";
@@ -404,7 +404,7 @@ export function ChatPage() {
 
   /** File an uploaded document in the conversation's matter (asking which one if there is none), index it, and return it as an attachment. */
   const uploadDocument = async (file: File): Promise<Attachment | null> => {
-    const problem = fileProblem(file);
+    const problem = isZip(file) ? "Attach one document at a time, not a zip." : fileProblem(file);
     if (problem) {
       toast.error(`${file.name}: ${problem}`);
       return null;

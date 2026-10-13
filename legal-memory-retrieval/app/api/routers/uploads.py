@@ -1,6 +1,7 @@
 """Upload batch API — folder-preserving multi-file ingest (FirmOS)."""
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -12,7 +13,7 @@ from app.auth.deps import resolve_member
 from app.config import settings
 from app.db.connection import connect
 from app.ingest.upload_batch import create_upload_batch, get_upload_batch, process_upload_batch
-from app.ingest.upload_policy import UploadRejected
+from app.ingest.upload_policy import UploadRejected, expand_zip, is_zip_upload
 
 router = APIRouter(tags=["uploads"])
 
@@ -83,6 +84,8 @@ def create_batch(
     container_kind: str = Form(default="matter"),
     container_id: Optional[str] = Form(default=None),
     folder_prefix: str = Form(default=""),
+    # What these files are, as JSON: {"document_type", "status", "doc_date", "author_name", "profile": {field: value}}.
+    profile: Optional[str] = Form(default=None),
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     """
@@ -114,14 +117,48 @@ def create_batch(
         raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
     _require_workspace(container_kind, container_id, member_id)
     matter_id = container_id if container_kind == "matter" else None
+    said = None
+    if profile:
+        import json as _json
+
+        from app.documents import profile as doc_profile
+
+        try:
+            raw = _json.loads(profile)
+            if not isinstance(raw, dict):
+                raise ValueError
+        except ValueError:
+            raise HTTPException(status_code=422, detail="profile must be a JSON object") from None
+        try:
+            with connect() as conn:
+                said = doc_profile.for_upload(conn, raw)
+        except FirmError as exc:
+            raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
 
     payloads = []
+    left_out: list[dict] = []
     for i, uf in enumerate(files):
         if relative_paths and i < len(relative_paths) and relative_paths[i]:
             rel = relative_paths[i]
         else:
             rel = uf.filename or f"file_{i}"
+        if is_zip_upload(rel):
+            # A zip is unpacked here: its files are filed under a folder named after it, keeping their folders.
+            try:
+                inside, skipped = expand_zip(rel, uf.file, max_file_bytes=settings.max_upload_file_mb * 1024 * 1024,
+                                             max_total_bytes=settings.max_upload_batch_mb * 1024 * 1024)
+            except UploadRejected as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            parent = str(Path(rel).parent).replace("\\", "/")
+            prefix = "" if parent in ("", ".") else parent + "/"
+            payloads.extend((prefix + path, body) for path, body in inside)
+            left_out.extend({**s, "zip": rel} for s in skipped)
+            continue
         payloads.append((rel, uf.file))
+    if not payloads:
+        raise HTTPException(status_code=400, detail="The zip holds no files that can be uploaded" if left_out else "No files uploaded")
+    if len(payloads) > settings.max_upload_files:
+        raise HTTPException(status_code=413, detail=f"At most {settings.max_upload_files} files per upload")
 
     try:
         result = create_upload_batch(
@@ -132,6 +169,7 @@ def create_batch(
             container_kind=container_kind,
             container_id=container_id,
             folder_prefix=folder_prefix,
+            profile=said,
         )
     except UploadRejected as exc:
         audit.record("upload.create", member_id=member_id, outcome="denied", object_type=container_kind,
@@ -144,7 +182,7 @@ def create_batch(
     audit.record("upload.create", member_id=member_id, object_type="upload_batch", object_id=result["batch_id"],
                  matter_id=matter_id, detail={"files": [f["relative_path"] for f in result["files"]],
                                               "kind": container_kind, "id": container_id})
-    return {"service": SERVICE, **result}
+    return {"service": SERVICE, **result, "left_out": left_out}
 
 
 @router.get("/batches")

@@ -39,19 +39,21 @@ export function useWorkspaceUpload(kind: WorkspaceKind, id: string, onDone?: (do
         }
         const failures: string[] = [];
         let duplicates = 0;
+        let stored = files.length; // a zip gives one result per file inside it
         if (files.length) {
           const outcomes = await uploadToWorkspace(kind, id, files, {
             folderPrefix: folder,
             onProgress: (done, total) => setProgress({ phase: "uploading", done: done + links.length, total: total + links.length }),
           });
+          stored = outcomes.length;
           for (const o of outcomes) {
-            if (o.status === "failed") failures.push(`${pathOf(o.file)}: ${o.error ?? "could not be read"}`);
+            if (o.status === "failed") failures.push(`${o.path}: ${o.error ?? "could not be read"}`);
             if (o.status === "duplicate") duplicates += 1;
             if (o.documentId) ids.push(o.documentId);
           }
         }
         await refresh();
-        const uploaded = files.length - failures.length - duplicates;
+        const uploaded = stored - failures.length - duplicates;
         const parts = [
           uploaded > 0 ? `${uploaded} uploaded` : null,
           links.length ? `${links.length} added from where ${links.length === 1 ? "it lives" : "they live"}` : null,

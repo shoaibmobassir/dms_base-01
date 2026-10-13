@@ -29,9 +29,9 @@ def _template(conn, template_id: str) -> dict:
 
 def _folders(conn, template_id: str) -> list[dict]:
     return [
-        {"path": r["path"], "creation": r["creation"], "purpose": r["purpose"], "fixed": r["fixed"]}
+        {"path": r["path"], "creation": r["creation"], "purpose": r["purpose"], "fixed": r["fixed"], "default_class": r["default_class"]}
         for r in conn.execute(
-            "SELECT path, creation, purpose, fixed FROM matter_template_folders WHERE template_id = %s ORDER BY sort_order, path",
+            "SELECT path, creation, purpose, fixed, default_class FROM matter_template_folders WHERE template_id = %s ORDER BY sort_order, path",
             (template_id,),
         ).fetchall()
     ]
@@ -116,8 +116,11 @@ def _clean_folders(folders: Any) -> list[dict]:
         for i in range(1, len(parts)):  # a child cannot exist without its parents
             parent = "/".join(parts[:i])
             if parent.lower() not in {p.lower() for p in out}:
-                out[parent] = {"path": parent, "creation": creation, "purpose": purpose, "fixed": False}
-        out[path] = {"path": path, "creation": creation, "purpose": purpose, "fixed": bool(item.get("fixed"))}
+                out[parent] = {"path": parent, "creation": creation, "purpose": purpose, "fixed": False,
+                               "default_class": "Email" if purpose == "email" else None}
+        out[path] = {"path": path, "creation": creation, "purpose": purpose, "fixed": bool(item.get("fixed")),
+                     # An email folder files email unless the template says otherwise.
+                     "default_class": (str(item.get("default_class") or "").strip()[:200] or ("Email" if purpose == "email" else None))}
     if len(out) > MAX_FOLDERS:
         raise FirmError(422, f"A template can hold at most {MAX_FOLDERS} folders")
     # A folder made with the matter cannot sit under one that is only optional.
@@ -134,8 +137,9 @@ def _write_folders(conn, template_id: str, folders: list[dict]) -> None:
     conn.execute("DELETE FROM matter_template_folders WHERE template_id = %s", (template_id,))
     for i, f in enumerate(folders, start=1):
         conn.execute(
-            "INSERT INTO matter_template_folders (template_id, path, creation, purpose, fixed, sort_order) VALUES (%s, %s, %s, %s, %s, %s)",
-            (template_id, f["path"], f["creation"], f["purpose"], f["fixed"], i * 10),
+            "INSERT INTO matter_template_folders (template_id, path, creation, purpose, fixed, sort_order, default_class) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            (template_id, f["path"], f["creation"], f["purpose"], f["fixed"], i * 10, f.get("default_class")),
         )
 
 
@@ -262,9 +266,9 @@ def add_folders(conn, actor: str | None, matter_id: str, template_id: str, optio
         if r["path"].lower() in existing:
             continue
         conn.execute(
-            """INSERT INTO workspace_folders (container_kind, container_id, path, created_by, from_template, fixed, purpose)
-               VALUES ('matter', %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING""",
-            (matter_id, r["path"], actor, template_id, r["fixed"], r["purpose"]),
+            """INSERT INTO workspace_folders (container_kind, container_id, path, created_by, from_template, fixed, purpose, default_class)
+               VALUES ('matter', %s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING""",
+            (matter_id, r["path"], actor, template_id, r["fixed"], r["purpose"], r["default_class"]),
         )
         added.append(r["path"])
     return added

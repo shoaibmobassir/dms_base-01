@@ -204,6 +204,8 @@ class TemplateFolder(BaseModel):
     creation: str = "with_matter"
     purpose: str = "documents"
     fixed: bool = False
+    # The class a document filed here starts with (email folders default to Email).
+    default_class: str | None = Field(default=None, max_length=200)
 
 
 class TemplateCreate(BaseModel):

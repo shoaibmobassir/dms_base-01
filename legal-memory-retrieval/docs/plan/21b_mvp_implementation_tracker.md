@@ -57,13 +57,14 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 ### M3 Document store
 | Item | Status | Evidence / gap |
 |---|---|---|
-| Upload single / many / folder, policy by file bytes | ✅ | `upload_batches`, `upload_policy.py` (pdf, docx, xlsx, pptx, odt, doc, xls, msg, rtf, txt, md, csv, eml) |
-| Zip expansion, resumable upload | ⬜ | |
+| Upload single / many / folder, policy by file bytes | ✅ | `upload_batches`, `upload_policy.py` (pdf, docx, xlsx, pptx, odt, doc, xls, ppt, msg, rtf, txt, md, csv, eml, png, jpg, tif) |
+| Zip expansion | ✅ | `expand_zip`: unpacked under a folder named after the zip, folders kept; unsafe paths, nested zips, password-protected and unaccepted entries are left out and reported (`left_out`); entry count and unpacked size capped |
+| Resumable upload | ⬜ | Wave 2 |
 | Virus scan hook | 🟡 | ClamAV client present, off by default |
-| Text extraction | 🟡 | PDF, DOCX, text only; xlsx/pptx/doc/rtf/msg/eml stored as "binary artifact" with no text |
-| OCR for scans and photos | ⬜ | |
+| Text extraction | 🟡 | PDF, DOCX, text, xlsx, pptx, rtf, eml read directly; doc/xls/ppt/odt read through the PDF renderer (Gotenberg); a file that cannot be read is still stored and findable by name and profile. `.msg` still has no text (S13) |
+| OCR for scans and photos | ✅ | Scanned PDFs were already OCR'd (ocrmypdf/tesseract in the PDF reader; the first version of this tracker missed it). S8 adds pictures (png/jpg/tif) and the firm's OCR languages setting. Hindi needs the `hin` tessdata pack on the server (S16 runbook) |
 | Permanent human document number (`85423.4`) | ✅ | `documents.doc_number` from a column default; `app/documents/numbers.py` |
-| Profile on upload, inheritance, profile templates | ⬜ | title/type/date only |
+| Profile on upload, inheritance, mass edit | ✅ | `app/documents/profile.py`: class, status, date, author, 13 seeded fields + firm-defined ones; starting values from the folder, then the matter; `/profile/bulk`. Profile templates per class: Wave 2 |
 | Folders per matter | ✅ | `workspace_folders`, workspaces routes |
 | Move / copy / also-file (single copy, many places) | ✅ | `document_links`, move-home, copy routes |
 | Related documents | ⬜ | |
@@ -152,10 +153,10 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | S2 | Firm settings store + lookup tables (classes, statuses, matter types, practice areas, courts) + captions | P1 | ✅ |
 | S3 | Document numbers (`number.version`), go-to by number, numbers in lists and downloads | P2 | ✅ |
 | S4 | Client number, matter number format, lifecycle (Pending / On hold / Archived), conflict gate | P1 | ✅ (closed/archived read-only moves to S14) |
-| S5 | Matter profile fields (Appendix B.1) + admin-defined custom fields | P1 | ⬜ |
-| S6 | Matter templates: folder tree, defaults, re-apply | P1 | ⬜ |
-| S7 | Document profile (Appendix B.2), profile on upload, inheritance, mass edit | P2 | ⬜ |
-| S8 | Text extraction for xlsx, pptx, rtf, doc; OCR for scans; zip upload | P2 | ⬜ |
+| S5 | Matter profile fields (Appendix B.1) + admin-defined custom fields | P1 | ✅ |
+| S6 | Matter templates: folder tree, defaults, re-apply | P1 | ✅ |
+| S7 | Document profile (Appendix B.2), profile on upload, inheritance, mass edit | P2 | ✅ |
+| S8 | Text extraction for xlsx, pptx, rtf, doc; OCR for scans; zip upload | P2 | ✅ (`.msg` text and resumable upload carried to S13 / Wave 2) |
 | S9 | Check-out / check-in workflow, official and locked versions, required version comment, reminders | P3 | ⬜ |
 | S10 | Recents, favourites, My Matters lists, My Documents, saved searches, related documents | P2 | ⬜ |
 | S11 | Roles to Appendix G, apply-to-contents, mass access change, view-only, wall policies, two-person removal, access report | P4 | ⬜ |
@@ -176,6 +177,11 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | 2026-10-12 | S3 | `documents.doc_number` (3,127 documents numbered in arrival order; sequence not owned by the column so numbers are never reused). Detail, list, by-number lookup, numbered download names, header chip, list column, palette go-to. 37 tests + 2 browser tests. |
 | 2026-10-13 | S4 | Client numbers (23) and matter numbers (172) backfilled; formats are firm settings. Pending and Archived statuses; conflict-check gate using the existing conflict search (a check run *for* a matter skips that matter's own other side); filing into pending matters refused; archive / bring back. 16 tests + browser test of pending → check → open. |
 | 2026-10-13 | build | Static bundle rebuilt and committed; the built app passes the 6 `mvp` browser tests on :8031. Backend suite: 1,213 passed, same 2 pre-existing failures. |
+| 2026-10-13 | S4b | Internal keys are never shown: client keys are `CLI-00001`, people see the client and matter numbers everywhere; the old matter code stays as a searchable "reference". Ask the Firm's question ideas moved to its own endpoint (they had been served by the Assistant, which is off at launch), with a browser test that sweeps every page for calls to switched-off services. |
+| 2026-10-13 | S5 | Profile fields for matters and clients: 19 field kinds of data in one JSONB column validated against `profile_fields`; firm-defined fields, required/optional, ordering, pick-lists, search inside values. Admin → Fields. 27 tests. |
+| 2026-10-13 | S6 | Matter templates: folder tree, default document class per folder, default access mode, suggested by matter type; applied at creation, re-applied later (adds only); template folders can be fixed. 5 templates seeded. 22 tests. |
+| 2026-10-13 | S7 | Document profile: details asked at upload, inherited from folder then matter, edited one at a time or in bulk, shown in lists, filterable and searchable. 29 tests. |
+| 2026-10-13 | S8 | Readers for Excel, PowerPoint, RTF, email files, pictures (OCR) and old Office formats; zip uploads unpacked with guards; the browser accepts the same types as the server and reports each file inside a zip. 22 tests. Older browser suite with every feature on: 104 passed, 1 failed (New matter dialog taller than the window; fixed: dialogs now scroll inside the window). |
 
 ## 5. Things found along the way
 
@@ -185,4 +191,7 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 - **Older tests assume pre-MVP behaviour.** `tests/conftest.py` switches every feature on and pins "a matter opens at once" for the run, restoring the firm's own setting afterwards. New MVP behaviour is tested in its own files with the setting set explicitly.
 - **Killing a test run skips its cleanup.** Twice a killed run left test matters and a stale setting in the shared database; both were removed by hand. Prefer letting runs finish.
 - **FastAPI 0.141 registers routers lazily**, so route-absence checks read the OpenAPI document and real HTTP status codes, not `app.routes`.
+- **A document's status was coupled to its version's status.** Saving a new version reset the document's status; S7 re-applies the status the uploader chose, and S9 separates the two properly.
+- **The browser and the server disagreed about accepted files.** The server accepted 13 types while the upload dialog allowed three; S8 made the browser's list match.
+- **Leftover browser-test data breaks other tests.** The cleanup script crashed on a foreign key, leaving test matters that changed Ask the Firm's answers. Cleanup now removes a matter's source rows, folders and upload batches first.
 

@@ -26,6 +26,13 @@ ALLOWED: dict[str, tuple[bytes, ...] | None] = {
     ".doc": (_OLE,),
     ".xls": (_OLE,),
     ".msg": (_OLE,),
+    ".ppt": (_OLE,),
+    # scans and phone photos of documents (read with OCR)
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".tif": (b"II*\x00", b"MM\x00*"),
+    ".tiff": (b"II*\x00", b"MM\x00*"),
     ".rtf": (b"{\\rtf",),
     ".txt": None,
     ".md": None,
@@ -105,3 +112,78 @@ def scan_for_malware(data: bytes) -> str | None:
     if "FOUND" in text:
         return text.split(":", 1)[-1].replace("FOUND", "").strip() or "malware"
     raise RuntimeError(f"malware scanner error: {text}")
+
+
+# ── zip uploads ──────────────────────────────────────────────────────────────
+
+ZIP_MAX_ENTRIES = 5000
+_ZIP_SKIP_NAMES = {".ds_store", "thumbs.db", "desktop.ini"}
+
+
+def is_zip_upload(name: str) -> bool:
+    return Path(name).suffix.lower() == ".zip"
+
+
+def expand_zip(name: str, fileobj: BinaryIO, *, max_file_bytes: int, max_total_bytes: int) -> tuple[list[tuple[str, BinaryIO]], list[dict]]:
+    """The files inside an uploaded zip, each under the folder path it has in the zip (below a folder named
+    after the zip), plus what was left out and why.
+
+    Guards: only the accepted file types (checked from each entry's own bytes), no absolute or ``..`` paths,
+    no zip inside a zip, entry count and total uncompressed size capped (a "zip bomb" is refused before it
+    is unpacked: sizes come from the zip's directory, and reading stops at the cap regardless of what the
+    directory claims), encrypted entries skipped.
+    """
+    import io
+    import zipfile
+
+    fileobj.seek(0)
+    try:
+        archive = zipfile.ZipFile(fileobj)
+    except zipfile.BadZipFile as exc:
+        raise UploadRejected(f"{name}: not a readable zip file") from exc
+    root = Path(name).stem.strip() or "archive"
+    infos = [i for i in archive.infolist() if not i.is_dir()]
+    if len(infos) > ZIP_MAX_ENTRIES:
+        raise UploadRejected(f"{name}: holds {len(infos)} files; at most {ZIP_MAX_ENTRIES} per zip")
+    if sum(i.file_size for i in infos) > max_total_bytes:
+        raise UploadRejected(f"{name}: unpacks to more than the {max_total_bytes // (1024 * 1024)} MB limit for one upload")
+    files: list[tuple[str, BinaryIO]] = []
+    skipped: list[dict] = []
+    total = 0
+    for info in infos:
+        parts = [p for p in info.filename.replace("\\", "/").split("/") if p]
+        entry = "/".join(parts)
+        base = parts[-1] if parts else ""
+        if not parts or any(p in (".", "..") for p in parts) or info.filename.startswith(("/", "\\")):
+            skipped.append({"path": info.filename, "reason": "unsafe path"})
+            continue
+        if parts[0] == "__MACOSX" or base.lower() in _ZIP_SKIP_NAMES or base.startswith("._"):
+            continue  # operating-system clutter, not documents
+        if info.flag_bits & 0x1:
+            skipped.append({"path": entry, "reason": "password-protected"})
+            continue
+        if Path(base).suffix.lower() == ".zip":
+            skipped.append({"path": entry, "reason": "a zip inside a zip is not unpacked"})
+            continue
+        if info.file_size > max_file_bytes:
+            skipped.append({"path": entry, "reason": f"larger than {max_file_bytes // (1024 * 1024)} MB"})
+            continue
+        with archive.open(info) as src:
+            data = src.read(max_file_bytes + 1)
+        if len(data) > max_file_bytes:
+            skipped.append({"path": entry, "reason": f"larger than {max_file_bytes // (1024 * 1024)} MB"})
+            continue
+        total += len(data)
+        if total > max_total_bytes:
+            raise UploadRejected(f"{name}: unpacks to more than the {max_total_bytes // (1024 * 1024)} MB limit for one upload")
+        if not data:
+            skipped.append({"path": entry, "reason": "empty file"})
+            continue
+        try:
+            check_type(base, data[:8192])
+        except UploadRejected as exc:
+            skipped.append({"path": entry, "reason": str(exc).split(": ", 1)[-1]})
+            continue
+        files.append((f"{root}/{entry}", io.BytesIO(data)))
+    return files, skipped
+

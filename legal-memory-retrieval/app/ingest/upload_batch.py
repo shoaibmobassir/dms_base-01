@@ -50,6 +50,7 @@ def create_upload_batch(
     container_kind: str = "matter",
     container_id: str | None = None,
     folder_prefix: str = "",
+    profile: dict | None = None,
 ) -> dict:
     """
     Persist raw files to object storage, create upload_batches + ingest_job.
@@ -121,11 +122,11 @@ def create_upload_batch(
                 INSERT INTO upload_batches (
                     batch_id, tenant_id, matter_id, client_id, status,
                     total_files, ingest_job_id, created_by, created_at, manifest,
-                    container_kind, container_id, folder_prefix
+                    container_kind, container_id, folder_prefix, profile
                 ) VALUES (
                     %(bid)s, %(tid)s, %(mid)s, %(cid)s, 'pending',
                     %(n)s, %(jid)s, %(by)s, %(ts)s, %(manifest)s::jsonb,
-                    %(ckind)s, %(cont)s, %(prefix)s
+                    %(ckind)s, %(cont)s, %(prefix)s, %(profile)s::jsonb
                 )
                 """,
                 {
@@ -141,6 +142,7 @@ def create_upload_batch(
                     "by": created_by,
                     "ts": _now(),
                     "manifest": "[]",
+                    "profile": json.dumps(profile or {}, default=str),
                 },
             )
 
@@ -251,8 +253,18 @@ def get_upload_batch(batch_id: str) -> dict | None:
 
 
 def _extract_document(filename: str, data: bytes):
-    """Return page-aware ExtractedDocument (PDF/DOCX/text)."""
-    return extract_from_bytes(filename, data)
+    """Return a page-aware ExtractedDocument for any accepted file type. Pictures are read in the
+    languages the firm chose (Admin → Settings), limited to what this server's OCR has."""
+    languages = None
+    if Path(filename).suffix.lower() in {".png", ".jpg", ".jpeg", ".tif", ".tiff"}:
+        try:
+            from app.firm import settings as firm_settings
+
+            with connect() as conn:
+                languages = firm_settings.get(conn, "documents.ocr_languages")
+        except Exception:  # noqa: BLE001 - settings table not there yet: read in English
+            languages = None
+    return extract_from_bytes(filename, data, ocr_languages=languages)
 
 
 def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dict:
@@ -372,6 +384,10 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                         {"mid": matter_id, "by": created_by},
                     )
                     meta = cur.fetchone() or {}
+                    # Class, status, date and profile fields: what the uploader said, over the folder's defaults.
+                    from app.documents import profile as doc_profile
+
+                    start = doc_profile.starting_values(conn, home_kind, home_id, folder_path, batch.get("profile"))
                     cur.execute(
                         """
                         INSERT INTO documents (
@@ -379,13 +395,13 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                             author_id, author_name, doc_date,
                             status, version, content_sha256, mime_type, folder_id,
                             folder_path, ingest_job_id, ingested_at, source_uri,
-                            home_kind, home_id
+                            home_kind, home_id, profile
                         ) VALUES (
                             %(did)s, %(mid)s, %(mcode)s, %(cid)s, %(title)s, %(dtype)s, %(body)s,
-                            %(author_id)s, %(author)s, CURRENT_DATE,
-                            'Draft', 'v1.0', %(sha)s, %(mime)s, %(fid)s,
+                            %(author_id)s, %(author)s, coalesce(%(doc_date)s::date, CURRENT_DATE),
+                            %(status)s, 'v1.0', %(sha)s, %(mime)s, %(fid)s,
                             %(fpath)s, %(jid)s, %(ts)s, %(uri)s,
-                            %(home_kind)s, %(home_id)s
+                            %(home_kind)s, %(home_id)s, %(profile)s::jsonb
                         )
                         """,
                         {
@@ -394,11 +410,14 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                             "mcode": meta.get("matter_code"),
                             "cid": client_id,
                             "author_id": created_by if meta.get("author") else None,
-                            "author": meta.get("author"),
+                            "author": start["author_name"] or meta.get("author"),
+                            "doc_date": start["doc_date"],
+                            "status": start["status"],
+                            "profile": json.dumps(start["profile"], default=str),
                             "did": doc_id,
                             "mid": matter_id,
                             "title": title,
-                            "dtype": "Uploaded",
+                            "dtype": start["document_type"],
                             "body": text[:500000],
                             "sha": f["content_sha256"],
                             "mime": extracted.mime_type or f["mime_type"],
@@ -423,6 +442,12 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                 page_spans=extracted.pages,
                 folder_path=folder_path,
             )
+            # A first version marks the document a draft; a status the uploader gave (Final, Executed, Filed…) stands.
+            said_status = (batch.get("profile") or {}).get("status")
+            if said_status:
+                with connect() as conn:
+                    conn.execute("UPDATE documents SET status = %s WHERE document_id = %s", (said_status, doc_id))
+                    conn.commit()
 
             with connect() as conn:
                 with conn.cursor() as cur:

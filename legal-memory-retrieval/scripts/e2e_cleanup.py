@@ -21,9 +21,22 @@ MATTER_TABLES = ("matter_links", "matter_events", "arguments", "matter_members",
 def main() -> int:
     with connect() as conn:
         matters = [r["matter_id"] for r in conn.execute("SELECT matter_id FROM matters WHERE title LIKE %s", (PREFIX + "%",))]
+        # Test files the specs uploaded into their own E2E-TMP matters (named e2e-…); other documents are left alone.
+        from app.ingest.purge import purge_documents
+
+        own_docs = [r["document_id"] for r in conn.execute(
+            "SELECT document_id FROM documents WHERE matter_id = ANY(%s) AND lower(title) LIKE 'e2e-%%'", (matters,))]
+        if own_docs:
+            with conn.transaction():
+                purge_documents(conn, own_docs)
         for mid in matters:
             if conn.execute("SELECT 1 FROM documents WHERE matter_id = %s LIMIT 1", (mid,)).fetchone():
                 continue  # never delete a matter that holds documents
+            # Rows a source sync left pointing at the matter would block its removal.
+            conn.execute("DELETE FROM source_file_permissions WHERE source_file_id IN (SELECT source_file_id FROM source_files WHERE matter_id = %s)", (mid,))
+            conn.execute("DELETE FROM source_files WHERE matter_id = %s", (mid,))
+            conn.execute("DELETE FROM workspace_folders WHERE container_kind = 'matter' AND container_id = %s", (mid,))
+            conn.execute("DELETE FROM upload_batches WHERE matter_id = %s", (mid,))
             for t in MATTER_TABLES:
                 conn.execute(f"DELETE FROM {t} WHERE matter_id = %s", (mid,))
             conn.execute("DELETE FROM matter_links WHERE related_matter_id = %s", (mid,))

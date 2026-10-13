@@ -1,3 +1,4 @@
+import { BulkProfileDialog } from "@/components/documents/DocumentProfile";
 import { IfFeature } from "@/components/common/IfFeature";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -63,6 +64,7 @@ export function DocumentsPage() {
   // "Add documents" in the command palette arrives as ?add=1.
   const [params, setParams] = useSearchParams();
   const [showUpload, setShowUpload] = useState(params.get("add") === "1");
+  const [detailing, setDetailing] = useState(false);
   useEffect(() => {
     if (params.get("add") === "1")
       setParams((prev) => {
@@ -152,9 +154,14 @@ export function DocumentsPage() {
             Work on in Assistant
           </Action>
         </IfFeature>
+        <Action icon="edit" testId="bulk-details" onClick={() => setDetailing(true)}>
+          Edit details
+        </Action>
+        <IfFeature feature="projects">
         <Action icon="add_link" testId="bulk-link" onClick={() => setLinking(true)}>
           Add to project or library
         </Action>
+        </IfFeature>
         <Action
           icon="download"
           testId="bulk-download"
@@ -267,6 +274,12 @@ export function DocumentsPage() {
       </QueryState>
       <RecentUploads />
       {showUpload && <UploadFlow onClose={() => setShowUpload(false)} />}
+      {detailing && (
+        <BulkProfileDialog documentIds={[...chosen.keys()]} onClose={(changed) => {
+          setDetailing(false);
+          if (changed) setChosen(new Map());
+        }} />
+      )}
       <TargetDialog
         open={linking}
         onOpenChange={setLinking}
