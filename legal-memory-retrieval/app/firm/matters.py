@@ -346,6 +346,9 @@ def close_matter(conn, actor: str | None, matter_id: str, outcome: str, closed_d
         "row_version = row_version + 1 WHERE matter_id = %(m)s",
         {"o": outcome, "d": day, "m": matter_id},
     )
+    from app import records
+
+    records.on_close(conn, matter_id)  # it now falls under its retention schedule
     emit(conn, "matter.closed", "matter", matter_id, actor=actor, matter_id=matter_id, payload={"outcome": outcome[:200]})
     conn.commit()
     audit.record("matter.close", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
@@ -366,6 +369,9 @@ def reopen_matter(conn, actor: str | None, matter_id: str, reason: str) -> dict:
         "UPDATE matters SET status = 'Open', closed_date = NULL, updated_at = now(), row_version = row_version + 1 WHERE matter_id = %s",
         (matter_id,),
     )
+    from app import records
+
+    records.on_reopen(conn, matter_id)  # live again: nothing is due
     emit(conn, "matter.reopened", "matter", matter_id, actor=actor, matter_id=matter_id, payload={"reason": reason[:200]})
     conn.commit()
     audit.record("matter.reopen", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
@@ -401,6 +407,12 @@ def delete_matter(conn, actor: str | None, matter_id: str, reason: str) -> dict:
     if not (access.has_permission(conn, actor, "matters.delete") or (before["status"] == "Pending" and own == "manage")):
         raise FirmError(403, "Only an administrator or Risk can delete a matter. A matter that is no longer needed is closed and archived.")
     reason = _text(reason, "reason", required=True, limit=1000)
+    from app import records
+
+    try:
+        records.require_not_held(conn, matter_id, "deleting it")
+    except records.RecordsError as exc:
+        raise FirmError(exc.status, exc.detail, exc.extra) from exc
     holds = delete_blockers(conn, matter_id)
     if holds:
         said = ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in holds.items())

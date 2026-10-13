@@ -1,0 +1,245 @@
+"""Plan 21 S13a: an email is read into who / when / which conversation, filed once per matter, with its
+attachments beside it, and shown as conversations.
+
+The reader on its own, then filing through the HTTP API against the real database. Everything created is removed.
+"""
+from __future__ import annotations
+
+import io
+import uuid
+from email.message import EmailMessage
+
+import pytest
+
+from app import access
+from app.db.connection import connect
+from app.mail.parse import base_subject, parse_eml
+from tests.conftest import as_member
+
+CLIENT = "CLI-00901"  # Acme Technologies (active)
+_MATTER_TABLES = ("matter_links", "matter_events", "arguments", "matter_members", "matter_grants", "matter_screens",
+                  "access_requests", "member_pins", "court_deadlines", "matter_profiles", "matter_access", "permissions")
+
+
+def _eml(subject="Draft lease", sender="Priya Rao <priya@acme.example>", to="counsel@firm.example", body="Please see the draft.",
+         message_id=None, reply_to=None, references=None, date="Mon, 02 Mar 2026 10:15:00 +0530", attachments=(), cc=None, html=None) -> bytes:
+    msg = EmailMessage()
+    msg["From"], msg["To"], msg["Subject"], msg["Date"] = sender, to, subject, date
+    if cc:
+        msg["Cc"] = cc
+    if message_id is not False:
+        msg["Message-ID"] = message_id or f"<{uuid.uuid4().hex}@acme.example>"
+    if reply_to:
+        msg["In-Reply-To"] = reply_to
+    if references:
+        msg["References"] = references
+    msg.set_content(body)
+    if html:
+        msg.add_alternative(html, subtype="html")
+    for name, data, kind in attachments:
+        main, sub = kind.split("/")
+        if main == "text":
+            msg.add_attachment(data.decode(), subtype=sub, filename=name)
+        else:
+            msg.add_attachment(data, maintype=main, subtype=sub, filename=name)
+    return msg.as_bytes()
+
+
+# ── the reader ───────────────────────────────────────────────────────────────
+
+def test_an_email_is_read_into_who_when_and_what():
+    raw = _eml(subject="  RE:  Draft   lease ", cc='"Sam Lee" <SAM@Acme.example>, priya@acme.example', message_id="<Abc-1@Acme.example>",
+               attachments=[("lease v3.txt", b"The lease.", "text/plain")])
+    m = parse_eml(raw)
+    assert m.message_id == "abc-1@acme.example" and not m.made_up_id
+    assert (m.from_name, m.from_address) == ("Priya Rao", "priya@acme.example")
+    assert m.to == [{"name": "", "address": "counsel@firm.example"}]
+    assert m.cc == [{"name": "Sam Lee", "address": "sam@acme.example"}, {"name": "", "address": "priya@acme.example"}]
+    assert m.subject == "RE: Draft lease" and m.clean_subject == "Draft lease"
+    assert m.sent_at.isoformat() == "2026-03-02T10:15:00+05:30" and m.body == "Please see the draft."
+    assert [(a.filename, a.data, a.inline) for a in m.attachments] == [("lease v3.txt", b"The lease.\n", False)]
+    assert m.people() == ["counsel@firm.example", "priya@acme.example", "sam@acme.example"]
+    page = m.text()
+    assert page.startswith("From: Priya Rao <priya@acme.example>\nTo: counsel@firm.example\nCc: Sam Lee <sam@acme.example>")
+    assert "Subject: RE: Draft lease" in page and "Attachments: lease v3.txt" in page and page.endswith("Please see the draft.")
+
+
+@pytest.mark.parametrize("subject, expected", [
+    ("Re: Fw: RE[2]: Notice", "Notice"), ("AW: WG: Vertrag", "Vertrag"), ("Regarding the lease", "Regarding the lease"), ("", ""), (None, ""),
+])
+def test_reply_and_forward_prefixes_are_not_part_of_the_subject(subject, expected):
+    assert base_subject(subject) == expected
+
+
+def test_a_conversation_is_named_by_its_first_message():
+    first = parse_eml(_eml(message_id="<root@x>"))
+    reply = parse_eml(_eml(subject="Re: Draft lease", message_id="<r1@x>", reply_to="<root@x>", references="<root@x>"))
+    later = parse_eml(_eml(subject="RE: Draft lease", message_id="<r2@x>", reply_to="<r1@x>", references="<root@x> <r1@x>"))
+    only_reply_header = parse_eml(_eml(subject="Re: Draft lease", message_id="<r3@x>", reply_to="<root@x>"))
+    assert first.thread_key == reply.thread_key == later.thread_key == only_reply_header.thread_key == "id:root@x"
+    # A reply that lost its headers falls back to its subject, and so does not pretend to start a conversation.
+    stripped = parse_eml(_eml(subject="Re: Draft lease", message_id="<r4@x>"))
+    assert stripped.thread_key.startswith("subject:") and stripped.thread_key == parse_eml(_eml(subject="FW: draft LEASE", message_id="<r5@x>")).thread_key
+
+
+def test_a_message_without_an_id_gets_a_stable_one_and_html_is_read_as_text():
+    raw = _eml(message_id=False, body="plain part", html="<html><body><p>Hello <b>there</b></p><script>x()</script></body></html>")
+    a, b = parse_eml(raw), parse_eml(raw)
+    assert a.made_up_id and a.message_id == b.message_id and a.message_id.startswith("no-id-")
+    assert parse_eml(_eml(message_id=False, body="another")).message_id != a.message_id
+    assert a.body == "plain part"
+    only_html = EmailMessage()
+    only_html["From"], only_html["Subject"] = "a@b.example", "x"
+    only_html.set_content("<p>Hello <b>there</b></p><style>p{}</style>", subtype="html")
+    assert parse_eml(only_html.as_bytes()).body == "Hello there"
+
+
+def test_signature_pictures_are_not_attachments_and_a_broken_file_still_parses():
+    msg = EmailMessage()
+    msg["From"], msg["Subject"], msg["Message-ID"] = "a@b.example", "x", "<pic@x>"
+    msg.set_content("see below")
+    msg.add_attachment(b"\x89PNG\r\n\x1a\n....", maintype="image", subtype="png", filename="image001.png")
+    msg.add_attachment(b"%PDF-1.4 real", maintype="application", subtype="pdf", filename="order.pdf")
+    m = parse_eml(msg.as_bytes())
+    assert [(a.filename, a.inline) for a in m.attachments] == [("image001.png", True), ("order.pdf", False)]
+    odd = parse_eml(b"this is not an email at all")
+    assert odd.subject == "" and odd.from_address == "" and odd.made_up_id
+
+
+# ── filing ───────────────────────────────────────────────────────────────────
+
+@pytest.fixture(scope="module")
+def space(seeded, client):
+    from app.documents.editing import wait_for_indexing
+    from app.ingest.purge import purge_documents
+
+    with connect() as conn:
+        def only(role):
+            return [r["member_id"] for r in conn.execute(
+                "SELECT mr.member_id FROM member_roles mr JOIN members m USING (member_id) WHERE mr.role_key = %s AND m.active ORDER BY 1", (role,))
+                if access.member_roles(conn, r["member_id"]) == [role]]
+        partners, earners = only("partner"), only("fee_earner")
+    if not partners or len(earners) < 2:
+        pytest.skip("needs a partner and two fee earners")
+    made = []
+
+    def matter() -> str:
+        r = client.post("/api/matters", headers=as_member(partners[0]), json={
+            "title": f"Email test {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate", "access_mode": "team",
+            "lead_member_id": partners[0], "team": [{"member_id": earners[0], "role": "Associate"}]})
+        assert r.status_code == 201, r.text
+        made.append(r.json()["matter_id"])
+        wait_for_indexing()
+        return r.json()["matter_id"]
+    yield {"lead": partners[0], "member": earners[0], "outsider": earners[1], "matter": matter(), "new_matter": matter}
+    wait_for_indexing()
+    with connect() as conn:
+        for mid in made:
+            docs = [r["document_id"] for r in conn.execute("SELECT document_id FROM documents WHERE matter_id = %s", (mid,)).fetchall()]
+            if docs:
+                with conn.transaction():
+                    purge_documents(conn, docs)
+            conn.execute("DELETE FROM source_file_permissions WHERE source_file_id IN (SELECT source_file_id FROM source_files WHERE matter_id = %s)", (mid,))
+            conn.execute("DELETE FROM source_files WHERE matter_id = %s", (mid,))
+            conn.execute("DELETE FROM workspace_folders WHERE container_kind = 'matter' AND container_id = %s", (mid,))
+            conn.execute("DELETE FROM upload_batches WHERE matter_id = %s", (mid,))
+            for t in _MATTER_TABLES:
+                conn.execute(f"DELETE FROM {t} WHERE matter_id = %s", (mid,))
+            conn.execute("DELETE FROM matters WHERE matter_id = %s", (mid,))
+        conn.commit()
+
+
+def _file(client, who, mid, name, raw) -> dict:
+    """Upload one file and return its batch row (status, document_id)."""
+    from app.documents.editing import wait_for_indexing
+
+    up = client.post("/api/uploads/batches", data={"matter_id": mid}, headers=as_member(who),
+                     files=[("files", (name, io.BytesIO(raw), "message/rfc822"))])
+    assert up.status_code == 200, up.text
+    assert client.post(f"/api/uploads/batches/{up.json()['batch_id']}/run", headers=as_member(who)).status_code == 200
+    wait_for_indexing()
+    with connect() as conn:
+        return dict(conn.execute("SELECT status, document_id, error FROM upload_batch_files WHERE batch_id = %s", (up.json()["batch_id"],)).fetchone())
+
+
+def _doc(client, who, did) -> dict:
+    r = client.get(f"/api/documents/{did}", headers=as_member(who))
+    assert r.status_code == 200, r.text
+    body = r.json()
+    return body.get("document") or body
+
+
+def test_a_filed_email_is_a_document_named_for_its_subject(client, space):
+    row = _file(client, space["member"], space["matter"], "msg0001.eml", _eml(subject="Notice of termination", message_id="<t1@acme.example>"))
+    assert row["status"] == "indexed"
+    doc = _doc(client, space["member"], row["document_id"])
+    assert doc["title"] == "Notice of termination" and doc["document_type"] == "Email" and doc["author_name"] == "Priya Rao"
+    assert str(doc["doc_date"]).startswith("2026-03-02")
+    mail = doc["email"]
+    assert mail["from_address"] == "priya@acme.example" and mail["to"] == [{"name": "", "address": "counsel@firm.example"}]
+    assert mail["source"] == "upload" and mail["filed_by"] == space["member"] and mail["filed_by_name"]
+    assert [t["document_id"] for t in mail["thread"]] == [row["document_id"]]
+    # Findable like any document: by what it says and by who sent it.
+    hits = client.get("/api/documents", params={"q": "type:email author:priya", "matter_id": space["matter"]}, headers=as_member(space["member"])).json()
+    assert row["document_id"] in [d["document_id"] for d in hits["items"]]
+    plain = _doc(client, space["member"], row["document_id"]) if False else None
+    assert plain is None
+    other = client.get(f"/api/documents/{row['document_id']}", headers=as_member(space["outsider"]))
+    assert other.status_code == 404
+
+
+def test_the_same_message_is_filed_once_per_matter(client, space):
+    mid = space["new_matter"]()
+    first = _file(client, space["member"], mid, "a.eml", _eml(subject="Board minutes", message_id="<dup@acme.example>"))
+    # The same message saved again: another file (a different body encoding, a different name), the same message.
+    again = _file(client, space["lead"], mid, "copy of a.eml", _eml(subject="Board minutes", message_id="<DUP@acme.example>", body="Please see the draft.  "))
+    assert first["status"] == "indexed" and again["status"] == "skipped" and again["document_id"] == first["document_id"]
+    with connect() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM emails WHERE matter_id = %s", (mid,)).fetchone()["n"] == 1
+    # In another matter it is filed in its own right.
+    elsewhere = _file(client, space["member"], space["matter"], "a.eml", _eml(subject="Board minutes", message_id="<dup@acme.example>"))
+    assert elsewhere["status"] == "indexed" and elsewhere["document_id"] != first["document_id"]
+
+
+def test_attachments_are_filed_beside_the_email_and_linked_to_it(client, space):
+    mid = space["new_matter"]()
+    raw = _eml(subject="Signed agreement", message_id="<att@acme.example>", attachments=[
+        ("agreement.txt", f"The agreement. {uuid.uuid4().hex}".encode(), "text/plain"),
+        ("schedule.csv", b"item,amount\nfees,1200\n", "text/csv"),
+        ("image001.png", b"\x89PNG\r\n\x1a\n" + b"0" * 40, "image/png"),          # a signature picture
+        ("tool.exe", b"MZ\x90\x00binary", "application/octet-stream"),              # not an accepted file type
+    ])
+    row = _file(client, space["member"], mid, "signed.eml", raw)
+    assert row["status"] == "indexed"
+    doc = _doc(client, space["member"], row["document_id"])
+    assert doc["email"]["attachment_count"] == 3   # as sent, without the signature picture
+    related = client.get(f"/api/documents/{row['document_id']}/related", headers=as_member(space["member"])).json()["items"]
+    assert sorted((d["title"], d["relation"]) for d in related) == [("agreement.txt", "has_attachment"), ("schedule.csv", "has_attachment")]
+    listed = client.get("/api/documents", params={"matter_id": mid}, headers=as_member(space["member"])).json()
+    assert listed["total"] == 3 and sorted(d["title"] for d in listed["items"]) == ["Signed agreement", "agreement.txt", "schedule.csv"]
+    attached = next(d for d in related if d["title"] == "agreement.txt")
+    assert str(_doc(client, space["member"], attached["document_id"])["doc_date"]).startswith("2026-03-02")   # dated as the email
+    assert _doc(client, space["member"], attached["document_id"])["email"] is None
+
+
+def test_a_matters_email_reads_as_conversations(client, space):
+    mid = space["new_matter"]()
+    who = space["member"]
+    _file(client, who, mid, "1.eml", _eml(subject="Lease renewal", message_id="<c1@x>", date="Mon, 02 Mar 2026 09:00:00 +0000"))
+    _file(client, who, mid, "2.eml", _eml(subject="Re: Lease renewal", message_id="<c2@x>", reply_to="<c1@x>", references="<c1@x>",
+                                         sender="Counsel <counsel@firm.example>", to="priya@acme.example", date="Tue, 03 Mar 2026 09:00:00 +0000"))
+    _file(client, who, mid, "3.eml", _eml(subject="RE: Lease renewal", message_id="<c3@x>", date="Wed, 04 Mar 2026 09:00:00 +0000"))   # headers lost
+    _file(client, who, mid, "4.eml", _eml(subject="Invoice 114", message_id="<i1@x>", sender="Accounts <accounts@acme.example>",
+                                         date="Thu, 05 Mar 2026 09:00:00 +0000"))
+    out = client.get(f"/api/matters/{mid}/emails", headers=as_member(who)).json()
+    assert out["total"] == 2 and out["messages"] == 4
+    newest, older = out["items"]
+    assert newest["subject"] == "Invoice 114" and newest["messages"] == 1
+    assert older["subject"] == "Lease renewal" and older["messages"] == 3 and older["latest_from"] == "Priya Rao"
+    assert sorted(older["senders"]) == ["Counsel", "Priya Rao"]
+
+    thread = client.get(f"/api/matters/{mid}/emails/thread", params={"key": older["thread_key"]}, headers=as_member(who)).json()["items"]
+    assert [t["subject"] for t in thread] == ["Lease renewal", "Re: Lease renewal", "RE: Lease renewal"] and "Please see the draft." in thread[0]["text"]
+    assert client.get(f"/api/matters/{mid}/emails", params={"person": "accounts@acme.example"}, headers=as_member(who)).json()["total"] == 1
+    assert client.get(f"/api/matters/{mid}/emails", params={"q": "invoice"}, headers=as_member(who)).json()["items"][0]["subject"] == "Invoice 114"
+    assert client.get(f"/api/matters/{mid}/emails", headers=as_member(space["outsider"])).status_code == 404

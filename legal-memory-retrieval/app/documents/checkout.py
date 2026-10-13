@@ -72,6 +72,10 @@ def check_out(conn, document_id: str, member_id: str | None, note: str = "", day
     if member_id is None:
         raise EditError(400, "Sign in to check documents out")
     require_free(conn, document_id, member_id)
+    from app import records
+
+    if records.is_record(conn, document_id):
+        raise EditError(409, "This document was declared a record, so it cannot be checked out for changes", {"reason": "record"})
     editing_now = _lock_row(conn, document_id)
     if editing_now and editing_now["member_id"] != member_id:
         raise EditError(409, f"{editing_now['name']} is editing this document right now", {"reason": "held"})

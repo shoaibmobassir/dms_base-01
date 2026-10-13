@@ -72,7 +72,11 @@ class Settings(BaseSettings):
     feature_word_editor: bool = False  # in-browser editing (drafts, save, AI review markup)
     feature_projects: bool = False     # ad-hoc projects, personal library, firm templates
     feature_knowledge: bool = False    # arguments knowledge base page
-    feature_mail_sync: bool = False    # mailbox folder sync and filing addresses (plan 21 M5)
+    feature_mail_sync: bool = False    # mailbox folder sync (plan 21 M5); filing addresses need only the two below
+    # Filing by email (plan 21 S13b): each matter gets an address at this domain, and the firm's mail server hands
+    # received messages to POST /api/mail/inbound with this secret. Both empty: the feature is off.
+    mail_inbound_domain: str = ""
+    mail_inbound_secret: str = ""
     # Firm-setting defaults for this deployment, as JSON ({"matters.require_conflict_check": false}).
     # A firm's own choice (made in Admin → Settings) still wins. Unknown keys and bad values are ignored
     # with a warning; see app/firm/settings.py for the keys.

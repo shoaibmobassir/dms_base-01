@@ -33,9 +33,10 @@ import { cn } from "@/lib/utils";
 import { ListsSection, SettingsSection } from "@/components/admin/FirmConfig";
 import { RolesSection } from "@/components/admin/RolesAdmin";
 import { HandoverMatters } from "@/components/admin/HandoverMatters";
+import { RecordsSection } from "@/components/admin/RecordsAdmin";
 import { ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
 
-type Section = "users" | "roles" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive";
+type Section = "users" | "roles" | "records" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive";
 
 const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "users", label: "Users & roles", permission: ["users.manage", "roles.manage", "walls.manage"] },
@@ -43,6 +44,7 @@ const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "teams", label: "Teams", permission: ["teams.manage"] },
   { key: "walls", label: "Ethical walls", permission: ["walls.manage", "audit.read", "roles.manage"] },
   { key: "requests", label: "Access requests", permission: ["access_requests.decide", "walls.manage"] },
+  { key: "records", label: "Records", permission: ["records.manage"] },
   { key: "settings", label: "Settings", permission: ["settings.manage"] },
   { key: "lists", label: "Lists", permission: ["settings.manage"] },
   { key: "fields", label: "Fields", permission: ["settings.manage"] },
@@ -88,6 +90,7 @@ export function AdminPage() {
       {active === "walls" && can(me.data, "walls.manage") && <HandoverMatters />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}
+      {active === "records" && <RecordsSection />}
       {active === "settings" && <SettingsSection />}
       {active === "lists" && <ListsSection />}
       {active === "fields" && <FieldsSection />}

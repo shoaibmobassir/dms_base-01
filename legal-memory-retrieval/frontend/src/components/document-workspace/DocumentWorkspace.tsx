@@ -17,6 +17,8 @@ import { QueryState } from "@/components/common/QueryState";
 import { PrivacyControl } from "@/components/editor/PrivacyControl";
 import { ArchiveDocument } from "@/components/document-workspace/ArchiveDocument";
 import { CheckOutControl } from "@/components/document-workspace/CheckOut";
+import { DocumentRecordControl } from "@/components/matter/RecordStatus";
+import { EmailCard } from "@/components/matter/MatterEmails";
 import { FavouriteStar, RelatedDocuments } from "@/components/documents/Personal";
 import { useCheckout } from "@/api/checkout";
 import { Button } from "@/components/ui/button";
@@ -965,10 +967,14 @@ function Toolbar({
         </Button>
       )}
       <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
-      <CheckOutControl
-        documentId={doc.document_id}
-        onDownload={doc.has_original && doc.can_download !== false ? () => void downloadDocument(doc.document_id, undefined).catch(() => undefined) : undefined}
-      />
+      <DocumentRecordControl documentId={doc.document_id} record={doc.record} />
+      {/* A record is kept exactly as it is: nothing to check out, no new version to add. */}
+      {!doc.record?.is_record && (
+        <CheckOutControl
+          documentId={doc.document_id}
+          onDownload={doc.has_original && doc.can_download !== false ? () => void downloadDocument(doc.document_id, undefined).catch(() => undefined) : undefined}
+        />
+      )}
       {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
       {canReview && surface.word_editor && (
         <Button type="button" size="sm" variant="outline" onClick={onReview} data-testid="document-review-changes">
@@ -1265,6 +1271,7 @@ function InfoPanel({
 }) {
   return (
     <div className="space-y-4 text-sm" data-testid="document-info">
+      {doc.email && <EmailCard email={doc.email} currentId={doc.document_id} />}
       <DocumentProfilePanel doc={doc} />
       <RelatedInfo documentId={doc.document_id} />
       <div>

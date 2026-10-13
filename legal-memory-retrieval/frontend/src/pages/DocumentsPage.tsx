@@ -1,3 +1,4 @@
+import { FilingInboxNotice } from "@/components/documents/FilingInbox";
 import { SearchHelp, SearchReadout } from "@/components/common/SearchHelp";
 import { FavouriteStar, SavedSearches } from "@/components/documents/Personal";
 import { BulkProfileDialog } from "@/components/documents/DocumentProfile";
@@ -168,6 +169,7 @@ export function DocumentsPage() {
           </button>
         ))}
       </div>
+      <FilingInboxNotice />
       <div className="flex flex-wrap gap-1 text-sm" role="radiogroup" aria-label="Whose documents" data-testid="documents-view">
         {([["", "All documents"], ["recent", "Recently opened"], ["favourites", "Favourites"], ["mine", "Added by me"]] as const).map(([v, label]) => (
           <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} data-testid={`documents-view-${v || "all"}`}

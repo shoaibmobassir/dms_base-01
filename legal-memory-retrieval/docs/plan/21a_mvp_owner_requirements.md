@@ -56,6 +56,19 @@ Status key: ⏳ waiting · ✅ answered · 🔒 blocks a phase (cannot be defaul
 | I7 | **Penetration test vendor** | A vendor and a date | None | P9 | ⏳ |
 | I8 | **Domain and certificates** for the pilot | Hostname | localhost | P9 | ⏳ |
 
+**Where these stand (2026-10-13).** All product decisions in section 1 were delegated and are recorded in
+`21c_product_decisions.md`. Of the accounts above:
+
+- **I3 (inbound mail domain) is the next thing I need.** Filing by email is built and tested: set
+  `MAIL_INBOUND_DOMAIN` (e.g. `file.<your-domain>`) and `MAIL_INBOUND_SECRET`, and have the receiving service
+  post each message it accepts for that domain to `POST /api/mail/inbound` with the secret in
+  `X-Inbound-Secret` (and `?to=` for the accepted address). Until then each matter shows no address.
+- **I1 / I2 (Microsoft 365, Google) block mailbox folder sync and the Outlook add-in** (step S13c). Not built:
+  it cannot be verified without a tenant to test against.
+- **F4 (sample `.msg` files)**: Outlook's own file format is stored and findable by name today, but its text
+  is not read. Reading it needs a small permissively-licensed library (`olefile`, BSD) added to the server;
+  I have not added it without your say-so (L2).
+
 ## 3. Pilot firm inputs
 
 | Id | Item | Why | Needed by | Status |

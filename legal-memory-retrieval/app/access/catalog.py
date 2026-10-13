@@ -22,6 +22,7 @@ PERMISSIONS: tuple[tuple[str, str, str, str], ...] = (
     ("access_requests.decide", "Risk", "Decide access requests", ""),
     ("conflicts.decide", "Risk", "Decide conflict checks", "Clear, waive or refuse a conflict check with possible matches."),
     ("audit.read", "Risk", "Read the firm's audit trail", ""),
+    ("records.manage", "Risk", "Manage records", "Retention schedules, legal holds, disposal of closed files, and exporting any client file."),
     ("users.manage", "Administration", "Manage people", "Add, edit and deactivate people."),
     ("roles.manage", "Administration", "Manage roles", "Give roles to people and change what each role allows."),
     ("teams.manage", "Administration", "Manage teams", ""),

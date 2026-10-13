@@ -88,6 +88,10 @@ def main() -> int:
         # Roles, saved searches and deleted-matter records the specs made (plan 21 S8b to S11).
         if conn.execute("SELECT to_regclass('saved_searches') IS NOT NULL AS ok").fetchone()["ok"]:
             conn.execute("DELETE FROM saved_searches WHERE name LIKE 'E2E %%'")
+        if conn.execute("SELECT to_regclass('legal_holds') IS NOT NULL AS ok").fetchone()["ok"]:
+            conn.execute("DELETE FROM legal_holds WHERE name LIKE 'E2E-TMP%%'")
+        if conn.execute("SELECT to_regclass('mail_inbox') IS NOT NULL AS ok").fetchone()["ok"]:
+            conn.execute("DELETE FROM mail_inbox WHERE subject LIKE 'E2E%%' OR subject LIKE 'e2e-%%'")
         if conn.execute("SELECT to_regclass('matter_tombstones') IS NOT NULL AS ok").fetchone()["ok"]:
             conn.execute("DELETE FROM matter_tombstones WHERE title LIKE 'E2E-TMP%%'")
         if conn.execute("SELECT 1 FROM information_schema.columns WHERE table_name = 'firm_roles' AND column_name = 'is_system'").fetchone():

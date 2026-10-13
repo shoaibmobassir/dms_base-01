@@ -39,8 +39,15 @@ def archive_document(conn, member_id: str | None, document_id: str, reason: str)
                            else "Only someone who manages this document can archive it") from exc
     if doc["archived_at"] is not None:
         raise ArchiveError(409, "Already archived")
+    from app import records
     from app.documents import checkout
 
+    if doc.get("record_at") or records.is_record(conn, document_id):
+        raise ArchiveError(409, "This document was declared a record, so it cannot be archived")
+    try:
+        records.require_not_held(conn, doc.get("matter_id"), "archiving its documents")
+    except records.RecordsError as exc:
+        raise ArchiveError(exc.status, exc.detail) from exc
     held = checkout.blocked_by(conn, document_id, member_id)
     if held:
         raise ArchiveError(409, f"{held['name']} has this document checked out; release the check-out first")

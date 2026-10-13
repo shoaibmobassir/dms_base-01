@@ -44,7 +44,7 @@ export function SearchHelp({ kind, onPick }: { kind: "document" | "matter"; onPi
         <Icon name="help" style={{ fontSize: 18 }} />
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-[min(92vw,26rem)] rounded-lg border border-border bg-card p-3 text-sm shadow-lg" data-testid="search-help-panel">
+        <div className="absolute left-0 z-30 mt-1 w-[min(92vw,26rem)] rounded-lg border border-border bg-card p-3 text-sm shadow-lg" data-testid="search-help-panel">
           <p className="mb-2 text-xs text-muted-foreground">Type words, and narrow with any of these. Click one to add it.</p>
           <table className="w-full text-xs">
             <tbody>

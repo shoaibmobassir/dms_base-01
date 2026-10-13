@@ -190,6 +190,12 @@ reason for every refusal is said in plain words, and an empty matter created by 
 cleanly instead of lingering as a closed stub. Deleting a matter with documents is deliberately impossible
 from the matter page; destroying records is a retention decision with its own approval (step S14).
 
+**Records.** Holders of `records.manage` (records managers, Risk) run retention schedules, legal holds and
+disposal, and may export any client file as its custodian. Destroying a closed matter's documents takes two of
+them: the one who proposes cannot approve. Declaring one document a record is for anyone who can edit it;
+undeclaring is records management. A legal hold beats everything: nothing under one is deleted, archived or
+destroyed by anyone, including administrators, until it is released.
+
 **Roles.** Nine ship with the product (administrator, Risk, records manager, knowledge manager, partner, fee
 earner, paralegal, staff, read-only); a firm can add its own and change what any role allows on the Roles
 screen (Admin). Guard: a change that would leave nobody able to manage roles is refused.

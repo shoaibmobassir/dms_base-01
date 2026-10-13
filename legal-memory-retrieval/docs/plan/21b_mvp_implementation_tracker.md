@@ -91,9 +91,14 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 ### M5 Email
 | Item | Status | Evidence / gap |
 |---|---|---|
-| `.eml` / `.msg` accepted | 🟡 | accepted by policy, stored as binary; no parsing, threads or attachments |
-| Dedupe, multi-location, attachments as documents | ⬜ | |
-| Filing address, mailbox folder sync, Filing inbox | ⬜ | `app/sources` has a connector framework (fake connector only) that mail sync can reuse |
+| File a saved email (.eml) into a matter | ✅ | `app/mail/parse.py`, `app/mail/filing.py`; `emails` beside the document |
+| The same message filed once per matter (by Message-ID) | ✅ | whoever files it and however it arrives |
+| Attachments as documents of their own, linked to the email | ✅ | through the upload path (type checks, virus scan, text); signature pictures left out |
+| Conversations | ✅ | by the first message's id, falling back to the subject; Email tab on the matter |
+| Matter filing address | ✅ | `app/mail/inbound.py`: a token per matter; filed only when the sender is at the firm and may add documents |
+| Filing inbox for what could not be filed | ✅ | `mail_inbox`, with the reason; file or discard |
+| Mailbox folder sync, Outlook add-in | ⬜ | S13c |
+| Outlook `.msg` files | 🟡 | stored and findable by name; text and conversation not read |
 
 ### M6 Security and walls
 | Item | Status | Evidence / gap |
@@ -123,7 +128,7 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 |---|---|---|
 | Close matter with checks, reopen | ✅ | close-check / close / reopen |
 | Archive rule | 🟡 | `20261007c_archive_rule.sql` |
-| Declare record, retention schedules, legal hold, disposition, client-file export | ⬜ | |
+| Declare record, retention schedules, legal hold, disposition, client-file export | ✅ | `app/records.py`, `/api/records`, Admin → Records; `retention_schedules`, `legal_holds`, `dispositions` (certificate kept), `documents.record_at` |
 
 ### M9 Audit
 | Item | Status | Evidence / gap |
@@ -164,8 +169,10 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | S11b | View-only matters, documents back on the matter's access, the same change on many matters, hand one person's matters to another | P4 | ✅ (bulk grant/screen has an API, no screen yet) |
 | S11c | Walls above the matter (client-level), two-person wall removal, access report between dates | P4 | ✅ |
 | S12 | Search operators and filters on the documents and matters lists; Ask the Firm understands matter, client and document numbers | P5 | ✅ (Ask's screen left as it was, on the owner's instruction: no facts card, follow-ups untouched) |
-| S13 | Email pipeline: parse, dedupe, attachments, threads; filing address; mailbox sync; Filing inbox | P6 | ⬜ |
-| S14 | Records: declare, retention, holds, disposition, export; follow and notifications | P7 | ⬜ |
+| S13a | Email as records: read, filed once per matter, attachments beside it, conversations, the Email tab | P6 | ✅ |
+| S13b | A matter's own filing address, the hand-over point for the mail server, the filing inbox | P6 | ✅ (needs `MAIL_INBOUND_DOMAIN` and `MAIL_INBOUND_SECRET` and a mail route at the firm; see 21a) |
+| S13c | Mailbox folder sync (Microsoft 365, Gmail), Outlook add-in, `.msg` files | P6 | ⬜ needs the firm's tenant credentials to build against; `.msg` needs a reader for Outlook's file format |
+| S14 | Records: retention schedules, legal holds, declared records, two-person disposal with a certificate, client-file export | P7 | ✅ (follow and notifications: not built) |
 | S15 | External links, guests, upload requests; import wizard | P8 | ⬜ |
 | S16 | Hardening, load test, runbooks | P9 | ⬜ |
 
@@ -192,6 +199,9 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | 2026-10-13 | S11b | View-only matters; putting restricted documents back on the matter's access (private ones only by Risk); bulk grant, revoke, screen, unscreen; handover of one person's matters with a plan shown first. 5 API tests + 2 browser tests. |
 | 2026-10-13 | S11c | Client walls; lifting a screen with two people; access report. First full run of the MVP browser suite: 18 of 21 passed; the three failures were one real bug (the template suggestion stopped following the matter type once applied), one design slip (the document page uses the header-only fetch, so opening it did not count as recent) and one test that clicked a server-driven checkbox too eagerly. All fixed. 7 API tests + 1 browser test. |
 | 2026-10-13 | S12 | The search box reads `type:` `status:` `author:` `matter:` `client:` `number:` `title:` `folder:` `ext:` `before:` `after:` `date:` `is:` (and their matter counterparts), shows the filters it found, says what it could not use, and offers help. Words now combine as all / any (`OR`) / not (`-`), with "phrases". Ask the Firm resolves matter numbers, client numbers and "document 85423" to the right matter; numbers behind a wall resolve to nothing. 23 API tests + 1 browser test. |
+| 2026-10-13 | S13a | An email is read into who, when and which conversation; filed once per matter; its attachments filed beside it through the normal upload path and linked as related documents. Matter Email tab (conversations, newest first) and an email card on the document. 13 API tests + 1 browser test. |
+| 2026-10-13 | S13b | Each matter has an address of its own. Mail the firm's server hands over is filed when the sender is someone at the firm who may add documents to that matter; otherwise it waits in the filing inbox with the reason (unknown sender, no access, unknown address, matter not open). 5 API tests. |
+| 2026-10-13 | S14 | Records: schedules by matter type (a matter takes its schedule on closing), legal holds (nothing under one can be deleted, archived or destroyed), declared records (no new versions), disposal proposed by one person and approved by another with a certificate of what was destroyed, client-file export as a zip with an index. Admin → Records. 7 API tests + 1 browser test. Second full browser run: MVP 22 of 23 (the search help panel slid under the side navigation; fixed), older all-features suite 103 passed, 0 failed. |
 
 ## 5. Things found along the way
 

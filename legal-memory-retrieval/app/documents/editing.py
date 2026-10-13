@@ -374,8 +374,12 @@ def release_lock(conn, document_id: str, member_id: str | None, token: str | Non
 def _check_can_write(conn, document_id: str, member_id: str | None, token: str | None = None) -> None:
     """Saving needs the lock to be free or ours — and, when the window sends its token, this window's.
     A document someone else has checked out cannot be saved over at all."""
+    from app import records
     from app.documents import checkout
 
+    if records.is_record(conn, document_id):
+        raise EditError(409, "This document was declared a record: it is kept exactly as it is, so no new version can be saved",
+                        {"reason": "record"})
     checkout.require_free(conn, document_id, member_id)
     held = _lock_row(conn, document_id)
     if not held:
@@ -1437,6 +1441,12 @@ def purge_version(conn, document_id: str, member_id: str | None, version_id: str
         raise EditError(409, "The current version cannot be deleted; restore or save another version first")
     if ver.get("locked_at") is not None:
         raise EditError(409, "This version is locked, so it cannot be deleted. Unlock it first.", {"reason": "locked"})
+    from app import records
+
+    if records.is_record(conn, document_id):
+        raise EditError(409, "This document was declared a record, so none of its versions can be deleted", {"reason": "record"})
+    if records.document_held(conn, document_id):
+        raise EditError(409, "This matter is under a legal hold, so nothing in it can be deleted until the hold is released", {"reason": "legal_hold"})
     uris = [u for u in (ver["storage_uri"], ver["source_storage_uri"]) if u]
     store = get_object_store()
     digests = []

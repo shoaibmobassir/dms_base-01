@@ -1,3 +1,5 @@
+import { ExportMatterItem, MatterRecordBanner } from "@/components/matter/RecordStatus";
+import { MatterEmails } from "@/components/matter/MatterEmails";
 import { MatterTemplateDialog } from "@/components/matter/MatterTemplate";
 import { firmError, updateMatter } from "@/api/firm";
 import { useFirmWrite } from "@/components/matter/MatterEditors";
@@ -51,7 +53,7 @@ import {
 } from "@/components/matter/MatterEditors";
 import type { MatterArgument, TimelineEvent } from "@/api/types";
 
-const TABS = ["Overview", "Documents", "Timeline", "Deadlines", "People", "Arguments", "Related", "Access"] as const;
+const TABS = ["Overview", "Documents", "Email", "Timeline", "Deadlines", "People", "Arguments", "Related", "Access"] as const;
 type Tab = (typeof TABS)[number];
 
 export function MatterDetailPage() {
@@ -158,7 +160,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
               <AssistantAction matterId={m.matter_id} />
             </IfFeature>
             <PinAction matterId={m.matter_id} />
-            {(canManage || canDelete) && (
+            {(canManage || canDelete || canLifecycle) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button type="button" aria-label="More actions" data-testid="matter-more"
@@ -171,6 +173,15 @@ function MatterView({ detail }: { detail: MatterDetail }) {
                     <DropdownMenuItem onSelect={() => setEditing(true)} data-testid="matter-edit">
                       <Icon name="edit" style={{ fontSize: 16 }} /> Edit details
                     </DropdownMenuItem>
+                  )}
+                  {canLifecycle && (
+                    <ExportMatterItem matterId={m.matter_id}>
+                      {(run, exporting) => (
+                        <DropdownMenuItem onSelect={run} disabled={exporting} data-testid="matter-export">
+                          <Icon name="folder_zip" style={{ fontSize: 16 }} /> Export the client file
+                        </DropdownMenuItem>
+                      )}
+                    </ExportMatterItem>
                   )}
                   {canDelete && (
                     <DropdownMenuItem onSelect={() => setDeleting(true)} data-testid="matter-delete">
@@ -221,6 +232,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
           {canLifecycle && <ArchiveMatterAction detail={detail} />}
         </div>
       )}
+      <MatterRecordBanner record={m.record} />
       {pending && <PendingMatterBanner detail={detail} canManage={canManage} />}
       {archived && <ArchivedMatterBanner detail={detail} canManage={canLifecycle} />}
 
@@ -249,6 +261,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
       <div className="animate-fade">
         {tab === "Overview" && <Overview detail={detail} onTab={setTab} />}
         {tab === "Documents" && <DocumentsTab matter={m} canEdit={canEdit} />}
+        {tab === "Email" && <MatterEmails matterId={m.matter_id} canEdit={canEdit} onAdd={() => setTab("Documents")} />}
         {tab === "Timeline" && <TimelineTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Deadlines" && <DeadlinesTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "People" && <TeamEditor matterId={m.matter_id} team={team} canManage={canManage} />}

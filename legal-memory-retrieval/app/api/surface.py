@@ -185,6 +185,18 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
 
     mount("me", personal_routes.router)
 
+    # Email filing (plan 21 S13b). The hand-over point is called by the mail server with a shared secret, so it
+    # is mounted without a member identity; everything else on the service needs one.
+    from app.api.routers import mail as mail_routes
+
+    mount("mail", mail_routes.router)
+
+    # Records management (plan 21 S14): retention, legal holds, disposal, client-file export.
+    from app.api.routers import records as records_routes
+
+    mount("records", records_routes.router)
+    app.include_router(mail_routes.inbound_router, prefix="/api/mail")
+
     # Workspaces (plan 22, W0): single-copy documents shown in many workspaces. Matters
     # use the workspaces service for folders, links and moves even when projects are off.
     mount("projects", workspaces.projects_router)
