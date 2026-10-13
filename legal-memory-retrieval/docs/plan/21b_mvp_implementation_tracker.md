@@ -143,7 +143,7 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 | External links, upload requests | ✅ | `app/sharing.py`: only a fingerprint of the link is stored; expiry, passcode with lock-out, read-only or download, withdraw; `/s/{token}` page needs no account; every use recorded |
 | Guest accounts | ⬜ | Wave 2 |
 | CSV imports for clients/matters/people | ✅ | |
-| Document archive import wizard, mappings, dry run | 🟡 | ingest jobs from allowed server folders; no mapping or dry run |
+| Document archive import wizard, mappings, dry run | ✅ | `app/firm/archive_import.py`, `/api/archive-imports`, Admin → Import: a folder is matched to its matter by number, reference or name; files keep their sub-folders and their dates; closed matters can be imported into |
 | Admin console (users, roles, teams, walls) | ✅ | `admin` router + AdminPage |
 | Lookups, templates, retention, settings screens | ⬜ | |
 | Webhooks | ⬜ | `domain_events` table exists as a source |
@@ -176,7 +176,8 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | S14 | Records: retention schedules, legal holds, declared records, two-person disposal with a certificate, client-file export | P7 | ✅ |
 | S14b | Follow a matter or a document; Updates: what is new on what you follow, and what is waiting on you | P7 | ✅ (in the app; email delivery needs an outgoing mail account) |
 | S15 | Sharing outside the firm: links to read documents, requests for files | P8 | ✅ |
-| S15b | Guest accounts; import wizard for a document archive (mapping, dry run) | P8 | ⬜ |
+| S15b | Import wizard for a document archive: plan (files nothing), map folders to matters, run | P8 | ✅ (a zip up to the upload limit; larger archives still come from a server folder) |
+| S15c | Guest accounts for people outside the firm | P8 | ⬜ Wave 2 |
 | S16 | Hardening, load test, runbooks | P9 | ⬜ |
 
 ## 4. Log
@@ -207,6 +208,7 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | 2026-10-13 | S14 | Records: schedules by matter type (a matter takes its schedule on closing), legal holds (nothing under one can be deleted, archived or destroyed), declared records (no new versions), disposal proposed by one person and approved by another with a certificate of what was destroyed, client-file export as a zip with an index. Admin → Records. 7 API tests + 1 browser test. Second full browser run: MVP 22 of 23 (the search help panel slid under the side navigation; fixed), older all-features suite 103 passed, 0 failed. |
 | 2026-10-13 | S15 | Sharing outside the firm. A link to read chosen documents (read-only renders a copy; download is a choice), and a link to send files into a folder of a matter through the normal upload checks. Links expire, can carry a passcode (five wrong guesses lock it for fifteen minutes), and are withdrawn at once from the matter's Access tab. 8 API tests + 2 browser tests. Third full browser run: MVP 25 of 25. |
 | 2026-10-13 | S14b | Follow and Updates. The news is read from what already happened (document history, matter events, filed email) rather than copied into inboxes, so it respects access as it stands now. "Waiting on you" counts overdue check-outs, email that could not be filed, and requests only this person can decide. 5 API tests + 1 browser test. |
+| 2026-10-13 | S15b | Archive import: a zip of folders, one per matter. The plan proposes a matter for each folder (a number in the folder's name is trusted, a name match is offered as a guess, anything weaker is left for a person) and lists what cannot be imported; nothing is filed until it is run. Files go through the normal upload path, so duplicates are recognised and a second run files nothing twice. 4 API tests + 1 browser test. |
 
 ## 5. Things found along the way
 

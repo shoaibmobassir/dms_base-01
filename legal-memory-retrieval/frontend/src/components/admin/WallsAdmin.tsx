@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAdminUsers } from "@/api/access";
 import { useClients } from "@/api/resources";
+import { apiFetch } from "@/api/client";
+import { MatterPicker } from "@/components/common/MatterPicker";
 import { addClientScreen, decideRemoval, liftClientScreen, useClientScreens, useScreenRemovals } from "@/api/walls";
 import { SectionLabel } from "@/components/common/primitives";
 import { Button } from "@/components/ui/button";
@@ -126,3 +128,71 @@ export function ClientWalls() {
     </section>
   );
 }
+
+type BulkResult = { action: string; done: number; failed: number; results: { matter_id: string; ok: boolean; error?: string }[] };
+const ACTIONS = [
+  { value: "grant:read", label: "Give read access" }, { value: "grant:edit", label: "Give edit access" }, { value: "grant:manage", label: "Give manage access" },
+  { value: "revoke", label: "Take their access away" }, { value: "screen", label: "Screen them off" }, { value: "unscreen", label: "Lift their screen" },
+] as const;
+
+/** The same grant or screen for one person on several matters at once (Risk). One matter failing does not stop the rest. */
+export function BulkAccess() {
+  const users = useAdminUsers();
+  const { act, busy } = useAct();
+  const [matters, setMatters] = useState<{ matter_id: string; label: string }[]>([]);
+  const [memberId, setMemberId] = useState("");
+  const [action, setAction] = useState<string>("grant:read");
+  const [reason, setReason] = useState("");
+  const [result, setResult] = useState<BulkResult | null>(null);
+  const label = (id: string) => matters.find((m) => m.matter_id === id)?.label ?? id;
+
+  const apply = () => act(async () => {
+    const [verb, level] = action.split(":");
+    const out = await apiFetch<BulkResult>("/api/access/bulk", {
+      method: "POST",
+      body: JSON.stringify({ matter_ids: matters.map((m) => m.matter_id), action: verb, level: level ?? "read", principal_id: memberId, reason: reason.trim() }),
+    });
+    setResult(out);
+    return out.failed ? `${out.done} done, ${out.failed} not done: see the list` : `Done on ${out.done} ${out.done === 1 ? "matter" : "matters"}`;
+  });
+
+  return (
+    <section className="space-y-3 rounded-lg border border-border p-4" data-testid="bulk-access">
+      <SectionLabel>One change on several matters</SectionLabel>
+      <p className="max-w-3xl text-xs text-muted-foreground">
+        Give, take away or screen one person on a list of matters in one step. Each matter gets its own entry in the audit trail.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="w-72">
+          <MatterPicker value={null} placeholder="Add a matter to the list" testId="bulk-access-matter"
+            onChange={(m) => { if (m && !matters.some((x) => x.matter_id === m.matter_id)) { setMatters([...matters, { matter_id: m.matter_id, label: m.title }]); setResult(null); } }} />
+        </div>
+        {matters.map((m) => (
+          <span key={m.matter_id} className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs" data-testid="bulk-access-chip">
+            {m.label}
+            <button type="button" aria-label={`Remove ${m.label}`} className="text-muted-foreground hover:text-foreground" onClick={() => setMatters(matters.filter((x) => x.matter_id !== m.matter_id))}>×</button>
+          </span>
+        ))}
+      </div>
+      <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void apply(); }}>
+        <select value={action} onChange={(e) => setAction(e.target.value)} aria-label="What to do" className={selectClass} data-testid="bulk-access-action">
+          {ACTIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+        </select>
+        <select value={memberId} onChange={(e) => setMemberId(e.target.value)} aria-label="Person" className={selectClass} data-testid="bulk-access-person">
+          <option value="">Person…</option>
+          {(users.data ?? []).filter((u) => u.active !== false).map((u) => <option key={u.member_id} value={u.member_id}>{u.name}</option>)}
+        </select>
+        <Input className="h-9 w-64" placeholder="Why? (recorded on every matter)" aria-label="Reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="bulk-access-reason" />
+        <Button type="submit" size="sm" disabled={busy || !matters.length || !memberId || reason.trim().length < 3} data-testid="bulk-access-apply">
+          Apply to {matters.length} {matters.length === 1 ? "matter" : "matters"}
+        </Button>
+      </form>
+      {result && result.failed > 0 && (
+        <ul className="space-y-0.5 text-xs" data-testid="bulk-access-failed">
+          {result.results.filter((r) => !r.ok).map((r) => <li key={r.matter_id} className="text-destructive">{label(r.matter_id)}: {r.error}</li>)}
+        </ul>
+      )}
+    </section>
+  );
+}
+

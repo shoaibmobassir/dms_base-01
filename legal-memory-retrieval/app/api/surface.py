@@ -201,6 +201,11 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import sharing as sharing_routes
 
     mount("sharing", sharing_routes.router)
+
+    # Importing a firm's old documents (plan 21 S15b): plan, map, run.
+    from app.api.routers import archive_import as archive_import_routes
+
+    mount("archive-imports", archive_import_routes.router)
     app.include_router(sharing_routes.public_router, prefix="/api/share")
     app.include_router(sharing_routes.page_router, prefix="/s")
     app.include_router(mail_routes.inbound_router, prefix="/api/mail")

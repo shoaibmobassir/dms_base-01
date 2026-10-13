@@ -1,3 +1,4 @@
+import { SavedSearches } from "@/components/documents/Personal";
 import { SearchHelp, SearchReadout } from "@/components/common/SearchHelp";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -99,6 +100,11 @@ export function MattersPage() {
         <NewMatterDialog open onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); navigate(`/matters/${id}`); }} />
       )}
 
+      <SavedSearches
+        kind="matters"
+        current={{ ...(query.trim() ? { q: query.trim() } : {}), ...(status !== "All" ? { status } : {}), ...(mine ? { mine: "1" } : {}) }}
+        onApply={(saved) => { setQuery(saved.q ?? ""); update({ status: saved.status ?? null, mine: saved.mine ? "1" : null }); }}
+      />
       <SearchReadout search={matters.data?.search} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex-1">
