@@ -102,11 +102,11 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 | Access requests with decision | ✅ | `access_requests` |
 | SQL-level enforcement | ✅ | `doc_acl_state`, `permissions` compiled table |
 | Document privacy / shares | ✅ | `document_access`, `document_shares` |
-| Wall policy objects (types, scope above matter, locked) | 🟡 | per-matter screens only; no client-level or opposing-team policies |
-| Two-person wall removal | ⬜ | |
+| Wall policy objects (types, scope above matter, locked) | ✅ | `client_screens`: a person off every matter of a client, present and future; `matter_screens.via_client`. Opposing-team policies: Wave 2 |
+| Two-person wall removal | ✅ | `screen_removals`, setting `walls.two_person_removal` (on by default); the approver is another walls manager, or a roles manager where the firm has one Risk officer |
 | Apply security to contents, mass access change | ✅ | `app/access/bulk.py`: reset per-document access, `/api/access/bulk`, `/api/access/handover` (+ `/plan`, which changes nothing) |
 | View-only switch (no download) | ✅ | `matter_access.readers_view_only`; the three download routes refuse and audit; the page hides Download |
-| Access report between dates, blocked attempts | 🟡 | audit rows exist; no report |
+| Access report between dates, blocked attempts | ✅ | `/api/access/matters/{id}/report` (JSON or CSV), on the matter's Access tab |
 | Unusual-activity alerts | ⬜ | |
 
 ### M7 Search and Ask
@@ -114,8 +114,8 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 |---|---|---|
 | Full-text + vector + rerank retrieval with ACL | ✅ | `app/retrieval`, engine v2 |
 | Ask the Firm with citations and grounding check | ✅ | `answers` router, `app/grounding` |
-| Find-only shape (no follow-up drafting), matter facts card | 🟡 | follow-ups exist; needs trimming and the facts card |
-| Classic search with profile filters, operators, saved searches | 🟡 | `/api/search` (one endpoint), documents facets; no saved searches |
+| Find-only shape (no follow-up drafting), matter facts card | ⏸ | The owner asked for Ask the Firm's screen to stay exactly as it was; not built. Ask does now resolve matter, client and document numbers (`app/km/scope.py`) |
+| Classic search with profile filters, operators, saved searches | ✅ | `app/search_query.py`: words, "phrases", OR, -exclusions and `name:value` filters in the documents and matters search boxes; `/api/search/operators`; saved searches (S10). The quick-find palette still takes plain words |
 | Go to document number | ✅ | `/api/documents/by-number/{ref}`, command palette, list search |
 
 ### M8 Records
@@ -162,8 +162,8 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | S10 | Recents, favourites, My Matters lists, My Documents, saved searches, related documents | P2 | ✅ |
 | S11a | Roles and what they allow (nine shipped, firm-defined, editable matrix); read-only people; Risk manages access, not content | P4 | ✅ |
 | S11b | View-only matters, documents back on the matter's access, the same change on many matters, hand one person's matters to another | P4 | ✅ (bulk grant/screen has an API, no screen yet) |
-| S11c | Walls above the matter (client-level), two-person wall removal, access report between dates | P4 | ⬜ |
-| S12 | Search operators and filters; Ask find-only shape and matter facts card | P5 | ⬜ |
+| S11c | Walls above the matter (client-level), two-person wall removal, access report between dates | P4 | ✅ |
+| S12 | Search operators and filters on the documents and matters lists; Ask the Firm understands matter, client and document numbers | P5 | ✅ (Ask's screen left as it was, on the owner's instruction: no facts card, follow-ups untouched) |
 | S13 | Email pipeline: parse, dedupe, attachments, threads; filing address; mailbox sync; Filing inbox | P6 | ⬜ |
 | S14 | Records: declare, retention, holds, disposition, export; follow and notifications | P7 | ⬜ |
 | S15 | External links, guests, upload requests; import wizard | P8 | ⬜ |
@@ -190,6 +190,8 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | 2026-10-13 | S10 | Recently opened (documents and matters), favourites, "Added by me", saved searches (own and shared), related documents. None of them grants access: each list is read through the access rules. 7 API tests + 1 browser test. |
 | 2026-10-13 | S11a | Roles: `content.edit` is the permission that separates working people from read-only ones; records manager, paralegal and read-only roles added; a firm can add roles and edit the matrix (Admin, Roles), with a lock-out guard. Risk's `walls.manage` no longer counts as manage on every matter: it reaches the access list only. The Access tab stays available on a closed matter. 7 API tests + 1 browser test. |
 | 2026-10-13 | S11b | View-only matters; putting restricted documents back on the matter's access (private ones only by Risk); bulk grant, revoke, screen, unscreen; handover of one person's matters with a plan shown first. 5 API tests + 2 browser tests. |
+| 2026-10-13 | S11c | Client walls; lifting a screen with two people; access report. First full run of the MVP browser suite: 18 of 21 passed; the three failures were one real bug (the template suggestion stopped following the matter type once applied), one design slip (the document page uses the header-only fetch, so opening it did not count as recent) and one test that clicked a server-driven checkbox too eagerly. All fixed. 7 API tests + 1 browser test. |
+| 2026-10-13 | S12 | The search box reads `type:` `status:` `author:` `matter:` `client:` `number:` `title:` `folder:` `ext:` `before:` `after:` `date:` `is:` (and their matter counterparts), shows the filters it found, says what it could not use, and offers help. Words now combine as all / any (`OR`) / not (`-`), with "phrases". Ask the Firm resolves matter numbers, client numbers and "document 85423" to the right matter; numbers behind a wall resolve to nothing. 23 API tests + 1 browser test. |
 
 ## 5. Things found along the way
 
@@ -208,4 +210,6 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 - **A seeded person holds both administrator and Risk roles**, so tests that need one without the other create their own people and remove them.
 - **An upload leaves `source_files` rows** that outlive a purged document and block deleting the matter by foreign key. Matter deletion removes them once it has checked the matter holds no documents.
 - **A deleted person's id can be reused within 15 seconds** (only in tests, which delete people), and the "is this person active" cache then answered for the earlier holder. Creating a person now clears it.
+- **Postgres reads `'yesterday'::date` happily.** Dates that come from people are checked in code before they reach SQL.
+- **The audit trail outlives test people**, and their ids are reused, so tests count audit rows by matter, never by person.
 

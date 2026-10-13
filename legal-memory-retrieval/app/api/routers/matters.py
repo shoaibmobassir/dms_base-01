@@ -45,16 +45,19 @@ def matters_list(
         wheres.append(
             "EXISTS (SELECT 1 FROM matter_members mx WHERE mx.matter_id = m.matter_id AND mx.member_id = %(member_id)s)"
         )
+    from app import search_query
+
+    parsed = search_query.parse(q, "matter")
     if q:
-        wheres.append(
-            "(m.title ILIKE %(q_like)s"
-            " OR m.matter_code ILIKE %(q_like)s"
-            " OR m.matter_number ILIKE %(q_like)s"
+        wheres += search_query.matter_clauses(parsed, params)
+
+        def term(name: str) -> str:
             # case number, opposing counsel, the client's reference and any other profile field
-            " OR " + profile_fields.search_clause("m") +
-            " OR m.client_name ILIKE %(q_like)s)"
-        )
-        params["q_like"] = f"%{q}%"
+            return (f"(m.title ILIKE %({name})s OR m.matter_code ILIKE %({name})s OR m.matter_number ILIKE %({name})s"
+                    f" OR m.client_name ILIKE %({name})s OR {profile_fields.search_clause('m', name)})")
+        words = search_query.text_clause(parsed.text, params, term)
+        if words:
+            wheres.append(words)
     if practice:
         wheres.append("m.practice_area ILIKE %(practice_like)s")
         params["practice_like"] = f"%{practice}%"
@@ -99,7 +102,8 @@ def matters_list(
             items = list(cur.fetchall())
             cur.execute(count_sql, count_params)
             total = cur.fetchone()["n"]
-    return {"service": SERVICE, "total": total, "items": items}
+    return {"service": SERVICE, "total": total, "items": items,
+            "search": {"text": parsed.text, "filters": parsed.chips(), "problems": parsed.problems}}
 
 
 def _require_member(member_id: str | None) -> str:

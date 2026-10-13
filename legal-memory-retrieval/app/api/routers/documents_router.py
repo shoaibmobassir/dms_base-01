@@ -23,6 +23,7 @@ from app.api.ingest_jobs import (
 from app.api.schemas import IngestDocumentRequest, IngestJobRequest, VersionCreate, DevelopingVersionRequest
 from app.audit import events as audit
 from app.auth.deps import resolve_member
+from app import search_query
 from app.db.connection import connect
 from app.documents import (
     create_version,
@@ -91,21 +92,22 @@ def documents_list(
     if home_kind:
         wheres.append("d.home_kind = %(home_kind)s")
         params["home_kind"] = home_kind
+    parsed = search_query.parse(q, "document")
     if q:
-        wheres.append(
-            "(d.title ILIKE %(q_like)s"
-            " OR d.document_id ILIKE %(q_like)s"
-            " OR d.author_name ILIKE %(q_like)s"
-            " OR d.body ILIKE %(q_like)s"
-            # …or any profile value (court filing number, parties, the firm's own fields)
-            " OR " + profile_fields.search_clause("d")
+        # Operators (type:, status:, before:, is:…) become filters; the words left are searched in the name, the id,
+        # the author, the text and every profile value (court filing number, parties, the firm's own fields).
+        wheres += search_query.document_clauses(parsed, params)
+
+        def term(name: str) -> str:
+            return (f"(d.title ILIKE %({name})s OR d.document_id ILIKE %({name})s OR d.author_name ILIKE %({name})s"
+                    f" OR d.body ILIKE %({name})s OR {profile_fields.search_clause('d', name)})")
+        words = search_query.text_clause(parsed.text, params, term)
+        if words:
             # A document number ("85423" or "85423.4") finds that document even when no text matches.
-            + (" OR d.doc_number = %(q_number)s" if numbers.parse(q) else "")
-            + ")"
-        )
-        params["q_like"] = f"%{q}%"
-        if numbers.parse(q):
-            params["q_number"] = numbers.parse(q)[0]
+            if numbers.parse(parsed.text):
+                params["q_number"] = numbers.parse(parsed.text)[0]
+                words = f"({words} OR d.doc_number = %(q_number)s)"
+            wheres.append(words)
     if matter_id:
         wheres.append("d.matter_id = %(matter_id)s")
         params["matter_id"] = matter_id
@@ -160,6 +162,7 @@ def documents_list(
     count_sql = f"""
         SELECT COUNT(*) AS n FROM documents d
         LEFT JOIN permissions p ON p.matter_id = d.matter_id
+        LEFT JOIN matters m ON m.matter_id = d.matter_id
         WHERE {where}
     """
     count_params = {k: v for k, v in params.items() if k not in ("limit", "offset")}
@@ -169,7 +172,9 @@ def documents_list(
             items = list(cur.fetchall())
             cur.execute(count_sql, count_params)
             total = cur.fetchone()["n"]
-    return {"service": SERVICE, "total": total, "items": items}
+    return {"service": SERVICE, "total": total, "items": items,
+            # How the search box was read, so the page can show the filters and say what it could not use.
+            "search": {"text": parsed.text, "filters": parsed.chips(), "problems": parsed.problems}}
 
 
 class ArchiveBody(BaseModel):

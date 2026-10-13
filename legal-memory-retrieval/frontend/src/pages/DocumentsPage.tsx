@@ -1,3 +1,4 @@
+import { SearchHelp, SearchReadout } from "@/components/common/SearchHelp";
 import { FavouriteStar, SavedSearches } from "@/components/documents/Personal";
 import { BulkProfileDialog } from "@/components/documents/DocumentProfile";
 import { IfFeature } from "@/components/common/IfFeature";
@@ -176,10 +177,12 @@ export function DocumentsPage() {
         ))}
       </div>
       <SavedSearches kind="documents" current={filters} onApply={applySaved} />
+      <SearchReadout search={documents.data?.search} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <SearchField value={query} onChange={setQuery} placeholder="Search title, author, id or full text…" testId="documents-search" />
+          <SearchField value={query} onChange={setQuery} placeholder="Search words, or narrow: type:order status:final after:2026-01" testId="documents-search" />
         </div>
+        <SearchHelp kind="document" onPick={(example) => setQuery((q) => `${q} ${example}`.trim())} />
         <select value={docType} onChange={(e) => setDocType(e.target.value)} aria-label="Document type" data-testid="documents-type" className={selectClass}>
           <option value="">All types</option>
           {(facets.data?.document_types ?? []).map((t) => (

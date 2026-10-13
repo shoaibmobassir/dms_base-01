@@ -1,3 +1,4 @@
+import { SearchHelp, SearchReadout } from "@/components/common/SearchHelp";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { DataTable, type TableSort } from "@/components/common/DataTable";
@@ -98,10 +99,12 @@ export function MattersPage() {
         <NewMatterDialog open onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); navigate(`/matters/${id}`); }} />
       )}
 
+      <SearchReadout search={matters.data?.search} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <SearchField value={query} onChange={setQuery} placeholder="Search by title, code or client…" testId="matters-search" />
+          <SearchField value={query} onChange={setQuery} placeholder="Search words, or narrow: status:open client:00901 lead:voss" testId="matters-search" />
         </div>
+        <SearchHelp kind="matter" onPick={(example) => setQuery(`${query} ${example}`.trim())} />
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"

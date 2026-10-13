@@ -47,6 +47,20 @@ def _combine(by_kind: dict[str, list[dict]], limit: int) -> list[dict]:
     return [row for k in KINDS for row in taken.get(k, [])][:limit]
 
 
+@router.get("/operators")
+def search_operators(kind: str = Query(default="document", pattern="^(document|matter)$")) -> dict:
+    """What can be typed in a search box besides words (type:, status:, before:, is:…), with examples."""
+    from app import search_query
+
+    return {"service": SERVICE, "kind": kind, "operators": search_query.operators(kind),
+            "words": [
+                {"write": "lease termination", "finds": "Both words, anywhere"},
+                {"write": '"limitation of liability"', "finds": "The exact phrase"},
+                {"write": "lease OR licence", "finds": "Either"},
+                {"write": "lease -draft", "finds": "The first without the second"},
+            ]}
+
+
 @router.get("")
 def search(
     q: str,

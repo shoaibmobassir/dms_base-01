@@ -35,6 +35,11 @@ _CODE_TOKEN_RE = re.compile(
     r"\bMTR-\d{4}-\d+\b|\b[A-Z]{2,6}(?:/[A-Z0-9]{2,8}){2,4}\b|\b[A-Z]{2,6}-[A-Z]{2,8}-\d{2,5}\b",
     re.I,
 )
+# The numbers people see and quote (plan 21 S4): a matter number such as 00903-0004 (the format is the firm's
+# own, so any run of digits joined by - / . is tried and kept only if a matter really has it), and a document
+# number when the question says it is one ("document 85423", "doc no. 85423.2").
+_NUMBER_TOKEN_RE = re.compile(r"(?<![\w/.-])\d[\d]*(?:[-/.]\d+)+(?![\w/-])")
+_DOC_NUMBER_RE = re.compile(r"\bdoc(?:ument)?\.?\s*(?:no\.?|number|#)?\s*(\d{1,9}(?:\.\d{1,4})?)\b", re.I)
 _PREFIX_RE = re.compile(r"^\s*([^:?\n]{2,120}?)\s*:\s+(\S.*)$", re.S)
 
 
@@ -112,7 +117,8 @@ def matters_by_ids_or_codes(conn, tokens: list[str], member_id: str | None) -> l
         JOIN clients cl ON cl.client_id = m.client_id
         JOIN permissions p ON p.matter_id = m.matter_id
         WHERE {ACL_SQL}
-          AND (upper(m.matter_id) = ANY(%(wanted)s) OR upper(m.matter_code) = ANY(%(wanted)s))
+          AND (upper(m.matter_id) = ANY(%(wanted)s) OR upper(m.matter_code) = ANY(%(wanted)s)
+               OR upper(m.matter_number) = ANY(%(wanted)s))
         ORDER BY m.matter_id
         """,
         {"member_id": member_id, "wanted": wanted},
@@ -156,12 +162,14 @@ def matters_for_client(
         conn,
         """
         SELECT client_id, name,
-               CASE WHEN lower(name) = lower(%(n)s) OR lower(%(n)s) = ANY(SELECT lower(a) FROM unnest(aliases) a) THEN 1.0
+               CASE WHEN client_number = %(n)s THEN 1.0
+                    WHEN lower(name) = lower(%(n)s) OR lower(%(n)s) = ANY(SELECT lower(a) FROM unnest(aliases) a) THEN 1.0
                     WHEN name ILIKE %(n)s || '%%' THEN 0.9
                     WHEN name ILIKE '%%' || %(n)s || '%%' THEN 0.8
                     ELSE similarity(lower(name), lower(%(n)s)) END AS score
         FROM clients
         WHERE lower(name) = lower(%(n)s)
+           OR client_number = %(n)s
            OR lower(%(n)s) = ANY(SELECT lower(a) FROM unnest(aliases) a)
            OR name ILIKE '%%' || %(n)s || '%%'
            OR similarity(lower(name), lower(%(n)s)) >= 0.5
@@ -245,7 +253,7 @@ def resolve_scope(
             res.method = f"prefix_{res.method}"
             return res
 
-    tokens = _CODE_TOKEN_RE.findall(text)
+    tokens = _CODE_TOKEN_RE.findall(text) + [t.rstrip(".") for t in _NUMBER_TOKEN_RE.findall(text)]
     if tokens:
         found = matters_by_ids_or_codes(conn, tokens, member_id)
         if found:
@@ -253,6 +261,16 @@ def resolve_scope(
                 question=text, kind="matter", matters=found, method="inline_code",
                 label=", ".join(m.matter_code for m in found),
             )
+    # "what does document 85423 say about notice?": answer from the matter that document belongs to.
+    named = _DOC_NUMBER_RE.search(text)
+    if named:
+        from app.documents import numbers
+
+        doc = numbers.resolve(conn, member_id, named.group(1))
+        if doc and doc.get("matter_id"):
+            found = matters_by_ids_or_codes(conn, [doc["matter_id"]], member_id)
+            if found:
+                return ScopeResolution(question=text, kind="matter", matters=found, method="inline_document", label=found[0].matter_code)
     return ScopeResolution(question=text)
 
 

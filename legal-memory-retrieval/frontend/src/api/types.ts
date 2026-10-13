@@ -1,7 +1,11 @@
 // Response types mirror the FastAPI payloads (see app/api/routers/*).
 // Keep them in sync with tests/test_ui_contract.py.
 
-export type Paged<T> = { total: number; items: T[] }
+export type Paged<T> = {
+  total: number; items: T[]
+  /** How the search box was read: the filters found in it, and anything that could not be used. */
+  search?: { text: string; filters: { operator: string; value: string; negated: boolean }[]; problems: string[] }
+}
 
 export type Matter = {
   matter_id: string
