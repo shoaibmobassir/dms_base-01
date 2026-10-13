@@ -75,8 +75,16 @@ test("an old archive is planned, then filed into the matter its folder names", a
     const known = box.getByTestId("archive-import-folder").filter({ hasText: `${matter.matter_number} old file` });
     await expect(known).toContainText("1 left out (file type .exe is not accepted)");
     await expect(known).toContainText(`E2E-TMP imported matter ${stamp}`);           // matched by the number in the folder's name
+    await expect(known).toContainText(matter.matter_number);
     const unknown = box.getByTestId("archive-import-folder").filter({ hasText: "Unsorted scans" });
-    await expect(unknown).toContainText("No matter matched");
+    await expect(unknown).toContainText("no matter matched");
+    // Any matter of the firm can be chosen by its number, and the choice undone.
+    await unknown.getByTestId("archive-import-change").click();
+    await unknown.getByTestId("archive-import-search").fill(matter.matter_number);
+    await unknown.getByTestId("archive-import-option").first().click();
+    await expect(unknown).toContainText(`E2E-TMP imported matter ${stamp}`);
+    await unknown.getByTestId("archive-import-leave-out").click();
+    await expect(unknown).toContainText("no matter matched");
     expect(((await (await request.get(`/api/documents?matter_id=${matter.matter_id}`, { headers })).json()) as { total: number }).total).toBe(0);
 
     await box.getByTestId("archive-import-run").click();

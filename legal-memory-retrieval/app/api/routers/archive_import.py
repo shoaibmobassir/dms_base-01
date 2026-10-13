@@ -44,6 +44,12 @@ async def post_plan(file: UploadFile = File(...), member_id: str | None = Depend
     return _run(archive_import.plan, member_id, file.filename or "archive.zip", data)
 
 
+@router.get("/matters")
+def get_matters(q: str = Query(default="", max_length=120), member_id: str | None = Depends(resolve_member)) -> dict:
+    """Matters a folder can be mapped to: by number, reference, name or client."""
+    return {"service": SERVICE, "items": _run(archive_import.find_matters, member_id, q)}
+
+
 @router.get("/{import_id}")
 def get_import(import_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     """The plan, and once it has run, what happened to each folder."""

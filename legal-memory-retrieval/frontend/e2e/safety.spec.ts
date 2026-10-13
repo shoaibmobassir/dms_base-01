@@ -30,8 +30,8 @@ test("adding documents needs a matter: nothing is filed by default", async ({ pa
   expect(uploads).toBe(0);
 
   // Unsupported types are refused in the list with the reason.
-  await dialog.getByTestId("upload-input").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("x") });
-  await expect(dialog.getByTestId("upload-files")).toContainText("Only PDF, Word (.docx) and text files can be uploaded for now.");
+  await dialog.getByTestId("upload-input").setInputFiles({ name: "setup.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") });
+  await expect(dialog.getByTestId("upload-files")).toContainText("This kind of file cannot be uploaded.");
 });
 
 test("a document attached in Assistant asks which matter it belongs to", async ({ page }) => {
@@ -494,14 +494,14 @@ test("a whole folder can be added and keeps its folder names", async ({ page }) 
   mkdirSync(path.join(folder, "Schedules"), { recursive: true });
   writeFileSync(path.join(folder, "cover note.txt"), "A cover note.");
   writeFileSync(path.join(folder, "Schedules", "schedule 1.txt"), "Schedule one.");
-  writeFileSync(path.join(folder, "photo.png"), "x");
+  writeFileSync(path.join(folder, "setup.exe"), "x");
   await page.goto("/ui/documents");
   await page.getByTestId("add-documents").click();
   await page.getByTestId("upload-folder-input").setInputFiles(folder);
   const list = page.getByTestId("upload-files");
   await expect(list).toContainText("Disclosure bundle/cover note.txt");
   await expect(list).toContainText("Disclosure bundle/Schedules/schedule 1.txt");
-  await expect(list).toContainText("Only PDF, Word (.docx) and text files can be uploaded for now."); // the picture is refused with a reason
+  await expect(list).toContainText("This kind of file cannot be uploaded."); // the program file is refused with a reason
   await expect(page.getByTestId("upload-submit")).toBeDisabled(); // still no matter chosen
 });
 

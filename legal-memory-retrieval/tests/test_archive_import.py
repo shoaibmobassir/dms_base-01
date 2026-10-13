@@ -109,6 +109,15 @@ def test_the_plan_proposes_a_matter_for_each_folder_and_files_nothing(client, wo
 
     numbered = folders[f"{number} Zorvex"]
     assert numbered["matter_id"] == world["by_number"]["matter_id"] and numbered["confident"] and numbered["candidates"][0]["by"] == "number"
+    assert numbered["matter"] == {"matter_number": number, "title": world["by_number"]["title"], "client_name": numbered["matter"]["client_name"], "status": "Open"}
+    assert folders["Misc scans 2019"]["matter"] is None
+    # The administrator maps to any matter of the firm, by number or name, without a place on it.
+    assert client.get(f"/api/matters/{world['by_number']['matter_id']}", headers=as_member(world["boss"])).status_code in (200, 404)
+    found = client.get(f"{A}/matters", params={"q": f"Quillfeather tenancy dispute {tag}"}, headers=as_member(world["boss"])).json()["items"]
+    assert [m["matter_id"] for m in found] == [world["by_name"]["matter_id"]] and found[0]["matter_number"] == world["by_name"]["matter_number"]
+    assert client.get(f"{A}/matters", params={"q": number}, headers=as_member(world["boss"])).json()["items"][0]["matter_id"] == world["by_number"]["matter_id"]
+    assert client.get(f"{A}/matters", params={"q": "x"}, headers=as_member(world["boss"])).json()["items"] == []
+    assert client.get(f"{A}/matters", params={"q": "Quillfeather"}, headers=as_member(world["lead"])).status_code == 403
     assert numbered["files"] == 3 and [(x["path"], x["reason"]) for x in numbered["left_out"]] == [("setup.exe", "file type .exe is not accepted")]
     named = folders[f"Quillfeather tenancy dispute {tag}"]
     assert named["matter_id"] == world["by_name"]["matter_id"] and named["candidates"][0]["by"] == "name" and named["candidates"][0]["score"] >= 0.8

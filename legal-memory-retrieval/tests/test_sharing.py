@@ -140,6 +140,7 @@ def test_the_holder_reads_what_was_chosen_and_nothing_else(client, space):
 
     page = client.get(f"/api/share/{token}/documents/{space['a']}/view")
     assert page.status_code == 200 and b"The first paper, for the client." in page.content and page.headers["cache-control"] == "no-store"
+    assert page.headers.get_list("content-security-policy") == ["frame-ancestors 'none'"]
     posted = client.post(f"/api/share/{token}/documents/{space['a']}/view", data={"passcode": ""})
     assert posted.status_code == 200 and b"The first paper" in posted.content
     assert client.get(f"/api/share/{token}/documents/{space['a']}/download").status_code == 403           # a read-only link
@@ -161,6 +162,7 @@ def test_the_page_a_link_opens_carries_nothing_about_it(client, space):
     page = client.get(f"/s/{token}")
     assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
     assert space["a"] not in page.text and "The first paper" not in page.text and token not in page.text
+    assert len(page.headers.get_list("content-security-policy")) == 1          # one policy: two would apply together and block the page
     csp = page.headers["content-security-policy"]
     assert "default-src 'none'" in csp and "'unsafe-inline'" not in csp and "frame-ancestors 'none'" in csp and "script-src 'nonce-" in csp
     assert page.headers["x-frame-options"] == "DENY" and page.headers["cache-control"] == "no-store"

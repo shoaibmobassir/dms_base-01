@@ -70,6 +70,13 @@ def csp_for(path: str) -> str:
         )
     if path.startswith(("/docs", "/redoc")):
         return ""  # dev-only Swagger UI loads from a CDN; disabled in production
+    if path.startswith("/s/"):
+        # The page a share link opens sets its own, stricter policy (a nonce per response). Two policies apply
+        # together, and this file's default would block that page's one script.
+        return ""
+    if path.startswith("/api/share/") and path.endswith("/view"):
+        # A shared document shown in the browser's own viewer: nothing to restrict but framing.
+        return "frame-ancestors 'none'"
     return "default-src 'none'; frame-ancestors 'none'"
 
 

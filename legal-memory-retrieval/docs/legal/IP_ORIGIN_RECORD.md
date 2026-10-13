@@ -325,3 +325,23 @@ plan's research appendix to say which need a row answers; they are not used in o
 Mike source used as coding basis: NO
 New dependencies introduced: none in P0. Each later one is recorded in `DEPENDENCY_AUDIT.md` before it is added.
 IP notes: Awaiting owner read-through (owner requirements L3). Not legal advice.
+
+### Feature: MVP matter-centric DMS, build steps S1 to S16 (plan 21)
+Date: 2026-10-13
+Mike observation (product level only): None. Mike was not opened or consulted while these steps were built.
+Other products consulted (product level only): none beyond the plan-21 entry above. Each step was written from the
+requirement rows in `docs/plan/21_mvp_dms_launch.md` and the decisions in `docs/plan/21c_product_decisions.md`.
+Requirement (technology-independent): as recorded in plan 21: feature switches; firm settings and pick-lists;
+document, client and matter numbers; matter lifecycle with a conflict check; profile fields; matter templates;
+document profiles; more file types and OCR; who can do what on a matter; check-out and check-in; recents,
+favourites and saved searches; roles and what they allow; walls, two-person removal and access reports; search
+operators; email as records and filing by email; records management; sharing outside the firm; follow and updates;
+archive import; the audit trail on screen.
+Our design decisions: our own tables, route names, module layout, UI copy and visual design, extending what this
+repository already had (access model, audit chain, upload pipeline, document versions).
+Mike source used as coding basis: NO
+New dependencies introduced: none. Everything uses the Python standard library (email, zipfile, hashlib, csv) and
+libraries already in the project. One candidate is noted but not added: `olefile` (BSD-2-Clause) to read Outlook
+`.msg` files; it waits for the owner's say-so (owner requirements L2).
+IP notes: Not legal advice.
+

@@ -129,12 +129,33 @@ def _suggest(conn, folder: str) -> list[dict]:
     return [{**r, "score": round(float(r["score"]), 2)} for r in rows]
 
 
-def _view(row: dict) -> dict:
+def _view(conn, row: dict) -> dict:
     out = {k: row[k] for k in ("import_id", "name", "status", "created_by", "created_at", "started_at", "finished_at", "error")}
     out["folders"] = row["plan"]["folders"]
     out["totals"] = row["plan"]["totals"]
     out["report"] = row["report"]
+    # People see a matter by its number and name, never by its internal key.
+    ids = [f["matter_id"] for f in out["folders"] if f["matter_id"]] + [r["matter_id"] for r in (out["report"] or [])]
+    names = {r["matter_id"]: r for r in conn.execute(
+        "SELECT matter_id, matter_number, matter_code, title, client_name, status FROM matters WHERE matter_id = ANY(%s)", (ids,)).fetchall()} if ids else {}
+    for item in [*out["folders"], *(out["report"] or [])]:
+        m = names.get(item.get("matter_id"))
+        item["matter"] = {"matter_number": m["matter_number"] or m["matter_code"], "title": m["title"], "client_name": m["client_name"], "status": m["status"]} if m else None
     return out
+
+
+def find_matters(conn, actor: str | None, q: str) -> list[dict]:
+    """Matters to map a folder to, by number, reference, name or client. Every matter of the firm: an import files
+    into matters the administrator has no place on (they see that a matter exists, not what is in it)."""
+    _admin(conn, actor)
+    needle = (q or "").strip()
+    if len(needle) < 2:
+        return []
+    return [dict(r) for r in conn.execute(
+        """SELECT matter_id, coalesce(matter_number, matter_code) AS matter_number, title, client_name, status FROM matters
+           WHERE matter_number ILIKE %(q)s OR matter_code ILIKE %(q)s OR title ILIKE %(q)s OR client_name ILIKE %(q)s
+           ORDER BY (matter_number ILIKE %(start)s) DESC, opened_date DESC NULLS LAST LIMIT 12""",
+        {"q": f"%{needle}%", "start": f"{needle}%"}).fetchall()]
 
 
 def plan(conn, actor: str | None, name: str, data: bytes) -> dict:
@@ -184,7 +205,7 @@ def get(conn, actor: str | None, import_id: str) -> dict:
     row = conn.execute("SELECT * FROM archive_imports WHERE import_id = %s", (import_id,)).fetchone()
     if row is None:
         raise ImportError_(404, "Import not found")
-    return _view(dict(row))
+    return _view(conn, dict(row))
 
 
 def recent(conn, actor: str | None) -> list[dict]:

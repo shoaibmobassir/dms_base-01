@@ -135,7 +135,7 @@ Status key: ✅ built and tested · 🟡 partly there · ⬜ missing · ➖ not 
 |---|---|---|
 | Append-only hash-chained audit, verify, export bundle | ✅ | `audit_events.prev_hash/hash`, `/events/verify`, `/export-bundle` |
 | Per-document history | ✅ | `document_events`, `/history` |
-| Audit viewer filters, CSV, usage report | 🟡 | events endpoint; no usage report |
+| Audit viewer filters, CSV, usage report | ✅ | `app/api/routers/audit_view.py` (`/api/audit/log`, `/usage`, `/log/verify`), Admin → Audit |
 
 ### M10 External sharing · M11 Migration · M12 Admin
 | Item | Status | Evidence / gap |
@@ -167,7 +167,7 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | S9 | Check-out / check-in workflow, official and locked versions, required version comment, reminders | P3 | ✅ |
 | S10 | Recents, favourites, My Matters lists, My Documents, saved searches, related documents | P2 | ✅ |
 | S11a | Roles and what they allow (nine shipped, firm-defined, editable matrix); read-only people; Risk manages access, not content | P4 | ✅ |
-| S11b | View-only matters, documents back on the matter's access, the same change on many matters, hand one person's matters to another | P4 | ✅ (bulk grant/screen has an API, no screen yet) |
+| S11b | View-only matters, documents back on the matter's access, the same change on many matters, hand one person's matters to another | P4 | ✅ |
 | S11c | Walls above the matter (client-level), two-person wall removal, access report between dates | P4 | ✅ |
 | S12 | Search operators and filters on the documents and matters lists; Ask the Firm understands matter, client and document numbers | P5 | ✅ (Ask's screen left as it was, on the owner's instruction: no facts card, follow-ups untouched) |
 | S13a | Email as records: read, filed once per matter, attachments beside it, conversations, the Email tab | P6 | ✅ |
@@ -178,7 +178,8 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | S15 | Sharing outside the firm: links to read documents, requests for files | P8 | ✅ |
 | S15b | Import wizard for a document archive: plan (files nothing), map folders to matters, run | P8 | ✅ (a zip up to the upload limit; larger archives still come from a server folder) |
 | S15c | Guest accounts for people outside the firm | P8 | ⬜ Wave 2 |
-| S16 | Hardening, load test, runbooks | P9 | ⬜ |
+| S16 | Hardening: the audit trail on screen (filters, spreadsheet, usage, integrity check) | P9 | ✅ |
+| S16b | Load test, runbooks, backup and restore drill, penetration test | P9 | ⬜ needs the pilot's cloud account and a vendor (owner requirements I4, I7) |
 
 ## 4. Log
 
@@ -209,6 +210,7 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 | 2026-10-13 | S15 | Sharing outside the firm. A link to read chosen documents (read-only renders a copy; download is a choice), and a link to send files into a folder of a matter through the normal upload checks. Links expire, can carry a passcode (five wrong guesses lock it for fifteen minutes), and are withdrawn at once from the matter's Access tab. 8 API tests + 2 browser tests. Third full browser run: MVP 25 of 25. |
 | 2026-10-13 | S14b | Follow and Updates. The news is read from what already happened (document history, matter events, filed email) rather than copied into inboxes, so it respects access as it stands now. "Waiting on you" counts overdue check-outs, email that could not be filed, and requests only this person can decide. 5 API tests + 1 browser test. |
 | 2026-10-13 | S15b | Archive import: a zip of folders, one per matter. The plan proposes a matter for each folder (a number in the folder's name is trusted, a name match is offered as a guess, anything weaker is left for a person) and lists what cannot be imported; nothing is filed until it is run. Files go through the normal upload path, so duplicates are recognised and a second run files nothing twice. 4 API tests + 1 browser test. |
+| 2026-10-13 | S16 | The audit trail had an export API and no screen. Admin → Audit now reads it newest first with names and matter numbers, filtered and paged, downloadable, with a per-person usage view and a check of the hash chain. Also: a screen for the same access change on several matters, and saved searches on the Matters list. 5 API tests + 1 browser test. |
 
 ## 5. Things found along the way
 
@@ -229,4 +231,6 @@ Each step ends with tests green, a live HTTP check, and a commit. The static bun
 - **A deleted person's id can be reused within 15 seconds** (only in tests, which delete people), and the "is this person active" cache then answered for the earlier holder. Creating a person now clears it.
 - **Postgres reads `'yesterday'::date` happily.** Dates that come from people are checked in code before they reach SQL.
 - **The audit trail outlives test people**, and their ids are reused, so tests count audit rows by matter, never by person.
+- **Two content policies apply together.** The site-wide security layer added its default policy on top of the share page's own, and the pair blocked that page's script. API tests passed (they do not run scripts); the browser test caught it. The share page now carries one policy.
+- **A matter chooser built on what a person can open is the wrong tool for an administrator's import**: it showed an internal key for a matter the administrator had no place on, and could not find such matters at all. The import has its own chooser over every matter of the firm, by number and name.
 

@@ -25,7 +25,7 @@ def main() -> int:
         from app.ingest.purge import purge_documents
 
         own_docs = [r["document_id"] for r in conn.execute(
-            "SELECT document_id FROM documents WHERE matter_id = ANY(%s) AND lower(title) LIKE 'e2e-%%'", (matters,))]
+            "SELECT document_id FROM documents WHERE matter_id = ANY(%s) AND lower(title) LIKE '%%e2e-%%'", (matters,))]
         if own_docs:
             with conn.transaction():
                 purge_documents(conn, own_docs)
