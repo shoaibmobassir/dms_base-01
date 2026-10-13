@@ -34,9 +34,11 @@ import { ListsSection, SettingsSection } from "@/components/admin/FirmConfig";
 import { RolesSection } from "@/components/admin/RolesAdmin";
 import { HandoverMatters } from "@/components/admin/HandoverMatters";
 import { RecordsSection } from "@/components/admin/RecordsAdmin";
-import { ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
+import { AuditSection } from "@/components/admin/AuditAdmin";
+import { ArchiveImportSection } from "@/components/admin/ArchiveImport";
+import { BulkAccess, ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
 
-type Section = "users" | "roles" | "records" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive";
+type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive";
 
 const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "users", label: "Users & roles", permission: ["users.manage", "roles.manage", "walls.manage"] },
@@ -45,11 +47,12 @@ const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "walls", label: "Ethical walls", permission: ["walls.manage", "audit.read", "roles.manage"] },
   { key: "requests", label: "Access requests", permission: ["access_requests.decide", "walls.manage"] },
   { key: "records", label: "Records", permission: ["records.manage"] },
+  { key: "audit", label: "Audit", permission: ["audit.read"] },
   { key: "settings", label: "Settings", permission: ["settings.manage"] },
   { key: "lists", label: "Lists", permission: ["settings.manage"] },
   { key: "fields", label: "Fields", permission: ["settings.manage"] },
   { key: "templates", label: "Templates", permission: ["settings.manage"] },
-  { key: "import", label: "Import", permission: ["users.manage", "clients.create", "matters.create"] },
+  { key: "import", label: "Import", permission: ["users.manage", "clients.create", "matters.create", "settings.manage"] },
   { key: "archive", label: "Archive", permission: ["users.manage"] },
 ];
 
@@ -88,14 +91,17 @@ export function AdminPage() {
       {active === "walls" && <ScreenRemovals />}
       {active === "walls" && can(me.data, "walls.manage") && <ClientWalls />}
       {active === "walls" && can(me.data, "walls.manage") && <HandoverMatters />}
+      {active === "walls" && can(me.data, "walls.manage") && <BulkAccess />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}
       {active === "records" && <RecordsSection />}
+      {active === "audit" && <AuditSection />}
       {active === "settings" && <SettingsSection />}
       {active === "lists" && <ListsSection />}
       {active === "fields" && <FieldsSection />}
       {active === "templates" && <TemplatesSection />}
       {active === "import" && <ImportSection />}
+      {active === "import" && can(me.data, "settings.manage") && <ArchiveImportSection />}
       {active === "archive" && <ArchiveSection />}
     </div>
   );
