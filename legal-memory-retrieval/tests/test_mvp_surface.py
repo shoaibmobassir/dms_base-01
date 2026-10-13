@@ -100,3 +100,23 @@ def test_disabled_routes_answer_404_over_http():
         assert http.get(path).status_code == 404, path
     for path in ("/api/system/health", "/api/editor/health", "/api/answers/health", "/api/workspaces/health"):
         assert http.get(path).status_code == 200, path
+
+
+def test_ask_the_firm_keeps_its_question_ideas_without_the_assistant(client, seeded):
+    """The ideas on Ask the Firm come from the Ask service, not the Assistant's (which the MVP build removes)."""
+    from app.db.connection import connect
+
+    with connect() as conn:
+        member = conn.execute(
+            """SELECT mm.member_id FROM matter_members mm JOIN matters m USING (matter_id)
+               WHERE m.status = 'Open' ORDER BY mm.member_id LIMIT 1"""
+        ).fetchone()
+    if member is None:
+        pytest.skip("no member staffed on an open matter")
+    headers = {"X-Member-Id": member["member_id"]}
+    ideas = client.get("/api/answers/suggestions", headers=headers)
+    assert ideas.status_code == 200 and ideas.json()["suggestions"], "a member with open matters gets question ideas"
+    assert ideas.json()["suggestions"] == client.get("/api/chat/suggestions", headers=headers).json()["suggestions"]
+
+    pairs, _ = _routes()
+    assert ("GET", "/api/answers/suggestions") in pairs and ("GET", "/api/chat/suggestions") not in pairs

@@ -114,22 +114,10 @@ def list_models() -> dict:
 @router.get("/suggestions")
 def chat_suggestions(member_id: str | None = Depends(resolve_member)) -> dict:
     """Starter questions drawn from the caller's most recent open matters."""
-    sql = f"""
-        SELECT m.matter_code, m.title, m.court
-        FROM matters m
-        LEFT JOIN permissions p ON p.matter_id = m.matter_id
-        WHERE m.status = 'Open' AND {ACL_CLAUSE}
-        ORDER BY m.opened_date DESC NULLS LAST, m.matter_id DESC
-        LIMIT 3
-    """
+    from app.km.suggestions import starter_questions
+
     with connect() as conn:
-        rows = conn.execute(sql, {"member_id": member_id}).fetchall()
-    suggestions: list[str] = []
-    for r in rows:
-        suggestions.append(f"Summarise the arguments filed so far in {r['title']}.")
-        if r["court"]:
-            suggestions.append(f"What relief has been sought before the {r['court']} in {r['matter_code']}?")
-    return {"service": "chat", "suggestions": suggestions[:4]}
+        return {"service": "chat", "suggestions": starter_questions(conn, member_id)}
 
 
 # ---------------------------------------------------------------------------

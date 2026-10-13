@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useApp } from '@/context/AppContext'
-import { listSuggestions } from './chat'
 import { ApiError, apiFetch, authHeaders } from './client'
 import type { AskScopeType } from './resources'
 import type { AskHistoryItem, AskResult } from './types'
@@ -284,8 +283,9 @@ export function deleteAskHistory(id?: string) {
 export function useQuestionIdeas(limit = 4) {
   const { identityKey } = useApp()
   const ideas = useQuery({
-    queryKey: [identityKey, 'chat-suggestions'],
-    queryFn: listSuggestions,
+    // Served by Ask itself, so the ideas show whether or not the Assistant is switched on.
+    queryKey: [identityKey, 'ask-suggestions'],
+    queryFn: () => apiFetch<{ suggestions: string[] }>('/api/answers/suggestions').then((r) => r.suggestions),
     enabled: !!identityKey,
     staleTime: 5 * 60_000,
   })

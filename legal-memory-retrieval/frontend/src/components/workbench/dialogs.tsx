@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useSurface } from "@/api/surface";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { firmError } from "@/api/firm";
 import {
   addTag,
@@ -37,7 +38,7 @@ export function TargetDialog({
   title,
   description,
   confirm,
-  kinds,
+  kinds: offered,
   exclude,
   askTitle,
   defaultTitle,
@@ -55,6 +56,14 @@ export function TargetDialog({
   defaultTitle?: string;
   onConfirm: (choice: TargetChoice) => Promise<void>;
 }) {
+  // With projects and the personal library switched off, a matter is the only place a document can go.
+  const { projects: projectsOn } = useSurface();
+  const offeredKey = offered.join(",");
+  const kinds = useMemo(
+    () => (projectsOn ? offered : offered.filter((k) => k === "matter")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass a new array each render
+    [projectsOn, offeredKey],
+  );
   const [kind, setKind] = useState<WorkspaceKind>(kinds[0]);
   const [projectId, setProjectId] = useState("");
   const [matterId, setMatterId] = useState<string | null>(null);

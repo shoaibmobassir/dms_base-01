@@ -1,3 +1,4 @@
+import { useSurface } from './surface'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApp } from '@/context/AppContext'
 import { apiFetch, qs } from './client'
@@ -132,20 +133,27 @@ function useScoped<T>(key: unknown[], fn: () => Promise<T>, enabled = true) {
 // ── projects ─────────────────────────────────────────────────────────────────
 
 export type ProjectScope = 'all' | 'mine' | 'shared'
-export const useProjectList = (p: { q?: string; archived?: boolean; scope?: ProjectScope; sort?: 'updated' | 'title'; matterId?: string; page?: number; enabled?: boolean } = {}) =>
-  useScoped(['projects', p.q ?? '', !!p.archived, p.scope ?? 'all', p.sort ?? 'updated', p.matterId ?? '', p.page ?? 0], () =>
+// Projects are a feature switch (plan 21): when it is off their service does not exist, so these never call it.
+export const useProjectList = (p: { q?: string; archived?: boolean; scope?: ProjectScope; sort?: 'updated' | 'title'; matterId?: string; page?: number; enabled?: boolean } = {}) => {
+  const { projects } = useSurface()
+  return useScoped(['projects', p.q ?? '', !!p.archived, p.scope ?? 'all', p.sort ?? 'updated', p.matterId ?? '', p.page ?? 0], () =>
     apiFetch<{ items: ProjectSummary[]; total: number }>(`/api/projects${qs({
       q: p.q, archived: p.archived ? 'true' : undefined, scope: p.scope && p.scope !== 'all' ? p.scope : undefined,
       sort: p.sort && p.sort !== 'updated' ? p.sort : undefined, matter_id: p.matterId, limit: 50, offset: p.page ? p.page * 50 : undefined,
-    })}`), p.enabled !== false)
+    })}`), projects && p.enabled !== false)
+}
 
-export const useProjects = (p: { q?: string; archived?: boolean } = {}) =>
-  useScoped(['projects', p.q ?? '', !!p.archived], () =>
+export const useProjects = (p: { q?: string; archived?: boolean } = {}) => {
+  const { projects } = useSurface()
+  return useScoped(['projects', p.q ?? '', !!p.archived], () =>
     apiFetch<{ items: ProjectSummary[] }>(`/api/projects${qs({ q: p.q, archived: p.archived ? 'true' : undefined, limit: 200 })}`).then((r) => r.items),
-  )
+  projects)
+}
 
-export const useProject = (id: string, enabled = true) =>
-  useScoped(['project', id], () => apiFetch<ProjectDetail>(`/api/projects/${enc(id)}`), enabled && !!id)
+export const useProject = (id: string, enabled = true) => {
+  const { projects } = useSurface()
+  return useScoped(['project', id], () => apiFetch<ProjectDetail>(`/api/projects/${enc(id)}`), projects && enabled && !!id)
+}
 
 export const createProject = (body: { title: string; description?: string; matter_id?: string | null }) =>
   apiFetch<ProjectDetail>('/api/projects', json('POST', body))

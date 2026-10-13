@@ -39,6 +39,53 @@ test("the navigation has no Assistant, projects, library, templates or arguments
   await expect(page.getByTestId("home-ask")).toBeVisible();
 });
 
+test("no screen in the MVP build calls a service that is switched off", async ({ page }) => {
+  const member = await settingsManager(page);
+  const h = { "X-Member-Id": member };
+  await as(page, member);
+  const get = async <T,>(path: string) => (await (await page.request.get(path, { headers: h })).json()) as T;
+  const matter = (await get<{ items: { matter_id: string }[] }>("/api/matters?limit=1&status=all")).items[0];
+  const doc = (await get<{ items: { document_id: string }[] }>("/api/documents?limit=1")).items[0];
+  const client = (await get<{ items: { client_id: string }[] }>("/api/clients?limit=1")).items[0];
+  const person = (await get<{ items: { member_id: string }[] }>("/api/people?limit=1")).items[0];
+
+  const failed: string[] = [];
+  page.on("response", (res) => {
+    const url = new URL(res.url());
+    // A call to a service this build does not have, or a crash. (A 404 for one record, e.g. a text file
+    // with no PDF rendition, is ordinary.)
+    const service = url.pathname.split("/")[2] ?? "";
+    const off = ["chat", "drafting", "workflows", "word", "playbooks", "reviews", "tabular", "caselaw", "projects", "knowledge"];
+    if (url.pathname.startsWith("/api/") && ((res.status() === 404 && off.includes(service)) || res.status() >= 500))
+      failed.push(`${res.status()} ${url.pathname}`);
+  });
+  const screens = [
+    "/ui/", "/ui/ask", "/ui/matters", `/ui/matters/${matter.matter_id}`, `/ui/work/matter/${matter.matter_id}`,
+    "/ui/documents", `/ui/documents/${doc.document_id}`, "/ui/clients", `/ui/clients/${client.client_id}`,
+    "/ui/people", `/ui/people/${person.member_id}`, "/ui/calendar", "/ui/settings", "/ui/admin",
+  ];
+  for (const screen of screens) {
+    await page.goto(screen);
+    await page.waitForTimeout(1500); // the live-updates stream keeps the network busy, so wait a fixed moment
+  }
+  expect(failed, "screens must only call services this build serves").toEqual([]);
+});
+
+test("Ask the Firm offers question ideas from the member's open matters", async ({ page }) => {
+  const users = (await (await page.request.get("/api/admin/users")).json()) as { items: { member_id: string }[] };
+  for (const u of users.items) {
+    const ideas = (await (await page.request.get("/api/answers/suggestions", { headers: { "X-Member-Id": u.member_id } })).json()) as {
+      suggestions: string[];
+    };
+    if (!ideas.suggestions.length) continue;
+    await as(page, u.member_id);
+    await page.goto("/ui/ask");
+    await expect(page.getByText(ideas.suggestions[0])).toBeVisible();
+    return;
+  }
+  test.skip(true, "no seeded member has an open matter");
+});
+
 test("old links to switched-off screens land somewhere useful", async ({ page }) => {
   await as(page, await settingsManager(page));
   await page.goto("/ui/chat");

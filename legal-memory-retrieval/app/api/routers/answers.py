@@ -314,6 +314,15 @@ def _matched_matters(result: dict) -> list[dict]:
     ]
 
 
+@router.get("/suggestions")
+def ask_suggestions(member_id: str | None = Depends(resolve_member)) -> dict:
+    """Question ideas for Ask the Firm, drawn from the caller's own open matters."""
+    from app.km.suggestions import starter_questions
+
+    with connect() as conn:
+        return {"service": "answers", "suggestions": starter_questions(conn, member_id)}
+
+
 @router.get("/health")
 def answers_health() -> dict:
     return {"service": "answers", "status": "ok"}
