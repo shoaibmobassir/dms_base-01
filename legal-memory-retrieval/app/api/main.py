@@ -50,6 +50,9 @@ async def lifespan(_app: FastAPI):
         from app.access import refresher as acl_refresher
 
         acl_refresher.start()  # staffing that ended / grants that expired lose access on time
+        from app.integrations import webhooks
+
+        webhooks.start()  # tells other systems what the audit trail records
     yield
     await close_pool()
     loop_workers.shutdown()

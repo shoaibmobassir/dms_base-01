@@ -61,7 +61,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       // Models are cached locally; offline mode stops a flaky network from stalling their load.
-      env: { AUTH_ENABLED: "false", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", ...ALL_FEATURES },
+      env: { AUTH_ENABLED: "false", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", ...ALL_FEATURES, WEBHOOKS_ALLOW_PRIVATE: "true" },
     },
     {
       command: `${python} -m uvicorn app.api.main:app --port ${MVP_PORT}`,
@@ -73,6 +73,8 @@ export default defineConfig({
         AUTH_ENABLED: "false", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1",
         ...Object.fromEntries(Object.keys(ALL_FEATURES).filter((k) => k.startsWith("FEATURE_")).map((k) => [k, "false"])),
         FIRM_SETTING_DEFAULTS: "",
+        // The webhook spec's receiver listens on this machine, over plain http.
+        WEBHOOKS_ALLOW_PRIVATE: "true",
       },
     },
     {
@@ -98,6 +100,7 @@ export default defineConfig({
         OIDC_REDIRECT_URI: `http://127.0.0.1:${AUTH_PORT}/api/auth/callback`,
         SESSION_COOKIE_SECURE: "false",
         ALLOW_API_KEY_BROWSER_LOGIN: "false",
+        WEBHOOKS_ALLOW_PRIVATE: "true",
       },
     },
   ],

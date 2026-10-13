@@ -38,8 +38,9 @@ import { AuditSection } from "@/components/admin/AuditAdmin";
 import { ArchiveImportSection } from "@/components/admin/ArchiveImport";
 import { BulkAccess, ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
 import { OpposingWalls } from "@/components/admin/OpposingWalls";
+import { PracticeSync, Webhooks } from "@/components/admin/IntegrationsAdmin";
 
-type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive";
+type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations";
 
 const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "users", label: "Users & roles", permission: ["users.manage", "roles.manage", "walls.manage"] },
@@ -55,6 +56,7 @@ const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
   { key: "templates", label: "Templates", permission: ["settings.manage"] },
   { key: "import", label: "Import", permission: ["users.manage", "clients.create", "matters.create", "settings.manage"] },
   { key: "archive", label: "Archive", permission: ["users.manage"] },
+  { key: "integrations", label: "Integrations", permission: ["integrations.manage"] },
 ];
 
 /** Firm administration: people and roles, teams, walls and access requests. */
@@ -96,6 +98,8 @@ export function AdminPage() {
       {active === "walls" && can(me.data, "walls.manage") && <BulkAccess />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}
+      {active === "integrations" && <Webhooks />}
+      {active === "integrations" && <PracticeSync />}
       {active === "records" && <RecordsSection />}
       {active === "audit" && <AuditSection />}
       {active === "settings" && <SettingsSection />}

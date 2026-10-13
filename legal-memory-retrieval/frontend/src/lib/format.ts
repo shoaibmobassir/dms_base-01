@@ -6,6 +6,12 @@ function parse(value: string): Date {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
 }
 
+/** Today as YYYY-MM-DD on the viewer's own calendar (the UTC date is yesterday for hours each morning in India). */
+export function todayISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export function formatDate(value?: string | null, fallback = "—"): string {
   if (!value) return fallback;
   const d = parse(value);

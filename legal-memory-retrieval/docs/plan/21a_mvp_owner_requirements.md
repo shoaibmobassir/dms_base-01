@@ -81,6 +81,8 @@ Status key: ⏳ waiting · ✅ answered · 🔒 blocks a phase (cannot be defaul
 | F6 | Their folder habits per matter type (what folders a litigation file has) | Matter templates | P1 | ⏳ |
 | F7 | Their retention policy and any standing ethical walls | Realistic tests | P4, P7 | ⏳ |
 | F8 | Courts and tribunals they appear in | Court lookup list | P1 | ⏳ |
+| F9 | Their practice or billing system (Clio, Elite, Aderant, a spreadsheet) and someone who can run a small script against it | The sync is built (two calls: client, matter). Mapping their system's fields onto it is written once we know the system. F4's `.msg` samples are still wanted: the reader is tested on files we built, not on a real Outlook's. | Pile 2 | ⏳ |
+| F10 | A public HTTPS address on their side to receive webhooks, if they want their system told of new matters | Webhooks are built and tested against a local receiver only | Pile 2 | ⏳ |
 
 ## 4. Legal and compliance sign-offs
 

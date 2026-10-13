@@ -163,9 +163,9 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     if walled:
         raise FirmError(409, f"{', '.join(w['name'] for w in walled)} cannot be put on a matter of this client: screened by a client wall",
                         {"screened": [w["member_id"] for w in walled]})
-    from app.access import opposing
+    from app.access import opposing as opposing_walls
 
-    opposed = opposing.kept_off_client(conn, client["client_id"], [lead, *[t.get("member_id", "") for t in team]])
+    opposed = opposing_walls.kept_off_client(conn, client["client_id"], [lead, *[t.get("member_id", "") for t in team]])
     if opposed:
         raise FirmError(409, f"{', '.join(sorted({w['name'] for w in opposed}))} cannot be put on a matter of this client: "
                              f"on the other side of the wall \"{opposed[0]['wall']}\"", {"screened": sorted({w["member_id"] for w in opposed})})

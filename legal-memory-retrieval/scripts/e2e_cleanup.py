@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.db.connection import connect  # noqa: E402
 
 PREFIX = "E2E-TMP"
+SAMPLES = ("E2E editor sample", "E2E privacy sample", "E2E review sample")
 MATTER_TABLES = ("matter_links", "matter_events", "arguments", "matter_members", "matter_grants", "matter_screens",
                  "access_requests", "member_pins", "court_deadlines", "matter_profiles", "matter_access", "permissions")
 
@@ -29,10 +30,23 @@ def main() -> int:
         if own_docs:
             with conn.transaction():
                 purge_documents(conn, own_docs)
+        # Test documents a spec put into a seeded matter (and archived): left there they pile up, run after run,
+        # and change what that matter looks like to search. Gone for good, and the matter's profile is rebuilt.
+        # The older specs keep one sample document each in a seeded matter and make it again when it is missing.
+        # With all three in view that matter's profile reads differently enough to change what Ask resolves.
+        strays = conn.execute("""SELECT document_id, matter_id FROM documents
+                                 WHERE (title LIKE %s OR title = ANY(%s)) AND NOT (matter_id = ANY(%s))""",
+                              (PREFIX + "%", list(SAMPLES), matters)).fetchall()
+        touched = sorted({r["matter_id"] for r in strays if r["matter_id"]})
+        if strays:
+            with conn.transaction():
+                purge_documents(conn, [r["document_id"] for r in strays])
         # Opposing-team walls the specs put up (plan 23): their screens go with them.
         if conn.execute("SELECT to_regclass('opposing_walls') IS NOT NULL AS ok").fetchone()["ok"]:
             conn.execute("DELETE FROM matter_screens WHERE via_wall IN (SELECT wall_id FROM opposing_walls WHERE name LIKE %s)", (PREFIX + "%",))
             conn.execute("DELETE FROM opposing_walls WHERE name LIKE %s", (PREFIX + "%",))
+        if conn.execute("SELECT to_regclass('webhook_endpoints') IS NOT NULL AS ok").fetchone()["ok"]:
+            conn.execute("DELETE FROM webhook_endpoints WHERE name LIKE %s", (PREFIX + "%",))
         if conn.execute("SELECT to_regclass('upload_sessions') IS NOT NULL AS ok").fetchone()["ok"]:
             conn.execute("DELETE FROM upload_sessions WHERE container_id = ANY(%s)", (matters,))
         for mid in matters:
@@ -109,8 +123,15 @@ def main() -> int:
         conn.commit()
         if shas:
             collect(conn, grace=timedelta(0), only=shas)
+    if touched:
+        from app.documents.editing import wait_for_indexing
+        from app.firm import refresh_matter_profile
+
+        for mid in touched:
+            refresh_matter_profile(mid)
+        wait_for_indexing()
     print(f"e2e cleanup: {len(matters)} matters, {len(clients)} clients, {len(checks)} conflict checks, {len(people)} people, "
-          f"{len(projects)} projects")
+          f"{len(projects)} projects, {len(strays)} stray documents")
     return 0
 
 

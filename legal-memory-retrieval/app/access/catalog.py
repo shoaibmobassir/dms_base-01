@@ -28,12 +28,14 @@ PERMISSIONS: tuple[tuple[str, str, str, str], ...] = (
     ("teams.manage", "Administration", "Manage teams", ""),
     ("settings.manage", "Administration", "Change firm settings", "Settings, pick-lists, profile fields and matter templates."),
     ("integrations.manage", "Administration", "Manage integrations", "Connections to mail, storage and other systems."),
+    ("integrations.sync", "Administration", "Bring clients and matters in from a practice system",
+     "For a service account, not a person. A key whose holder has this and cannot change content works on the sync routes only."),
     ("kb.curate", "Knowledge", "Curate the knowledge base", ""),
     ("km.publish", "Knowledge", "Publish firm templates and playbooks", ""),
 )
 KEYS = {p[0] for p in PERMISSIONS}
 # Roles the product relies on: they can be changed but not deleted.
-SYSTEM_ROLES = ("firm_admin", "risk_compliance", "records_manager", "knowledge_manager", "partner", "fee_earner", "paralegal", "staff", "read_only")
+SYSTEM_ROLES = ("firm_admin", "risk_compliance", "records_manager", "knowledge_manager", "partner", "fee_earner", "paralegal", "staff", "read_only", "integration")
 
 
 def catalog() -> list[dict[str, str]]:

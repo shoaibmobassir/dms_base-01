@@ -211,6 +211,15 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import audit_view
 
     mount("audit", audit_view.router)
+
+    # Other systems (plan 23 pile 2): webhooks out, clients and matters in from a practice system.
+    from app.api.routers import integrations as integration_routes
+
+    mount("integrations", integration_routes.router)
+    if s.feature_mcp:  # a person's own AI client: search and fetch under that person's access (plan 23 pile 3)
+        from app.api.routers import mcp as mcp_routes
+
+        mount("mcp", mcp_routes.router, listed=False)
     app.include_router(sharing_routes.public_router, prefix="/api/share")
     app.include_router(sharing_routes.page_router, prefix="/s")
     app.include_router(mail_routes.inbound_router, prefix="/api/mail")

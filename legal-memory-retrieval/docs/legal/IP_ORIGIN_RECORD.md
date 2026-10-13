@@ -362,3 +362,31 @@ test builds its own sample file from the same specifications.
 Mike source used as coding basis: NO
 New dependencies introduced: none. The `olefile` candidate noted in the previous entry is no longer needed.
 IP notes: Not legal advice.
+
+### Feature: Plan 23 pile 2, items 15 and 16 (practice-system sync, webhooks)
+Date: 2026-10-14
+Mike observation (product level only): None. Mike was not opened or consulted.
+Other products consulted (product level only): none beyond the coverage record's capability names.
+Requirement (technology-independent): another system is told when a record changes, by a message it can verify, that is
+retried when it fails; a practice or billing system that owns clients and matters can bring them in and keep them in
+step without a person retyping them, and without being able to read any document.
+Our design decisions: our own tables (`webhook_endpoints`, `webhook_deliveries`, `webhook_cursor`, source columns on
+clients and matters), reading our own audit trail as the event source, our own signature header and retry schedule,
+our own routes and screen. No vendor API was copied; no vendor-specific connector is included.
+Mike source used as coding basis: NO
+New dependencies introduced: none (Python standard library: http.client, ssl, hmac, ipaddress).
+IP notes: Not legal advice.
+
+### Feature: Plan 23 pile 3, item 20 (MCP endpoint)
+Date: 2026-10-14
+Mike observation (product level only): None. Mike was not opened or consulted.
+Other products consulted (product level only): none. The wire format is the public Model Context Protocol
+specification (JSON-RPC 2.0 messages: initialize, tools/list, tools/call), an open standard.
+Requirement (technology-independent): a lawyer's own AI client can search and read the firm's documents with exactly
+the access that lawyer has, and every read is on record.
+Our design decisions: two read-only tools that call the Documents page's own queries; no session state; refusal for
+view-only readers; off by default behind a feature switch. Written from the specification; no SDK or sample server used.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+

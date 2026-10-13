@@ -38,6 +38,7 @@ import { PersonPicker } from "@/components/common/PersonPicker";
 import { useConfirm } from "@/components/common/Confirm";
 import { Field, fieldControl } from "@/components/common/Field";
 import { useApp } from "@/context/AppContext";
+import { todayISO } from "@/lib/format";
 
 const inputCls = fieldControl;
 
@@ -188,7 +189,7 @@ export function CloseMatterDialog({ detail, open, onClose }: { detail: MatterDet
   const check = useQuery({ queryKey: [identityKey, "close-check", m.matter_id], queryFn: () => getCloseCheck(m.matter_id), enabled: open });
   const { run, busy, error } = useFirmWrite(m.matter_id);
   const [outcome, setOutcome] = useState("");
-  const [day, setDay] = useState(new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(todayISO());
   const [markDone, setMarkDone] = useState(false);
   const deadlines = check.data?.deadlines ?? [];
   const mustHandle = deadlines.length > 0 && !markDone;
@@ -425,7 +426,7 @@ export function TeamEditor({ matterId, team, canManage }: { matterId: string; te
             {ROLES.filter((r) => r !== "Lead").map((r) => <option key={r}>{r}</option>)}
           </select>
           <Button size="sm" disabled={!adding || busy} data-testid="team-add"
-            onClick={() => void run(() => setStaff(matterId, adding, { role, started_at: new Date().toISOString().slice(0, 10) }), "Added to the team").then(() => setAdding(""))}>
+            onClick={() => void run(() => setStaff(matterId, adding, { role, started_at: todayISO() }), "Added to the team").then(() => setAdding(""))}>
             Add
           </Button>
           <span className="text-xs text-muted-foreground">An end date removes team access from the next day.</span>
@@ -440,7 +441,7 @@ export function TeamEditor({ matterId, team, canManage }: { matterId: string; te
 
 export function TimelineEntryDialog({ matterId, entry, open, onClose }: { matterId: string; entry?: TimelineEvent; open: boolean; onClose: () => void }) {
   const { run, busy, error } = useFirmWrite(matterId);
-  const [date, setDate] = useState(entry?.date ?? new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(entry?.date ?? todayISO());
   const [title, setTitle] = useState(entry?.event ?? "");
   const [kind, setKind] = useState(entry?.doc_type?.toLowerCase() ?? "event");
   const [detail, setDetail] = useState(entry?.detail ?? "");

@@ -10,6 +10,8 @@ Status date: 13 October 2026. Pile 1 update: 14 October 2026 (see the box below)
 > - Upload: large files go up in parts and carry on after an interruption (500 MB default limit). Retry of a failed upload was already there (Recent uploads).
 > - A share link stops working when the person who made it loses access to the matter or leaves.
 > - Still open in pile 1: turning the virus scanner on (owner sign-off I5) and guest accounts (only if a pilot needs them).
+> - Pile 2, the two items that need no outside account, are built too: **webhooks** (item 16) and the **practice-system sync** (item 15).
+>   Mail sync, the Outlook, Gmail and Office add-ins and the desktop folder (items 10 to 14) need the firm's Microsoft or Google tenant and are not started.
 Built code this file describes: branch `mvp-v1-impl` at `4d58094` (17 commits ahead of the checked-out `mvp-v1`).
 The tracker on `mvp-v1` (`21b`) stops at S4. The tracker on `mvp-v1-impl` is current through S16; its section 2 tables are partly stale. This file is the coverage record. Item-level vendor actions remain in `21_mvp_dms_launch.md` Appendix A.
 
@@ -196,7 +198,7 @@ Risk’s `walls.manage` is not a back door into the file. Risk can change who is
 |---|---|
 | ~~No client group, contacts, government ids, or client merge~~ | **Built 14 Oct.** Parent group, contacts with a main contact, PAN/GSTIN and registration number as profile fields, a warning before the same client is entered twice, and a merge that keeps both numbers findable. |
 | ~~No matter notes~~ | **Built 14 Oct.** Notes on a matter, edited by their author or the matter's managers. |
-| No practice-system sync | Matters are born here or from CSV. A firm that already numbers matters in billing cannot push status, responsible lawyer, or closure back and forth. |
+| ~~No practice-system sync~~ | **Built 14 Oct (inbound).** A service account sends "this is my client" and "this is my matter" (number, title, lead, open or closed); the record here remembers the other system's id, takes its matter number, and follows later changes. It still passes the conflict search. Outbound is a webhook on `matter.*`. No vendor-specific connector is written: the firm's integrator maps Clio, Elite or Aderant fields onto these two calls. |
 | ~~No opposing-team wall~~ | **Built 14 Oct.** Two sides (clients or single matters). Anyone who has worked on one side is screened from the other, including matters opened later and people who join later; nobody can be staffed or granted across it; someone found on both sides is given one before the wall goes up; ending it takes two people when the firm requires that for screens. Access given to a whole team does not put its members on a side. |
 | Conflict search is inside Precentis | Good for a firm with no other system. A firm with an external conflicts tool needs the check recorded as “run elsewhere”, which the gate already allows, but not a live feed. |
 | Closed files are read-only | Built. Reopen is the way back. **Since 14 Oct** a person with `records.manage` can file onto a closed matter without reopening it, and each such filing is in the audit trail. |
@@ -221,7 +223,7 @@ Legend: **Built** on `mvp-v1-impl`. **Partial** — the legal outcome exists, th
 | Matter templates | Both. ND: once created, the workspace is disconnected from the template. | Built, and re-apply adds missing folders. Stronger than the ND default. |
 | Several cabinets or libraries | Both, for large firms | Missing. One library per firm. |
 | SCIM / directory group sync | Both | Column for an external group id exists. Sync is missing. |
-| Webhooks | ND; iManage events | `domain_events` is written. Nothing delivers them outward. (Pile 2, item 16.) |
+| Webhooks | ND; iManage events | **Built 14 Oct.** Admin, Integrations. An endpoint asks for kinds of event; each delivery is a short signed HTTPS message read from the audit trail, retried for about a day, logged, and can be sent again by hand. Reads, searches and questions are never sent. Private-network addresses are refused. |
 | Status page, IP allow list | Both | Missing. |
 
 ### 4.2 Documents
@@ -348,8 +350,8 @@ These stay. They are the reason to build the DMS rather than only to copy one.
 12. **Gmail** after Outlook works, same mapping model.
 13. **Office add-in**: open, save as the next version, document number in the file name, check-out while it is open.
 14. **A desktop folder** that saves back as versions. Offline is a later slice of the same feature, not a separate product.
-15. **Practice-system adapter**: inbound client and matter upsert (number, name, status, lead), outbound “workspace exists”. Precentis keeps the documents. The other system keeps billing.
-16. **Webhooks** on the events already emitted (`matter.created`, `document.created`, `mail.filed`, access changes) so that adapter is not a poll.
+15. *(Built 14 Oct, inbound and lookup.)* **Practice-system adapter**: inbound client and matter upsert (number, name, status, lead), outbound “workspace exists”. Precentis keeps the documents. The other system keeps billing.
+16. *(Built 14 Oct.)* **Webhooks** on the events already emitted (`matter.created`, `document.created`, `mail.filed`, access changes) so that adapter is not a poll.
 
 ### Pile 3 — the intelligence layer, on top of a record that is already right
 
@@ -358,7 +360,7 @@ Turn on only under the same ACL. A cached answer must not outlive a wall.
 17. Assistant, tabular review, and the Word editor, already written, currently off.
 18. Matter timeline built from filed email and versions, with draft / final / executed called out from profile status rather than from the model.
 19. Write an approved memorandum back into the matter as a normal document (number, profile, audit).
-20. An MCP endpoint that exposes search and fetch under the caller’s matter level. This is the ndConnect / iManage-agent equivalent, and it is useless until pile 1’s walls are trusted.
+20. *(Built 14 Oct, off by default: `FEATURE_MCP`.)* An MCP endpoint that exposes search and fetch under the caller’s matter level. This is the ndConnect / iManage-agent equivalent, and it is useless until pile 1’s walls are trusted.
 21. Citation comparison and “what did we accept last time” as an Ask scope, not as a new database.
 
 ### Pile 4 — only when a named firm asks

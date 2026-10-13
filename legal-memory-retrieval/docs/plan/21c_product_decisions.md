@@ -200,6 +200,46 @@ destroyed by anyone, including administrators, until it is released.
 earner, paralegal, staff, read-only); a firm can add its own and change what any role allows on the Roles
 screen (Admin). Guard: a change that would leave nobody able to manage roles is refused.
 
+## 5b. Decisions made while closing the gaps in plan 23 (14 October 2026)
+
+**Opposing-team walls.** A wall has two sides, each a list of clients and single matters. A person is on a side
+by having been staffed on one of its matters (now or in the past), by a grant in their own name, or by being
+placed there by Risk. Access given to a whole team does not put its members on a side, because an office-wide
+grant would then wall the whole office; the screen still wins for anyone who is on a side. Someone found on both
+sides must be given one before the wall goes up, and leaves the other side's matters. A screen that comes from a
+wall cannot be lifted on its own. Ending a wall follows the two-person rule that lifting a screen follows.
+
+**The firm's day.** Days are counted in the firm's time zone (default Asia/Kolkata), not the server's. Moments
+are stored and sent as UTC. One firm, one zone: an office in another zone sees the firm's dates.
+
+**Merging clients.** For one client entered twice. Everything moves to the record that stays; the other stays as
+a marker, its name becomes an alias and its number keeps finding the client. Matter numbers do not change.
+There is no un-merge. Two clients on opposite sides of a wall cannot be merged.
+
+**A share link lives as long as its maker's place on the matter.** When the person who made it is taken off the
+matter, screened, made read-only or deactivated, the link stops working and says why on the Access tab.
+
+**Large files.** Up to 500 MB, sent in parts and resumed. The limit is a server setting; raising it means giving
+the indexing worker the memory to read such a file.
+
+**Webhooks are thin.** A message says what happened to which record, when and by whom. The receiver reads the
+record through the API under its own key. Sending the audit entry's detail as well is a per-endpoint choice.
+What people read, search and ask is never sent, whatever an endpoint asks for.
+
+**The practice system does not skip the conflict gate.** A client or matter that arrives from billing is searched
+against the firm like one typed in by hand, and waits for Risk when something matches. A firm whose conflict
+checks live wholly elsewhere switches the gate off in Settings; that is a decision for the firm, not the sync.
+The sync's key works on the sync routes only. It takes the other system's matter number as ours. It closes and
+reopens on the other system's word, and reports rather than applies a change of lead.
+
+**An AI client is the person holding the key.** The MCP endpoint gives an outside assistant search and fetch, nothing
+that writes, and nothing the key's owner could not open on the Documents page. Text handed to another program
+counts as taking the document away, so a view-only reader is refused. It is off until the firm switches it on.
+
+**No vendor connector.** The two sync calls and the webhooks are the whole contract. Mapping Clio, Elite,
+Aderant or a spreadsheet export onto them is a small script on the firm's side and is not written here until a
+pilot firm names its system.
+
 ## 6. What still needs the owner
 
 Only things I cannot create or sign: the identity and mail accounts (I1–I3), cloud account and region approval (I4,

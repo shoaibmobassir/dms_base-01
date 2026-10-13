@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     max_upload_file_mb: int = 100
     # A file sent in parts (resumable upload) may be larger than one sent in a single request.
     max_resumable_file_mb: int = 500
+
+    # ── Integrations ─────────────────────────────────────────────────────
+    # Webhooks go to public HTTPS addresses only. True (development, tests) also allows http and private addresses.
+    webhooks_allow_private: bool = False
     max_upload_batch_mb: int = 1024
     max_upload_files: int = 500
     # inline: process upload batches inside the request (development, tests)
@@ -74,6 +78,7 @@ class Settings(BaseSettings):
     feature_word_editor: bool = False  # in-browser editing (drafts, save, AI review markup)
     feature_projects: bool = False     # ad-hoc projects, personal library, firm templates
     feature_knowledge: bool = False    # arguments knowledge base page
+    feature_mcp: bool = False          # /api/mcp: search and fetch for a person's own AI client, under their access
     feature_mail_sync: bool = False    # mailbox folder sync (plan 21 M5); filing addresses need only the two below
     # Filing by email (plan 21 S13b): each matter gets an address at this domain, and the firm's mail server hands
     # received messages to POST /api/mail/inbound with this secret. Both empty: the feature is off.

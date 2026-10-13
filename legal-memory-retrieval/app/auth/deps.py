@@ -50,6 +50,7 @@ _ACTIVE_TTL = 15.0
 def forget_active(member_id: str) -> None:
     """Drop the cached "is this person active" answer (after a deactivation or reactivation)."""
     _ACTIVE.pop(member_id, None)
+    _SERVICE.pop(member_id, None)
 
 
 def _is_active(member_id: str) -> bool:
@@ -74,6 +75,37 @@ def _refuse_inactive(member_id: str | None) -> None:
     if member_id and not _is_active(member_id):
         _audit_denied("deactivated account", member_id=member_id)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been deactivated")
+
+
+_SERVICE: dict[str, tuple[float, bool]] = {}
+SERVICE_PATHS = ("/api/integrations/practice/",)
+
+
+def _is_service_account(member_id: str) -> bool:
+    """A key for another system, not a person: it may bring records in (integrations.sync) and its roles allow
+    nothing to be changed by hand. Cached briefly, like the active check."""
+    now = time.monotonic()
+    hit = _SERVICE.get(member_id)
+    if hit and now - hit[0] < _ACTIVE_TTL:
+        return hit[1]
+    from app.db.connection import connect
+
+    try:
+        with connect() as conn:
+            perms = {r["permission"] for r in conn.execute(
+                "SELECT DISTINCT rp.permission FROM member_roles mr JOIN role_permissions rp USING (role_key) WHERE mr.member_id = %s", (member_id,)).fetchall()}
+    except Exception:
+        return False
+    service = "integrations.sync" in perms and not ({"*", "content.edit"} & perms)
+    _SERVICE[member_id] = (now, service)
+    return service
+
+
+def _confine_service_account(request: Request, member_id: str | None) -> None:
+    """A service account reaches the routes made for it and no others: not matters, not documents, not search."""
+    if member_id and _is_service_account(member_id) and not request.url.path.startswith(SERVICE_PATHS):
+        _audit_denied("service account outside the sync routes", member_id=member_id)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This key is for the practice-system sync only")
 
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -106,6 +138,7 @@ def resolve_member(
                 detail="Sign-in is disabled on this server; it only accepts local requests",
             )
         _refuse_inactive(x_member_id)
+        _confine_service_account(request, x_member_id)
         return x_member_id
 
     from app.auth import sessions
@@ -144,4 +177,5 @@ def resolve_member(
         )
 
     _refuse_inactive(member_id)
+    _confine_service_account(request, member_id)
     return member_id
