@@ -1,4 +1,5 @@
 import { MatterNotes, downloadZip } from "@/components/matter/MatterNotes";
+import { MatterDocumentBrowser } from "@/components/matter/MatterDocumentBrowser";
 import { FollowButton } from "@/pages/UpdatesPage";
 import { ExportMatterItem, MatterRecordBanner } from "@/components/matter/RecordStatus";
 import { MatterEmails } from "@/components/matter/MatterEmails";
@@ -16,7 +17,6 @@ import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  PAGE_SIZE,
   setPinned,
   usePinnedMatters,
   useDeadlines,
@@ -32,7 +32,7 @@ import { useStartConversation } from "@/components/chat/useStartConversation";
 import { dueLabel, formatDate } from "@/lib/format";
 import { ClientLink } from "@/components/common/EntityLink";
 import { Action, EmptyState, Icon, MonoId, PageHeader, SectionLabel, StatusLabel, DetailSkeleton } from "@/components/common/primitives";
-import { Pager, QueryState } from "@/components/common/QueryState";
+import { QueryState } from "@/components/common/QueryState";
 import { UploadFlow } from "@/components/documents/UploadFlow";
 import { CreateDialog } from "@/pages/CalendarPage";
 import { useConfirm } from "@/components/common/Confirm";
@@ -456,11 +456,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function DocumentsTab({ matter, canEdit }: { matter: MatterDetail["matter"]; canEdit: boolean }) {
-  const navigate = useNavigate();
   const { toast } = useApp();
-  const [page, setPage] = useState(0);
   const [adding, setAdding] = useState(false);
-  const docs = useDocuments({ matter_id: matter.matter_id, page });
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -483,40 +480,7 @@ function DocumentsTab({ matter, canEdit }: { matter: MatterDetail["matter"]; can
           onClose={() => setAdding(false)}
         />
       )}
-    <QueryState
-      query={docs}
-      isEmpty={(d) => d.items.length === 0}
-      empty={<EmptyState icon="description" title="No documents on this matter yet" description={canEdit ? "Add the first document to file it here." : undefined} />}
-    >
-      {(d) => (
-        <>
-        <DataTable
-          getRowHref={(doc) => `/documents/${doc.document_id}`}
-          testId="matter-documents"
-          getRowKey={(doc) => doc.document_id}
-          onRowClick={(doc) => navigate(`/documents/${doc.document_id}`)}
-          rows={d.items}
-          columns={[
-            {
-              key: "name",
-              header: "Name",
-              render: (doc) => (
-                <span className="flex items-center gap-2">
-                  <Icon name="description" className="text-muted-foreground" style={{ fontSize: 16 }} />
-                  {doc.title}
-                </span>
-              ),
-            },
-            { key: "folder", header: "Folder", secondary: true, render: (doc) => <span className="text-sm text-muted-foreground">{doc.folder_path ? doc.folder_path.split("/").join(" / ") : "—"}</span> },
-            { key: "type", header: "Type", render: (doc) => <span className="text-sm text-muted-foreground">{doc.document_type}</span> },
-            { key: "author", header: "Author", render: (doc) => <span className="text-sm text-muted-foreground">{doc.author_name || "—"}</span> },
-            { key: "date", header: "Date", align: "right", render: (doc) => <span className="whitespace-nowrap tabular-nums">{formatDate(doc.doc_date)}</span> },
-          ]}
-        />
-        <Pager page={page} total={d.total} pageSize={PAGE_SIZE} onPage={setPage} />
-        </>
-      )}
-    </QueryState>
+      <MatterDocumentBrowser matterId={matter.matter_id} />
     </div>
   );
 }

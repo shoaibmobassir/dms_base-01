@@ -321,7 +321,7 @@ export type HomeStats = {
 }
 
 export type SearchResult = {
-  kind: 'matter' | 'document' | 'client' | 'member'
+  kind: 'matter' | 'document' | 'client' | 'member' | 'email'
   id: string
   code: string
   title: string

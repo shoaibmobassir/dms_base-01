@@ -57,6 +57,12 @@ export type WorkspaceDocument = {
   matter_id: string | null
   private: boolean
   version_number: number | null
+  /** The permanent number people quote (with the version: "6765.2"). */
+  doc_number?: number | null
+  status?: string | null
+  checked_out_by?: string | null
+  checked_out_by_name?: string | null
+  checkout_overdue?: boolean | null
   folder: string
   placement: 'home' | 'link'
   link_id: number | null

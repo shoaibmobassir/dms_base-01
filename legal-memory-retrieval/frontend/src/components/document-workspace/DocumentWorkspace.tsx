@@ -259,7 +259,8 @@ function WorkspaceFrame({
   );
 
   const [leftTab, setLeftTab] = useState<LeftTab>("outline");
-  const [rightTab, setRightTab] = useState<RightTab>(panelParam === "versions" ? "versions" : "comments");
+  // A document opens on its profile, as in any DMS; a link can ask for versions or comments instead.
+  const [rightTab, setRightTab] = useState<RightTab>(panelParam === "versions" || panelParam === "comments" ? panelParam : "info");
   // Inside a workbench tab the explorer already lists the files: the outline starts closed to give the page the width.
   const inWorkbench = useWorkbenchHost() !== null;
   const [leftOpen, setLeftOpen] = useState(!inWorkbench);
@@ -350,6 +351,13 @@ function WorkspaceFrame({
   const dc = useDocComments({ documentId: doc.document_id, versionId: address.versionId, canAdd: pagesMode && !newerAvailable });
   const viewerTarget = jump && (!dc.target || jump.nonce > dc.target.nonce) ? jump : dc.target;
 
+  // Starting a comment, or picking one on the page, brings the comments into view.
+  useEffect(() => {
+    if (!dc.active && !dc.composing) return;
+    setRightTab("comments");
+    setRightOpen(true);
+  }, [dc.active, dc.composing]);
+
   // Arriving from a link to one comment: open the comments, and mark that thread's text.
   const openedComment = useRef<string | null>(null);
   useEffect(() => {
@@ -417,14 +425,14 @@ function WorkspaceFrame({
   const rightRail = (
     <>
       <div className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5">
-        <RailTab active={rightTab === "comments"} onClick={() => setRightTab("comments")}>
-          Comments{openThreads > 0 ? ` ${openThreads}` : ""}
+        <RailTab active={rightTab === "info"} onClick={() => setRightTab("info")}>
+          Details
         </RailTab>
         <RailTab active={rightTab === "versions"} onClick={() => setRightTab("versions")}>
           History
         </RailTab>
-        <RailTab active={rightTab === "info"} onClick={() => setRightTab("info")}>
-          Info
+        <RailTab active={rightTab === "comments"} onClick={() => setRightTab("comments")}>
+          Comments{openThreads > 0 ? ` ${openThreads}` : ""}
         </RailTab>
         <IfFeature feature="assistant">
           <RailTab active={rightTab === "ai"} onClick={() => setRightTab("ai")}>
@@ -825,28 +833,29 @@ function Toolbar({
       : openVersion?.version_label || (openVersionId ? "Version" : "—");
   const status = openVersion?.version_status;
 
+  const docType = doc.document_type;
   return (
-    <header
-      className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-card px-3 py-2"
-      data-testid="document-toolbar"
-    >
+    <header className="shrink-0 border-b border-border bg-card" data-testid="document-toolbar">
+      {/* Identity bar: what this is, and what can be done with it. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-2.5 pt-3">
       <button
         type="button"
-        className="inline-flex rounded-md p-2 text-muted-foreground hover:bg-secondary"
+        className="inline-flex shrink-0 self-start rounded-md p-2 text-muted-foreground hover:bg-secondary"
         aria-label={leftOpen ? "Hide outline" : "Show outline"}
         onClick={onToggleLeft}
       >
         <Icon name="view_sidebar" style={{ fontSize: 20 }} />
       </button>
 
-      <div className={cn("min-w-0 flex-1", compact ? "basis-[calc(100%-3rem)]" : "basis-[calc(100%-3rem)] sm:basis-0")}>
-        <div className="flex flex-wrap items-baseline gap-2">
-          <h1 className="truncate font-display text-lg text-ink" data-testid="document-title">
-            {doc.title}
-          </h1>
+      <div className={cn("min-w-0 flex-1", compact ? "basis-[calc(100%-3rem)]" : "basis-[calc(100%-3rem)] lg:basis-[24rem]")}>
+        <h1 className="truncate font-display text-xl leading-tight text-ink" data-testid="document-title" title={doc.title}>
+          {doc.title}
+        </h1>
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+          {doc.display_number ? <DocNumber value={doc.display_number} /> : <MonoId>{doc.document_id}</MonoId>}
           <span
             className={cn(
-              "shrink-0 rounded-md border border-border px-2 py-0.5 text-xs",
+              "shrink-0 rounded-md border border-border px-1.5 py-px text-[11px]",
               newerAvailable && "border-wine/40 bg-wine-soft text-wine",
             )}
             data-testid="document-version-chip"
@@ -860,179 +869,190 @@ function Toolbar({
               Show current
             </button>
           )}
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          {doc.display_number ? <DocNumber value={doc.display_number} /> : <MonoId>{doc.document_id}</MonoId>}
           {doc.matter_id && (
-            <Link to={`/matters/${doc.matter_id}`} className="text-wine hover:underline">
-              {doc.matter_info?.title ?? doc.matter_code}
+            <Link
+              to={`/matters/${doc.matter_id}`}
+              className="inline-flex min-w-0 max-w-[22rem] items-center gap-1 text-wine hover:underline"
+              title={doc.matter_info?.title ?? doc.matter_code ?? undefined}
+            >
+              <Icon name="gavel" style={{ fontSize: 14 }} />
+              <span className="truncate">{doc.matter_info?.title ?? doc.matter_code}</span>
             </Link>
           )}
-          {sectionLabel && (
-            <span className="truncate" title={sectionLabel}>
-              {sectionLabel}
-            </span>
-          )}
+          {docType && <span className="truncate">{docType}</span>}
         </div>
       </div>
 
-      <div className="flex items-center gap-1" data-testid="document-page-nav">
-        <span
-          draggable
-          onDragStart={(e) => startPageDrag(e, dragCurrent)}
-          title={`Drag this ${unitLabel.toLowerCase()} to the Assistant`}
-          role="img"
-          aria-label={`Drag ${unitLabel.toLowerCase()} ${part} to the Assistant`}
-          data-testid="page-handle"
-          className="inline-flex h-9 cursor-grab items-center rounded-md px-1 text-muted-foreground hover:bg-secondary active:cursor-grabbing"
-        >
-          <GripVertical className="h-4 w-4" />
-        </span>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label={`Previous ${unitLabel.toLowerCase()}`}
-          disabled={part <= 1}
-          onClick={onPrev}
-        >
-          <Icon name="chevron_left" style={{ fontSize: 20 }} />
-        </Button>
-        <div className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-sm">
-          <span className="sr-only">{unitLabel}</span>
-          <Input
-            type="text"
-            inputMode="numeric"
-            aria-label={`${unitLabel} number`}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ""))}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                commit();
-              }
-            }}
-            className="h-7 w-12 border-0 bg-transparent p-0 text-center shadow-none focus-visible:ring-0"
-            data-testid="document-page-input"
+      <div className="flex flex-wrap items-center justify-end gap-1.5" data-testid="document-actions">
+        {/* What people come to a document to do. */}
+        {doc.has_original && doc.can_download !== false && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              void downloadDocument(doc.document_id, openVersionId).catch((err) =>
+                toast(err instanceof Error ? err.message : "The download failed"),
+              )
+            }
+            data-testid="document-download"
+          >
+            <Icon name="download" style={{ fontSize: 16 }} /> Download
+          </Button>
+        )}
+        {/* A record is kept exactly as it is: nothing to check out, no new version to add. */}
+        {!doc.record?.is_record && (
+          <CheckOutControl
+            documentId={doc.document_id}
+            onDownload={doc.has_original && doc.can_download !== false ? () => void downloadDocument(doc.document_id, undefined).catch(() => undefined) : undefined}
           />
-          <span className="text-muted-foreground">/ {unitTotal.toLocaleString()}</span>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label={`Next ${unitLabel.toLowerCase()}`}
-          disabled={part >= unitTotal}
-          onClick={onNext}
-        >
-          <Icon name="chevron_right" style={{ fontSize: 20 }} />
-        </Button>
-        <Button type="button" variant="ghost" size="icon" aria-label="Find in document (/)" onClick={onOpenFind} data-testid="document-find">
-          <Icon name="search" style={{ fontSize: 20 }} />
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onOpenGo} data-testid="document-go-to">
-          Go to
-        </Button>
-      </div>
-
-      {onViewMode && (
-        <div className="inline-flex overflow-hidden rounded-md border border-border text-xs" role="tablist" aria-label="View" data-testid="document-view-mode">
-          {(["pages", "text"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={viewMode === m}
-              onClick={() => onViewMode(m)}
-              data-testid={`document-view-${m}`}
-              className={cn("px-2.5 py-1.5 font-medium capitalize", viewMode === m ? "bg-wine-soft text-wine" : "text-muted-foreground hover:bg-secondary")}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-      )}
-      {doc.has_original && doc.can_download !== false && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            void downloadDocument(doc.document_id, openVersionId).catch((err) =>
-              toast(err instanceof Error ? err.message : "The download failed"),
-            )
-          }
-          data-testid="document-download"
-        >
-          <Icon name="download" style={{ fontSize: 16 }} /> Download
-        </Button>
-      )}
-      <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
-      <FollowButton type="document" id={doc.document_id} following={!!doc.following} className="px-2 py-1 text-xs" />
-      {doc.matter_id && <ShareOutside documentId={doc.document_id} title={doc.title} sharedOutside={doc.shared_outside} />}
-      <DocumentRecordControl documentId={doc.document_id} record={doc.record} />
-      {/* A record is kept exactly as it is: nothing to check out, no new version to add. */}
-      {!doc.record?.is_record && (
-        <CheckOutControl
-          documentId={doc.document_id}
-          onDownload={doc.has_original && doc.can_download !== false ? () => void downloadDocument(doc.document_id, undefined).catch(() => undefined) : undefined}
-        />
-      )}
-      {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
-      {canReview && surface.word_editor && (
-        <Button type="button" size="sm" variant="outline" onClick={onReview} data-testid="document-review-changes">
-          <Icon name="difference" style={{ fontSize: 16 }} /> Review changes
-        </Button>
-      )}
-      <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} />
-      {!surface.word_editor ? null : /word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
-        // A Word file has one Edit: the Word editor (tables, footnotes, tracked changes). The text-only editor stays
-        // reachable for quick wording changes.
-        <span className="inline-flex">
-          {host ? (
-            <Button size="sm" variant="outline" className="rounded-r-none" data-testid="document-write"
-              onClick={() => host.openWordEditor(doc.document_id, doc.title)} title="Edit in Word: tables, headers, footnotes and tracked changes">
-              <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
-            </Button>
-          ) : (
-            <Button asChild size="sm" variant="outline" className="rounded-r-none" data-testid="document-write" title="Edit in Word: tables, headers, footnotes and tracked changes">
-              <Link to={`/documents/${encodeURIComponent(doc.document_id)}/write`}>
+        )}
+        {doc.matter_id && <ShareOutside documentId={doc.document_id} title={doc.title} sharedOutside={doc.shared_outside} />}
+        {canReview && surface.word_editor && (
+          <Button type="button" size="sm" variant="outline" onClick={onReview} data-testid="document-review-changes">
+            <Icon name="difference" style={{ fontSize: 16 }} /> Review changes
+          </Button>
+        )}
+        {/* Keeping track of it, and what happens to it later. */}
+        <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
+        <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
+        <FollowButton type="document" id={doc.document_id} following={!!doc.following} className="px-2 py-1 text-xs" />
+        {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
+        <DocumentRecordControl documentId={doc.document_id} record={doc.record} />
+        <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} />
+        {!surface.word_editor ? null : /word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
+          // A Word file has one Edit: the Word editor (tables, footnotes, tracked changes). The text-only editor stays
+          // reachable for quick wording changes.
+          <span className="inline-flex">
+            {host ? (
+              <Button size="sm" variant="outline" className="rounded-r-none" data-testid="document-write"
+                onClick={() => host.openWordEditor(doc.document_id, doc.title)} title="Edit in Word: tables, headers, footnotes and tracked changes">
                 <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
-              </Link>
-            </Button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="outline" className="rounded-l-none border-l-0 px-1.5" aria-label="Other ways to edit">
-                <Icon name="expand_more" style={{ fontSize: 16 }} />
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60">
-              <DropdownMenuItem asChild data-testid="document-edit">
-                <Link to={`/documents/${encodeURIComponent(doc.document_id)}/edit`}>
-                  <Icon name="notes" style={{ fontSize: 16 }} /> Quick text edit (paragraphs only)
+            ) : (
+              <Button asChild size="sm" variant="outline" className="rounded-r-none" data-testid="document-write" title="Edit in Word: tables, headers, footnotes and tracked changes">
+                <Link to={`/documents/${encodeURIComponent(doc.document_id)}/write`}>
+                  <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
                 </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </span>
-      ) : (
-        <Button asChild size="sm" variant="outline" data-testid="document-edit">
-          <Link to={`/documents/${encodeURIComponent(doc.document_id)}/edit`}>
-            <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
-          </Link>
-        </Button>
-      )}
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" className="rounded-l-none border-l-0 px-1.5" aria-label="Other ways to edit">
+                  <Icon name="expand_more" style={{ fontSize: 16 }} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuItem asChild data-testid="document-edit">
+                  <Link to={`/documents/${encodeURIComponent(doc.document_id)}/edit`}>
+                    <Icon name="notes" style={{ fontSize: 16 }} /> Quick text edit (paragraphs only)
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
+        ) : (
+          <Button asChild size="sm" variant="outline" data-testid="document-edit">
+            <Link to={`/documents/${encodeURIComponent(doc.document_id)}/edit`}>
+              <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
+            </Link>
+          </Button>
+        )}
+      </div>
 
       <button
         type="button"
-        className="inline-flex rounded-md p-2 text-muted-foreground hover:bg-secondary"
+        className="inline-flex shrink-0 self-start rounded-md p-2 text-muted-foreground hover:bg-secondary"
         aria-label={rightOpen ? "Hide panel" : "Show panel"}
         onClick={onToggleRight}
       >
         <Icon name="right_panel_open" style={{ fontSize: 20 }} />
       </button>
+      </div>
+
+      {/* Reader bar: moving through the pages shown below. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-border/70 bg-secondary/25 px-3 py-1.5" data-testid="document-reader-bar">
+        <div className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={sectionLabel ?? undefined}>
+          {sectionLabel ?? ""}
+        </div>
+      <div className="flex items-center gap-1" data-testid="document-page-nav">
+          <span
+            draggable
+            onDragStart={(e) => startPageDrag(e, dragCurrent)}
+            title={`Drag this ${unitLabel.toLowerCase()} to the Assistant`}
+            role="img"
+            aria-label={`Drag ${unitLabel.toLowerCase()} ${part} to the Assistant`}
+            data-testid="page-handle"
+            className="inline-flex h-9 cursor-grab items-center rounded-md px-1 text-muted-foreground hover:bg-secondary active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4" />
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={`Previous ${unitLabel.toLowerCase()}`}
+            disabled={part <= 1}
+            onClick={onPrev}
+          >
+            <Icon name="chevron_left" style={{ fontSize: 20 }} />
+          </Button>
+          <div className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-sm">
+            <span className="sr-only">{unitLabel}</span>
+            <Input
+              type="text"
+              inputMode="numeric"
+              aria-label={`${unitLabel} number`}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value.replace(/[^\d]/g, ""))}
+              onBlur={commit}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commit();
+                }
+              }}
+              className="h-7 w-12 border-0 bg-transparent p-0 text-center shadow-none focus-visible:ring-0"
+              data-testid="document-page-input"
+            />
+            <span className="text-muted-foreground">/ {unitTotal.toLocaleString()}</span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={`Next ${unitLabel.toLowerCase()}`}
+            disabled={part >= unitTotal}
+            onClick={onNext}
+          >
+            <Icon name="chevron_right" style={{ fontSize: 20 }} />
+          </Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Find in document (/)" onClick={onOpenFind} data-testid="document-find">
+            <Icon name="search" style={{ fontSize: 20 }} />
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={onOpenGo} data-testid="document-go-to">
+            Go to
+          </Button>
+        </div>
+
+        {onViewMode && (
+          <div className="inline-flex overflow-hidden rounded-md border border-border text-xs" role="tablist" aria-label="View" data-testid="document-view-mode">
+            {(["pages", "text"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === m}
+                onClick={() => onViewMode(m)}
+                data-testid={`document-view-${m}`}
+                className={cn("px-2.5 py-1.5 font-medium capitalize", viewMode === m ? "bg-wine-soft text-wine" : "text-muted-foreground hover:bg-secondary")}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </header>
   );
 }

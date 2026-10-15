@@ -68,7 +68,7 @@ test("recently opened, favourites, a saved search and a related document", async
     await expect(page.getByTestId("favourite-star")).toHaveAttribute("aria-pressed", "true");
 
     // Link the notice to it by number, from the Info panel.
-    await page.getByRole("button", { name: "Info", exact: true }).click();
+    await page.getByRole("button", { name: "Details", exact: true }).click();
     await page.getByTestId("related-add").click();
     await page.getByTestId("related-relation").selectOption("has_attachment");
     await page.getByTestId("related-ref").fill(String(s.notice.number));

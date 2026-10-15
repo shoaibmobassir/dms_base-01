@@ -30,6 +30,8 @@ const LABELS: Record<string, string> = {
   arguments: "Arguments",
   settings: "Settings",
   admin: "Admin",
+  search: "Search",
+  updates: "Updates",
   history: "Draft evolution",
   edit: "Edit",
   write: "Word editor",

@@ -77,10 +77,14 @@ def list_items(conn, actor: str | None, kind: str, cid: str, *, folder: str | No
         SELECT i.link_id, i.folder, i.placement, i.placed_at, i.placed_by, {doc_read('d')} AS readable,
                d.document_id, d.title, d.document_type, d.mime_type, d.doc_date, d.updated_at, d.author_name,
                d.home_kind, d.home_id, d.matter_id, d.client_id, d.visible_to IS NOT NULL AND d.home_kind = 'matter' AS private,
-               (SELECT dv.version_number FROM document_versions dv WHERE dv.version_id = d.current_version_id) AS version_number
+               (SELECT dv.version_number FROM document_versions dv WHERE dv.version_id = d.current_version_id) AS version_number,
+               d.doc_number, d.status, ck.member_id AS checked_out_by, ckm.name AS checked_out_by_name,
+               ck.due_at < now() AS checkout_overdue
         FROM items i
         JOIN documents d ON d.document_id = i.document_id
         LEFT JOIN permissions p ON p.matter_id = d.matter_id
+        LEFT JOIN document_checkouts ck ON ck.document_id = d.document_id
+        LEFT JOIN members ckm ON ckm.member_id = ck.member_id
         WHERE d.archived_at IS NULL AND {folder_cond}{(' AND ' + filtered) if filtered else ''}
         ORDER BY i.folder, lower(d.title), d.document_id
     """

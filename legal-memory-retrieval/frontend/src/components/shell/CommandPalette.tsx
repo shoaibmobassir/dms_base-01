@@ -63,6 +63,7 @@ const KIND: Record<SearchResult["kind"], { heading: string; icon: string; path: 
   document: { heading: "Documents", icon: "description", path: "/documents" },
   client: { heading: "Clients", icon: "apartment", path: "/clients" },
   member: { heading: "People", icon: "person", path: "/people" },
+  email: { heading: "Email", icon: "mail", path: "/documents" },
 };
 
 export function CommandPalette({
@@ -155,6 +156,15 @@ export function CommandPalette({
             <CommandItem value={`goto-number ${docRef}`} onSelect={() => void goToNumber(docRef)} data-testid="command-goto-number">
               <Icon name="tag" className="mr-2 text-wine" style={{ fontSize: 18 }} />
               Open document No. {docRef}
+            </CommandItem>
+          </CommandGroup>
+        )}
+
+        {input.trim().length >= 2 && (
+          <CommandGroup heading="Search">
+            <CommandItem value={`search-all ${input}`} onSelect={() => go(`/search?q=${encodeURIComponent(input.trim())}`)} data-testid="command-search-all">
+              <Icon name="search" className="mr-2 text-wine" style={{ fontSize: 18 }} />
+              See all results for “{input.trim()}”
             </CommandItem>
           </CommandGroup>
         )}

@@ -34,7 +34,7 @@ const enc = encodeURIComponent
 
 // Every query key starts with the caller so switching persona never shows
 // another member's cached (ACL-filtered) data.
-function useScopedQuery<T>(
+export function useScopedQuery<T>(
   key: unknown[],
   fn: () => Promise<T>,
   enabled = true,

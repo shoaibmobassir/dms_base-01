@@ -1,7 +1,7 @@
 import { TemplatesSection } from "@/components/admin/TemplatesAdmin";
 import { FieldsSection } from "@/components/admin/ProfileFieldsAdmin";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   can,
@@ -42,29 +42,40 @@ import { PracticeSync, Webhooks } from "@/components/admin/IntegrationsAdmin";
 
 type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations";
 
-const SECTIONS: { key: Section; label: string; permission: string[] }[] = [
-  { key: "users", label: "Users & roles", permission: ["users.manage", "roles.manage", "walls.manage"] },
-  { key: "roles", label: "Roles", permission: ["roles.manage", "users.manage"] },
-  { key: "teams", label: "Teams", permission: ["teams.manage"] },
-  { key: "walls", label: "Ethical walls", permission: ["walls.manage", "audit.read", "roles.manage"] },
-  { key: "requests", label: "Access requests", permission: ["access_requests.decide", "walls.manage"] },
-  { key: "records", label: "Records", permission: ["records.manage"] },
-  { key: "audit", label: "Audit", permission: ["audit.read"] },
-  { key: "settings", label: "Settings", permission: ["settings.manage"] },
-  { key: "lists", label: "Lists", permission: ["settings.manage"] },
-  { key: "fields", label: "Fields", permission: ["settings.manage"] },
-  { key: "templates", label: "Templates", permission: ["settings.manage"] },
-  { key: "import", label: "Import", permission: ["users.manage", "clients.create", "matters.create", "settings.manage"] },
-  { key: "archive", label: "Archive", permission: ["users.manage"] },
-  { key: "integrations", label: "Integrations", permission: ["integrations.manage"] },
-];
+type Group = "People" | "Security" | "Governance" | "Configuration" | "Data" | "Integrations";
 
-/** Firm administration: people and roles, teams, walls and access requests. */
+const SECTIONS: { key: Section; label: string; group: Group; hint: string; permission: string[] }[] = [
+  { key: "users", label: "Users & roles", group: "People", hint: "Who works here, what each person may do, and who is switched off.", permission: ["users.manage", "roles.manage", "walls.manage"] },
+  { key: "roles", label: "Roles", group: "People", hint: "What each role allows across the firm. A role never opens a matter by itself.", permission: ["roles.manage", "users.manage"] },
+  { key: "teams", label: "Teams", group: "People", hint: "Groups of people that can be given access together.", permission: ["teams.manage"] },
+  { key: "walls", label: "Ethical walls", group: "Security", hint: "Client walls, opposing-team walls, hand-overs and access changes across many matters.", permission: ["walls.manage", "audit.read", "roles.manage"] },
+  { key: "requests", label: "Access requests", group: "Security", hint: "People asking to see a matter they are not on.", permission: ["access_requests.decide", "walls.manage"] },
+  { key: "records", label: "Records", group: "Governance", hint: "Retention by matter type, legal holds, and disposal approved by a second person.", permission: ["records.manage"] },
+  { key: "audit", label: "Audit", group: "Governance", hint: "Everything people did and were refused, chained so a changed entry shows.", permission: ["audit.read"] },
+  { key: "settings", label: "Settings", group: "Configuration", hint: "Firm-wide rules: numbering, conflict checks, closed matters, uploads.", permission: ["settings.manage"] },
+  { key: "lists", label: "Lists", group: "Configuration", hint: "Pick-lists: document classes, statuses, matter types, courts.", permission: ["settings.manage"] },
+  { key: "fields", label: "Fields", group: "Configuration", hint: "Profile fields the firm adds to clients, matters and documents.", permission: ["settings.manage"] },
+  { key: "templates", label: "Templates", group: "Configuration", hint: "Matter templates: the folder tree and defaults a new matter starts with.", permission: ["settings.manage"] },
+  { key: "import", label: "Import", group: "Data", hint: "Bring in clients, matters and people from a spreadsheet, and a document archive by folder.", permission: ["users.manage", "clients.create", "matters.create", "settings.manage"] },
+  { key: "archive", label: "Trash", group: "Data", hint: "Documents moved to trash, and putting them back.", permission: ["users.manage"] },
+  { key: "integrations", label: "Integrations", group: "Integrations", hint: "Webhooks to other systems, and the practice-system link for clients and matters.", permission: ["integrations.manage"] },
+];
+const GROUPS: Group[] = ["People", "Security", "Governance", "Configuration", "Data", "Integrations"];
+
+/** Firm administration, grouped by what it is for. The open section is kept in the address (``?section=walls``). */
 export function AdminPage() {
   const me = useMyAccess();
   const visible = SECTIONS.filter((s) => s.permission.some((p) => can(me.data, p)));
-  const [section, setSection] = useState<Section | null>(null);
-  const active = section ?? visible[0]?.key ?? null;
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("section") as Section | null;
+  const active = visible.find((s) => s.key === asked)?.key ?? visible[0]?.key ?? null;
+  const current = SECTIONS.find((s) => s.key === active);
+  const open = (key: Section) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("section", key);
+      return next;
+    });
 
   if (me.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (!visible.length || !active) {
@@ -73,20 +84,45 @@ export function AdminPage() {
   return (
     <div className="space-y-8" data-testid="admin-page">
       <PageHeader compact title="Administration" subtitle="People, roles, teams, firm settings and who can see which matters. Every change is audited." />
-      <div className="flex flex-wrap gap-1 border-b border-border">
-        {visible.map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            onClick={() => setSection(s.key)}
-            data-testid={`admin-tab-${s.key}`}
-            className={cn("relative px-3 py-2 text-sm", active === s.key ? "font-semibold text-wine" : "text-muted-foreground hover:text-foreground")}
-          >
-            {s.label}
-            {active === s.key && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-wine" />}
-          </button>
-        ))}
-      </div>
+      <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <nav aria-label="Administration" className="lg:sticky lg:top-4 lg:self-start">
+          <div className="flex gap-6 overflow-x-auto pb-2 lg:block lg:space-y-5 lg:overflow-visible lg:pb-0">
+            {GROUPS.map((g) => {
+              const items = visible.filter((s) => s.group === g);
+              if (!items.length) return null;
+              return (
+                <div key={g} className="shrink-0">
+                  <div className="meta-label mb-1.5 px-2 text-[11px]">{g}</div>
+                  <ul className="flex gap-1 lg:block lg:space-y-0.5">
+                    {items.map((s) => (
+                      <li key={s.key}>
+                        <button
+                          type="button"
+                          onClick={() => open(s.key)}
+                          aria-current={active === s.key ? "page" : undefined}
+                          data-testid={`admin-tab-${s.key}`}
+                          className={cn(
+                            "w-full whitespace-nowrap rounded-md px-2 py-1.5 text-left text-sm transition-colors",
+                            active === s.key ? "bg-wine-soft font-medium text-wine" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                          )}
+                        >
+                          {s.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        </nav>
+        <div className="min-w-0 space-y-8">
+          {current && (
+            <header className="border-b border-border pb-4" data-testid="admin-section-header">
+              <h2 className="font-display text-2xl text-ink">{current.label}</h2>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{current.hint}</p>
+            </header>
+          )}
       {active === "users" && can(me.data, "users.manage") && <OnboardPerson />}
       {active === "users" && <UsersSection canEdit={can(me.data, "roles.manage")} />}
       {active === "roles" && <RolesSection canEdit={can(me.data, "roles.manage")} />}
@@ -109,6 +145,8 @@ export function AdminPage() {
       {active === "import" && <ImportSection />}
       {active === "import" && can(me.data, "settings.manage") && <ArchiveImportSection />}
       {active === "archive" && <ArchiveSection />}
+        </div>
+      </div>
     </div>
   );
 }
