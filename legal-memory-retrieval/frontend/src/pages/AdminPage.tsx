@@ -39,6 +39,8 @@ import { ArchiveImportSection } from "@/components/admin/ArchiveImport";
 import { BulkAccess, ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
 import { OpposingWalls } from "@/components/admin/OpposingWalls";
 import { PracticeSync, Webhooks } from "@/components/admin/IntegrationsAdmin";
+import { MailboxConsent } from "@/components/connectors/ConsentAdmin";
+import { IfFeature } from "@/components/common/IfFeature";
 
 type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations";
 
@@ -58,7 +60,7 @@ const SECTIONS: { key: Section; label: string; group: Group; hint: string; permi
   { key: "templates", label: "Templates", group: "Configuration", hint: "Matter templates: the folder tree and defaults a new matter starts with.", permission: ["settings.manage"] },
   { key: "import", label: "Import", group: "Data", hint: "Bring in clients, matters and people from a spreadsheet, and a document archive by folder.", permission: ["users.manage", "clients.create", "matters.create", "settings.manage"] },
   { key: "archive", label: "Trash", group: "Data", hint: "Documents moved to trash, and putting them back.", permission: ["users.manage"] },
-  { key: "integrations", label: "Integrations", group: "Integrations", hint: "Webhooks to other systems, and the practice-system link for clients and matters.", permission: ["integrations.manage"] },
+  { key: "integrations", label: "Integrations", group: "Integrations", hint: "Mailbox connections and the firm's approval, webhooks to other systems, and the practice-system link.", permission: ["integrations.manage"] },
 ];
 const GROUPS: Group[] = ["People", "Security", "Governance", "Configuration", "Data", "Integrations"];
 
@@ -134,6 +136,7 @@ export function AdminPage() {
       {active === "walls" && can(me.data, "walls.manage") && <BulkAccess />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}
+      {active === "integrations" && <IfFeature feature="mail_sync"><MailboxConsent /></IfFeature>}
       {active === "integrations" && <Webhooks />}
       {active === "integrations" && <PracticeSync />}
       {active === "records" && <RecordsSection />}

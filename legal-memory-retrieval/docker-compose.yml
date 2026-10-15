@@ -89,7 +89,60 @@ services:
       api:
         condition: service_started
 
+  # Mailbox connections (plan 25 B): self-hosted Nango (Elastic License 2.0, source-available, not copyleft; we run
+  # it, we do not resell it). It holds the OAuth tokens for Microsoft 365 / Gmail and calls their APIs for Precentis.
+  #   docker compose --profile integrations up -d
+  # Set NANGO_ENCRYPTION_KEY (openssl rand -base64 32) and the dashboard password in .env.nango (see .env.example).
+  # Bound to localhost here. In production put it behind the firm's proxy and let browsers reach only what signing in
+  # needs (/connect/*, /oauth/*, /providers/*, /integrations, and the Connect UI); keep the dashboard closed.
+  nango-db:
+    profiles: ["integrations"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nango
+      POSTGRES_PASSWORD: ${NANGO_DB_PASSWORD:-nango}
+      POSTGRES_DB: nango
+    volumes:
+      - nango_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nango -d nango"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  nango-server:
+    profiles: ["integrations"]
+    image: nangohq/nango-server:hosted
+    platform: linux/amd64
+    env_file:
+      - path: .env.nango
+        required: false
+    environment:
+      NANGO_DB_HOST: nango-db
+      NANGO_DB_USER: nango
+      NANGO_DB_PASSWORD: ${NANGO_DB_PASSWORD:-nango}
+      NANGO_DB_NAME: nango
+      NANGO_DB_SSL: "false"
+      RECORDS_DATABASE_URL: postgresql://nango:${NANGO_DB_PASSWORD:-nango}@nango-db:5432/nango
+      SERVER_PORT: "3003"
+      NANGO_SERVER_URL: ${NANGO_SERVER_URL:-http://localhost:3003}
+      NANGO_PUBLIC_SERVER_URL: ${NANGO_PUBLIC_SERVER_URL:-http://localhost:3003}
+      NANGO_PUBLIC_CONNECT_URL: ${NANGO_PUBLIC_CONNECT_URL:-http://localhost:3009}
+      FLAG_SERVE_CONNECT_UI: "true"
+      FLAG_AUTH_ENABLED: "true"
+      AUTH_ALLOW_SIGNUP: "false"
+      NANGO_LOGS_ENABLED: "false"
+      CSP_REPORT_ONLY: "false"
+    ports:
+      - "127.0.0.1:3003:3003"
+      - "127.0.0.1:3009:3009"
+    depends_on:
+      nango-db:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
+  nango_pg:
   legal_pg:
   firmos_minio:
   objects:

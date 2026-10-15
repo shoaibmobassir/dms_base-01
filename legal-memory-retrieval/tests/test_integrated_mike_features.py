@@ -19,7 +19,7 @@ import openpyxl
 
 from app.api.main import app
 from app.audit.manifest_signer import get_manifest_signer
-from app.auth.handoff import get_auth_handoff_service
+from app.auth import handoff
 from app.auth.key_vault import KeyVault
 from app.caselaw.citation_parser import get_citation_parser
 from app.caselaw.courtlistener_client import get_courtlistener_client
@@ -127,17 +127,19 @@ async def test_clause_diff_service():
 # 5. Word Taskpane Auth Handoff & Selection Router
 # -----------------------------------------------------------------------------
 def test_auth_handoff_ticket_lifecycle():
-    svc = get_auth_handoff_service()
-    ticket = svc.create_ticket("MEM-00001", "lawyer@firm.com")
+    from app.auth import sessions
+
+    ticket, _ = handoff.create_ticket("MEM-00001")
     assert ticket.startswith("TKT-")
 
-    # Exchange once -> succeeds
-    session = svc.exchange_ticket(ticket)
+    # Exchange once -> succeeds, with a real add-in session
+    session = handoff.exchange_ticket(ticket)
     assert session is not None
-    assert session["member_id"] == "MEM-00001"
+    assert session["member_id"] == "MEM-00001" and session["token"]
 
     # Replay -> fails (one-time token)
-    assert svc.exchange_ticket(ticket) is None
+    assert handoff.exchange_ticket(ticket) is None
+    sessions.revoke(session["token"])
 
 
 def test_word_selection_api(client):

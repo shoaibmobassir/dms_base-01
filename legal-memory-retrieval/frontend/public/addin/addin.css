@@ -1,0 +1,40 @@
+/* Precentis Office add-ins (plan 25 C). The firm's palette: paper, ink, wine; one accent; hairline borders. */
+:root {
+  --paper: #f7f3f1; --card: #ffffff; --ink: #1f1416; --fg: #2b2224; --muted: #5f5357; --border: #e6dcdc;
+  --wine: #7a1f3d; --wine-soft: #f6e4ea; --ok: #2f6b45; --ok-soft: #e4f1e8; --bad: #a3262a; --bad-soft: #f8e3e3; --on-wine: #ffffff;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Manrope, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #191314; --card: #221a1c; --ink: #f3e9eb; --fg: #e9dfe1; --muted: #a8999d; --border: #3a2d30;
+    --wine: #e08aa7; --wine-soft: #3a2029; --ok: #8fd1a5; --ok-soft: #1f3327; --bad: #f19a9c; --bad-soft: #3a1f20; --on-wine: #191314; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--fg); font-size: 13px; line-height: 1.45; }
+main { padding: 14px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.brand { display: flex; align-items: center; gap: 8px; font-family: Georgia, "DM Serif Display", serif; font-size: 17px; color: var(--ink); }
+.brand b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--wine); color: var(--on-wine); font: 600 13px Georgia, serif; }
+.who { color: var(--muted); font-size: 12px; }
+h2 { margin: 16px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.status-ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+.status-ok a { color: inherit; }
+.muted { color: var(--muted); }
+.subject { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ul.choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+ul.choices label { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer; }
+ul.choices label:hover { border-color: var(--wine); }
+ul.choices input { margin-top: 3px; accent-color: var(--wine); }
+.title { color: var(--ink); }
+.meta { color: var(--muted); font-size: 11.5px; }
+.num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+input[type="search"] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; }
+input[type="search"]:focus { outline: 2px solid var(--wine-soft); border-color: var(--wine); }
+button { font: inherit; border-radius: 8px; padding: 8px 12px; border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer; }
+button.primary { background: var(--wine); border-color: var(--wine); color: var(--on-wine); font-weight: 600; width: 100%; padding: 10px 12px; }
+button.primary:disabled { opacity: .5; cursor: default; }
+button.link { border: 0; background: none; padding: 0; color: var(--wine); text-decoration: underline; }
+.row { display: flex; gap: 8px; align-items: center; }
+.error { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.stack > * + * { margin-top: 10px; }
+.center { text-align: center; padding: 28px 10px; }

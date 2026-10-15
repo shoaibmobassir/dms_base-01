@@ -18,7 +18,8 @@ class ManifestSigner:
     def __init__(self, signing_secret: str | None = None):
         from app.config import settings
 
-        self.secret = (signing_secret or settings.download_signing_secret).encode("utf-8")
+        secret = signing_secret or settings.download_signing_secret.strip() or settings.model_fields["download_signing_secret"].default
+        self.secret = secret.encode("utf-8")
 
     def build_signed_export_zip(
         self,

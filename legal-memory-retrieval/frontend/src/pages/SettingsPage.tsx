@@ -9,6 +9,9 @@ import { can, useMyAccess } from "@/api/access";
 import { useTheme, type Theme } from "@/lib/theme";
 import { initials, useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
+import { IfFeature } from "@/components/common/IfFeature";
+import { MyMailboxes } from "@/components/connectors/Mailboxes";
+import { OwnKeys } from "@/components/connectors/OwnKeys";
 
 export function SettingsPage() {
   // Deep links such as /settings#teams (the old /teams route redirects here).
@@ -67,6 +70,13 @@ export function SettingsPage() {
           </details>
         )}
       </section>
+
+      <IfFeature feature="mail_sync">
+        <MyMailboxes />
+      </IfFeature>
+      <IfFeature feature="mcp">
+        <OwnKeys />
+      </IfFeature>
 
       <section className="max-w-2xl" id="appearance">
         <SectionLabel>Appearance</SectionLabel>

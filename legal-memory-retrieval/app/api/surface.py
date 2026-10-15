@@ -20,6 +20,7 @@ FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "research": ("caselaw",),
     "projects": ("projects",),
     "knowledge": ("knowledge",),
+    "mail_sync": ("connectors",),
 }
 
 # The editor service also carries check-out locks, version compare, restore and history,
@@ -52,6 +53,7 @@ def surface(s: Settings) -> dict[str, bool]:
         "projects": s.feature_projects and s.workbench_enabled,
         "knowledge": s.feature_knowledge,
         "mail_sync": s.feature_mail_sync,
+        "mcp": s.feature_mcp,
         "workbench": s.workbench_enabled,
     }
 
@@ -221,6 +223,12 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import integrations as integration_routes
 
     mount("integrations", integration_routes.router)
+    # Mailboxes through Nango and folders linked to matters (plan 25 B); only with FEATURE_MAIL_SYNC.
+    from app.api.routers import connectors as connector_routes
+
+    mount("connectors", connector_routes.router)
+    if "connectors" not in off:
+        app.include_router(connector_routes.public_router, prefix="/api/connectors")
     if s.feature_mcp:  # a person's own AI client: search and fetch under that person's access (plan 23 pile 3)
         from app.api.routers import mcp as mcp_routes
 

@@ -57,6 +57,9 @@ async def lifespan(_app: FastAPI):
         from app.integrations import webhooks
 
         webhooks.start()  # tells other systems what the audit trail records
+        from app.connectors import mailboxes
+
+        mailboxes.start()  # files what lands in linked mail folders (only with FEATURE_MAIL_SYNC and Nango set up)
     yield
     await close_pool()
     loop_workers.shutdown()

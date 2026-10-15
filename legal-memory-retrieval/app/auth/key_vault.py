@@ -19,7 +19,8 @@ class KeyVault:
     def __init__(self, master_secret: Optional[str] = None):
         from app.config import settings
 
-        secret = master_secret or settings.user_api_keys_encryption_secret
+        # Never derive a key from an empty secret; development falls back to its default (production refuses it).
+        secret = master_secret or settings.user_api_keys_encryption_secret.strip() or settings.model_fields["user_api_keys_encryption_secret"].default
         # Derive 256-bit AES key using PBKDF2
         salt = b"firmos_key_vault_salt_v1"
         kdf = PBKDF2HMAC(

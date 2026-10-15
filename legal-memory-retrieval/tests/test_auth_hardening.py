@@ -117,10 +117,14 @@ def test_revoking_sessions_and_reading_the_raw_audit_stream_follow_roles(client,
 def test_development_secrets_and_open_dev_mode_are_named_by_the_production_check():
     from app.config import Settings
 
-    problems = "\n".join(Settings(auth_enabled=False, dev_auth_any_host=True).production_problems())
+    problems = "\n".join(Settings(auth_enabled=False, dev_auth_any_host=True, user_api_keys_encryption_secret="",
+                                   download_signing_secret="").production_problems())
     assert "USER_API_KEYS_ENCRYPTION_SECRET" in problems and "DOWNLOAD_SIGNING_SECRET" in problems and "DEV_AUTH_ANY_HOST" in problems
     problems = "\n".join(Settings(user_api_keys_encryption_secret="a" * 40, download_signing_secret="b" * 40).production_problems())
     assert "USER_API_KEYS_ENCRYPTION_SECRET" not in problems and "DOWNLOAD_SIGNING_SECRET" not in problems
+    # An empty value (an example env file loaded as-is) or a short one is not a secret.
+    problems = "\n".join(Settings(user_api_keys_encryption_secret="", download_signing_secret="short").production_problems())
+    assert "USER_API_KEYS_ENCRYPTION_SECRET" in problems and "DOWNLOAD_SIGNING_SECRET" in problems
 
 
 def test_the_signed_export_is_for_people_who_may_read_the_audit_trail(client, cast):

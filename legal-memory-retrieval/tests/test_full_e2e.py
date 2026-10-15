@@ -13,7 +13,6 @@ import openpyxl
 
 from app.api.main import app
 from app.audit.manifest_signer import get_manifest_signer
-from app.auth.handoff import get_auth_handoff_service
 from app.auth.key_vault import KeyVault
 from app.caselaw.citation_parser import get_citation_parser
 from app.caselaw.courtlistener_client import get_courtlistener_client
@@ -171,10 +170,8 @@ class TestFullEndToEndLawyerJourney:
     def test_08_word_add_in_auth_and_selection_ingestion(self, client):
         """E2E test of browser-to-Word taskpane one-time auth ticket and selection analysis."""
         # 1. Generate one-time handoff ticket
-        ticket_resp = client.post(
-            "/api/word/handoff/ticket",
-            json={"member_id": "MEM-00001", "email": "partner@apexchambers.com"},
-        )
+        # The ticket is always for the person asking (plan 25, A7), so the browser asks as that person.
+        ticket_resp = client.post("/api/word/handoff/ticket", headers={"X-Member-Id": "MEM-00001"})
         assert ticket_resp.status_code == 200
         ticket = ticket_resp.json()["ticket"]
         assert ticket.startswith("TKT-")
@@ -186,8 +183,7 @@ class TestFullEndToEndLawyerJourney:
         )
         assert exchange_resp.status_code == 200
         session_data = exchange_resp.json()
-        assert session_data["member_id"] == "MEM-00001"
-        assert session_data["email"] == "partner@apexchambers.com"
+        assert session_data["member_id"] == "MEM-00001" and session_data["token"]
 
         # 3. Analyze selection in Word
         sel_resp = client.post(
