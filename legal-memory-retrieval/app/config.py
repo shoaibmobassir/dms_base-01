@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     oidc_client_secret: str = ""
     oidc_redirect_uri: str = ""  # https://<host>/api/auth/callback
     oidc_scopes: str = "openid email profile"
+    oidc_tenant_id: str = ""  # Microsoft Entra: refuse sign-ins whose `tid` is not the firm's tenant
+    # Encrypts people's own model-provider keys at rest, and signs exports. Development defaults; production refuses them.
+    user_api_keys_encryption_secret: str = "firmos-dev-master-encryption-secret-32b-minimum-secure"
+    download_signing_secret: str = "firmos-tamper-evident-export-signing-secret-2026"
     # Browser sessions: absolute lifetime and idle timeout.
     session_ttl_hours: int = 12
     session_idle_minutes: int = 60
@@ -222,6 +226,12 @@ class Settings(BaseSettings):
             problems.append("CORS_ORIGINS must list explicit origins, not '*'")
         if self.sources_token_encryption_secret == Settings.model_fields["sources_token_encryption_secret"].default:
             problems.append("SOURCES_TOKEN_ENCRYPTION_SECRET is the development default")
+        if self.user_api_keys_encryption_secret == Settings.model_fields["user_api_keys_encryption_secret"].default:
+            problems.append("USER_API_KEYS_ENCRYPTION_SECRET is unset or the development default")
+        if self.download_signing_secret == Settings.model_fields["download_signing_secret"].default:
+            problems.append("DOWNLOAD_SIGNING_SECRET is unset or the development default")
+        if not self.auth_enabled and self.dev_auth_any_host:
+            problems.append("DEV_AUTH_ANY_HOST must be false (it lets any address act as anyone)")
         if self.object_store_backend == "s3" and self.object_store_secret_key == "minioadmin":
             problems.append("OBJECT_STORE_SECRET_KEY is the development default")
         if not self.ingest_allowed_roots.strip():

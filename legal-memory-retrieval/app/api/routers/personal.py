@@ -147,3 +147,52 @@ def delete_follow(object_type: str, object_id: str, member_id: str | None = Depe
 
     return _feed(feed.follow, member_id, object_type, object_id, False)
 
+
+
+# ── API keys a person makes for themselves (plan 25, A5) ─────────────────────
+
+class OwnKeyBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str = Field(min_length=1, max_length=120)
+    scope: Literal["mcp", "read"] = "mcp"
+    days: int = Field(default=30, ge=1, le=90)
+
+
+def _keys(fn, *args, **kwargs):
+    from app.auth import keys
+
+    with connect() as conn:
+        try:
+            return jsonable_encoder(fn(conn, *args, **kwargs))
+        except keys.KeyError_ as exc:
+            conn.rollback()
+            raise HTTPException(status_code=exc.status, detail={"message": str(exc)}) from exc
+
+
+def _signed_in(member_id: str | None) -> str:
+    if not member_id:
+        raise HTTPException(status_code=401, detail={"message": "Sign in to manage your keys"})
+    return member_id
+
+
+@router.get("/keys")
+def get_own_keys(member_id: str | None = Depends(resolve_member)) -> dict:
+    """Your keys: what each is for, what it may do, until when, and when it was last used. Never the key itself."""
+    from app.auth import keys
+
+    return {"service": SERVICE, "items": _keys(keys.listing, _signed_in(member_id))}
+
+
+@router.post("/keys", status_code=201)
+def post_own_key(body: OwnKeyBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    """A read or MCP key for your own AI client. The key is shown in this answer and never again."""
+    from app.auth import keys
+
+    return _keys(keys.issue_own, _signed_in(member_id), scope=body.scope, days=body.days, label=body.label)
+
+
+@router.delete("/keys/{key_id}", status_code=204)
+def delete_own_key(key_id: str, member_id: str | None = Depends(resolve_member)) -> None:
+    from app.auth import keys
+
+    _keys(keys.revoke, _signed_in(member_id), key_id)

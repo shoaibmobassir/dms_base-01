@@ -44,7 +44,13 @@ def create_signed_export_bundle(
     req: ExportBundleRequest,
     member_id: Optional[str] = Depends(resolve_member),
 ):
-    """Generates a tamper-evident ZIP archive with signed SHA-256 MANIFEST.json."""
+    """Generates a tamper-evident ZIP archive with signed SHA-256 MANIFEST.json.
+
+    The files come from the caller, so the firm's signature here says "this person handed us exactly these bytes",
+    not "this is a firm record". Only people who may read the audit trail can ask for it, and the signed manifest
+    names them.
+    """
+    _require_admin(member_id)
     signer = get_manifest_signer()
 
     file_tuples = [
@@ -55,6 +61,7 @@ def create_signed_export_bundle(
     meta = dict(req.metadata)
     # The authenticated member, never a client-supplied header.
     meta["member_id"] = member_id or "ANONYMOUS"
+    meta["contents_supplied_by"] = member_id or "ANONYMOUS"
     meta["matter_id"] = req.matter_id or "GENERAL"
 
     zip_bytes = signer.build_signed_export_zip(
@@ -87,7 +94,13 @@ async def verify_export_manifest(req: VerifyManifestRequest):
 
 
 def _require_admin(member_id: Optional[str]) -> str:
-    if not audit.is_admin(member_id):
+    """Reading the raw audit stream needs ``audit.read`` (the firm's roles, not the old ``is_admin`` flag)."""
+    from app import access
+    from app.db.connection import connect
+
+    with connect() as conn:
+        allowed = access.has_permission(conn, member_id, "audit.read")
+    if not allowed:
         audit.record("audit.read", member_id=member_id, outcome="denied")
         raise HTTPException(status_code=403, detail="Administrator access required")
     return member_id  # type: ignore[return-value]

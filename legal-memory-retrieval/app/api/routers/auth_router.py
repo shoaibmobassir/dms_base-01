@@ -9,9 +9,10 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
 
 from app.audit import events as audit
-from app.auth import oidc, sessions
+from app.auth import handoff, oidc, sessions
 from app.auth.deps import resolve_member
 from app.config import settings
 from app.db.connection import connect
@@ -86,10 +87,52 @@ def logout(request: Request) -> Response:
     return response
 
 
+class ExchangeBody(BaseModel):
+    ticket: str = Field(min_length=10, max_length=200)
+
+
+@router.post("/handoff/ticket")
+def handoff_ticket(member_id: str | None = Depends(resolve_member)) -> dict:
+    """The signed-in browser asks for a one-time ticket to hand to an Office add-in (five minutes, one use)."""
+    if not member_id:
+        raise HTTPException(status_code=401, detail="Sign in first")
+    ticket, expires = handoff.create_ticket(member_id)
+    audit.record("auth.handoff_ticket", member_id=member_id, detail={"purpose": "addin"})
+    return {"ticket": ticket, "expires_at": expires.isoformat()}
+
+
+@router.post("/handoff/exchange")
+def handoff_exchange(body: ExchangeBody, request: Request) -> dict:
+    """An add-in spends its ticket for a session of its own, sent afterwards as ``Authorization: Bearer``."""
+    session = handoff.exchange_ticket(body.ticket, ip=current_client_ip() or None, user_agent=request.headers.get("user-agent"))
+    if session is None:
+        audit.record("auth.handoff_exchange", member_id=None, outcome="denied", detail={"reason": "unknown, used or expired ticket"})
+        raise HTTPException(status_code=401, detail="This sign-in link has expired or was already used. Sign in again.")
+    audit.record("auth.handoff_exchange", member_id=session["member_id"], detail={"kind": "addin"})
+    return session
+
+
+@router.post("/addin/logout", status_code=204)
+def addin_logout(request: Request) -> Response:
+    """Sign the add-in out: its bearer session ends at once."""
+    header = request.headers.get("authorization") or ""
+    token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+    member = sessions.revoke(token) if token else None
+    if member:
+        audit.record("auth.sign_out", member_id=member, detail={"kind": "addin"})
+    return Response(status_code=204)
+
+
 @router.post("/members/{target}/revoke-sessions")
 def revoke_member_sessions(target: str, member_id: str | None = Depends(resolve_member)) -> dict:
-    """Administrator: end every session of a member (leaver, lost device, deprovisioning)."""
-    if not audit.is_admin(member_id):
+    """Administrator: end every session of a member (leaver, lost device, deprovisioning).
+
+    Decided by the firm's roles (``users.manage``), not the old ``members.is_admin`` flag, which roles do not update."""
+    from app import access
+
+    with connect() as conn:
+        allowed = access.has_permission(conn, member_id, "users.manage")
+    if not allowed:
         audit.record("admin.revoke_sessions", member_id=member_id, outcome="denied", object_type="member", object_id=target)
         raise HTTPException(status_code=403, detail="Administrator access required")
     n = sessions.revoke_all(target)

@@ -185,6 +185,11 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
 
     mount("me", personal_routes.router)
 
+    # The Outlook and Word add-ins (plan 25): their one-time-ticket sessions reach these routes and no others.
+    from app.api.routers import addin as addin_routes
+
+    mount("addin", addin_routes.router, listed=False)
+
     # Email filing (plan 21 S13b). The hand-over point is called by the mail server with a shared secret, so it
     # is mounted without a member identity; everything else on the service needs one.
     from app.api.routers import mail as mail_routes

@@ -31,6 +31,7 @@ def _sha(value: str) -> str:
 class Session:
     member_id: str
     csrf_hash: str
+    kind: str = "browser"  # "browser" (cookie, CSRF) or "addin" (bearer token from an Office add-in)
 
 
 def create(response: Response, member_id: str, *, subject: str | None, ip: str | None, user_agent: str | None) -> None:
@@ -55,6 +56,22 @@ def create(response: Response, member_id: str, *, subject: str | None, ip: str |
     response.set_cookie(CSRF_COOKIE, csrf, max_age=max_age, httponly=False, secure=secure, samesite="lax", path="/")
 
 
+def create_token(member_id: str, *, kind: str, hours: int, ip: str | None = None, user_agent: str | None = None) -> tuple[str, datetime]:
+    """A session that is carried as a bearer token rather than a cookie (an Office add-in). Returns the token once."""
+    token = secrets.token_urlsafe(32)
+    expires = datetime.now(UTC) + timedelta(hours=hours)
+    with connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO auth_sessions (session_hash, member_id, csrf_hash, idp_subject, expires_at, ip, user_agent, kind)
+            VALUES (%s, %s, %s, NULL, %s, %s, %s, %s)
+            """,
+            (_sha(token), member_id, _sha(secrets.token_urlsafe(32)), expires, ip, (user_agent or "")[:300], kind),
+        )
+        conn.commit()
+    return token, expires
+
+
 def load(token: str | None) -> Session | None:
     """The live session for a cookie value, or None (unknown, expired, idle, revoked)."""
     if not token:
@@ -63,7 +80,7 @@ def load(token: str | None) -> Session | None:
     with connect() as conn:
         row = conn.execute(
             """
-            SELECT member_id, csrf_hash, last_seen_at FROM auth_sessions
+            SELECT member_id, csrf_hash, last_seen_at, kind FROM auth_sessions
             WHERE session_hash = %s AND revoked_at IS NULL AND expires_at > %s
               AND last_seen_at > %s
             """,
@@ -74,7 +91,7 @@ def load(token: str | None) -> Session | None:
         if now - row["last_seen_at"] > _TOUCH_EVERY:
             conn.execute("UPDATE auth_sessions SET last_seen_at = %s WHERE session_hash = %s", (now, _sha(token)))
             conn.commit()
-    return Session(member_id=row["member_id"], csrf_hash=row["csrf_hash"])
+    return Session(member_id=row["member_id"], csrf_hash=row["csrf_hash"], kind=row["kind"])
 
 
 def csrf_ok(session: Session, header_value: str | None) -> bool:

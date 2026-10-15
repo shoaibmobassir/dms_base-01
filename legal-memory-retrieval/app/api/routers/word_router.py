@@ -4,22 +4,17 @@ Clean-room independent implementation.
 """
 
 from typing import Optional
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.auth.deps import resolve_member
-from app.auth.handoff import get_auth_handoff_service
+from app.auth import handoff
 from app.db.connection import connect
 from app.drafting.clause_diff_service import get_clause_diff_service
 from app.llm.model_router import LLMMessage, get_model_router
 from app.retrieval.engine import retrieve
 
 router = APIRouter(tags=["Word Add-in"])
-
-
-class CreateTicketRequest(BaseModel):
-    member_id: str
-    email: Optional[str] = None
 
 
 class ExchangeTicketRequest(BaseModel):
@@ -48,25 +43,18 @@ async def health():
 
 
 @router.post("/handoff/ticket")
-async def create_handoff_ticket(
-    req: CreateTicketRequest,
-    caller_id: Optional[str] = Depends(resolve_member),
-):
-    """Generates a short-lived one-time ticket from the web application.
-
-    The ticket is always for the caller; a body member_id is honoured only in
-    dev mode with no identity header (otherwise anyone could mint tickets for anyone).
-    """
-    svc = get_auth_handoff_service()
-    ticket = svc.create_ticket(member_id=caller_id or req.member_id, email=req.email)
-    return {"ticket": ticket, "expires_in_seconds": svc.ttl}
+async def create_handoff_ticket(caller_id: Optional[str] = Depends(resolve_member)):
+    """A one-time ticket for the caller (never for someone named in the body), for an Office add-in to exchange."""
+    if not caller_id:
+        raise HTTPException(status_code=401, detail="Sign in first")
+    ticket, expires = handoff.create_ticket(caller_id)
+    return {"ticket": ticket, "expires_at": expires.isoformat(), "expires_in_seconds": int(handoff.TICKET_TTL.total_seconds())}
 
 
 @router.post("/handoff/exchange")
 async def exchange_handoff_ticket(req: ExchangeTicketRequest):
-    """Exchanges a one-time ticket for active session credentials in Word."""
-    svc = get_auth_handoff_service()
-    session = svc.exchange_ticket(req.ticket)
+    """Spend a ticket once for an add-in session (bearer token). Same as /api/auth/handoff/exchange."""
+    session = handoff.exchange_ticket(req.ticket)
     if not session:
         raise HTTPException(status_code=401, detail="Invalid or expired handoff ticket")
     return session
@@ -75,7 +63,7 @@ async def exchange_handoff_ticket(req: ExchangeTicketRequest):
 @router.post("/analyze-selection")
 async def analyze_word_selection(
     req: AnalyzeSelectionRequest,
-    x_member_id: Optional[str] = Header(None),
+    x_member_id: Optional[str] = Depends(resolve_member),  # the checked identity, never the raw header
 ):
     """Analyzes text currently selected by the lawyer in Microsoft Word."""
     if not req.selection_text.strip():
@@ -135,7 +123,7 @@ async def analyze_word_selection(
 @router.post("/draft-clause")
 async def draft_clause_for_word(
     req: DraftClauseRequest,
-    x_member_id: Optional[str] = Header(None),
+    x_member_id: Optional[str] = Depends(resolve_member),  # the checked identity, never the raw header
 ):
     """Drafts a ready-to-insert contract clause based on lawyer instruction and firm precedents."""
     with connect() as conn:

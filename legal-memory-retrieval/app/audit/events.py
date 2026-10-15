@@ -69,12 +69,6 @@ def matter_of_document(document_id: str) -> str | None:
         return None
 
 
-def is_admin(member_id: str | None) -> bool:
-    if not member_id:
-        return False
-    with connect() as conn:
-        row = conn.execute("SELECT is_admin FROM members WHERE member_id = %s", (member_id,)).fetchone()
-    return bool(row and row["is_admin"])
 
 
 def verify_chain(conn=None) -> dict[str, Any]:

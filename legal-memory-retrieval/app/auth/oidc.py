@@ -145,17 +145,58 @@ def complete_login(code: str, state: str) -> SignedIn:
     if not id_token:
         raise OIDCError("no id_token in token response")
     claims = verify_id_token(id_token, row["nonce"])
+    member_id, email = link_member(claims)
+    return SignedIn(member_id=member_id, email=email, subject=str(claims["sub"]), next_path=row["next_path"])
 
-    email = (claims.get("email") or claims.get("preferred_username") or "").strip().lower()
-    # Entra ID omits email_verified for work accounts; its emails are tenant-managed.
-    verified = claims.get("email_verified", "login.microsoftonline.com" in settings.oidc_issuer)
-    if not email or verified is False:
+
+def _email_of(claims: dict) -> str:
+    """The sign-in's email, if the provider vouches for it. Entra work accounts often carry it only as the
+    user principal name, which the firm's own tenant administers; it is accepted when it looks like an address."""
+    entra = "login.microsoftonline.com" in settings.oidc_issuer
+    email = (claims.get("email") or "").strip().lower()
+    if not email and entra:
+        upn = (claims.get("preferred_username") or "").strip().lower()
+        email = upn if "@" in upn else ""
+    # Entra omits email_verified for work accounts (the address is tenant-managed); others must say true.
+    verified = claims.get("email_verified", entra)
+    if not email or verified is False or verified == "false":
         raise OIDCError("id_token has no verified email")
+    return email
+
+
+def link_member(claims: dict) -> tuple[str, str]:
+    """The member this sign-in belongs to.
+
+    The provider's (issuer, subject) pair never changes and is never reused, so after the first sign-in that is what
+    finds the person. Email is only used once, to link an account the first time; a later change of email at the
+    provider (or an attacker who manages to present someone's address) cannot move an existing link.
+    """
+    issuer, subject = str(claims["iss"]), str(claims["sub"])
+    tenant = claims.get("tid")
+    if settings.oidc_tenant_id and tenant != settings.oidc_tenant_id:
+        raise OIDCError("sign-in from another Microsoft tenant")
     with connect() as conn:
+        linked = conn.execute(
+            "SELECT i.member_id, m.email FROM member_identities i JOIN members m USING (member_id) "
+            "WHERE i.issuer = %s AND i.subject = %s", (issuer, subject)).fetchone()
+        if linked:
+            conn.execute("UPDATE member_identities SET last_seen_at = now() WHERE issuer = %s AND subject = %s", (issuer, subject))
+            conn.commit()
+            return linked["member_id"], (linked["email"] or "").lower()
+        email = _email_of(claims)
         member = conn.execute("SELECT member_id FROM members WHERE lower(email) = %s", (email,)).fetchone()
-    if member is None:
-        raise OIDCError(f"no member with email {email}")
-    return SignedIn(member_id=member["member_id"], email=email, subject=str(claims["sub"]), next_path=row["next_path"])
+        if member is None:
+            raise OIDCError(f"no member with email {email}")
+        other = conn.execute("SELECT subject FROM member_identities WHERE issuer = %s AND member_id = %s",
+                             (issuer, member["member_id"])).fetchone()
+        if other:
+            # This person already signs in with another account at this provider: an address alone does not move it.
+            raise OIDCError(f"{email} is already linked to a different account at the identity provider")
+        conn.execute(
+            "INSERT INTO member_identities (issuer, subject, member_id, tenant_id, email_at_link) VALUES (%s, %s, %s, %s, %s)",
+            (issuer, subject, member["member_id"], tenant, email))
+        conn.commit()
+    return member["member_id"], email
 
 
 def verify_id_token(id_token: str, nonce: str) -> dict:

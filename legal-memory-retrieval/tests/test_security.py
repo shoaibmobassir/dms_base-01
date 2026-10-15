@@ -290,12 +290,17 @@ def test_system_probes_stay_public(client, auth_on):
 
 
 def test_handoff_ticket_is_for_the_caller(client, seeded):
-    from app.auth.handoff import get_auth_handoff_service
+    from app.auth import handoff
 
+    # Whatever the body names, the ticket is for the person asking (plan 25, A7: tickets live in the database).
     ticket = client.post(
         "/api/word/handoff/ticket", json={"member_id": "MEM-00002"}, headers=as_member("MEM-00001")
     ).json()["ticket"]
-    assert get_auth_handoff_service().exchange_ticket(ticket)["member_id"] == "MEM-00001"
+    session = handoff.exchange_ticket(ticket)
+    assert session["member_id"] == "MEM-00001"
+    from app.auth import sessions
+
+    sessions.revoke(session["token"])
 
 
 def test_production_guard_flags_unsafe_settings():
@@ -320,6 +325,8 @@ def test_production_guard_flags_unsafe_settings():
         oidc_redirect_uri="https://dms.example/api/auth/callback",
         allow_api_key_browser_login=False,
         session_cookie_secure=True,
+        user_api_keys_encryption_secret="y" * 40,
+        download_signing_secret="z" * 40,
     )
     assert safe.production_problems() == []
 
