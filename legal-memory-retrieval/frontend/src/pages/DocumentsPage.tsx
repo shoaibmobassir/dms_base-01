@@ -1,3 +1,4 @@
+import { useSurface } from "@/api/surface";
 import { FilingInboxNotice } from "@/components/documents/FilingInbox";
 import { SearchHelp, SearchReadout } from "@/components/common/SearchHelp";
 import { FavouriteStar, SavedSearches } from "@/components/documents/Personal";
@@ -59,7 +60,9 @@ function assistantLink(docs: DocumentItem[]) {
 
 export function DocumentsPage() {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
+  const surface = useSurface();
+  // A search handed over from the search page (/documents?q=…) starts in the box.
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("q") ?? "");
   const [page, setPage] = useState(0);
   const [docType, setDocType] = useState("");
   const [matterId, setMatterId] = useState("");
@@ -109,7 +112,9 @@ export function DocumentsPage() {
     return next;
   }, { replace: true });
   const documents = useDocuments({
-    q, page, doc_type: docType || undefined, matter_id: matterId || undefined, homes: "all", home_kind: home || undefined, checked_out: checkedOut,
+    q, page, doc_type: docType || undefined, matter_id: matterId || undefined,
+    // Projects, libraries and templates exist only when that feature is on; otherwise this is the matters' documents.
+    homes: surface.projects ? "all" : "matter", home_kind: surface.projects ? home || undefined : undefined, checked_out: checkedOut,
     // Recently opened reads newest first unless a column was chosen.
     sort: sort ?? (view === "recent" ? { key: "opened", dir: "desc" } : undefined),
     recent: view === "recent", favourite: view === "favourites", mine: view === "mine",
@@ -148,7 +153,7 @@ export function DocumentsPage() {
         compact
         title="Documents"
         count={documents.data ? `${documents.data.total} ${documents.data.total === 1 ? "document" : "documents"}` : undefined}
-        subtitle="Every document you can open: matter files, your projects, your library and the firm's templates."
+        subtitle={surface.projects ? "Every document you can open: matter files, your projects, your library and the firm's templates." : "Every document you can open, across the matters you can see."}
         actions={
           <>
             <IfFeature feature="projects">
@@ -161,14 +166,14 @@ export function DocumentsPage() {
           </>
         }
       />
-      <div className="flex flex-wrap gap-1 rounded-md border border-border p-0.5 text-sm sm:w-fit" role="radiogroup" aria-label="Where it lives" data-testid="documents-home">
+      {surface.projects && <div className="flex flex-wrap gap-1 rounded-md border border-border p-0.5 text-sm sm:w-fit" role="radiogroup" aria-label="Where it lives" data-testid="documents-home">
         {HOMES.map((h) => (
           <button key={h.key} type="button" role="radio" aria-checked={home === h.key} onClick={() => setHome(h.key)}
             className={cn("rounded px-3 py-1", home === h.key ? "bg-secondary font-medium" : "text-muted-foreground hover:text-foreground")}>
             {h.label}
           </button>
         ))}
-      </div>
+      </div>}
       <FilingInboxNotice />
       <div className="flex flex-wrap gap-1 text-sm" role="radiogroup" aria-label="Whose documents" data-testid="documents-view">
         {([["", "All documents"], ["recent", "Recently opened"], ["favourites", "Favourites"], ["mine", "Added by me"]] as const).map(([v, label]) => (

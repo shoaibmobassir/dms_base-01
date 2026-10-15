@@ -77,10 +77,10 @@ Status key: ✅ done · 🔄 in progress · ⬜ to do
 | T2 | Matter Documents browser: folder tree, numbers, versions, padlock | A3 | ✅ |
 | T3 | Search results page and Enter-to-search in the top bar | A6 | ✅ |
 | T4 | Admin: grouped menu, section in the address | A5 | ✅ |
-| T5 | Home: recent documents and matters | — | ⬜ |
-| T6 | Documents page: hide switched-off scopes; Updates breadcrumb | A7, A8 | ⬜ |
-| T7 | Demo story script: trash test leftovers, file email, versions and a check-out, follows, an opposing-team wall, a share link, a pending matter | A4 | ⬜ |
-| T8 | Build, browser tests (`mvp` and `app` projects), screenshots of the demo flow, demo script for the presenter | — | ⬜ |
+| T5 | Home: recent documents and matters | — | ✅ |
+| T6 | Documents page: hide switched-off scopes; Updates breadcrumb | A7, A8 | ✅ |
+| T7 | Demo story script: trash test leftovers, file email, versions and a check-out, follows, an opposing-team wall, a share link, a pending matter | A4 | ✅ |
+| T8 | Build, browser tests (`mvp` and `app` projects), screenshots of the demo flow, demo script for the presenter | — | ✅ |
 
 ## 6. Log
 
@@ -90,4 +90,11 @@ Status key: ✅ done · 🔄 in progress · ⬜ to do
 | 2026-10-15 | T1 | Document page: identity bar (title, number, version, matter, type; Download, Check out, Share first; star, follow, privacy, record, archive after a divider) and a reader bar (section, pages, find, Pages/Text). Panel opens on Details; starting or picking a comment brings Comments forward. Tests that pressed "Info" now press "Details". |
 | 2026-10-15 | T2 | Matter → Documents is a folder browser: tree (lazy, counts, folder in the address), crumbs, filter, rows with number.version, type, author, modified, a padlock with the holder's name when checked out, "also filed" for a second placement, a placeholder for a placement the viewer cannot open. The workspace items endpoint now returns `doc_number`, `status` and the check-out holder. |
 | 2026-10-15 | T3 | `/search`: tabs All / Documents / Email / Matters / Clients / People with counts, matching passages highlighted, links to the Documents filters and to Ask. `/api/search` gains `kind=email` (subject, sender, people, words in the message; document access applies) — only when asked for, so the palette is unchanged. The palette's first row is now "See all results". |
+| 2026-10-15 | T5 | Home: "Recent documents" and "Recent matters" right under the Ask box (read through access); the old "Recently opened" list lower down is gone, so nothing shows twice. |
+| 2026-10-15 | T6 | Documents page: with projects off it lists matter documents only and hides the Everything/Projects/Libraries/Templates switch; it takes `?q=` from the search page. "Updates" and "Search" have proper breadcrumb names. |
+| 2026-10-15 | T7 | `scripts/seed_demo_story.py`: the story in §3 made through the API as the right people. Proved on a copy of the database (`legal_memory_demo`) behind its own server, three runs, one of everything. Found on the way: Risk cannot list a team matter it is not on, so the script looks the matter up as its lead. **Not yet run on the shared database: owner's go-ahead.** |
+| 2026-10-15 | T8 | New API tests: email search respects matter access and stays out of `kind=all`; the folder listing carries number, version and the check-out holder. New browser spec `mvp-demo.spec.ts` (3 tests). |
+| 2026-10-15 | T8 | Full runs: MVP browser suite 37 passed; older all-features suite 103 of 105, then both failures fixed and passing (a comments test written for the old Comments-first panel; a matter-overview test that passed alone). A document with open comments now opens on Comments, otherwise on Details. Backend 1,470 passed, the 2 known failures only. |
+| 2026-10-15 | finding | **Ask the Firm abstains on every question** while the Bedrock key (`AWS_BEARER_TOKEN_BEDROCK`) is rejected (401): the verifier cannot confirm any sentence, so all are removed. The writer's answer was right. With `GROUNDING_VERIFIER_MODEL` set to the Azure deployment the same question is answered (6 of 7 sentences confirmed). Owner: refresh the key, or accept the verifier on the writer's backend for the demo. |
+| 2026-10-15 | open | A walled matter's address takes a few seconds to say "Matter not found", and its breadcrumb shows the internal key (`MTR-…`). Small; next pass. |
 | 2026-10-15 | T4 | Admin: a grouped menu (People, Security, Governance, Configuration, Data, Integrations), a heading and one-line purpose per section, the section in the address. "Archive" is labelled "Trash", which is what it holds. |

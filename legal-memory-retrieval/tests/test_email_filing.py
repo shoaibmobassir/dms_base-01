@@ -367,3 +367,42 @@ def test_an_outlook_message_is_filed_as_an_email_with_its_attachments(client, sp
     # The same message saved from another mail program as .eml is the message already filed.
     again = _file(client, space["lead"], mid, "side letter.eml", _eml(subject="Side letter", message_id="<MSG-1@acme.example>"))
     assert again["status"] == "skipped" and again["document_id"] == row["document_id"]
+
+
+def test_filed_email_is_found_by_the_search_page_only_by_those_who_may_read_it(client, space):
+    """Plan 24 T3: /api/search?kind=email finds filed messages by subject, sender and words, under matter access."""
+    word = f"zephyr{uuid.uuid4().hex[:6]}"
+    row = _file(client, space["member"], space["matter"], "search.eml",
+                _eml(subject=f"Escrow release {word}", sender="Kavya Iyer <kavya@seller.example>", body=f"The {word} escrow is released."))
+    assert row["status"] == "indexed"
+
+    def hits(who, q, kind="email"):
+        r = client.get("/api/search", params={"q": q, "kind": kind, "limit": 50}, headers=as_member(who))
+        assert r.status_code == 200, r.text
+        return r.json()["results"]
+
+    found = [h for h in hits(space["member"], word) if h["id"] == row["document_id"]]
+    assert found and found[0]["kind"] == "email" and found[0]["title"] == f"Escrow release {word}" and found[0]["subtitle"] == "Kavya Iyer"
+    assert any(h["id"] == row["document_id"] for h in hits(space["member"], "kavya@seller.example"))  # by sender
+    assert not [h for h in hits(space["outsider"], word) if h["id"] == row["document_id"]]               # not on the team
+    # The quick-find list asks for everything at once; email is only returned when asked for by name.
+    assert all(h["kind"] != "email" for h in hits(space["member"], word, kind="all"))
+
+
+def test_a_matters_folder_listing_carries_numbers_and_who_has_a_document_out(client, space):
+    """Plan 24 T2: the matter's folder browser shows number.version and a padlock with the holder's name."""
+    row = _file(client, space["member"], space["matter"], "listing.eml", _eml(subject="Completion agenda"))
+    did = row["document_id"]
+    out = client.post(f"/api/editor/documents/{did}/checkout", headers=as_member(space["member"]), json={"note": "agenda", "days": 2})
+    assert out.status_code == 200, out.text
+    try:
+        listing = client.get(f"/api/workspaces/matter/{space['matter']}/items", params={"recursive": "true"}, headers=as_member(space["lead"]))
+        assert listing.status_code == 200, listing.text
+        item = next(d for d in listing.json()["documents"] if d.get("document_id") == did)
+        with connect() as conn:
+            number = conn.execute("SELECT doc_number FROM documents WHERE document_id = %s", (did,)).fetchone()["doc_number"]
+            name = conn.execute("SELECT name FROM members WHERE member_id = %s", (space["member"],)).fetchone()["name"]
+        assert item["doc_number"] == number and item["version_number"] == 1
+        assert item["checked_out_by"] == space["member"] and item["checked_out_by_name"] == name and item["checkout_overdue"] is False
+    finally:
+        client.delete(f"/api/editor/documents/{did}/checkout", headers=as_member(space["member"]))

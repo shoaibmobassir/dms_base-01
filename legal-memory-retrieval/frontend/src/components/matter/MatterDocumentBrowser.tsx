@@ -262,15 +262,15 @@ function Contents({
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm" data-testid="matter-documents">
+      <table className="w-full table-fixed text-sm" data-testid="matter-documents">
         <thead>
           <tr className="border-b border-border text-left text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
             <th className="w-24 px-4 py-2 font-medium" title="Document number and version">No.</th>
             <th className="px-2 py-2 font-medium">Name</th>
-            {showFolder && <th className="px-2 py-2 font-medium">Folder</th>}
-            <th className="px-2 py-2 font-medium">Type</th>
-            <th className="px-2 py-2 font-medium">Author</th>
-            <th className="px-4 py-2 text-right font-medium">Modified</th>
+            {showFolder && <th className="hidden w-40 px-2 py-2 font-medium lg:table-cell">Folder</th>}
+            <th className="w-40 px-2 py-2 font-medium">Type</th>
+            <th className={cn("w-32 px-2 py-2 font-medium", showFolder && "hidden 2xl:table-cell")}>Author</th>
+            <th className="w-28 px-4 py-2 text-right font-medium">Modified</th>
           </tr>
         </thead>
         <tbody>
@@ -301,7 +301,7 @@ function Contents({
                 <td className="whitespace-nowrap px-4 py-2 font-mono-id text-xs text-muted-foreground">
                   {it.doc_number != null ? `${it.doc_number}${it.version_number != null ? `.${it.version_number}` : ""}` : "—"}
                 </td>
-                <td className="max-w-[26rem] px-2 py-2">
+                <td className="px-2 py-2">
                   <span className="flex min-w-0 items-center gap-2">
                     <Icon name={fileIcon(it)} className="shrink-0 text-muted-foreground" style={{ fontSize: 17 }} />
                     <Link
@@ -329,9 +329,9 @@ function Contents({
                     )}
                   </span>
                 </td>
-                {showFolder && <td className="max-w-[12rem] truncate px-2 py-2 text-muted-foreground">{it.folder ? it.folder.split("/").join(" / ") : "—"}</td>}
-                <td className="whitespace-nowrap px-2 py-2 text-muted-foreground">{it.document_type ?? "—"}</td>
-                <td className="whitespace-nowrap px-2 py-2 text-muted-foreground">{it.author_name ?? "—"}</td>
+                {showFolder && <td className="hidden truncate px-2 py-2 text-muted-foreground lg:table-cell">{it.folder ? it.folder.split("/").join(" / ") : "—"}</td>}
+                <td className="truncate px-2 py-2 text-muted-foreground" title={it.document_type ?? undefined}>{it.document_type ?? "—"}</td>
+                <td className={cn("truncate px-2 py-2 text-muted-foreground", showFolder && "hidden 2xl:table-cell")}>{it.author_name ?? "—"}</td>
                 <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums text-muted-foreground">{formatDate(it.updated_at ?? it.doc_date)}</td>
               </tr>
             ) : (

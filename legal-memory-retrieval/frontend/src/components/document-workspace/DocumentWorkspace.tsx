@@ -351,6 +351,16 @@ function WorkspaceFrame({
   const dc = useDocComments({ documentId: doc.document_id, versionId: address.versionId, canAdd: pagesMode && !newerAvailable });
   const viewerTarget = jump && (!dc.target || jump.nonce > dc.target.nonce) ? jump : dc.target;
 
+  // A document that is being discussed opens on its comments; one that is not opens on its details.
+  const openedOnThreads = useRef(false);
+  useEffect(() => {
+    if (openedOnThreads.current || panelParam) return;
+    if (dc.threads.some((t) => t.status === "open")) {
+      openedOnThreads.current = true;
+      setRightTab("comments");
+    }
+  }, [dc.threads, panelParam]);
+
   // Starting a comment, or picking one on the page, brings the comments into view.
   useEffect(() => {
     if (!dc.active && !dc.composing) return;

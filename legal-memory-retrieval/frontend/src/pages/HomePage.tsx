@@ -1,4 +1,3 @@
-import { useRecentDocuments } from "@/api/personal";
 import { useSurface } from "@/api/surface";
 import { Link, useNavigate } from "react-router-dom";
 import { Action, EmptyState, PageHeader, SectionLabel, StatusLabel } from "@/components/common/primitives";
@@ -11,6 +10,7 @@ import { useDeadlines, useHomeStats, useMatters, useRecentConversations } from "
 import { dueLabel, formatDate } from "@/lib/format";
 import { useApp } from "@/context/AppContext";
 import { MyWork } from "@/components/home/MyWork";
+import { PickUp } from "@/components/home/PickUp";
 
 function greeting() {
   const h = new Date().getHours();
@@ -27,7 +27,6 @@ export function HomePage() {
   const openMatters = useMatters({ status: "Open", limit: 6 });
   const deadlines = useDeadlines({ status: "open", limit: 6 });
   const recent = useRecentConversations();
-  const opened = useRecentDocuments(5);
   const surface = useSurface();
   const questions = useQuery({ queryKey: [identityKey, "ask-history"], queryFn: () => listAskHistory(), enabled: !!identityKey });
   const first = me?.name.split(" ")[0];
@@ -81,6 +80,8 @@ export function HomePage() {
           }
         />
       )}
+
+      <PickUp />
 
       <MyWork />
 
@@ -178,18 +179,6 @@ export function HomePage() {
         </div>
 
         <div className="space-y-12">
-          <RecentList
-            label="Recently opened"
-            testId="home-recent-documents"
-            more={{ to: "/documents?view=recent", text: "All recent" }}
-            empty="Documents you open appear here."
-            items={(opened.data ?? []).map((d) => ({
-              key: d.document_id,
-              to: `/documents/${encodeURIComponent(d.document_id)}`,
-              title: d.title,
-              meta: [d.doc_number ? `No. ${d.doc_number}` : "", d.matter_title, d.last_at ? formatDate(d.last_at) : ""].filter(Boolean).join(" · "),
-            }))}
-          />
           <RecentList
             label="Your recent questions"
             testId="home-recent-questions"

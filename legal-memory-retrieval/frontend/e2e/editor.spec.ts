@@ -294,7 +294,10 @@ test("the document page shows the pages and comments without Edit; a comment is 
   try {
     await page.goto(`/ui/documents/${doc}`);
     // The same rendered pages as the editor's exact view, and the comments, with no Edit button pressed.
+    // A document nobody has commented on opens on its details; the comments are one click away.
     await expect(page.getByTestId("document-view-pages")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("document-info")).toBeVisible();
+    await page.getByRole("button", { name: "Comments", exact: true }).click();
     await expect(page.getByTestId("editor-comments")).toBeVisible();
     const span = page.getByTestId("document-canvas").locator(".textLayer span", { hasText: "thirty" }).first();
     await expect(span).toBeAttached({ timeout: 30_000 });
@@ -312,8 +315,9 @@ test("the document page shows the pages and comments without Edit; a comment is 
     await expect(page.getByTestId("comment-thread")).toContainText("Check the notice period.");
     await expect(page.getByTestId("viewer-mark").first()).toBeVisible(); // the new thread is the open one
 
-    // After a reload nothing is highlighted until the comment is opened.
+    // After a reload the document opens on its comments (it now has one), and nothing is highlighted until it is opened.
     await page.reload();
+    await expect(page.getByTestId("editor-comments")).toBeVisible();
     await expect(page.getByTestId("viewer-mark-badge")).toHaveCount(1, { timeout: 30_000 });
     await expect(page.getByTestId("viewer-mark")).toHaveCount(0);
     await page.getByTestId("comment-thread").getByRole("button").first().click();
