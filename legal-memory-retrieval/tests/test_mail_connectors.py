@@ -49,6 +49,8 @@ class FakeNango:
         self.ms_messages = {f"AAMk{i}": _eml("Escrow", tag, i) for i in (1, 2)}
         self.gmail_messages = {f"g{i}": _eml("Gmail escrow", tag, 10 + i) for i in (1, 2)}
         self.deleted: list[str] = []
+        self.made: dict[str, str] = {}   # our connection ref -> Nango connection id, for connections "made" without a webhook
+        self.session_bodies: list[dict] = []
 
     def __call__(self, method, path, *, headers=None, json=None, params=None, timeout=60.0):
         self.calls.append((method, path))
@@ -57,7 +59,11 @@ class FakeNango:
             if content is not None:
                 return httpx.Response(status, content=content)
             return httpx.Response(status, json=body if body is not None else {})
+        if path == "/connections" and method == "GET":
+            ref = (params or {}).get("tags[precentis_connection]")
+            return ok({"connections": [{"connection_id": self.made[ref], "provider_config_key": "microsoft"}] if ref in self.made else []})
         if path == "/connect/sessions":
+            self.session_bodies.append(json)
             return ok({"data": {"token": "nango-session", "connect_link": "http://127.0.0.1:3009/?session_token=x",
                                 "expires_at": "2026-10-16T12:30:00Z"}}, status=201)
         if path.startswith("/connection/") and method == "DELETE":
@@ -287,3 +293,17 @@ def test_the_microsoft_administrator_approves_the_app_once_for_the_firm(client, 
     replay = client.get("/api/connectors/microsoft/consent/callback",
                         params={"admin_consent": "True", "tenant": "evil", "state": q["state"][0]}, follow_redirects=False)
     assert replay.headers["location"].endswith("consent=unknown")
+
+
+def test_a_mailbox_connects_even_when_nangos_webhook_never_arrives(client, fake, space, monkeypatch):
+    """The webhook can be lost or unable to reach Precentis; the next look at the mailbox list asks Nango itself."""
+    monkeypatch.setattr(settings, "nango_microsoft_tenant", "tenant-abc")
+    r = client.post("/api/connectors/mailboxes", headers=as_member(space["ann"]), json={"provider": "microsoft"})
+    cid = r.json()["connection_id"]
+    # The firm's tenant is filled in for a tenant-specific Microsoft integration.
+    assert fake.session_bodies[-1]["integrations_config_defaults"] == {"microsoft": {"connection_config": {"tenant": "tenant-abc"}}}
+    pending = client.get("/api/connectors/mailboxes", headers=as_member(space["ann"])).json()["items"]
+    assert [b["status"] for b in pending] == ["pending"]
+    fake.made[cid] = f"nango-{cid}"        # the person finished signing in; no webhook came
+    settled = client.get("/api/connectors/mailboxes", headers=as_member(space["ann"])).json()["items"]
+    assert settled[0]["status"] == "connected" and settled[0]["mailbox_address"] == f"ann.{fake.tag}@firm.example"

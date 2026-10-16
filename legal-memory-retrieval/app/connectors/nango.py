@@ -46,7 +46,10 @@ def connect_session(*, member_id: str, email: str | None, provider: str, connect
     tags = {"end_user_id": member_id, "precentis_connection": connection_ref}
     if email and re.fullmatch(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}", email):
         tags["end_user_email"] = email  # Nango refuses an empty or malformed address, so it is sent only when real
-    body = {"tags": tags, "allowed_integrations": [integration_for(provider)]}
+    body: dict[str, Any] = {"tags": tags, "allowed_integrations": [integration_for(provider)]}
+    if provider == "microsoft" and settings.nango_microsoft_tenant:
+        body["integrations_config_defaults"] = {
+            integration_for(provider): {"connection_config": {"tenant": settings.nango_microsoft_tenant}}}
     r = _request("POST", "/connect/sessions", headers={**_auth(), "Content-Type": "application/json"}, json=body, timeout=20)
     if r.status_code >= 400:
         raise ConnectorError(502, f"Nango refused the connect session ({r.status_code})")
@@ -100,6 +103,16 @@ def _nango_error(r: httpx.Response) -> str | None:
     if isinstance(err, dict) and isinstance(err.get("message"), str) and "connection" in err["message"].lower():
         return err["message"]
     return None
+
+
+def find_connection(connection_ref: str) -> dict[str, Any] | None:
+    """Nango's connection made for one of our pending rows, found by the tag we gave it, or None.
+    Used when Nango's webhook has not (yet) arrived: a lost notice must not leave a mailbox stuck at "pending"."""
+    r = _request("GET", "/connections", headers=_auth(), params={"tags[precentis_connection]": connection_ref}, timeout=20)
+    if r.status_code >= 400:
+        return None
+    found = r.json().get("connections") or []
+    return found[0] if found else None
 
 
 def delete_connection(*, provider: str, nango_connection_id: str) -> None:

@@ -125,7 +125,27 @@ def handle_webhook(conn, payload: dict[str, Any]) -> dict[str, Any]:
     return {"handled": False}
 
 
+def _settle_pending(conn, member_id: str | None) -> None:
+    """Ask Nango about this person's recent pending connections (the webhook may be late, lost, or unable to reach
+    us), and complete the ones it has made, exactly as the webhook would."""
+    if not nango.configured():
+        return
+    pending = conn.execute(
+        """SELECT connection_id FROM mail_connections WHERE member_id = %s AND status = 'pending'
+           AND created_at > now() - interval '1 hour' ORDER BY created_at DESC LIMIT 5""", (member_id,)).fetchall()
+    for row in pending:
+        try:
+            made = nango.find_connection(row["connection_id"])
+        except ConnectorError:
+            return
+        if made and (made.get("connection_id") or made.get("connectionId")):
+            handle_webhook(conn, {"type": "auth", "operation": "creation", "success": True,
+                                  "connectionId": made.get("connection_id") or made.get("connectionId"),
+                                  "tags": {"end_user_id": member_id, "precentis_connection": row["connection_id"]}})
+
+
 def my_connections(conn, member_id: str | None) -> list[dict]:
+    _settle_pending(conn, member_id)
     rows = conn.execute(
         """SELECT c.connection_id, c.provider, c.mailbox_address, c.status, c.error, c.created_at, c.connected_at,
                   (SELECT count(*) FROM mail_folder_links l WHERE l.connection_id = c.connection_id AND l.active) AS links

@@ -90,6 +90,9 @@ class Settings(BaseSettings):
     nango_secret_key: str = ""                # the Nango environment's secret key
     nango_webhook_secret: str = ""            # Nango → Environment settings → Webhooks → signing key
     nango_microsoft_integration: str = "microsoft"   # the integration id set up in Nango for Microsoft Graph
+    # Set when that integration uses Nango's tenant-specific Microsoft provider (needed for a single-tenant Entra app):
+    # the firm's tenant id is filled in for the person, so the Connect UI does not ask for it.
+    nango_microsoft_tenant: str = ""
     nango_google_integration: str = "google-mail"    # the integration id set up in Nango for Gmail
     microsoft_client_id: str = ""             # the firm's Entra app (the same one Nango uses), for admin consent
     microsoft_consent_redirect_uri: str = ""  # https://<host>/api/connectors/microsoft/consent/callback
