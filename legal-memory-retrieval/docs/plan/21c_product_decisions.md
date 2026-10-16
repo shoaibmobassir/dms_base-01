@@ -270,3 +270,21 @@ routes its scope names.
 
 **Provisioning removes access quickly.** Deactivating someone through SCIM ends their sessions and keys at once
 and keeps their history. People are not created by signing in unless the firm turns that on.
+
+## 5d. Decisions from the production review of sign-in (17 October 2026)
+
+**No login bypasses the firm boundary.** The login that finds who is calling has its own policy on the sign-in
+tables instead of a bypass. That is narrower, and managed Postgres allows it.
+
+**A key cannot make a key.** Keys are made, replaced and given to service accounts from a signed-in session. A
+leaked key must not be able to leave itself a successor.
+
+**An administrator cannot choose someone's password.** A set-password link goes only to someone with no password
+yet. Everyone else resets their own. The link is shown to the administrator only when the server cannot email it.
+
+**Failures all look alike.** A wrong password, an unknown email and a locked account get the same answer.
+
+**A sign-in form is posted from Precentis only.** Sign-in posts from another site are refused, so another site
+cannot sign a visitor into an account it controls.
+
+**Ended sessions are kept 30 days, then cleared.** Keys and the audit trail are never cleared.

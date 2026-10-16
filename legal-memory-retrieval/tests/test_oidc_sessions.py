@@ -224,11 +224,11 @@ def test_no_open_redirect(idp, target):
     assert location == "/ui/"
 
 
-def test_production_requires_oidc_and_secure_cookies():
+def test_production_refuses_browser_api_keys_and_insecure_cookies():
     from app.config import Settings
 
     problems = " ".join(Settings(allow_api_key_browser_login=True, session_cookie_secure=False).production_problems())
-    assert "OIDC_ISSUER" in problems and "ALLOW_API_KEY_BROWSER_LOGIN" in problems and "SESSION_COOKIE_SECURE" in problems
+    assert "ALLOW_API_KEY_BROWSER_LOGIN" in problems and "SESSION_COOKIE_SECURE" in problems
 
 
 def test_sign_in_audited(idp):

@@ -140,7 +140,7 @@ function People() {
       </SectionLabel>
       {link && (
         <OneTimeSecret title={`Link for ${link.name}`} value={link.url} onDone={() => setLink(null)}
-          note="Also emailed to them if the server sends mail. It works once." />
+          note="This server cannot send email, so pass the link to them yourself. It works once, for 7 days." />
       )}
       <DataTable
         testId="sign-in-people"
@@ -156,8 +156,9 @@ function People() {
               <div className="flex flex-wrap justify-end gap-1">
                 <Button size="sm" variant="outline" onClick={() => void act(async () => {
                   const r = await sendPasswordLink(u.member_id);
-                  setLink({ name: u.name, url: r.link });
-                }, "Link made")}>Password link</Button>
+                  // The link is only shown here when the server could not email it.
+                  if (r.link) setLink({ name: u.name, url: r.link });
+                }, "Password link sent")}>Send password link</Button>
                 <Button size="sm" variant="outline" onClick={async () => {
                   if (await confirm({ title: `Clear ${u.name}'s authenticator?`, description: "They set up a new one at their next sign-in.", confirmLabel: "Clear" }))
                     void act(() => clearAuthenticator(u.member_id), "Authenticator cleared");

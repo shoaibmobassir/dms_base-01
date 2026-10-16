@@ -45,8 +45,12 @@ def record(
 
     if (key_id := current_key()) and "via_key" not in payload:
         payload["via_key"] = key_id  # done with a key: the record says which, and so on whose behalf
+    from app.db.firm_context import get_firm
+
     try:
-        with connect() as conn:
+        # An event with no firm yet (a refused key, a request that named nobody) is the system's: the request login
+        # could not write it (no firm to match), so the sign-in login does, and it lands under FIRM-SYSTEM.
+        with connect("firm" if get_firm() else "auth") as conn:
             conn.execute(
                 """
                 INSERT INTO audit_events

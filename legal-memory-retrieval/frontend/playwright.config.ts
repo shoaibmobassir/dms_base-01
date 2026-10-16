@@ -89,6 +89,7 @@ export default defineConfig({
       env: {
         AUTH_ENABLED: "true", SESSION_COOKIE_SECURE: "false", ALLOW_API_KEY_BROWSER_LOGIN: "false",
         HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", WEBHOOKS_ALLOW_PRIVATE: "true", OIDC_ISSUER: "",
+        FEATURE_ASSISTANT: "true", // the Word add-in's API
         PUBLIC_BASE_URL: `http://127.0.0.1:${SIGNIN_PORT}`,
       },
     },

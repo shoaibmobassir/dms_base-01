@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from app import access
@@ -24,6 +24,13 @@ def _run(fn, *args, **kwargs):
             return fn(conn, *args, **kwargs)
         except (access.AccessError, keys.KeyError_) as exc:
             raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+
+
+def signed_in_in_person(request: Request) -> None:
+    """Keys are made from a signed-in session, never with another key: a leaked key must not be able to make
+    itself a successor that outlives its revocation. (Stopping a key with a key is allowed.)"""
+    if getattr(request.state, "key_id", None):
+        raise HTTPException(status_code=403, detail="Make keys while signed in, not with another key")
 
 
 class KeyCreate(BaseModel):
@@ -54,7 +61,7 @@ def get_my_keys(include_revoked: bool = Query(default=False), member_id: str | N
     return {"items": _run(keys.list_keys, member_id, include_revoked=include_revoked)}
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, dependencies=[Depends(signed_in_in_person)])
 def post_key(body: KeyCreate, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(keys.issue_own, member_id, label=body.label, scopes=list(body.scopes), expires_in_days=body.expires_in_days)
 
@@ -64,12 +71,12 @@ def get_all_keys(include_revoked: bool = Query(default=False), member_id: str | 
     return {"items": _run(keys.list_keys, member_id, everyone=True, include_revoked=include_revoked)}
 
 
-@router.post("/service-accounts", status_code=201)
+@router.post("/service-accounts", status_code=201, dependencies=[Depends(signed_in_in_person)])
 def post_service_account(body: ServiceAccountCreate, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(keys.create_service_account, member_id, purpose=body.purpose, name=body.name, expires_in_days=body.expires_in_days)
 
 
-@router.post("/{key_id}/rotate", status_code=201)
+@router.post("/{key_id}/rotate", status_code=201, dependencies=[Depends(signed_in_in_person)])
 def post_rotate(key_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     if not keys.valid_key_id(key_id):
         raise HTTPException(status_code=404, detail="Key not found")

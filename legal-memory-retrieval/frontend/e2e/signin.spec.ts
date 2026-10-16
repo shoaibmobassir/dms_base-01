@@ -175,3 +175,27 @@ test("an emailed link sets a password once", async ({ page, request }) => {
   await page.getByRole("button", { name: "Set password" }).click();
   await expect(page.getByRole("alert")).toContainText("expired or has already been used");
 });
+
+test("the Word sign-in window gets a ticket for a signed-in person, and sends someone else to sign in first", async ({ page, browser }) => {
+  // Not signed in: it offers to sign in, and comes back here afterwards.
+  const stranger = await browser.newContext();
+  const sp = await stranger.newPage();
+  await sp.goto("http://127.0.0.1:8014/ui/word-signin.html");
+  await expect(sp.getByTestId("word-signin-message")).toContainText("Sign in to Precentis in this window");
+  await expect(sp.getByRole("link", { name: "Sign in to Precentis" })).toHaveAttribute("href", "/ui/?return=%2Fui%2Fword-signin.html");
+  await stranger.close();
+
+  // Signed in (through the link's round trip): the window gets a ticket. Outside Word it says so, and shows no credential.
+  await page.goto("/ui/?return=%2Fui%2Fword-signin.html");
+  await page.getByLabel("Work email").fill(people[PARTNER].email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const secret = (await page.getByTestId("enroll-secret").innerText()).replace(/\s+/g, "");
+  await page.getByTestId("sign-in-code").fill(codeFor(secret));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "I have saved them" }).click();
+  await expect(page).toHaveURL(/\/ui\/word-signin\.html$/);
+  await expect(page.locator("body")).toHaveAttribute("data-ticket-ready", "true");
+  await expect(page.locator("#title")).toHaveText("Open this from Word");
+  await expect(page.locator("body")).not.toContainText("TKT-");
+});

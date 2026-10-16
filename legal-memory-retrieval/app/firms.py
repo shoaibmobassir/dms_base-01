@@ -88,6 +88,9 @@ def create_firm(conn, *, name: str, slug: str, admin_name: str, admin_email: str
         raise FirmError("The first administrator needs a name and an email address")
     if conn.execute("SELECT 1 FROM firms WHERE slug = %s", (slug,)).fetchone():
         raise FirmError(f"There is already a firm called {slug}")
+    for d in domains:
+        if not _DOMAIN.match(d) or d in _PUBLIC_MAIL:
+            raise FirmError(f"{d} cannot be a firm's sign-in domain")
     taken = conn.execute("SELECT domain FROM firm_domains WHERE domain = ANY(%s)", (domains,)).fetchall()
     if taken:
         raise FirmError("Already used by another firm: " + ", ".join(r["domain"] for r in taken))
@@ -134,4 +137,33 @@ def set_status(conn, firm_id: str, status: str) -> None:
         raise FirmError("A firm is active or suspended")
     if conn.execute("UPDATE firms SET status = %s WHERE firm_id = %s AND status <> 'system'", (status, firm_id)).rowcount == 0:
         raise FirmError("No such firm")
+    conn.commit()
+
+
+_DOMAIN = re.compile(r"^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+# Addresses anyone can get: a firm claiming one would capture everyone who signs in with it.
+_PUBLIC_MAIL = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com",
+                "proton.me", "protonmail.com", "aol.com", "gmx.com", "mail.com", "zoho.com", "yandex.com"}
+
+
+def add_domain(conn, firm_id: str, domain: str) -> None:
+    """Say that people with this email domain belong to the firm. The operator confirms the firm owns it."""
+    domain = (domain or "").strip().lower().lstrip("@")
+    if not _DOMAIN.match(domain):
+        raise FirmError(f"{domain!r} is not a domain name")
+    if domain in _PUBLIC_MAIL:
+        raise FirmError(f"{domain} is a public mail service; it cannot belong to one firm")
+    if conn.execute("SELECT 1 FROM firms WHERE firm_id = %s AND status <> 'system'", (firm_id,)).fetchone() is None:
+        raise FirmError("No such firm")
+    owner = conn.execute("SELECT firm_id FROM firm_domains WHERE domain = %s", (domain,)).fetchone()
+    if owner and owner["firm_id"] != firm_id:
+        raise FirmError(f"{domain} already belongs to {owner['firm_id']}")
+    conn.execute("INSERT INTO firm_domains (domain, firm_id, verified_at) VALUES (%s, %s, now()) ON CONFLICT (domain) DO NOTHING",
+                 (domain, firm_id))
+    conn.commit()
+
+
+def remove_domain(conn, firm_id: str, domain: str) -> None:
+    if conn.execute("DELETE FROM firm_domains WHERE domain = %s AND firm_id = %s", ((domain or "").strip().lower(), firm_id)).rowcount == 0:
+        raise FirmError("That domain is not the firm's")
     conn.commit()

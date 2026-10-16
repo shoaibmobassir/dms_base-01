@@ -14,6 +14,7 @@ import type { FirmProfile, Person } from '@/api/types'
 
 const PERSONA_KEY = 'precentis.persona'
 const API_KEY = 'precentis.apiKey'
+const RETURN_PAGES = ['/ui/word-signin.html']
 
 function readStore(store: 'local' | 'session', key: string): string | null {
   try {
@@ -172,6 +173,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cancelled = true
     }
   }, [attempt, adoptIdentity, signIn])
+
+  // Pages outside the SPA that send someone here to sign in and want them back afterwards. Exact paths only,
+  // so ?return= cannot send anyone elsewhere.
+  useEffect(() => {
+    if (boot.phase !== 'ready') return
+    const back = new URLSearchParams(window.location.search).get('return')
+    if (back && RETURN_PAGES.includes(back)) window.location.replace(back)
+  }, [boot.phase])
 
   const adoptSession = useCallback(async () => {
     const session = await apiFetch<{ person: Person }>('/api/auth/session')

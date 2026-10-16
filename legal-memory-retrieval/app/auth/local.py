@@ -23,7 +23,7 @@ from app.config import settings
 from app.db.connection import connect
 from app.db.firm_context import use_firm
 
-FAILED = "Wrong email, password or code"
+FAILED = "Wrong email, password or code. After several wrong tries the account waits a few minutes."
 LOCK_AFTER = 5
 LOCK_FOR = timedelta(minutes=15)
 CHALLENGE_TTL = timedelta(minutes=5)
@@ -116,8 +116,10 @@ def password_sign_in(email: str, password: str, *, firm_slug: str | None = None,
             audit.record("auth.sign_in", member_id=None, outcome="denied", detail={"method": "password", "reason": "unknown"})
             raise SignInError(401, FAILED)
         if person["locked_until"] and person["locked_until"] > now:
+            passwords.verify(password, None)  # same time as a real check
             audit.record("auth.sign_in", member_id=person["member_id"], outcome="denied", detail={"method": "password", "reason": "locked"})
-            raise SignInError(423, "This account is locked for a few minutes after repeated wrong passwords")
+            # The same answer as any failure: saying "locked" would tell a stranger the account exists.
+            raise SignInError(401, FAILED)
         if not passwords.verify(password, person["password_hash"]):
             if person["password_hash"]:
                 fails = (person["failed_count"] or 0) + 1
@@ -149,7 +151,8 @@ def sessions_safe_next(next_path: str | None) -> str:
 
 
 def _new_recovery_codes(conn, member_id: str, firm_id: str) -> list[str]:
-    codes = ["-".join(secrets.token_hex(3) for _ in range(2)) for _ in range(RECOVERY_CODES)]
+    # 80 bits each: only their hashes are kept, and they must stay unguessable even if those leak.
+    codes = ["-".join(secrets.token_hex(5) for _ in range(2)) for _ in range(RECOVERY_CODES)]
     conn.execute("DELETE FROM member_recovery_codes WHERE member_id = %s", (member_id,))
     for c in codes:
         conn.execute("INSERT INTO member_recovery_codes (code_hash, member_id, firm_id) VALUES (%s, %s, %s)",
@@ -214,7 +217,12 @@ def _make_link(conn, member_id: str, firm_id: str, purpose: str, created_by: str
 
 
 def invite(conn, actor: str | None, member_id: str) -> dict[str, Any]:
-    """An administrator sends someone a link to set their first password. ``conn`` is the request's (firm) login."""
+    """An administrator sends someone a link to set their first password. ``conn`` is the request's (firm) login.
+
+    Only for someone who has no password yet: an administrator must not be able to give an established account
+    a password of their choosing (and then set up their own authenticator on it). The link goes by email; it is
+    shown to the administrator only when the server cannot send mail, so it can be passed on by hand.
+    """
     from app import access
 
     access.require_permission(conn, actor, "users.manage")
@@ -224,12 +232,19 @@ def invite(conn, actor: str | None, member_id: str) -> dict[str, Any]:
         raise SignInError(404, "Person not found")
     if not person["active"] or person["is_service"] or not person["email"]:
         raise SignInError(409, "Only an active person with an email address can be given a password")
+    if not firm_setting(conn, person["firm_id"], "auth.password_enabled"):
+        raise SignInError(409, "Passwords are switched off for the firm (Admin, Sign-in)")
+    if conn.execute("SELECT 1 FROM member_credentials WHERE member_id = %s", (member_id,)).fetchone():
+        raise SignInError(409, "They already have a password; they can reset it themselves from the sign-in screen")
     token = _make_link(conn, member_id, person["firm_id"], "invite", actor)
     conn.commit()
     sent = mailer.send(person["email"], "Set your Precentis password",
                        f"Hello {person['name']},\n\nSet your password here (the link works once, for 7 days):\n{_link(token)}\n")
     audit.record("auth.password_invite", member_id=actor, object_type="member", object_id=member_id, detail={"emailed": sent})
-    return {"member_id": member_id, "emailed": sent, "link": _link(token), "expires_in_days": LINK_TTL["invite"].days}
+    out: dict[str, Any] = {"member_id": member_id, "emailed": sent, "expires_in_days": LINK_TTL["invite"].days}
+    if not sent:
+        out["link"] = _link(token)
+    return out
 
 
 def forgot(email: str, *, firm_slug: str | None = None, ip: str | None = None) -> None:
@@ -279,8 +294,8 @@ def set_with_link(token: str, password: str) -> dict[str, Any]:
     return {"member_id": row["member_id"], "purpose": row["purpose"]}
 
 
-def change_password(member_id: str, current: str, new: str) -> None:
-    """A signed-in person changes their own password; their other sessions end."""
+def change_password(member_id: str, current: str, new: str, *, keep_session: str | None = None) -> None:
+    """A signed-in person changes their own password; their other sessions end (this one stays)."""
     with connect("auth") as conn:
         row = conn.execute("""SELECT m.email, m.name, m.firm_id, c.password_hash FROM members m
                               LEFT JOIN member_credentials c USING (member_id) WHERE m.member_id = %s""", (member_id,)).fetchone()
@@ -293,7 +308,8 @@ def change_password(member_id: str, current: str, new: str) -> None:
         conn.execute("UPDATE member_credentials SET password_hash = %s, password_set_at = now() WHERE member_id = %s",
                      (passwords.hash_password(new), member_id))
         conn.commit()
-    audit.record("auth.password_changed", member_id=member_id)
+    ended = sessions.revoke_others(member_id, keep_session)
+    audit.record("auth.password_changed", member_id=member_id, detail={"other_sessions_ended": ended})
 
 
 def mfa_status(member_id: str) -> dict[str, Any]:

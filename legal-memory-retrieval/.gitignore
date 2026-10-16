@@ -25,3 +25,6 @@ data/
 
 # External benchmark data (licence-gated, never committed; plan 14)
 data/benchmarks/
+
+# Development mail outbox (sign-in links: credentials, never commit)
+var/

@@ -285,3 +285,44 @@ def test_a_client_made_in_each_firm_gets_that_firms_next_number(client, other_fi
     made = client.post("/api/clients", json={"name": f"Number test {other_firm['tag']}", "check_id": None},
                        headers={"X-Member-Id": "MEM-00001"})
     assert made.status_code in (201, 409, 422), made.text  # needs a conflict check in the MVP defaults: only the number path matters
+
+
+@rls_only
+def test_the_sign_in_login_needs_no_bypass_and_sees_only_its_tables():
+    with connect("auth") as conn:
+        row = conn.execute("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user").fetchone()
+        assert not row["rolsuper"] and not row["rolbypassrls"]
+        assert conn.execute("SELECT count(*) AS n FROM members").fetchone()["n"] > 0  # its own policy: across firms
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("SELECT 1 FROM documents LIMIT 1")  # not granted at all
+        conn.rollback()
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("SELECT title FROM matters LIMIT 1")  # only the columns that find a firm
+        conn.rollback()
+
+
+@rls_only
+def test_an_event_before_anyone_is_known_is_still_recorded():
+    import uuid as _uuid
+
+    from app.audit import events as audit
+
+    marker = _uuid.uuid4().hex
+    with use_firm(None):
+        audit.record("auth.request", member_id=None, outcome="denied", detail={"reason": "probe", "marker": marker})
+    with connect("system") as conn:
+        row = conn.execute("SELECT firm_id FROM audit_events WHERE detail->>'marker' = %s", (marker,)).fetchone()
+    assert row and row["firm_id"] == "FIRM-SYSTEM"
+
+
+def test_a_firm_cannot_claim_a_public_or_another_firms_domain(other_firm):
+    with connect("system") as conn:
+        for bad in ("gmail.com", "not a domain", "x"):
+            with pytest.raises(firms.FirmError):
+                firms.add_domain(conn, other_firm["firm_id"], bad)
+        firms.add_domain(conn, other_firm["firm_id"], "isolation-extra.example")
+        try:
+            with pytest.raises(firms.FirmError):
+                firms.add_domain(conn, "FIRM-00001", "isolation-extra.example")
+        finally:
+            firms.remove_domain(conn, other_firm["firm_id"], "isolation-extra.example")

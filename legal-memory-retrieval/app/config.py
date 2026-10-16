@@ -219,7 +219,8 @@ class Settings(BaseSettings):
 
     @property
     def oidc_enabled(self) -> bool:
-        return bool(self.oidc_issuer and self.oidc_client_id and self.oidc_redirect_uri)
+        # The return address falls back to PUBLIC_BASE_URL/api/auth/callback (app/auth/oidc.redirect_uri).
+        return bool(self.oidc_issuer and self.oidc_client_id)
 
     @property
     def ingest_root_list(self) -> list[Path]:
@@ -249,11 +250,15 @@ class Settings(BaseSettings):
             problems.append("INGEST_ALLOWED_ROOTS must be set explicitly")
         if "legal:legal@" in self.database_url:
             problems.append("DATABASE_URL uses the development credentials")
+        if not self.public_base_url.startswith("https://") or "localhost" in self.public_base_url:
+            problems.append("PUBLIC_BASE_URL must be the site's public https address (sign-in links, the SSO return"
+                            " address and the sign-in origin check depend on it)")
         if not self.app_database_url or not self.auth_database_url:
             problems.append("APP_DATABASE_URL and AUTH_DATABASE_URL must be set (requests must run under row-level security;"
                             " see scripts/provision_roles.py)")
-        if not self.oidc_enabled:
-            problems.append("OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_REDIRECT_URI must be set (firm sign-in)")
+        if self.oidc_issuer and not self.oidc_issuer.startswith("https://"):
+            problems.append("OIDC_ISSUER must be an https address")
+        # A deployment-wide provider is optional: each firm can bring its own (Admin -> Sign-in) or use passwords.
         if self.allow_api_key_browser_login:
             problems.append("ALLOW_API_KEY_BROWSER_LOGIN must be false (API keys are for service callers)")
         if not self.session_cookie_secure:

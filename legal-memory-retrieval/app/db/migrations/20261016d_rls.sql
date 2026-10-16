@@ -3,8 +3,9 @@
 -- Two logins other than the owner:
 --   precentis_app   what requests run as. It cannot bypass row-level security, so each statement sees only the
 --                   rows of the firm named in the session setting app.firm_id; with none named it sees nothing.
---   precentis_auth  looks up a credential before the firm is known (session, key, sign-in ticket). It bypasses
---                   row-level security but is granted only the sign-in tables.
+--   precentis_auth  looks up a credential before the firm is known (session, key, sign-in ticket). It is granted
+--                   only the sign-in tables, each with a policy that lets it see across firms (20261017a); it
+--                   needs no BYPASSRLS, which managed Postgres services do not let you grant.
 -- Both are created without a password and without LOGIN here; scripts/provision_roles.py (or your own
 -- provisioning) gives them one. The owner (DATABASE_URL) keeps running migrations and cross-firm jobs.
 -- The audit trail's sequence stays database-wide (so webhook cursors and the stream keep working) but its hash
@@ -16,7 +17,7 @@ DO $$ BEGIN
         CREATE ROLE precentis_app NOLOGIN NOSUPERUSER NOBYPASSRLS;
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'precentis_auth') THEN
-        CREATE ROLE precentis_auth NOLOGIN NOSUPERUSER BYPASSRLS;
+        CREATE ROLE precentis_auth NOLOGIN NOSUPERUSER NOBYPASSRLS;
     END IF;
 END $$;
 

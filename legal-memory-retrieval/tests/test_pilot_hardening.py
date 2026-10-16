@@ -249,6 +249,7 @@ def test_api_docs_disabled_in_production(tmp_path):
         "OIDC_ISSUER": "https://idp.example", "OIDC_CLIENT_ID": "x", "OIDC_REDIRECT_URI": "https://dms.example/api/auth/callback",
         "ALLOW_API_KEY_BROWSER_LOGIN": "false", "USER_API_KEYS_ENCRYPTION_SECRET": "z" * 40,
         "APP_DATABASE_URL": "postgresql://precentis_app:x@localhost:55432/legal_memory",
+        "PUBLIC_BASE_URL": "https://dms.example",
         "AUTH_DATABASE_URL": "postgresql://precentis_auth:x@localhost:55432/legal_memory",
     }
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)

@@ -153,3 +153,5 @@ jobs:
           tests/test_oidc_sessions.py
           tests/test_security.py
           tests/test_audit_stream.py
+          tests/test_word_addin.py
+          tests/test_auth_housekeeping.py

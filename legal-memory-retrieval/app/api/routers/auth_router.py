@@ -42,7 +42,7 @@ class PasswordSignIn(BaseModel):
 
 class CodeStep(BaseModel):
     challenge: str = Field(min_length=10, max_length=100)
-    code: str = Field(min_length=6, max_length=20)
+    code: str = Field(min_length=6, max_length=32)  # six digits, or a recovery code (xxxxxxxxxx-xxxxxxxxxx)
 
 
 class Forgot(BaseModel):
@@ -58,6 +58,19 @@ class SetPassword(BaseModel):
 class ChangePassword(BaseModel):
     current: str = Field(min_length=1, max_length=256)
     new: str = Field(min_length=1, max_length=256)
+
+
+def same_origin(request: Request) -> None:
+    """A sign-in form may only be posted from this site. A browser always says where a cross-site POST came from;
+    without this check another site could sign a visitor into an account of the attacker's (login CSRF).
+    Programs that send no Origin are not browsers, and are let through."""
+    origin = request.headers.get("origin")
+    if not origin:
+        return
+    own = {f"{request.url.scheme}://{request.url.netloc}", settings.public_base_url.rstrip("/"), *settings.cors_origin_list}
+    if origin.rstrip("/") not in own:
+        audit.record("auth.request", member_id=None, outcome="denied", detail={"reason": f"cross-site sign-in post from {origin}"})
+        raise HTTPException(status_code=403, detail="Sign in from Precentis itself")
 
 
 def _signed_in(outcome: local.Outcome, extra: dict | None = None) -> JSONResponse:
@@ -115,7 +128,7 @@ def callback(request: Request, code: str | None = None, state: str | None = None
 
 # ── email and password ───────────────────────────────────────────────────────
 
-@router.post("/password")
+@router.post("/password", dependencies=[Depends(same_origin)])
 def password_sign_in(body: PasswordSignIn, request: Request):
     """A correct password either signs in, or (when a code is needed) answers with the step that asks for it,
     with a new authenticator's details if the person has none yet."""
@@ -126,29 +139,29 @@ def password_sign_in(body: PasswordSignIn, request: Request):
     return _signed_in(out)
 
 
-@router.post("/password/code")
+@router.post("/password/code", dependencies=[Depends(same_origin)])
 def password_code(body: CodeStep, request: Request):
     out = _local(local.complete_code, body.challenge, body.code, ip=current_client_ip() or None,
                  user_agent=request.headers.get("user-agent"))
     return _signed_in(out)
 
 
-@router.post("/password/forgot", status_code=202)
+@router.post("/password/forgot", status_code=202, dependencies=[Depends(same_origin)])
 def password_forgot(body: Forgot) -> dict:
     """Always the same answer, whether or not the address has an account."""
     local.forgot(body.email, firm_slug=body.firm, ip=current_client_ip() or None)
     return {"sent": "If that address can sign in with a password, a link to reset it is on its way."}
 
 
-@router.post("/password/set")
+@router.post("/password/set", dependencies=[Depends(same_origin)])
 def password_set(body: SetPassword) -> dict:
     """Spend an invitation or reset link on a new password; then sign in with it."""
     return _local(local.set_with_link, body.token, body.password)
 
 
 @router.post("/password/change", status_code=204)
-def password_change(body: ChangePassword, member_id: str | None = Depends(resolve_member)) -> Response:
-    _local(local.change_password, member_id, body.current, body.new)
+def password_change(body: ChangePassword, request: Request, member_id: str | None = Depends(resolve_member)) -> Response:
+    _local(local.change_password, member_id, body.current, body.new, keep_session=request.cookies.get(sessions.SESSION_COOKIE))
     return Response(status_code=204)
 
 

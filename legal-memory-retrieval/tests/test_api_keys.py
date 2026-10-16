@@ -51,7 +51,7 @@ def test_a_read_key_cannot_change_anything(client, made, monkeypatch):
     k = _issue(client, made, scopes=["read"])
     web = _signed_in(monkeypatch)
     assert web.get("/api/matters", headers={"X-Api-Key": k["secret"]}).status_code == 200
-    r = web.post("/api/keys", json={"label": "made by a read key"}, headers={"X-Api-Key": k["secret"]})
+    r = web.delete(f"/api/keys/{k['key_id']}", headers={"X-Api-Key": k["secret"]})
     assert r.status_code == 403 and "scope" in r.text
 
 
@@ -99,15 +99,23 @@ def test_a_personal_key_cannot_ask_for_a_service_scope(client, seeded):
 
 
 def test_what_a_key_does_is_recorded_with_the_key(client, made, monkeypatch):
+    k, other = _issue(client, made), _issue(client, made, label="to stop")
+    web = _signed_in(monkeypatch)
+    r = web.delete(f"/api/keys/{other['key_id']}", headers={"X-Api-Key": k["secret"]})
+    assert r.status_code == 200
+    with connect() as conn:
+        row = conn.execute("SELECT member_id, detail FROM audit_events WHERE action = 'apikey.revoke' AND object_id = %s",
+                           (other["key_id"],)).fetchone()
+    assert row["member_id"] == PERSON and row["detail"]["via_key"] == k["key_id"]
+
+
+def test_a_key_cannot_make_another_key(client, made, monkeypatch):
     k = _issue(client, made)
     web = _signed_in(monkeypatch)
-    r = web.post("/api/keys", json={"label": "made with a key"}, headers={"X-Api-Key": k["secret"]})
-    assert r.status_code == 201
-    made.append(r.json()["key_id"])
-    with connect() as conn:
-        row = conn.execute("SELECT member_id, detail FROM audit_events WHERE action = 'apikey.issue' AND object_id = %s",
-                           (r.json()["key_id"],)).fetchone()
-    assert row["member_id"] == PERSON and row["detail"]["via_key"] == k["key_id"]
+    for path in ("/api/keys", f"/api/keys/{k['key_id']}/rotate", "/api/keys/service-accounts"):
+        body = {"label": "successor"} if path == "/api/keys" else {"purpose": "sync"}
+        r = web.post(path, json=body, headers={"X-Api-Key": k["secret"]})
+        assert r.status_code == 403 and "signed in" in r.text, (path, r.status_code, r.text)
 
 
 def test_a_service_account_key_works_on_its_routes_only(client, made, monkeypatch):

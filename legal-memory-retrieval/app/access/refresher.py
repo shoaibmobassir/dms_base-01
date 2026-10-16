@@ -39,6 +39,12 @@ def _loop() -> None:
             for_each_firm(refresh_once)
         except Exception:  # a failed pass is retried on the next tick
             log.exception("access refresh failed")
+        try:
+            from app.auth import housekeeping
+
+            housekeeping.prune()
+        except Exception:  # retried on the next tick
+            log.exception("sign-in housekeeping failed")
         _stop.wait(INTERVAL_SECONDS)
 
 

@@ -100,7 +100,8 @@ REGISTRY: tuple[Setting, ...] = (
     _s("records.digest_days", "int", 30, "Days between retention summaries", "The records manager is emailed what has become due for review.", "Records", minimum=1, maximum=365),
     _s("records.export_link_days", "int", 7, "Days a client-file export stays downloadable", "", "Records", minimum=1, maximum=90),
     # ── Sign-in ──────────────────────────────────────────────────────────
-    _s("session.idle_minutes", "int", 480, "Minutes of inactivity before sign-out", "", "Sign-in", minimum=5, maximum=1440),
+    _s("session.idle_minutes", "int", 60, "Minutes of inactivity before sign-out",
+       "A browser left alone this long is signed out. Shorter is safer on shared machines.", "Sign-in", minimum=5, maximum=1440),
     _s("auth.password_enabled", "bool", False, "People can sign in with an email and password",
        "For a firm without single sign-on, or for people outside it. Off: single sign-on only.", "Sign-in"),
     _s("auth.require_mfa", "bool", True, "A password sign-in also needs an authenticator code",

@@ -7,6 +7,8 @@
     python scripts/create_firm.py --list
     python scripts/create_firm.py --suspend FIRM-00002      # nobody in it can sign in
     python scripts/create_firm.py --reactivate FIRM-00002
+    python scripts/create_firm.py --firm FIRM-00002 --add-domain northgate.co.uk
+    python scripts/create_firm.py --firm FIRM-00002 --remove-domain old-name.example
 """
 from __future__ import annotations
 
@@ -37,12 +39,21 @@ def main() -> None:
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--suspend")
     ap.add_argument("--reactivate")
+    ap.add_argument("--firm", help="the firm to change (with --add-domain / --remove-domain)")
+    ap.add_argument("--add-domain")
+    ap.add_argument("--remove-domain")
     a = ap.parse_args()
     with connect("system") as conn:
         try:
             if a.list:
                 for r in conn.execute("SELECT firm_id FROM firms WHERE status <> 'system' ORDER BY firm_id").fetchall():
                     print(json.dumps(firms.firm_summary(conn, r["firm_id"]), default=str))
+                return
+            if a.add_domain or a.remove_domain:
+                if not a.firm:
+                    sys.exit("name the firm with --firm")
+                (firms.add_domain if a.add_domain else firms.remove_domain)(conn, a.firm, a.add_domain or a.remove_domain)
+                print(json.dumps(firms.firm_summary(conn, a.firm), default=str))
                 return
             if a.suspend or a.reactivate:
                 firms.set_status(conn, a.suspend or a.reactivate, "suspended" if a.suspend else "active")

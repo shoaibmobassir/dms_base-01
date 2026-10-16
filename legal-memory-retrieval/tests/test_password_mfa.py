@@ -27,20 +27,31 @@ def person(seeded, client, monkeypatch):
     with connect() as conn:
         row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
                            " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+    _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
     for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
         assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
     yield {"member_id": row["member_id"], "email": row["email"].lower(), "sent": sent}
     for key in ("auth.password_enabled", "auth.require_mfa"):
         client.delete(f"/api/settings/{key}", headers={"X-Member-Id": ADMIN})
+    _clear(row["member_id"])
+    throttle._local.clear()
+
+
+def _clear(member_id: str) -> None:
     with connect() as conn:
         for t in ("member_credentials", "member_totp", "member_recovery_codes", "password_tokens", "auth_mfa_challenges"):
-            conn.execute(f"DELETE FROM {t} WHERE member_id = %s", (row["member_id"],))
+            conn.execute(f"DELETE FROM {t} WHERE member_id = %s", (member_id,))
         conn.commit()
-    throttle._local.clear()
 
 
 def _token(link: str) -> str:
     return parse_qs(urlparse(link).query)["token"][0]
+
+
+def _emailed_link(person) -> str:
+    """The set-password link from the last email sent to the person."""
+    body = person["sent"][-1][2]
+    return next(word for word in body.split() if "set-password?token=" in word)
 
 
 def _browser() -> TestClient:
@@ -51,12 +62,13 @@ def _set_password(client, person, password=GOOD):
     r = client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": ADMIN})
     assert r.status_code == 200, r.text
     assert person["sent"] and person["sent"][-1][0] == person["email"]
-    return _browser().post("/api/auth/password/set", json={"token": _token(r.json()["link"]), "password": password})
+    assert "link" not in r.json()  # emailed, so not shown to the administrator
+    return _browser().post("/api/auth/password/set", json={"token": _token(_emailed_link(person)), "password": password})
 
 
 def test_an_invite_link_sets_a_password_once(client, person):
-    r = client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": ADMIN})
-    token = _token(r.json()["link"])
+    client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": ADMIN})
+    token = _token(_emailed_link(person))
     web = _browser()
     assert web.post("/api/auth/password/set", json={"token": token, "password": "short"}).status_code == 422
     assert web.post("/api/auth/password/set", json={"token": token, "password": GOOD}).status_code == 200
@@ -109,7 +121,9 @@ def test_repeated_wrong_passwords_lock_the_account(client, person):
     for _ in range(local.LOCK_AFTER):
         web.post("/api/auth/password", json={"email": person["email"], "password": "wrong wrong wrong"})
     locked = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD})
-    assert locked.status_code == 423
+    # Even the right password is refused while locked, with the answer any failure gets (no "locked": that
+    # would tell a stranger the account exists).
+    assert locked.status_code == 401 and locked.json()["detail"] == local.FAILED
 
 
 def test_passwords_are_off_unless_the_firm_switches_them_on(client, person):
@@ -172,3 +186,60 @@ def test_guessing_is_slowed_down(client, person):
     codes = [web.post("/api/auth/password", json={"email": person["email"], "password": f"guess number {i} here"}).status_code
              for i in range(12)]
     assert 429 in codes
+
+
+def test_a_sign_in_posted_from_another_site_is_refused(client, person):
+    _set_password(client, person)
+    r = _browser().post("/api/auth/password", json={"email": person["email"], "password": GOOD},
+                        headers={"Origin": "https://evil.example"})
+    assert r.status_code == 403
+    same = _browser().post("/api/auth/password", json={"email": person["email"], "password": GOOD},
+                           headers={"Origin": "http://testserver"})
+    assert same.status_code == 200
+
+
+def test_changing_a_password_ends_the_other_sessions(client, person, monkeypatch):
+    _set_password(client, person)
+    client.put("/api/settings/auth.require_mfa", json={"value": False}, headers={"X-Member-Id": ADMIN})
+    monkeypatch.setattr(settings, "auth_enabled", True)
+    here, elsewhere = _browser(), _browser()
+    for b in (here, elsewhere):
+        assert b.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).status_code == 200
+    csrf = here.cookies.get("precentis_csrf")
+    r = here.post("/api/auth/password/change", json={"current": GOOD, "new": GOOD + " changed"}, headers={"X-CSRF-Token": csrf})
+    assert r.status_code == 204, r.text
+    assert here.get("/api/auth/session").status_code == 200
+    assert elsewhere.get("/api/auth/session").status_code == 401
+
+
+def test_the_firm_chooses_how_long_an_idle_session_lasts(client, person, monkeypatch):
+    _set_password(client, person)
+    client.put("/api/settings/auth.require_mfa", json={"value": False}, headers={"X-Member-Id": ADMIN})
+    web = _browser()
+    assert web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).status_code == 200
+    def idle_for_20_minutes():
+        with connect() as conn:
+            conn.execute("UPDATE auth_sessions SET last_seen_at = now() - interval '20 minutes' WHERE member_id = %s AND revoked_at IS NULL",
+                         (person["member_id"],))
+            conn.commit()
+
+    idle_for_20_minutes()
+    assert web.get("/api/auth/session").status_code == 200  # the deployment default (60) still covers it
+    try:
+        assert client.put("/api/settings/session.idle_minutes", json={"value": 10}, headers={"X-Member-Id": ADMIN}).status_code == 200
+        idle_for_20_minutes()  # the check above counted as use
+        assert web.get("/api/auth/session").status_code == 401
+    finally:
+        client.delete("/api/settings/session.idle_minutes", headers={"X-Member-Id": ADMIN})
+
+
+def test_an_administrator_cannot_set_a_password_on_an_account_that_has_one(client, person, monkeypatch):
+    _set_password(client, person)
+    again = client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": ADMIN})
+    assert again.status_code == 409
+
+
+def test_without_mail_the_administrator_is_given_the_link_to_pass_on(client, person, monkeypatch):
+    monkeypatch.setattr(mailer, "send", lambda to, subject, body: False)
+    r = client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": ADMIN})
+    assert r.status_code == 200 and r.json()["emailed"] is False and "set-password?token=" in r.json()["link"]

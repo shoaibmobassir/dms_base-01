@@ -132,7 +132,7 @@ export const saveFirmProvider = (body: { issuer: string; client_id: string; clie
 export const removeFirmProvider = () => apiFetch('/api/admin/sign-in/provider', { method: 'DELETE' })
 
 export const sendPasswordLink = (memberId: string) =>
-  apiFetch<{ emailed: boolean; link: string; expires_in_days: number }>(
+  apiFetch<{ emailed: boolean; link?: string; expires_in_days: number }>(
     `/api/auth/members/${encodeURIComponent(memberId)}/password-invite`,
     { method: 'POST' },
   )

@@ -58,6 +58,14 @@ def csp_for(path: str) -> str:
             "connect-src 'self'; object-src 'none'; base-uri 'self'; "
             f"frame-ancestors 'self' {OFFICE_FRAME_ANCESTORS}"
         )
+    if path.startswith("/ui/word-signin.html"):
+        # The sign-in dialog the Word pane opens: a top-level window, never framed.
+        return (
+            "default-src 'self'; "
+            f"script-src 'self' https://appsforoffice.microsoft.com {_hashes_for('word-signin.html')}; "
+            "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+            "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        )
     if path == "/ui" or path.startswith("/ui/"):
         # style 'unsafe-inline': React/Radix set style attributes; scripts stay hash-only.
         return (

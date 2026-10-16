@@ -73,13 +73,15 @@ def load(token: str | None) -> Session | None:
         return None
     now = datetime.now(UTC)
     with connect("auth") as conn:
+        # Idle time is the firm's choice (Admin -> Sign-in), else the deployment's SESSION_IDLE_MINUTES.
         row = conn.execute(
             """
-            SELECT member_id, csrf_hash, last_seen_at FROM auth_sessions
-            WHERE session_hash = %s AND revoked_at IS NULL AND expires_at > %s
-              AND last_seen_at > %s
+            SELECT s.member_id, s.csrf_hash, s.last_seen_at FROM auth_sessions s
+            LEFT JOIN firm_settings fs ON fs.firm_id = s.firm_id AND fs.key = 'session.idle_minutes'
+            WHERE s.session_hash = %s AND s.revoked_at IS NULL AND s.expires_at > %s
+              AND s.last_seen_at > %s - make_interval(mins => coalesce((fs.value #>> '{}')::int, %s))
             """,
-            (_sha(token), now, now - timedelta(minutes=settings.session_idle_minutes)),
+            (_sha(token), now, now, settings.session_idle_minutes),
         ).fetchone()
         if row is None:
             return None
@@ -103,6 +105,15 @@ def revoke(token: str | None) -> str | None:
         ).fetchone()
         conn.commit()
     return row["member_id"] if row else None
+
+
+def revoke_others(member_id: str, keep_token: str | None) -> int:
+    """End every session of a person except the one in use (after they change their password)."""
+    with connect("auth") as conn:
+        n = conn.execute("UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND revoked_at IS NULL"
+                         " AND session_hash IS DISTINCT FROM %s", (member_id, _sha(keep_token) if keep_token else None)).rowcount
+        conn.commit()
+    return n
 
 
 def revoke_all(member_id: str) -> int:

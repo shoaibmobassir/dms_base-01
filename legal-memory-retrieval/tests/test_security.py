@@ -302,6 +302,7 @@ def test_production_guard_flags_unsafe_settings(monkeypatch):
     monkeypatch.setenv("USER_API_KEYS_ENCRYPTION_SECRET", "y" * 40)
     safe = Settings(
         app_database_url="postgresql://precentis_app:x@db/legal_memory",
+        public_base_url="https://dms.example",
         auth_database_url="postgresql://precentis_auth:x@db/legal_memory",
         env="production",
         auth_enabled=True,

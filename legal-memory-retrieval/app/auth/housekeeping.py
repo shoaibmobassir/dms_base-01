@@ -1,0 +1,33 @@
+"""Clearing out sign-in records that can no longer be used (plan 25, production review).
+
+Sessions, one-time tickets, the step between password and code, password links and login requests are kept
+only as long as they could matter: an ended session stays 30 days (who was signed in, from where, is useful to
+look back on); the rest go once they have expired or been spent. Keys and the audit trail are never removed here.
+"""
+from __future__ import annotations
+
+import logging
+
+from app.db.connection import connect
+
+log = logging.getLogger(__name__)
+
+RULES = (
+    ("auth_sessions", "coalesce(revoked_at, expires_at) < now() - interval '30 days'"),
+    ("auth_handoff_tickets", "expires_at < now() - interval '1 day'"),
+    ("auth_mfa_challenges", "expires_at < now() - interval '1 day'"),
+    ("password_tokens", "coalesce(used_at, expires_at) < now() - interval '7 days'"),
+    ("oidc_login_requests", "expires_at < now() - interval '1 day'"),
+)
+
+
+def prune() -> dict[str, int]:
+    """Remove what has expired, across every firm (the owner login). Returns how many rows went from each table."""
+    out: dict[str, int] = {}
+    with connect("system") as conn:
+        for table, condition in RULES:
+            out[table] = conn.execute(f"DELETE FROM {table} WHERE {condition}").rowcount
+        conn.commit()
+    if any(out.values()):
+        log.info("sign-in housekeeping removed %s", {k: v for k, v in out.items() if v})
+    return out
