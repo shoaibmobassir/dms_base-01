@@ -44,7 +44,7 @@ def assign_client_number(conn, client_id: str) -> str:
             conn.execute("UPDATE clients SET client_number = %s WHERE client_id = %s", (number, client_id))
             return number
         # A format change can collide with numbers given under the old format: skip ahead.
-        seq = one(conn, "SELECT nextval('client_number_seq') AS n")["n"]
+        seq = one(conn, "SELECT next_firm_number('client') AS n")["n"]
         conn.execute("UPDATE clients SET client_seq = %s WHERE client_id = %s", (seq, client_id))
     raise FirmError(409, "Could not find a free client number; check the client number format")
 

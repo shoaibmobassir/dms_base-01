@@ -188,10 +188,11 @@ def create_client(conn, actor: str | None, data: dict) -> dict:
     # it safe when two people take on clients at the same moment; a key already used by an older
     # record is skipped.
     while True:
-        seq = one(conn, "SELECT nextval('client_number_seq') AS n")["n"]
-        client_id = f"CLI-{seq:05d}"
-        if not one(conn, "SELECT 1 AS ok FROM clients WHERE client_id = %s OR client_seq = %s", (client_id, seq)):
+        # The id is a database key (one sequence for every firm); the running number is the firm's own.
+        client_id = f"CLI-{one(conn, 'SELECT nextval(%s) AS n', ('client_id_seq',))['n']:05d}"
+        if not one(conn, "SELECT 1 AS ok FROM clients WHERE client_id = %s", (client_id,)):
             break
+    seq = one(conn, "SELECT next_firm_number('client') AS n")["n"]
     status = "active" if check["decision"] in ("clear", "waived") else "prospective"
     from app.firm import profile_fields
 

@@ -9,6 +9,7 @@ from pathlib import Path
 from psycopg.rows import dict_row
 
 from app.config import settings
+from app.storage.tenant import current_tenant
 from app.db.connection import connect
 from app.documents import create_version
 from app.ingest.extractors.dispatch import extract_from_bytes
@@ -123,7 +124,7 @@ def process_download(
     mime = meta.mime_type or guess_mime(filename)
 
     key = build_storage_key(
-        tenant_id=settings.tenant_id,
+        tenant_id=current_tenant(),
         client_id=client_id,
         matter_id=matter_id,
         document_id=doc_id,

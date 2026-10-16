@@ -61,6 +61,11 @@ def _cached(key: str, loader) -> Any:
     return value
 
 
+def redirect_uri() -> str:
+    """Where a provider sends the person back: the configured address, else this server's own callback."""
+    return settings.oidc_redirect_uri or settings.public_base_url.rstrip("/") + "/api/auth/callback"
+
+
 @dataclass(frozen=True)
 class IdpConfig:
     """One firm's identity provider. The deployment's own (OIDC_* settings) serves the default firm."""
@@ -140,7 +145,7 @@ def begin_login(next_path: str | None, firm_id: str | None = None, login_hint: s
     params = {
         "response_type": "code",
         "client_id": cfg.client_id,
-        "redirect_uri": settings.oidc_redirect_uri,
+        "redirect_uri": redirect_uri(),
         "scope": cfg.scopes,
         "state": state,
         "nonce": nonce,
@@ -180,7 +185,7 @@ def complete_login(code: str, state: str) -> SignedIn:
     tokens = _post_form(discovery(cfg)["token_endpoint"], {
         "grant_type": "authorization_code",
         "code": code,
-        "redirect_uri": settings.oidc_redirect_uri,
+        "redirect_uri": redirect_uri(),
         "client_id": cfg.client_id,
         "client_secret": cfg.client_secret,
         "code_verifier": row["code_verifier"],

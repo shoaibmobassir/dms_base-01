@@ -164,7 +164,7 @@ class IdpSave(BaseModel):
 def get_sign_in_provider(member_id: str | None = Depends(resolve_member)) -> dict:
     from app.auth import oidc
 
-    return {"provider": _run(oidc.get_firm_idp, member_id), "redirect_uri": oidc.settings.oidc_redirect_uri}
+    return {"provider": _run(oidc.get_firm_idp, member_id), "redirect_uri": oidc.redirect_uri()}
 
 
 @router.put("/sign-in/provider")

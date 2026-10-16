@@ -4,6 +4,7 @@ from __future__ import annotations
 from psycopg.rows import dict_row
 
 from app.config import settings
+from app.storage.tenant import current_tenant
 
 
 def firm_profile(conn) -> dict:
@@ -20,5 +21,5 @@ def firm_profile(conn) -> dict:
         "name": "Unconfigured firm",
         "descriptor": None,
         "office": None,
-        "tenant_id": settings.tenant_id,
+        "tenant_id": current_tenant(),
     }

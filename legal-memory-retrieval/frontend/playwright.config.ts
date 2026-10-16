@@ -11,6 +11,8 @@ const IDP_PORT = 8012;
 const python = `"${path.join(backendDir, ".venv/bin/python")}"`;
 // Third stack: the MVP build (plan 21), with every optional feature left at its default (off).
 const MVP_PORT = 8013;
+// Fourth stack: sign-in with a password and an authenticator code (no single sign-on), run by signin.spec.ts.
+const SIGNIN_PORT = 8014;
 // Point the mvp specs at a server you already have running (e.g. a Vite dev server) and skip starting any.
 const MVP_URL = process.env.E2E_MVP_URL;
 // The older specs cover features the MVP build switches off, so their server switches them back on.
@@ -49,7 +51,8 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "app", testIgnore: [/auth\.spec\.ts/, MVP_SPECS], use: { baseURL: `http://127.0.0.1:${PORT}` } },
+    { name: "app", testIgnore: [/auth\.spec\.ts/, /signin\.spec\.ts/, MVP_SPECS], use: { baseURL: `http://127.0.0.1:${PORT}` } },
+    { name: "signin", testMatch: /signin\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${SIGNIN_PORT}` } },
     { name: "auth", testMatch: /auth\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${AUTH_PORT}` } },
     { name: "mvp", testMatch: MVP_SPECS, use: { baseURL: MVP_URL ?? `http://127.0.0.1:${MVP_PORT}` } },
   ],
@@ -75,6 +78,18 @@ export default defineConfig({
         FIRM_SETTING_DEFAULTS: "",
         // The webhook spec's receiver listens on this machine, over plain http.
         WEBHOOKS_ALLOW_PRIVATE: "true",
+      },
+    },
+    {
+      command: `${python} -m uvicorn app.api.main:app --port ${SIGNIN_PORT}`,
+      cwd: backendDir,
+      url: `http://127.0.0.1:${SIGNIN_PORT}/api/system/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        AUTH_ENABLED: "true", SESSION_COOKIE_SECURE: "false", ALLOW_API_KEY_BROWSER_LOGIN: "false",
+        HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", WEBHOOKS_ALLOW_PRIVATE: "true", OIDC_ISSUER: "",
+        PUBLIC_BASE_URL: `http://127.0.0.1:${SIGNIN_PORT}`,
       },
     },
     {

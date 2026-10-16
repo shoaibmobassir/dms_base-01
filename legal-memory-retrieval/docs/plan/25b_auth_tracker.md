@@ -19,10 +19,11 @@ Status key: ✅ built, 🟡 partial, ⬜ missing, ➖ not in scope.
 | Password + authenticator (TOTP) + recovery codes, lockout, throttle | ✅ | `app/auth/{local,passwords,totp,throttle}.py` |
 | SCIM 2.0 users and groups, team-given roles | ✅ | `app/scim.py`, `/scim/v2` |
 | Sign-in, Keys admin screens; profile security | ✅ | `frontend/src/components/{shell/SignIn,admin/SignInAdmin,settings/SecuritySection}.tsx` |
-| Browser (Playwright) tests of the new screens | ⬜ | not written |
-| Per-firm numbering (document, client, matter sequences) | ⬜ | sequences are database-wide: numbers have gaps within a firm |
+| Browser (Playwright) tests of the new screens | ✅ | `frontend/e2e/signin.spec.ts` (project `signin`, 6 tests); needs `scripts/e2e_signin_setup.py` |
+| Per-firm numbering (client and document numbers) | ✅ | `firm_counters`, `next_firm_number()`; client ids and matter ids stay on shared sequences (they are keys) |
 | Operator UI for firms (create/suspend) | 🟡 | `scripts/create_firm.py` only, by design |
-| Ingest queue worker acting per firm | ⬜ | `ingest` workers run as the owner; check before multi-firm ingest |
+| Ingest queue worker acting per firm | ✅ | `app/workers/ingest.py` claims as owner, processes under the batch's firm; tested |
+| Files stored per firm | ✅ | `app/storage/tenant.py`: prefix is the firm's short name (`harbour` unchanged) |
 
 ## 2. Build order
 
@@ -33,6 +34,7 @@ S0 setup and records · S1 closing loose ends · S2 firms + RLS · S3 managed ke
 | Date | Step | What happened |
 |---|---|---|
 | 2026-10-16 | S1–S6 | Built and tested in worktree `auth-orgs` against a clone database. RLS run: 1513 passed, 2 known failures. |
+| 2026-10-16 | Next steps | Ingest worker per firm; per-firm storage prefix (identical bytes in two firms are two objects); per-firm client/document numbers; redirect address derived from `PUBLIC_BASE_URL`; Playwright sign-in project. |
 | 2026-10-16 | S0 | Worktree `auth-orgs` created off `mvp-v1`. No other session had auth work in flight. D3 checked: not a conflict (app applies `matters.default_access`, default `team`). Plan 25, this tracker, 21c §5c and the IP record written. |
 
 ## 4. Things found along the way

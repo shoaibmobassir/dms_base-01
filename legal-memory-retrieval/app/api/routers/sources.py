@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.auth.deps import resolve_member
 from app.config import settings
+from app.storage.tenant import current_tenant
 from app.sources.connectors.fake import FakeConnector
 from app.sources.crypto import encrypt_token
 from app.sources.factory import register_fake_connector, unregister_fake_connector
@@ -55,7 +56,7 @@ def list_source_connections(
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     _require_enabled()
-    rows = store.list_connections(organization_id=settings.tenant_id)
+    rows = store.list_connections(organization_id=current_tenant())
     return {"service": SERVICE, "connections": rows}
 
 
@@ -67,7 +68,7 @@ def connect_fake(
     """Create a fake provider connection bound to one matter (Phase 0)."""
     _require_enabled()
     connection = store.create_connection(
-        organization_id=settings.tenant_id,
+        organization_id=current_tenant(),
         provider="fake",
         matter_id=body.matter_id,
         created_by_member_id=member_id,

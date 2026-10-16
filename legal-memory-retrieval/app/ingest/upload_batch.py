@@ -19,6 +19,7 @@ from typing import BinaryIO
 from psycopg.rows import dict_row
 
 from app.config import settings
+from app.storage.tenant import current_tenant
 from app.db.connection import connect
 from app.documents import create_version
 from app.ingest.extractors.dispatch import extract_from_bytes
@@ -85,7 +86,7 @@ def create_upload_batch(
             raise UploadRejected(f"Batch is larger than the {settings.max_upload_batch_mb} MB limit")
         staged.append((rel, fileobj, scanned))
 
-    tenant = tenant_id or settings.tenant_id
+    tenant = tenant_id or current_tenant()
     store = get_object_store()
     batch_id = f"BAT-{uuid.uuid4().hex[:10].upper()}"
     if container_kind == "matter":
