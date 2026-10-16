@@ -58,7 +58,7 @@ def member_permissions(conn, member_id: str | None) -> set[str]:
         conn,
         """
         SELECT DISTINCT rp.permission FROM member_roles mr
-        JOIN role_permissions rp ON rp.role_key = mr.role_key
+        JOIN role_permissions rp ON rp.firm_id = mr.firm_id AND rp.role_key = mr.role_key
         WHERE mr.member_id = %s
         """,
         (member_id,),

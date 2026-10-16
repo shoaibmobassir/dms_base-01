@@ -33,20 +33,32 @@ class Session:
     csrf_hash: str
 
 
-def create(response: Response, member_id: str, *, subject: str | None, ip: str | None, user_agent: str | None) -> None:
+def issue(member_id: str, *, subject: str | None, ip: str | None, user_agent: str | None, amr: str = "sso") -> tuple[str, str]:
+    """Start a session and return its (token, csrf token). Only their hashes are stored. ``amr`` says how the
+    person signed in: sso, pwd (password alone) or pwd+otp (password and authenticator code)."""
     token = secrets.token_urlsafe(32)
     csrf = secrets.token_urlsafe(32)
     now = datetime.now(UTC)
-    with connect() as conn:
+    with connect("auth") as conn:
         conn.execute(
             """
-            INSERT INTO auth_sessions (session_hash, member_id, csrf_hash, idp_subject, expires_at, ip, user_agent)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO auth_sessions (session_hash, member_id, csrf_hash, idp_subject, expires_at, ip, user_agent, firm_id, amr)
+            SELECT %s, member_id, %s, %s, %s, %s, %s, firm_id, %s FROM members WHERE member_id = %s
             """,
-            (_sha(token), member_id, _sha(csrf), subject, now + timedelta(hours=settings.session_ttl_hours),
-             ip, (user_agent or "")[:300]),
+            (_sha(token), _sha(csrf), subject, now + timedelta(hours=settings.session_ttl_hours),
+             ip, (user_agent or "")[:300], amr, member_id),
         )
         conn.commit()
+    return token, csrf
+
+
+def create(response: Response, member_id: str, *, subject: str | None, ip: str | None, user_agent: str | None,
+           amr: str = "sso") -> None:
+    token, csrf = issue(member_id, subject=subject, ip=ip, user_agent=user_agent, amr=amr)
+    set_cookies(response, token, csrf)
+
+
+def set_cookies(response: Response, token: str, csrf: str) -> None:
     max_age = settings.session_ttl_hours * 3600
     secure = settings.session_cookie_secure
     # Lax (not Strict): the IdP redirect back to /api/auth/callback is a cross-site
@@ -60,7 +72,7 @@ def load(token: str | None) -> Session | None:
     if not token:
         return None
     now = datetime.now(UTC)
-    with connect() as conn:
+    with connect("auth") as conn:
         row = conn.execute(
             """
             SELECT member_id, csrf_hash, last_seen_at FROM auth_sessions
@@ -84,7 +96,7 @@ def csrf_ok(session: Session, header_value: str | None) -> bool:
 def revoke(token: str | None) -> str | None:
     if not token:
         return None
-    with connect() as conn:
+    with connect("auth") as conn:
         row = conn.execute(
             "UPDATE auth_sessions SET revoked_at = now() WHERE session_hash = %s AND revoked_at IS NULL RETURNING member_id",
             (_sha(token),),
@@ -94,7 +106,7 @@ def revoke(token: str | None) -> str | None:
 
 
 def revoke_all(member_id: str) -> int:
-    with connect() as conn:
+    with connect("auth") as conn:
         n = conn.execute(
             "UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND revoked_at IS NULL", (member_id,)
         ).rowcount
@@ -105,3 +117,28 @@ def revoke_all(member_id: str) -> int:
 def clear_cookies(response: Response) -> None:
     response.delete_cookie(SESSION_COOKIE, path="/")
     response.delete_cookie(CSRF_COOKIE, path="/")
+
+
+def list_for(member_id: str) -> list[dict]:
+    """A person's live sessions, newest first, for the screen that lets them (or an administrator) end one."""
+    with connect("auth") as conn:
+        rows = conn.execute(
+            """SELECT left(session_hash, 12) AS session_ref, amr, created_at, last_seen_at, expires_at, ip, user_agent
+               FROM auth_sessions WHERE member_id = %s AND revoked_at IS NULL AND expires_at > now()
+               ORDER BY last_seen_at DESC""", (member_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def revoke_ref(member_id: str, session_ref: str) -> bool:
+    """End one of a person's sessions, named by the start of its hash (the token itself is never shown)."""
+    if not session_ref or len(session_ref) < 12:
+        return False
+    with connect("auth") as conn:
+        n = conn.execute("UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND left(session_hash, 12) = %s"
+                         " AND revoked_at IS NULL", (member_id, session_ref[:12])).rowcount
+        conn.commit()
+    return n > 0
+
+
+def hash_of(token: str | None) -> str | None:
+    return _sha(token) if token else None

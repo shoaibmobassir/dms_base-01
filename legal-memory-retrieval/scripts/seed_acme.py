@@ -33,7 +33,7 @@ load_dotenv(ROOT / ".env")
 from docx import Document
 from docx.shared import Pt
 
-from app.db.connection import connect
+from app.db.connection import system_connect as connect
 
 MATTER_ID = "MTR-2026-00901"
 MATTER_CODE = "CORP/BLR/0901/2026"

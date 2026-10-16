@@ -94,7 +94,7 @@ def test_disabled_routes_answer_404_over_http():
 
     app = FastAPI()
     register_routers(app, Settings(**MVP))
-    http = TestClient(app)
+    http = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
     for path in ("/api/chat/health", "/api/tabular/health", "/api/reviews/health", "/api/caselaw/health",
                  "/api/drafting/health", "/api/playbooks/health", "/api/projects/health", "/api/knowledge/health"):
         assert http.get(path).status_code == 404, path

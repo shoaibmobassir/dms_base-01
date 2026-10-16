@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import as_completed
+from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 
 from app.cache.redis import cache_get, cache_set
 from app.observability.tracing import span

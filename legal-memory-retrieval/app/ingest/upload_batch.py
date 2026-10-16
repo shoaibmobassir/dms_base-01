@@ -162,7 +162,7 @@ def create_upload_batch(
                 key = uri
                 cur.execute(
                     """INSERT INTO blobs (content_sha256, storage_uri, byte_size, mime_type)
-                       VALUES (%s, %s, %s, %s) ON CONFLICT (content_sha256) DO NOTHING""",
+                       VALUES (%s, %s, %s, %s) ON CONFLICT (firm_id, content_sha256) DO NOTHING""",
                     (sha, uri, scanned.size, mime),
                 )
                 entry = {

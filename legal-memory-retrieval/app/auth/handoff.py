@@ -1,64 +1,46 @@
-"""
-Auth Handoff: Secure One-Time Ticket Exchange for Microsoft Word Taskpane and External Tools.
-Clean-room independent implementation.
-"""
+"""One-time tickets that carry a signed-in member from the web app to the Word task pane.
 
-from datetime import UTC, datetime, timedelta
+The ticket is made while signed in, spent once, and answered with a real session (the same kind the browser
+holds, checked on every request). Tickets live in Postgres so they survive restarts and work across workers.
+"""
+from __future__ import annotations
+
+import hashlib
 import secrets
-from typing import Dict, Optional
+from datetime import UTC, datetime, timedelta
+
+from app.db.connection import connect
+
+TICKET_TTL_SECONDS = 300
 
 
-class AuthHandoffService:
-    """Manages short-lived one-time tickets for secure Word taskpane authentication."""
-
-    def __init__(self, ticket_ttl_seconds: int = 300):
-        self.ttl = ticket_ttl_seconds
-        # In-memory ticket cache with timestamps (backed by Redis when available)
-        self._tickets: Dict[str, Dict[str, str]] = {}
-
-    def create_ticket(self, member_id: str, email: Optional[str] = None) -> str:
-        """Generates a cryptographically random one-time ticket."""
-        ticket = f"TKT-{secrets.token_urlsafe(32)}"
-        expiry = datetime.now(UTC).replace(tzinfo=None) + timedelta(seconds=self.ttl)
-        self._tickets[ticket] = {
-            "member_id": member_id,
-            "email": email or "",
-            "expires_at": expiry.isoformat(),
-        }
-        return ticket
-
-    def exchange_ticket(self, ticket: str) -> Optional[Dict[str, str]]:
-        """Exchanges a one-time ticket for member identity and invalidates it immediately."""
-        self._cleanup_expired()
-        record = self._tickets.pop(ticket, None)
-        if not record:
-            return None
-
-        expires_at = datetime.fromisoformat(record["expires_at"])
-        if datetime.now(UTC).replace(tzinfo=None) > expires_at:
-            return None
-
-        return {
-            "member_id": record["member_id"],
-            "email": record["email"],
-            "session_token": f"SES-{secrets.token_urlsafe(32)}",
-        }
-
-    def _cleanup_expired(self):
-        now = datetime.now(UTC).replace(tzinfo=None)
-        expired_keys = [
-            k for k, v in self._tickets.items()
-            if now > datetime.fromisoformat(v["expires_at"])
-        ]
-        for k in expired_keys:
-            self._tickets.pop(k, None)
+def _sha(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
 
 
-_handoff_service: Optional[AuthHandoffService] = None
+def create_ticket(member_id: str) -> str:
+    ticket = f"TKT-{secrets.token_urlsafe(32)}"
+    with connect("auth") as conn:
+        conn.execute("DELETE FROM auth_handoff_tickets WHERE expires_at < now() - interval '1 day'")
+        conn.execute(
+            "INSERT INTO auth_handoff_tickets (ticket_hash, member_id, expires_at, firm_id)"
+            " SELECT %s, member_id, %s, firm_id FROM members WHERE member_id = %s",
+            (_sha(ticket), datetime.now(UTC) + timedelta(seconds=TICKET_TTL_SECONDS), member_id),
+        )
+        conn.commit()
+    return ticket
 
 
-def get_auth_handoff_service() -> AuthHandoffService:
-    global _handoff_service
-    if _handoff_service is None:
-        _handoff_service = AuthHandoffService()
-    return _handoff_service
+def spend_ticket(ticket: str) -> str | None:
+    """The member a live ticket was made for, marking it used; None if unknown, expired or already spent."""
+    with connect("auth") as conn:
+        row = conn.execute(
+            """
+            UPDATE auth_handoff_tickets SET used_at = now()
+            WHERE ticket_hash = %s AND used_at IS NULL AND expires_at > now()
+            RETURNING member_id
+            """,
+            (_sha(ticket),),
+        ).fetchone()
+        conn.commit()
+    return row["member_id"] if row else None

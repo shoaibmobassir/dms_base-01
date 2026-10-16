@@ -20,7 +20,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / ".env")
 
-from app.db.connection import connect
+from app.db.connection import system_connect as connect
 from scripts.seed_demo import FIRM, RESTRICTED_MATTERS, _seed_firm
 
 INSIDER = "MEM-00016"

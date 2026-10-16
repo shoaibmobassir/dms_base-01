@@ -18,7 +18,7 @@ load_dotenv(ROOT / ".env.example")
 
 from psycopg.rows import dict_row
 
-from app.db.connection import connect
+from app.db.connection import system_connect as connect
 
 _WORKSTREAMS: list[tuple[str, str]] = [
     ("Legal Due Diligence", "Document room review, red-flag memo, and closing checklist."),

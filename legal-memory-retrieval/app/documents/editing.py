@@ -27,7 +27,7 @@ import io
 import re
 import logging
 import secrets
-from concurrent.futures import ThreadPoolExecutor
+from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any

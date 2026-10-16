@@ -12,14 +12,14 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
 
 
+DEV_MASTER_SECRET = "firmos-dev-master-encryption-secret-32b-minimum-secure"
+
+
 class KeyVault:
     """Handles encryption, decryption, and lifecycle of tenant API keys."""
 
     def __init__(self, master_secret: Optional[str] = None):
-        secret = master_secret or os.environ.get(
-            "USER_API_KEYS_ENCRYPTION_SECRET",
-            "firmos-dev-master-encryption-secret-32b-minimum-secure",
-        )
+        secret = master_secret or os.environ.get("USER_API_KEYS_ENCRYPTION_SECRET", DEV_MASTER_SECRET)
         # Derive 256-bit AES key using PBKDF2
         salt = b"firmos_key_vault_salt_v1"
         kdf = PBKDF2HMAC(

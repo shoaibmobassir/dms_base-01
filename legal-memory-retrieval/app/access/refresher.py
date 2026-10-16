@@ -30,9 +30,13 @@ def refresh_once() -> int:
 
 
 def _loop() -> None:
+    from app.db.firm_context import for_each_firm
+
     while not _stop.is_set():
         try:
-            refresh_once()
+            # One firm at a time, under that firm's row-level security: the recompile writes rows that must
+            # carry the firm they belong to.
+            for_each_firm(refresh_once)
         except Exception:  # a failed pass is retried on the next tick
             log.exception("access refresh failed")
         _stop.wait(INTERVAL_SECONDS)

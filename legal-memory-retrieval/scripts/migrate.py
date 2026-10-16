@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / ".env")
 
-from app.db.connection import connect
+from app.db.connection import system_connect as connect
 
 MIGRATIONS_DIR = ROOT / "app" / "db" / "migrations"
 SCHEMA = ROOT / "app" / "db" / "schema.sql"

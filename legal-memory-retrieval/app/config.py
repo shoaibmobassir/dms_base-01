@@ -90,6 +90,23 @@ class Settings(BaseSettings):
     firm_setting_defaults: str = ""
 
     database_url: str = "postgresql://legal:legal@localhost:55432/legal_memory"
+    # Two further logins, so row-level security can bind the request path (plan 25 S2). Unset, both fall back
+    # to DATABASE_URL, which is fine for development and means no row-level security is applied.
+    #   app_database_url:  the role requests run as: no BYPASSRLS, sees one firm's rows at a time.
+    #   auth_database_url: the role that looks up a credential before the firm is known (sessions, keys,
+    #                      sign-in); it is granted only the sign-in tables.
+    app_database_url: str = ""
+    auth_database_url: str = ""
+    # Outgoing email for sign-in links (invites, password resets). Unset: the link is logged, and an
+    # administrator's invite also returns it so it can be passed on by hand.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "Precentis <no-reply@localhost>"
+    public_base_url: str = "http://localhost:8000"
+    # The firm scripts act for when they do not name one (seeding, re-indexing a single-firm install).
+    default_firm_id: str = "FIRM-00001"
     corpus_dir: str = "../dummy-firm/data"
     embedding_dim: int = 384
     index_version: str = "corpus-v2-frozen"
@@ -222,12 +239,19 @@ class Settings(BaseSettings):
             problems.append("CORS_ORIGINS must list explicit origins, not '*'")
         if self.sources_token_encryption_secret == Settings.model_fields["sources_token_encryption_secret"].default:
             problems.append("SOURCES_TOKEN_ENCRYPTION_SECRET is the development default")
+        from app.auth.key_vault import DEV_MASTER_SECRET
+
+        if os.environ.get("USER_API_KEYS_ENCRYPTION_SECRET", DEV_MASTER_SECRET) == DEV_MASTER_SECRET:
+            problems.append("USER_API_KEYS_ENCRYPTION_SECRET is unset or the development default")
         if self.object_store_backend == "s3" and self.object_store_secret_key == "minioadmin":
             problems.append("OBJECT_STORE_SECRET_KEY is the development default")
         if not self.ingest_allowed_roots.strip():
             problems.append("INGEST_ALLOWED_ROOTS must be set explicitly")
         if "legal:legal@" in self.database_url:
             problems.append("DATABASE_URL uses the development credentials")
+        if not self.app_database_url or not self.auth_database_url:
+            problems.append("APP_DATABASE_URL and AUTH_DATABASE_URL must be set (requests must run under row-level security;"
+                            " see scripts/provision_roles.py)")
         if not self.oidc_enabled:
             problems.append("OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_REDIRECT_URI must be set (firm sign-in)")
         if self.allow_api_key_browser_login:

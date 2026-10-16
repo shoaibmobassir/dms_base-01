@@ -88,7 +88,8 @@ def create_person(conn, actor: str | None, data: dict) -> dict:
         raise FirmError(422, "name is required")
     if fields.get("email") and one(conn, "SELECT 1 AS ok FROM members WHERE lower(email) = %s", (fields["email"],)):
         raise FirmError(409, "Someone already has this email")
-    n = one(conn, "SELECT coalesce(max(substring(member_id FROM 'MEM-(\\d+)')::int), 0) + 1 AS n FROM members")["n"]
+    # From a sequence, not the highest id this firm can see: another firm's people hold ids too.
+    n = one(conn, "SELECT nextval('member_id_seq') AS n")["n"]
     member_id = f"MEM-{n:05d}"
     fields.setdefault("practice_areas", [])
     fields.setdefault("specializations", [])
@@ -138,8 +139,9 @@ def deactivate_person(conn, actor: str | None, member_id: str, reason: str) -> d
         codes = ", ".join(r["matter_code"] for r in leads[:6])
         raise FirmError(409, f"Hand over the lead on {len(leads)} open matter(s) first: {codes}", {"lead_on": [r["matter_code"] for r in leads]})
     conn.execute("UPDATE members SET active = FALSE, deactivated_at = now(), deactivated_by = %s WHERE member_id = %s", (actor, member_id))
-    conn.execute("DELETE FROM api_keys WHERE member_id = %s", (member_id,))
-    conn.execute("DELETE FROM auth_sessions WHERE member_id = %s", (member_id,))
+    # Their keys and sessions stop at once; the keys stay on record (revoked), so the trail still says whose they were.
+    conn.execute("UPDATE api_keys SET revoked_at = now(), revoked_by = %s WHERE member_id = %s AND revoked_at IS NULL", (actor, member_id))
+    conn.execute("UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND revoked_at IS NULL", (member_id,))
     emit(conn, "person.updated", "member", member_id, actor=actor, payload={"active": False})
     conn.commit()
     audit.record("person.deactivate", member_id=actor, object_type="member", object_id=member_id, detail={"reason": reason})

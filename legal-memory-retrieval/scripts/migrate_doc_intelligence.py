@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 load_dotenv(ROOT / ".env")
 load_dotenv(ROOT / ".env.example")
 
-from app.db.connection import connect
+from app.db.connection import system_connect as connect
 
 MIGRATION_FILE = ROOT / "app" / "db" / "migrations" / "20260905_doc_intelligence_version_control.sql"
 

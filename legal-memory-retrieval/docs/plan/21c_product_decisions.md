@@ -246,3 +246,27 @@ Only things I cannot create or sign: the identity and mail accounts (I1–I3), c
 D17), the virus-scanner and OCR choices that have licence or data-location consequences (I5, I6), a pilot firm's real
 files and lists (F1–F8), and the legal sign-offs (L1–L3). Until they arrive each is built and tested against a local
 stand-in, and the tracker says which parts have never touched the real service.
+
+## 5c. Decisions for auth, permissions and organizations (16 October 2026)
+
+**Many firms in one database.** Every firm-owned row carries a firm; the database itself refuses to show one
+firm's rows to another (row-level security), so a coding mistake in a query cannot leak across firms. This replaces
+"one stack per firm" as the way to host several firms. A platform operator can create and suspend firms but holds
+no right to read their content.
+
+**Four ways to sign in, chosen per firm.** Single sign-on through the firm's own identity provider; email and
+password with an authenticator-app code; automatic user and group provisioning (SCIM); keys for programs. A firm
+with an identity provider can switch passwords off. A firm can require the code for everyone.
+
+**Administrator is a role, not a flag.** Whatever an administrator may do is granted by a role like anything else.
+Audit export and ending someone's sessions follow the audit and user-management permissions.
+
+**No identity, no access.** With sign-in switched off for development, a request that names nobody is refused;
+the "everything allowed" identity is kept for the system's own background jobs only.
+
+**A key is a person or a program, and says which.** A key can expire, be revoked, carry a label and a list of what
+it may do; the audit trail records the key as well as the person it acts for. A program's key works only on the
+routes its scope names.
+
+**Provisioning removes access quickly.** Deactivating someone through SCIM ends their sessions and keys at once
+and keeps their history. People are not created by signing in unless the firm turns that on.

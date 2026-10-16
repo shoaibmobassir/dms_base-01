@@ -245,7 +245,7 @@ def merge(conn, actor: str | None, from_id: str, into_id: str, reason: str) -> d
     conn.execute("UPDATE clients SET aliases = %s, subsidiaries = %s, profile = %s::jsonb WHERE client_id = %s",
                  (aliases, subsidiaries, json.dumps(profile, default=str), into_id))
     if source["client_number"]:
-        conn.execute("INSERT INTO client_number_aliases (client_number, client_id, from_client) VALUES (%s, %s, %s) ON CONFLICT (client_number) DO UPDATE SET client_id = EXCLUDED.client_id",
+        conn.execute("INSERT INTO client_number_aliases (client_number, client_id, from_client) VALUES (%s, %s, %s) ON CONFLICT (firm_id, client_number) DO UPDATE SET client_id = EXCLUDED.client_id",
                      (source["client_number"], into_id, from_id))
     conn.execute("UPDATE client_number_aliases SET client_id = %s WHERE client_id = %s", (into_id, from_id))
     conn.execute("UPDATE clients SET merged_into = %s, merged_at = now(), merged_by = %s, status = 'inactive', parent_client_id = NULL WHERE client_id = %s",

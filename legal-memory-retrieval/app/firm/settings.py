@@ -18,6 +18,9 @@ from app.audit import events as audit
 from app.firm import FirmError, emit, guard
 
 PERMISSION = "settings.manage"
+# How people sign in is a security decision, held by its own permission (plan 25).
+SIGN_IN_PERMISSION = "auth.manage"
+SIGN_IN_GROUP = "Sign-in"
 
 
 @dataclass(frozen=True)
@@ -98,6 +101,16 @@ REGISTRY: tuple[Setting, ...] = (
     _s("records.export_link_days", "int", 7, "Days a client-file export stays downloadable", "", "Records", minimum=1, maximum=90),
     # ── Sign-in ──────────────────────────────────────────────────────────
     _s("session.idle_minutes", "int", 480, "Minutes of inactivity before sign-out", "", "Sign-in", minimum=5, maximum=1440),
+    _s("auth.password_enabled", "bool", False, "People can sign in with an email and password",
+       "For a firm without single sign-on, or for people outside it. Off: single sign-on only.", "Sign-in"),
+    _s("auth.require_mfa", "bool", True, "A password sign-in also needs an authenticator code",
+       "Each person sets up an authenticator app the first time they sign in with a password.", "Sign-in"),
+    _s("auth.password_min_length", "int", 12, "Shortest password allowed", "Long passphrases are better than complicated short ones.",
+       "Sign-in", minimum=10, maximum=64),
+    _s("auth.personal_keys", "bool", True, "People can make keys for their own tools",
+       "A key acts as its holder, never as more, and can be limited to reading or to the AI-client endpoint.", "Sign-in"),
+    _s("auth.sso_creates_people", "bool", False, "Single sign-on adds people who are not yet listed",
+       "Off: someone must be added (by hand or by directory provisioning) before they can sign in.", "Sign-in"),
 )
 
 BY_KEY: dict[str, Setting] = {s.key: s for s in REGISTRY}
@@ -228,10 +241,14 @@ def _setting(key: str) -> Setting:
     return setting
 
 
+def _permission_for(setting: Setting) -> str:
+    return SIGN_IN_PERMISSION if setting.group == SIGN_IN_GROUP else PERMISSION
+
+
 @guard
 def set_value(conn, member_id: str | None, key: str, value: Any) -> dict:
-    access.require_permission(conn, member_id, PERMISSION)
     setting = _setting(key)
+    access.require_permission(conn, member_id, _permission_for(setting))
     new = _coerce(setting, value)
     old = get(conn, key)
     if key == "sharing.default_days" and new > get(conn, "sharing.max_days"):
@@ -241,7 +258,7 @@ def set_value(conn, member_id: str | None, key: str, value: Any) -> dict:
     with conn.transaction():
         conn.execute(
             """INSERT INTO firm_settings (key, value, updated_by) VALUES (%s, %s::jsonb, %s)
-               ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()""",
+               ON CONFLICT (firm_id, key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()""",
             (key, json.dumps(new), member_id),
         )
         emit(conn, "settings.changed", "setting", key, actor=member_id, payload={"value": new})
@@ -252,8 +269,8 @@ def set_value(conn, member_id: str | None, key: str, value: Any) -> dict:
 
 @guard
 def reset(conn, member_id: str | None, key: str) -> dict:
-    access.require_permission(conn, member_id, PERMISSION)
     setting = _setting(key)
+    access.require_permission(conn, member_id, _permission_for(setting))
     old = get(conn, key)
     with conn.transaction():
         conn.execute("DELETE FROM firm_settings WHERE key = %s", (key,))

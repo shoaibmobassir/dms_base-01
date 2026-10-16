@@ -916,7 +916,7 @@ class TestAgentBounds:
 
         from app.api.main import app
 
-        client = TestClient(app)
+        client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
         echoed = client.get("/api/system/info", headers={"X-Request-ID": "req-abc_1"})
         assert echoed.headers["x-request-id"] == "req-abc_1"
         minted = client.get("/api/system/info", headers={"X-Request-ID": "bad id\n"})

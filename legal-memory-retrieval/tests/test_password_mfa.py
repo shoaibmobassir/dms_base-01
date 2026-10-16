@@ -1,0 +1,174 @@
+"""Email and password sign-in with an authenticator code (plan 25 S4)."""
+from __future__ import annotations
+
+import time
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.main import app
+from app.auth import local, mailer, throttle, totp
+from app.config import settings
+from app.db.connection import connect
+
+ADMIN = "MEM-00011"
+GOOD = "a long walk to the harbour at dawn"
+
+
+@pytest.fixture
+def person(seeded, client, monkeypatch):
+    """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+    sent: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+    monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+    monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+    throttle._local.clear()
+    with connect() as conn:
+        row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                           " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+    for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+        assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+    yield {"member_id": row["member_id"], "email": row["email"].lower(), "sent": sent}
+    for key in ("auth.password_enabled", "auth.require_mfa"):
+        client.delete(f"/api/settings/{key}", headers={"X-Member-Id": ADMIN})
+    with connect() as conn:
+        for t in ("member_credentials", "member_totp", "member_recovery_codes", "password_tokens", "auth_mfa_challenges"):
+            conn.execute(f"DELETE FROM {t} WHERE member_id = %s", (row["member_id"],))
+        conn.commit()
+    throttle._local.clear()
+
+
+def _token(link: str) -> str:
+    return parse_qs(urlparse(link).query)["token"][0]
+
+
+def _browser() -> TestClient:
+    return TestClient(app)
+
+
+def _set_password(client, person, password=GOOD):
+    r = client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": ADMIN})
+    assert r.status_code == 200, r.text
+    assert person["sent"] and person["sent"][-1][0] == person["email"]
+    return _browser().post("/api/auth/password/set", json={"token": _token(r.json()["link"]), "password": password})
+
+
+def test_an_invite_link_sets_a_password_once(client, person):
+    r = client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": ADMIN})
+    token = _token(r.json()["link"])
+    web = _browser()
+    assert web.post("/api/auth/password/set", json={"token": token, "password": "short"}).status_code == 422
+    assert web.post("/api/auth/password/set", json={"token": token, "password": GOOD}).status_code == 200
+    assert web.post("/api/auth/password/set", json={"token": token, "password": GOOD + "!"}).status_code == 410
+
+
+def test_only_people_managers_can_invite(client, person):
+    r = client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": "MEM-00002"})
+    assert r.status_code == 403
+
+
+def test_first_sign_in_sets_up_the_authenticator_and_gives_recovery_codes(client, person, monkeypatch):
+    assert _set_password(client, person).status_code == 200
+    monkeypatch.setattr(settings, "auth_enabled", True)
+    web = _browser()
+    step = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+    assert step["code_required"] and step["enroll"]["uri"].startswith("otpauth://totp/")
+    assert "precentis_session" not in web.cookies  # nothing until the code
+    code = totp.code_at(step["enroll"]["secret"])
+    done = web.post("/api/auth/password/code", json={"challenge": step["challenge"], "code": code})
+    assert done.status_code == 200 and len(done.json()["recovery_codes"]) == 10
+    assert web.get("/api/auth/session").json()["person"]["member_id"] == person["member_id"]
+    with connect() as conn:
+        amr = conn.execute("SELECT amr FROM auth_sessions WHERE member_id = %s ORDER BY created_at DESC LIMIT 1",
+                           (person["member_id"],)).fetchone()["amr"]
+    assert amr == "pwd+otp"
+    # The same code cannot be used twice.
+    again = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+    assert web.post("/api/auth/password/code", json={"challenge": again["challenge"], "code": code}).status_code == 401
+    # A recovery code works once.
+    rc = done.json()["recovery_codes"][0]
+    third = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+    assert web.post("/api/auth/password/code", json={"challenge": third["challenge"], "code": rc}).status_code == 200
+    fourth = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+    assert web.post("/api/auth/password/code", json={"challenge": fourth["challenge"], "code": rc}).status_code == 401
+
+
+def test_a_wrong_password_says_the_same_as_an_unknown_email(client, person):
+    _set_password(client, person)
+    web = _browser()
+    wrong = web.post("/api/auth/password", json={"email": person["email"], "password": "not the password at all"})
+    nobody = web.post("/api/auth/password", json={"email": "nobody@nowhere.example", "password": "not the password at all"})
+    assert wrong.status_code == nobody.status_code == 401
+    assert wrong.json()["detail"] == nobody.json()["detail"]
+
+
+def test_repeated_wrong_passwords_lock_the_account(client, person):
+    _set_password(client, person)
+    web = _browser()
+    for _ in range(local.LOCK_AFTER):
+        web.post("/api/auth/password", json={"email": person["email"], "password": "wrong wrong wrong"})
+    locked = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD})
+    assert locked.status_code == 423
+
+
+def test_passwords_are_off_unless_the_firm_switches_them_on(client, person):
+    _set_password(client, person)
+    client.put("/api/settings/auth.password_enabled", json={"value": False}, headers={"X-Member-Id": ADMIN})
+    r = _browser().post("/api/auth/password", json={"email": person["email"], "password": GOOD})
+    assert r.status_code == 403
+
+
+def test_without_a_required_code_a_password_signs_in_directly(client, person):
+    _set_password(client, person)
+    client.put("/api/settings/auth.require_mfa", json={"value": False}, headers={"X-Member-Id": ADMIN})
+    r = _browser().post("/api/auth/password", json={"email": person["email"], "password": GOOD})
+    assert r.status_code == 200 and r.json()["signed_in"] and "precentis_session" in r.cookies
+
+
+def test_forgot_password_answers_the_same_and_resets_once(client, person):
+    _set_password(client, person)
+    web = _browser()
+    a = web.post("/api/auth/password/forgot", json={"email": person["email"]})
+    b = web.post("/api/auth/password/forgot", json={"email": "nobody@nowhere.example"})
+    assert a.status_code == b.status_code == 202 and a.json() == b.json()
+    link = next(body for to, subject, body in person["sent"] if subject.startswith("Reset"))
+    token = link.split("token=")[1].split()[0]
+    assert web.post("/api/auth/password/set", json={"token": token, "password": GOOD + " again"}).json()["purpose"] == "reset"
+    client.put("/api/settings/auth.require_mfa", json={"value": False}, headers={"X-Member-Id": ADMIN})
+    assert web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).status_code == 401
+    assert web.post("/api/auth/password", json={"email": person["email"], "password": GOOD + " again"}).status_code == 200
+
+
+def test_an_administrator_can_clear_a_lost_authenticator(client, person, monkeypatch):
+    _set_password(client, person)
+    web = _browser()
+    step = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+    web.post("/api/auth/password/code", json={"challenge": step["challenge"], "code": totp.code_at(step["enroll"]["secret"])})
+    assert client.delete(f"/api/auth/members/{person['member_id']}/mfa", headers={"X-Member-Id": "MEM-00002"}).status_code == 403
+    assert client.delete(f"/api/auth/members/{person['member_id']}/mfa", headers={"X-Member-Id": ADMIN}).json()["authenticator"] is False
+    again = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+    assert again["enroll"] is not None  # sets up a new one
+
+
+def test_sign_in_config_reports_the_firm_methods(client, person):
+    cfg = _browser().get("/api/auth/config", params={"email": person["email"]}).json()
+    assert cfg["password_enabled"] and cfg["mfa_required"] and cfg["firm"]["slug"]
+
+
+def test_totp_matches_the_rfc_vectors():
+    import base64
+
+    secret = base64.b32encode(b"12345678901234567890").decode()
+    for moment, code in ((59, "287082"), (1111111109, "081804"), (1234567890, "005924"), (2000000000, "279037")):
+        assert totp.code_at(secret, moment) == code
+    now = time.time()
+    assert totp.matching_step(secret, totp.code_at(secret, now - 30), moment=now) is not None
+    assert totp.matching_step(secret, totp.code_at(secret, now - 90), moment=now) is None
+
+
+def test_guessing_is_slowed_down(client, person):
+    web = _browser()
+    codes = [web.post("/api/auth/password", json={"email": person["email"], "password": f"guess number {i} here"}).status_code
+             for i in range(12)]
+    assert 429 in codes

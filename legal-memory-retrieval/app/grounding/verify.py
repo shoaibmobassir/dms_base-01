@@ -408,7 +408,7 @@ def _judge_sharded(
     split across parallel calls. Output tokens dominate the call's time, so several short
     calls finish well before one long one. A failed shard fails closed for its units only.
     """
-    from concurrent.futures import ThreadPoolExecutor
+    from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 
     size = batch_size if batch_size > 0 else len(claims)
     shards = [(claims[i:i + size], pools[i:i + size]) for i in range(0, len(claims), size)]
@@ -562,7 +562,7 @@ def verify_consensus(
     supports it, or any verifier finds it contradicted.
     """
     import copy
-    from concurrent.futures import ThreadPoolExecutor
+    from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 
     if len(llms) <= 1:
         return verify_claims(claims, sources, llms[0], **kwargs)

@@ -38,9 +38,10 @@ import { AuditSection } from "@/components/admin/AuditAdmin";
 import { ArchiveImportSection } from "@/components/admin/ArchiveImport";
 import { BulkAccess, ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
 import { OpposingWalls } from "@/components/admin/OpposingWalls";
+import { KeysSection, SignInSection } from "@/components/admin/SignInAdmin";
 import { PracticeSync, Webhooks } from "@/components/admin/IntegrationsAdmin";
 
-type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations";
+type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations" | "signin" | "keys";
 
 type Group = "People" | "Security" | "Governance" | "Configuration" | "Data" | "Integrations";
 
@@ -48,6 +49,8 @@ const SECTIONS: { key: Section; label: string; group: Group; hint: string; permi
   { key: "users", label: "Users & roles", group: "People", hint: "Who works here, what each person may do, and who is switched off.", permission: ["users.manage", "roles.manage", "walls.manage"] },
   { key: "roles", label: "Roles", group: "People", hint: "What each role allows across the firm. A role never opens a matter by itself.", permission: ["roles.manage", "users.manage"] },
   { key: "teams", label: "Teams", group: "People", hint: "Groups of people that can be given access together.", permission: ["teams.manage"] },
+  { key: "signin", label: "Sign-in", group: "Security", hint: "Single sign-on, passwords and authenticator codes, and helping someone who is locked out.", permission: ["auth.manage"] },
+  { key: "keys", label: "Keys", group: "Security", hint: "Every key for a program or tool, and service accounts for the directory and the practice system.", permission: ["apikeys.manage"] },
   { key: "walls", label: "Ethical walls", group: "Security", hint: "Client walls, opposing-team walls, hand-overs and access changes across many matters.", permission: ["walls.manage", "audit.read", "roles.manage"] },
   { key: "requests", label: "Access requests", group: "Security", hint: "People asking to see a matter they are not on.", permission: ["access_requests.decide", "walls.manage"] },
   { key: "records", label: "Records", group: "Governance", hint: "Retention by matter type, legal holds, and disposal approved by a second person.", permission: ["records.manage"] },
@@ -132,6 +135,8 @@ export function AdminPage() {
       {active === "walls" && can(me.data, "walls.manage") && <OpposingWalls />}
       {active === "walls" && can(me.data, "walls.manage") && <HandoverMatters />}
       {active === "walls" && can(me.data, "walls.manage") && <BulkAccess />}
+      {active === "signin" && <SignInSection />}
+      {active === "keys" && <KeysSection />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}
       {active === "integrations" && <Webhooks />}

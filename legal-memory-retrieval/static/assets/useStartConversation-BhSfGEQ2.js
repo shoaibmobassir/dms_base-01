@@ -1,0 +1,1 @@
+import{k as e}from"./primitives-BF6BM7aZ.js";function t(){let t=e();return{start:e=>t(e?`/chat?matter=${encodeURIComponent(e)}`:`/chat`),starting:!1}}export{t};

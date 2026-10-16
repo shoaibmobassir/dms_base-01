@@ -20,6 +20,8 @@ import threading
 from collections.abc import Coroutine
 from typing import Any, TypeVar
 
+from app.db.firm_context import get_firm, use_firm
+
 T = TypeVar("T")
 
 _workers: list[asyncio.AbstractEventLoop] = []
@@ -76,14 +78,16 @@ def run_sync(coro: Coroutine[Any, Any, T], timeout: float | None = None) -> T:
         raise RuntimeError("run_sync() called from a background loop worker")
     loops = _loops()
     loop = loops[next(_rr) % len(loops)]
-    return asyncio.run_coroutine_threadsafe(_on_worker(coro), loop).result(timeout)
+    # The worker loop has its own context; hand it the firm the caller is acting for.
+    return asyncio.run_coroutine_threadsafe(_on_worker(coro, get_firm()), loop).result(timeout)
 
 
-async def _on_worker(coro: Coroutine[Any, Any, T]) -> T:
+async def _on_worker(coro: Coroutine[Any, Any, T], firm_id: str | None = None) -> T:
     from app.db.pool import init_pool
 
     await init_pool(worker=True)
-    return await coro
+    with use_firm(firm_id):
+        return await coro
 
 
 def shutdown() -> None:

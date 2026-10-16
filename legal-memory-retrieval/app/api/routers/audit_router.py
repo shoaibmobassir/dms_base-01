@@ -87,9 +87,9 @@ async def verify_export_manifest(req: VerifyManifestRequest):
 
 
 def _require_admin(member_id: Optional[str]) -> str:
-    if not audit.is_admin(member_id):
+    if not audit.has_permission(member_id, "audit.read"):
         audit.record("audit.read", member_id=member_id, outcome="denied")
-        raise HTTPException(status_code=403, detail="Administrator access required")
+        raise HTTPException(status_code=403, detail="Requires the 'audit.read' permission")
     return member_id  # type: ignore[return-value]
 
 

@@ -48,24 +48,26 @@ function useSave(invalidate: string) {
 // ── Settings ─────────────────────────────────────────────────────────────────
 
 /** Firm settings, grouped as on the server. Each saves on its own; a changed one can be put back. */
-export function SettingsSection() {
+/** ``only`` shows one group (the Sign-in screen); by default the Sign-in group is left to that screen. */
+export function SettingsSection({ only }: { only?: string } = {}) {
   const settings = useFirmSettings();
   const groups = useMemo(() => {
     const out: { name: string; items: FirmSetting[] }[] = [];
     for (const s of settings.data ?? []) {
+      if (only ? s.group !== only : s.group === "Sign-in") continue;
       const g = out.find((x) => x.name === s.group);
       if (g) g.items.push(s);
       else out.push({ name: s.group, items: [s] });
     }
     return out;
-  }, [settings.data]);
+  }, [settings.data, only]);
 
   if (settings.isPending) return <TableSkeleton />;
   return (
     <section className="space-y-8" data-testid="admin-settings">
       {groups.map((g) => (
         <div key={g.name}>
-          <SectionLabel>{g.name}</SectionLabel>
+          {!only && <SectionLabel>{g.name}</SectionLabel>}
           <div className="divide-y divide-border rounded-lg border border-border bg-card">
             {g.items.map((s) => (
               <SettingRow key={s.key} setting={s} />

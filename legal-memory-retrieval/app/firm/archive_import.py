@@ -18,6 +18,7 @@ import io
 import json
 import logging
 import re
+import contextvars
 import threading
 import uuid
 import zipfile
@@ -257,7 +258,7 @@ def start(conn, actor: str | None, import_id: str, wait: bool = False) -> dict:
     if wait:
         _run(import_id, actor)
     else:
-        threading.Thread(target=_run, args=(import_id, actor), name=f"archive-import-{import_id}", daemon=True).start()
+        threading.Thread(target=contextvars.copy_context().run, args=(_run, import_id, actor), name=f"archive-import-{import_id}", daemon=True).start()
     return get(conn, actor, import_id)
 
 

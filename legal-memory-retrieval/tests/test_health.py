@@ -5,7 +5,7 @@ from app.sprint import CURRENT_SPRINT
 
 
 def test_health_sprint_property() -> None:
-    client = TestClient(app)
+    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
     body = client.get("/api/system/health").json()
     assert body["sprint"] == CURRENT_SPRINT
     assert body["sprint"] == 9
@@ -25,7 +25,7 @@ def test_health_sprint_property() -> None:
 
 
 def test_service_health_endpoints() -> None:
-    client = TestClient(app)
+    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
     for name, meta in SERVICE_CATALOG.items():
         resp = client.get(meta["health"])
         assert resp.status_code == 200, f"{name} health failed"
@@ -34,7 +34,7 @@ def test_service_health_endpoints() -> None:
 
 
 def test_architecture_and_info() -> None:
-    client = TestClient(app)
+    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
     info = client.get("/api/system/info").json()
     assert info["use_engine_v2"] is True
     assert info["retrieval_engine"] == "v2"

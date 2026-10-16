@@ -39,7 +39,7 @@ def curator(conn) -> str:
     row = conn.execute(
         """SELECT m.member_id FROM members m
            JOIN member_roles mr ON mr.member_id = m.member_id
-           JOIN role_permissions rp ON rp.role_key = mr.role_key
+           JOIN role_permissions rp ON rp.firm_id = mr.firm_id AND rp.role_key = mr.role_key
            WHERE rp.permission = 'km.publish' ORDER BY m.member_id LIMIT 1""").fetchone()
     if not row:
         raise SystemExit("Nobody holds km.publish; run the migrations first.")

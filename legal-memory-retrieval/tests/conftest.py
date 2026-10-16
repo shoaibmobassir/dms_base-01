@@ -34,9 +34,50 @@ class Wall:
     outsider: str
 
 
+# Development sign-in refuses a request that names nobody (plan 25 S1), so the shared client speaks as the
+# seeded administrator unless a test passes its own X-Member-Id, which overrides this default.
+DEFAULT_TEST_MEMBER = os.environ.get("TEST_DEFAULT_MEMBER", "MEM-00011")
+
+
 @pytest.fixture(scope="session")
 def client() -> TestClient:
+    return TestClient(app, headers={"X-Member-Id": DEFAULT_TEST_MEMBER})
+
+
+# The seeded firm. Requests learn their firm from the caller; test code that reads or writes the database
+# directly acts for this one, as a request from its members would.
+TEST_FIRM = os.environ.get("TEST_FIRM", "FIRM-00001")
+from app.db.firm_context import set_firm  # noqa: E402
+
+set_firm(TEST_FIRM)  # session-scoped fixtures run before the per-test one below
+
+
+@pytest.fixture(autouse=True)
+def _act_for_the_test_firm():
+    from app.db.firm_context import use_firm
+
+    with use_firm(TEST_FIRM):
+        yield
+
+
+@pytest.fixture()
+def anonymous() -> TestClient:
+    """A client that names nobody, for the tests that check a request needs an identity."""
     return TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _no_default_identity_when_signing_in(request):
+    """Tests that switch sign-in on bring their own credential (a key, a session); the shared client's
+    default X-Member-Id would then clash with it, so it is set aside for the test."""
+    if "auth_on" not in request.fixturenames or "client" not in request.fixturenames:
+        yield
+        return
+    shared = request.getfixturevalue("client")
+    kept = shared.headers.pop("X-Member-Id", None)
+    yield
+    if kept is not None:
+        shared.headers["X-Member-Id"] = kept
 
 
 # Firm settings the suite written before plan 21 assumes: a new matter opens at once. The
@@ -58,7 +99,7 @@ def _pinned_firm_settings():
                 "SELECT key, value FROM firm_settings WHERE key = ANY(%s)", (list(_PINNED_SETTINGS),)).fetchall()}
             for key, value in _PINNED_SETTINGS.items():
                 conn.execute(
-                    "INSERT INTO firm_settings (key, value) VALUES (%s, %s::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+                    "INSERT INTO firm_settings (key, value) VALUES (%s, %s::jsonb) ON CONFLICT (firm_id, key) DO UPDATE SET value = EXCLUDED.value",
                     (key, json.dumps(value)))
             conn.commit()
     except Exception:

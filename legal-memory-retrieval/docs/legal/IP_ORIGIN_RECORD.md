@@ -390,3 +390,17 @@ Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
 
+
+### Feature: Plan 25 (auth, permissions, organizations)
+Date: 2026-10-16
+Mike observation (product level only): None. Mike was not opened or consulted.
+Other products consulted (product level only): none. Protocols are open standards: OpenID Connect, RFC 6238 (TOTP),
+RFC 7644 (SCIM 2.0).
+Requirement (technology-independent): several firms share one deployment without any way to see each other's data;
+each firm chooses how its people sign in; accounts are created and removed from the firm's directory; programs hold
+revocable, scoped, expiring keys; administrator rights are ordinary role grants.
+Our design decisions: our own `firms` tables and row-level-security policies, our own credential, key and SCIM
+tables, TOTP written from the RFC on the standard library, extension of our existing role and permission catalogue.
+Mike source used as coding basis: NO
+New dependencies introduced: planned `argon2-cffi` (MIT, to confirm at install in S4); no TOTP or SCIM library.
+IP notes: Not legal advice.

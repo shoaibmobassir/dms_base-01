@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_ingest_job_create_and_status() -> None:
-    client = TestClient(app)
+    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
     docs = str((ROOT.parent / "docs").resolve())
     manifest = str(ROOT / "ingest" / "manifests" / "real_filings.yaml")
 
@@ -41,7 +41,7 @@ def test_ingest_job_create_and_status() -> None:
 
 
 def test_ingest_job_invalid_source() -> None:
-    client = TestClient(app)
+    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
     resp = client.post(
         "/api/documents/ingest/jobs",
         json={

@@ -35,7 +35,7 @@ from dotenv import load_dotenv
 load_dotenv(ROOT / ".env")
 
 from app.config import settings
-from app.db.connection import connect
+from app.db.connection import system_connect as connect
 
 FIRM = {
     "name": "Harbour International Chambers",
@@ -104,7 +104,7 @@ def _seed_firm(cur) -> None:
         """
         INSERT INTO firm_profile (id, name, descriptor, office, tenant_id)
         VALUES (TRUE, %(name)s, %(descriptor)s, %(office)s, %(tenant)s)
-        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name,
+        ON CONFLICT (firm_id) DO UPDATE SET name = EXCLUDED.name,
             descriptor = EXCLUDED.descriptor, office = EXCLUDED.office,
             tenant_id = EXCLUDED.tenant_id
         """,

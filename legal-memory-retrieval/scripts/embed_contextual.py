@@ -26,7 +26,7 @@ load_dotenv(ROOT / ".env.example")
 from pgvector import Vector
 from pgvector.psycopg import register_vector
 
-from app.db.connection import connect
+from app.db.connection import system_connect as connect
 from app.embeddings.minilm import MiniLMEmbedder
 from app.query.understand import understand
 from app.retrieval.contextual_embed import CTX_EMBED_VERSION, format_contextual_chunk
