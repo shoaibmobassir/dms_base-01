@@ -181,16 +181,25 @@ export function EmptyState({
 export function ErrorState({
   title = "We couldn't complete the search",
   description = "The knowledge index did not respond. Your documents have not been modified.",
+  details,
   onRetry,
 }: {
   title?: string;
   description?: string;
+  /** The technical text, kept out of the way for whoever has to report it. */
+  details?: string;
   onRetry?: () => void;
 }) {
   return (
     <div className="rounded-lg border border-border bg-card px-8 py-12 animate-fade">
       <h3 className="text-base font-semibold text-destructive" role="alert">{title}</h3>
       <p className="mt-2 max-w-md text-sm text-muted-foreground">{description}</p>
+      {details && (
+        <details className="mt-2 max-w-md text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Details for support</summary>
+          <p className="mt-1 break-words font-mono-id">{details}</p>
+        </details>
+      )}
       <div className="mt-6 flex gap-2">
         {onRetry && (
           <button

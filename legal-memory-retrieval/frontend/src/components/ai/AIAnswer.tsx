@@ -215,7 +215,7 @@ export function AIAssembling({ label = "Searching the firm's records within your
   );
 }
 
-export function AIAnswer({ result }: { result: AskResult }) {
+export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () => void }) {
   const panel = useDocumentPanel();
   const openDoc = useOpenCitedDocument(result);
 
@@ -248,6 +248,12 @@ export function AIAnswer({ result }: { result: AskResult }) {
           An answer was written, but it could not be checked against the sources just now, so it is not shown.
           The documents found for your question are listed below; try again in a few minutes.
         </p>
+        {onRetry && (
+          <button type="button" onClick={onRetry} data-testid="ai-unverified-retry"
+            className="mt-3 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium hover:bg-secondary">
+            Try again
+          </button>
+        )}
       </div>
     );
   }

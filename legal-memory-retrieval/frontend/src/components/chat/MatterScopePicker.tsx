@@ -52,6 +52,13 @@ export function MatterScopePicker({
       : { matter_id: matterId, matter_code: matterId, title: "" }
     : pending ?? null;
 
+  // Opens upward when there is room above (the composer is usually low on the page), downward when it is not.
+  const [down, setDown] = useState(false);
+  const toggle = () => {
+    if (!open) setDown((boxRef.current?.getBoundingClientRect().top ?? 600) < 460);
+    setOpen((v) => !v);
+  };
+
   const choose = (choice: MatterChoice | null) => {
     setOpen(false);
     setQuery("");
@@ -62,7 +69,7 @@ export function MatterScopePicker({
     <div ref={boxRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         disabled={disabled}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -80,7 +87,7 @@ export function MatterScopePicker({
 
       {open && (
         <div
-          className="absolute bottom-full left-0 z-50 mb-1 w-[340px] max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
+          className={cn("absolute left-0 z-50 w-[340px] max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-xl", down ? "top-full mt-1" : "bottom-full mb-1")}
           data-testid="chat-scope-menu"
         >
           <p className="px-2 pb-1.5 pt-1 text-[12px] text-muted-foreground">Search in</p>
@@ -96,7 +103,7 @@ export function MatterScopePicker({
               className="w-full rounded-md border border-border bg-card py-1.5 pl-8 pr-2 text-[13px] placeholder:text-muted-foreground focus:outline-none"
             />
           </div>
-          <ul role="listbox" className="max-h-72 overflow-y-auto">
+          <ul role="listbox" className="max-h-[min(18rem,40vh)] overflow-y-auto">
             <li>
               <button
                 type="button"

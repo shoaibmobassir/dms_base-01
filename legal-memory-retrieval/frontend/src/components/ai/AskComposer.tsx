@@ -61,7 +61,7 @@ export function AskComposer({
               <Icon name="target" style={{ fontSize: 15 }} /> {scopeLabel}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground">Searches everything you have access to</span>
+            <span className="text-xs text-muted-foreground">{followUpOf ? "A follow-up is searched the same way as the answer above" : "Searches everything you have access to"}</span>
           )}
           <button
             type="button"

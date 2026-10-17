@@ -95,7 +95,32 @@ export function AdminPage() {
       <PageHeader compact title="Administration" subtitle="People, roles, teams, firm settings and who can see which matters. Every change is audited." />
       <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <nav aria-label="Administration" className="lg:sticky lg:top-4 lg:self-start">
-          <div className="flex gap-6 overflow-x-auto pb-2 lg:block lg:space-y-5 lg:overflow-visible lg:pb-0">
+          {/* On a phone or tablet the sections are one labelled choice, not a row that scrolls out of sight. */}
+          <label className="block lg:hidden">
+            <span className="mb-1 block text-xs font-medium text-muted-foreground">Section ({visible.length})</span>
+            <select value={active} onChange={(e) => open(e.target.value as Section)} data-testid="admin-section-select"
+              className="h-11 w-full rounded-md border border-border bg-card px-3 text-sm">
+              {GROUPS.map((g) => {
+                const items = visible.filter((x) => x.group === g);
+                return items.length ? (
+                  <optgroup key={g} label={g}>
+                    {items.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+                  </optgroup>
+                ) : null;
+              })}
+            </select>
+          </label>
+          <div
+            className="hidden lg:block lg:space-y-5"
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+              const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-admin-tab]"));
+              const at = tabs.indexOf(document.activeElement as HTMLElement);
+              if (at < 0) return;
+              e.preventDefault();
+              tabs[(at + (e.key === "ArrowDown" ? 1 : tabs.length - 1)) % tabs.length]?.focus();
+            }}
+          >
             {GROUPS.map((g) => {
               const items = visible.filter((s) => s.group === g);
               if (!items.length) return null;
@@ -110,6 +135,8 @@ export function AdminPage() {
                           onClick={() => open(s.key)}
                           aria-current={active === s.key ? "page" : undefined}
                           data-testid={`admin-tab-${s.key}`}
+                          data-admin-tab
+                          tabIndex={active === s.key ? 0 : -1}
                           className={cn(
                             "w-full whitespace-nowrap rounded-md px-2 py-1.5 text-left text-sm transition-colors",
                             active === s.key ? "bg-wine-soft font-medium text-wine" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
@@ -309,9 +336,19 @@ function RoleChips({ user, roles, canEdit }: { user: AdminUser; roles: FirmRole[
   const { identityKey } = useApp();
   const queryClient = useQueryClient();
   const { busy, run } = useRun();
-  const toggle = (role: string) => {
-    const next = user.roles.includes(role) ? user.roles.filter((r) => r !== role) : [...user.roles, role];
-    void run(() => setUserRoles(user.member_id, next), "Roles updated").then(() =>
+  const confirm = useConfirm();
+  const toggle = async (role: FirmRole) => {
+    const on = user.roles.includes(role.role_key);
+    const next = on ? user.roles.filter((r) => r !== role.role_key) : [...user.roles, role.role_key];
+    // A role changes what a person may do anywhere in the firm, so say so before it happens.
+    const ok = await confirm({
+      title: on ? `Take the “${role.name}” role away from ${user.name}?` : `Give ${user.name} the “${role.name}” role?`,
+      description: `${role.description ? `${role.description} ` : ""}${on ? "They lose what it allows" : "They gain what it allows"} straight away, in every part of the firm. It is recorded in the audit trail.`,
+      confirmLabel: on ? "Take it away" : "Give the role",
+      destructive: on,
+    });
+    if (!ok) return;
+    void run(() => setUserRoles(user.member_id, next), `${user.name}: ${on ? "no longer" : "now"} “${role.name}”`).then(() =>
       queryClient.invalidateQueries({ queryKey: [identityKey, "admin-users"] }),
     );
   };
@@ -326,7 +363,7 @@ function RoleChips({ user, roles, canEdit }: { user: AdminUser; roles: FirmRole[
             title={r.description}
             aria-pressed={on}
             disabled={!canEdit || busy}
-            onClick={() => toggle(r.role_key)}
+            onClick={() => void toggle(r)}
             data-testid={`role-${user.member_id}-${r.role_key}`}
             className={cn(
               "rounded-full border px-2 py-0.5 text-xs",

@@ -251,7 +251,7 @@ export function AskInputsCard({
                     className={cn(
                       "rounded-full border px-2.5 py-0.5 text-[12px] transition-colors disabled:opacity-60",
                       answers[it.id] === o.value
-                        ? "border-wine/50 bg-wine text-white"
+                        ? "border-wine/50 bg-wine-fill text-white"
                         : "border-border bg-card text-foreground hover:bg-secondary",
                     )}
                   >

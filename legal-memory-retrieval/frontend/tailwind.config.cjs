@@ -28,6 +28,7 @@ module.exports = {
         ink: "var(--ink)",
         wine: {
           DEFAULT: "var(--wine)",
+          fill: "var(--wine-fill)",
           soft: "var(--wine-soft)",
         },
         background: "var(--background)",

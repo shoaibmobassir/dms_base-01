@@ -157,8 +157,11 @@ function DueAndDisposals() {
                     <td className="whitespace-nowrap pl-3 text-right">
                       {m.pending_disposition_id ? <span className="text-xs text-muted-foreground">Proposed</span> : (
                         <span className="flex justify-end gap-1">
-                          <Button size="sm" variant="ghost" className="h-8" disabled={busy} data-testid="records-propose-destroy" title="Propose destroying the documents; a second person approves"
-                            onClick={() => void act(() => propose(m.matter_id, "destroy"), "Proposed: a second person must approve")}>Destroy</Button>
+                          <Button size="sm" variant="ghost" className="h-8 text-destructive" disabled={busy} data-testid="records-propose-destroy" title="Propose destroying the documents; a second person approves"
+                            onClick={async () => {
+                              if (await confirm({ title: `Propose destroying the documents of “${m.title}”?`, description: "Nothing is destroyed yet: a second person must approve. The matter's shell and a certificate remain.", confirmLabel: "Propose destroying" }))
+                                void act(() => propose(m.matter_id, "destroy"), `Destroying “${m.title}” proposed: a second person must approve`);
+                            }}>Destroy…</Button>
                           <Button size="sm" variant="ghost" className="h-8" disabled={busy} data-testid="records-propose-keep" title="Propose keeping the matter for review; a second person approves"
                             onClick={() => void act(() => propose(m.matter_id, "keep"), "Proposed: a second person must approve")}>Keep</Button>
                         </span>

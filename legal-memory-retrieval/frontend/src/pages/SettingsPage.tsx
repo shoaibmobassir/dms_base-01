@@ -136,12 +136,13 @@ export function SettingsPage() {
       </section>
 
       {isAdmin && (
-      <section className="max-w-2xl" data-testid="settings-system">
-        <SectionLabel>System</SectionLabel>
+      <details className="max-w-2xl" data-testid="settings-system">
+        <summary className="cursor-pointer text-sm font-semibold text-muted-foreground hover:text-foreground">For your administrator: how this service is set up</summary>
+        <div className="mt-3">
         <QueryState query={info}>
           {(i) => (
             <>
-              <Row label="Authentication" value={i.auth_enabled ? "API keys required" : "Development mode (member header trusted)"} />
+              <Row label="Sign-in" value={i.auth_enabled ? "Required for everyone" : "Development mode: the person is taken from a header, no sign-in"} />
               <Row label="Retrieval engine" value={i.retrieval_engine} />
               <Row label="Index version" value={i.index_version} />
               <Row label="Embeddings" value={i.embedding_version} />
@@ -155,7 +156,8 @@ export function SettingsPage() {
             </>
           )}
         </QueryState>
-      </section>
+        </div>
+      </details>
       )}
     </div>
   );

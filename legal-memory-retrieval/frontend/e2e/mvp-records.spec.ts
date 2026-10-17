@@ -97,6 +97,7 @@ test("a record is kept as it is, a hold stops deletion, and disposal takes two p
     await first.page.getByTestId("admin-tab-records").click();
     const row = first.page.getByTestId("records-due-row").filter({ hasText: `E2E-TMP records matter ${stamp}` });
     await row.getByTestId("records-propose-destroy").click();
+    await first.page.getByTestId("confirm-accept").click();
     const proposal = first.page.getByTestId("records-proposal").filter({ hasText: `E2E-TMP records matter ${stamp}` });
     await expect(proposal).toContainText("Waiting for a second person");
     await expect(proposal.getByTestId("records-approve")).toHaveCount(0);

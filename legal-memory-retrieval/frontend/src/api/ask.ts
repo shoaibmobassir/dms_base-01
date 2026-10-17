@@ -240,21 +240,7 @@ export function useAskStream({ answerId = null, query = null, scope = null, foll
         return
       }
 
-      if (!refresh && !answerId && !followUpOf) {
-        try {
-          const saved = await getSavedAsk(askQuery, scopeArg, controller.signal)
-          if (controller.signal.aborted) return
-          if (saved) {
-            setState(savedToState(saved))
-            const id = typeof saved.saved_id === 'string' ? saved.saved_id : null
-            if (id) onSaved?.(id, saved)
-            return
-          }
-        } catch {
-          // Fall through to streaming.
-        }
-      }
-
+      // A question asked before is answered from the saved copy by the stream itself (no separate lookup, no 404).
       await streamAsk(
         { query: askQuery, scope: scopeArg, refresh, followUpOf },
         applyEvent,

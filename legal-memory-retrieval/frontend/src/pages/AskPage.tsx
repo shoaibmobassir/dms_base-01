@@ -39,7 +39,7 @@ function RecentQuestions({
   onPick: (item: AskHistoryItem) => void;
   limit?: number;
 }) {
-  const { identityKey } = useApp();
+  const { identityKey, toast } = useApp();
   const queryClient = useQueryClient();
   const key = [identityKey, "ask-history"];
   const [confirmClear, setConfirmClear] = useState(false);
@@ -54,12 +54,12 @@ function RecentQuestions({
         <SectionLabel>Recent questions</SectionLabel>
         {confirmClear ? (
           <span className="flex items-center gap-2 text-xs">
-            <span className="text-muted-foreground">Delete all?</span>
+            <span className="text-muted-foreground">Delete all {history.data?.items.length} saved answers? This cannot be undone.</span>
             <button
               type="button"
               onClick={() => {
                 setConfirmClear(false);
-                void deleteAskHistory().then(refresh);
+                void deleteAskHistory().then(refresh).then(() => toast("All saved answers deleted"));
               }}
               className="font-semibold text-destructive hover:underline"
               data-testid="ask-history-clear-confirm"
@@ -105,10 +105,10 @@ function RecentQuestions({
                 type="button"
                 aria-label={`Remove “${h.query}” from recent questions`}
                 title="Remove"
-                onClick={() => void deleteAskHistory(h.id).then(refresh)}
-                className="mr-1 mt-1.5 rounded p-1 text-muted-foreground/70 hover:bg-background hover:text-foreground"
+                onClick={() => void deleteAskHistory(h.id).then(refresh).then(() => toast("Removed from recent questions"))}
+                className="mr-1 mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
               >
-                <Icon name="close" style={{ fontSize: 14 }} />
+                <Icon name="close" style={{ fontSize: 16 }} />
               </button>
             </li>
           );
@@ -238,7 +238,8 @@ function AskView() {
           {ask.phase === "error" && (
             <ErrorState
               title="The answer could not be produced"
-              description={ask.error ?? "Unknown error"}
+              description="The firm's search did not finish. Your question is kept above: try again now, or in a few minutes."
+              details={ask.error && ask.error !== "Unknown error" ? ask.error : undefined}
               onRetry={() => setRunKey((k) => k + 1)}
             />
           )}
@@ -246,18 +247,18 @@ function AskView() {
             <div>
               {ask.fromCache && (
                 <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span data-testid="ask-from-cache">Saved answer — not re-run against the model.</span>
+                  <span data-testid="ask-from-cache">This is a saved answer: the firm's records were not searched again.</span>
                   <button
                     type="button"
                     className="font-medium text-wine hover:underline"
                     data-testid="ask-refresh"
                     onClick={() => setRunKey((k) => k + 1)}
                   >
-                    Refresh
+                    Ask again
                   </button>
                 </div>
               )}
-              <AIAnswer result={ask.result} />
+              <AIAnswer result={ask.result} onRetry={() => setRunKey((k) => k + 1)} />
               {!ask.result.abstained && (
                 <div className="mt-6">
                   <AnswerActions result={ask.result} question={questionText} />

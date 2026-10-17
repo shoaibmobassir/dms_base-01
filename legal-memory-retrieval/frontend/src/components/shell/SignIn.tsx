@@ -28,7 +28,7 @@ function Frame({ title, subtitle, children }: { title: string; subtitle?: string
     <div className="w-full max-w-sm space-y-6" data-testid="sign-in">
       <div>
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-wine text-primary-foreground">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-wine-fill text-primary-foreground">
             <span className="font-display text-lg leading-none">P</span>
           </div>
           <span className="font-display text-lg text-ink">Precentis</span>

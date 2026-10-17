@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Attachment, DocumentItem } from "@/api/types";
+import { can, useMyAccess } from "@/api/access";
 import { useDocuments, useMatter } from "@/api/resources";
 import { Icon } from "@/components/common/primitives";
 import { FileEdit, FileSearch, FileSpreadsheet, GitCompare, Scale, Search } from "lucide-react";
@@ -78,6 +79,7 @@ export function EmptyThread({
     },
   ];
 
+  const access = useMyAccess();
   const cards = scoped ?? generic;
   return (
     <div className="flex w-full flex-col items-center py-6 animate-in fade-in-50 duration-300">
@@ -88,6 +90,11 @@ export function EmptyThread({
         <p className="mt-2 text-sm text-muted-foreground">
           {scoped && matter.data ? matter.data.matter.title : "Draft, review and edit documents, with the firm's records and authorities at hand."}
         </p>
+        {access.data && !can(access.data, "content.edit") && (
+          <p className="mt-2 text-xs text-muted-foreground" data-testid="chat-read-access">
+            You have read access: the Assistant can read, search and cite for you, but it cannot change documents.
+          </p>
+        )}
       </div>
 
       {composer}

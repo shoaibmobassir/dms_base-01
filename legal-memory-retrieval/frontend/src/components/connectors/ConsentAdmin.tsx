@@ -55,7 +55,7 @@ export function MailboxConsent() {
           mail in folders people choose and to mark messages it filed; it never sends or deletes mail.
         </p>
         {data && !data.nango_ready && (
-          <p className="mt-2 text-sm text-warning-ink">Nango is not set up on this server yet (NANGO_URL, NANGO_SECRET_KEY).</p>
+          <p className="mt-2 text-sm text-warning-ink">The mailbox connection service is not set up on this server yet. The person who runs the server sets it up with the connection service's address and key (settings NANGO_URL and NANGO_SECRET_KEY).</p>
         )}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
@@ -72,7 +72,7 @@ export function MailboxConsent() {
           <Button size="sm" variant="outline" onClick={() => void askMicrosoft()} disabled={!data?.microsoft_ready} data-testid="consent-microsoft">
             Make the approval link
           </Button>
-          {!data?.microsoft_ready && data && <p className="text-xs text-muted-foreground">Set MICROSOFT_CLIENT_ID and MICROSOFT_CONSENT_REDIRECT_URI first.</p>}
+          {!data?.microsoft_ready && data && <p className="text-xs text-muted-foreground">The firm's Microsoft app is not entered on this server yet. The person who runs the server sets it up (settings MICROSOFT_CLIENT_ID and MICROSOFT_CONSENT_REDIRECT_URI).</p>}
           {copied && (
             <a href={copied} target="_blank" rel="noreferrer" className="block break-all text-xs text-wine hover:underline">
               {copied}
