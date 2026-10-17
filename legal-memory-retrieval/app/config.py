@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     oidc_client_secret: str = ""
     oidc_redirect_uri: str = ""  # https://<host>/api/auth/callback
     oidc_scopes: str = "openid email profile"
+    oidc_tenant_id: str = ""  # Microsoft Entra: refuse sign-ins whose `tid` is not the firm's tenant
+    # Encrypts people's own model-provider keys at rest, and signs exports. Development defaults; production refuses them.
+    user_api_keys_encryption_secret: str = "firmos-dev-master-encryption-secret-32b-minimum-secure"
+    download_signing_secret: str = "firmos-tamper-evident-export-signing-secret-2026"
     # Browser sessions: absolute lifetime and idle timeout.
     session_ttl_hours: int = 12
     session_idle_minutes: int = 60
@@ -80,6 +84,20 @@ class Settings(BaseSettings):
     feature_knowledge: bool = False    # arguments knowledge base page
     feature_mcp: bool = False          # /api/mcp: search and fetch for a person's own AI client, under their access
     feature_mail_sync: bool = False    # mailbox folder sync (plan 21 M5); filing addresses need only the two below
+    # Mailboxes through a self-hosted Nango (plan 25 B): it holds the OAuth tokens and calls Graph / Gmail for us.
+    nango_url: str = ""                       # e.g. http://127.0.0.1:3003 (how this server reaches Nango)
+    nango_public_url: str = ""                # how people's browsers reach the same Nango server (Connect UI calls it)
+    nango_secret_key: str = ""                # the Nango environment's secret key
+    nango_webhook_secret: str = ""            # Nango → Environment settings → Webhooks → signing key
+    nango_microsoft_integration: str = "microsoft"   # the integration id set up in Nango for Microsoft Graph
+    # Set when that integration uses Nango's tenant-specific Microsoft provider (needed for a single-tenant Entra app):
+    # the firm's tenant id is filled in for the person, so the Connect UI does not ask for it.
+    nango_microsoft_tenant: str = ""
+    nango_google_integration: str = "google-mail"    # the integration id set up in Nango for Gmail
+    microsoft_client_id: str = ""             # the firm's Entra app (the same one Nango uses), for admin consent
+    microsoft_consent_redirect_uri: str = ""  # https://<host>/api/connectors/microsoft/consent/callback
+    mail_sync_interval_seconds: int = 300
+    mail_sync_batch: int = 50                 # messages fetched per folder per round
     # Filing by email (plan 21 S13b): each matter gets an address at this domain, and the firm's mail server hands
     # received messages to POST /api/mail/inbound with this secret. Both empty: the feature is off.
     mail_inbound_domain: str = ""
@@ -240,10 +258,13 @@ class Settings(BaseSettings):
             problems.append("CORS_ORIGINS must list explicit origins, not '*'")
         if self.sources_token_encryption_secret == Settings.model_fields["sources_token_encryption_secret"].default:
             problems.append("SOURCES_TOKEN_ENCRYPTION_SECRET is the development default")
-        from app.auth.key_vault import DEV_MASTER_SECRET
-
-        if os.environ.get("USER_API_KEYS_ENCRYPTION_SECRET", DEV_MASTER_SECRET) == DEV_MASTER_SECRET:
-            problems.append("USER_API_KEYS_ENCRYPTION_SECRET is unset or the development default")
+        for name in ("user_api_keys_encryption_secret", "download_signing_secret"):
+            value = getattr(self, name)
+            # Empty counts as unset: an empty secret would derive a key from nothing.
+            if not value.strip() or value == Settings.model_fields[name].default or len(value.strip()) < 32:
+                problems.append(f"{name.upper()} is unset, too short (under 32 characters) or the development default")
+        if not self.auth_enabled and self.dev_auth_any_host:
+            problems.append("DEV_AUTH_ANY_HOST must be false (it lets any address act as anyone)")
         if self.object_store_backend == "s3" and self.object_store_secret_key == "minioadmin":
             problems.append("OBJECT_STORE_SECRET_KEY is the development default")
         if not self.ingest_allowed_roots.strip():
@@ -265,6 +286,8 @@ class Settings(BaseSettings):
             problems.append("SESSION_COOKIE_SECURE must be true")
         if self.ingest_mode != "queue":
             problems.append("INGEST_MODE must be 'queue' (parsing and embedding off the API process)")
+        if self.feature_mail_sync and self.nango_url and not self.nango_webhook_secret:
+            problems.append("NANGO_WEBHOOK_SECRET must be set when mailbox sync uses Nango")
         if self.malware_scanner == "off":
             problems.append("MALWARE_SCANNER is off (uploads would be ingested unscanned)")
         return problems

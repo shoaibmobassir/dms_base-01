@@ -170,6 +170,7 @@ class TestFullEndToEndLawyerJourney:
     def test_08_word_add_in_auth_and_selection_ingestion(self, client):
         """E2E test of browser-to-Word taskpane one-time auth ticket and selection analysis."""
         # 1. Generate one-time handoff ticket
+        # The ticket is always for the person asking (plan 25, A7), so the browser asks as that person.
         ticket_resp = client.post("/api/word/handoff/ticket", headers={"X-Member-Id": "MEM-00001"})
         assert ticket_resp.status_code == 200
         ticket = ticket_resp.json()["ticket"]
@@ -182,8 +183,7 @@ class TestFullEndToEndLawyerJourney:
         )
         assert exchange_resp.status_code == 200
         session_data = exchange_resp.json()
-        assert session_data["member_id"] == "MEM-00001"
-        assert session_data["token_type"] == "Bearer" and session_data["session_token"]
+        assert session_data["member_id"] == "MEM-00001" and session_data["token"]
 
         # 3. Analyze selection in Word
         sel_resp = client.post(

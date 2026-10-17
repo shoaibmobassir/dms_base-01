@@ -10,6 +10,10 @@ Scopes:
   mcp   the AI-client endpoint only
   sync  the practice-system sync routes only (service accounts)
   scim  directory provisioning only (service accounts)
+  addin the Office add-in routes only
+
+Keys made before this design (``pk_<scope>_…``, one scope each) keep working: their scope was carried into
+``scopes`` by migration 20261017b.
 """
 from __future__ import annotations
 
@@ -28,6 +32,7 @@ SCOPES = {
     "mcp": "The AI-client endpoint only",
     "sync": "The practice-system sync only",
     "scim": "Directory provisioning only",
+    "addin": "The Office add-in routes only",
 }
 PERSON_SCOPES = ("full", "read", "mcp")
 SERVICE_PURPOSES = {
@@ -35,7 +40,8 @@ SERVICE_PURPOSES = {
     "sync": ("sync", "integration", "Practice-system sync"),
     "scim": ("scim", "directory", "Directory provisioning"),
 }
-SCOPE_PATHS = {"mcp": ("/api/mcp/",), "sync": ("/api/integrations/practice/",), "scim": ("/scim/v2/",)}
+SCOPE_PATHS = {"mcp": ("/api/mcp",), "sync": ("/api/integrations/practice/",), "scim": ("/scim/v2/",),
+               "addin": ("/api/addin/", "/api/word/")}
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 MAX_DAYS = 365
 _TOUCH_EVERY = timedelta(minutes=1)
@@ -61,17 +67,20 @@ class Holder:
 
 
 def lookup(raw_key: str) -> Holder | None:
-    """The live key for a secret, or None (unknown, revoked or expired). Database failures propagate."""
+    """The live key for a secret, or None if no key has this secret. A key that exists but was revoked or has
+    expired raises ``KeyError_(401)`` saying which, so its holder knows to make a new one (only someone holding
+    the secret learns this). Database failures propagate."""
     from app.db.connection import connect
 
     now = datetime.now(UTC)
     with connect("auth") as conn:
         row = conn.execute(
-            """SELECT key_id, member_id, kind, scopes, last_used_at FROM api_keys
-               WHERE key_hash = %s AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > %s)""",
-            (_sha(raw_key), now)).fetchone()
+            """SELECT key_id, member_id, kind, scopes, last_used_at, revoked_at, (expires_at IS NOT NULL AND expires_at <= %s) AS expired
+               FROM api_keys WHERE key_hash = %s""", (now, _sha(raw_key))).fetchone()
         if row is None:
             return None
+        if row["revoked_at"] or row["expired"]:
+            raise KeyError_(401, "This API key has been revoked" if row["revoked_at"] else "This API key has expired")
         if row["last_used_at"] is None or now - row["last_used_at"] > _TOUCH_EVERY:
             conn.execute("UPDATE api_keys SET last_used_at = %s WHERE key_id = %s", (now, row["key_id"]))
             conn.commit()
@@ -83,8 +92,8 @@ def permits(holder: Holder, method: str, path: str) -> bool:
     for scope in holder.scopes:
         if scope == "full":
             return True
-        if scope == "read" and method.upper() in READ_METHODS:
-            return True
+        if scope == "read" and (method.upper() in READ_METHODS or path.startswith("/api/mcp")):
+            return True  # reading, and the AI-client endpoint (its search and fetch never write)
         if any(path.startswith(p) for p in SCOPE_PATHS.get(scope, ())):
             return True
     return False
@@ -241,3 +250,17 @@ _KEY_SHAPE = re.compile(r"^KEY-[0-9A-F]{6,16}$")
 
 def valid_key_id(key_id: str) -> bool:
     return bool(_KEY_SHAPE.match(key_id or ""))
+
+
+def issue(conn, member_id: str, *, scope: str, days: int | None, label: str = "", actor: str | None = None) -> dict[str, Any]:
+    """An operator's key for a person or a program, any one scope (scripts and set-up; no permission check here:
+    the caller is the operator). In the app, people use ``issue_own`` and administrators service accounts."""
+    if scope not in SCOPES:
+        raise KeyError_(422, "scope must be one of " + ", ".join(SCOPES))
+    made = _insert(conn, member_id=member_id, label=_clean_label(label or f"{scope} key"), kind="person", scopes=[scope],
+                   expires_at=_expiry(days), created_by=actor)
+    conn.commit()
+    audit.record("apikey.issue", member_id=actor or member_id, object_type="api_key", object_id=made["key_id"],
+                 detail={"holder": member_id, "scopes": [scope], "kind": "person", "by": "operator"})
+    return {"key_id": made["key_id"], "key": made["secret"], "secret": made["secret"], "scope": scope,
+            "label": made["label"], "expires_at": made["expires_at"].isoformat() if made["expires_at"] else None}

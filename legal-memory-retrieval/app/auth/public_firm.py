@@ -92,3 +92,21 @@ def firm_for_sign_in(email: str | None = None, slug: str | None = None) -> str |
         if by_domain:
             return by_domain
     return firm_by_slug(slug) or settings.default_firm_id
+
+
+def firm_for_mail_connection(connection_ref: str | None, nango_id: str | None) -> str | None:
+    """The firm of a mailbox connection named in a (signature-checked) webhook."""
+    if connection_ref:
+        firm = _lookup("SELECT firm_id FROM mail_connections WHERE connection_id = %s", (connection_ref,))
+        if firm:
+            return firm
+    if nango_id:
+        return _lookup("SELECT firm_id FROM mail_connections WHERE nango_connection_id = %s", (nango_id,))
+    return None
+
+
+def firm_for_consent_state(state: str | None) -> str | None:
+    """The firm whose administrator asked for the consent this redirect answers."""
+    if not state:
+        return None
+    return _lookup("SELECT firm_id FROM integration_consents WHERE state_hash = %s", (_sha(state),))

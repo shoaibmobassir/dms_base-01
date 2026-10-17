@@ -24,6 +24,7 @@ Status key: ✅ built, 🟡 partial, ⬜ missing, ➖ not in scope.
 | Operator tooling for firms | ✅ | `scripts/create_firm.py`: create, list, suspend, reactivate, add/remove domains (public mail domains refused); operator only, by design (no cross-firm HTTP surface) |
 | Word add-in sign-in | ✅ | dialog `static/word-signin.html` → ticket → bearer session; `scripts/word_manifest.py`; e2e |
 | Production review fixes | ✅ | login-CSRF origin check, uniform failures, keys only from sessions, safe invites, 80-bit recovery codes, idle time per firm, no BYPASSRLS, firm-less audit events kept, credential masking in logs, housekeeping |
+| Merge with `mvp-v1-impl` (add-ins, mail connectors, identity binding) | ✅ | 21c §5e; catch-all firm scope `20261017b`; add-in sessions confined |
 | Live smoke test | ✅ | `scripts/smoke_multifirm.py` passes against a server under RLS |
 | Ingest queue worker acting per firm | ✅ | `app/workers/ingest.py` claims as owner, processes under the batch's firm; tested |
 | Files stored per firm | ✅ | `app/storage/tenant.py`: prefix is the firm's short name (`harbour` unchanged) |
@@ -37,6 +38,7 @@ S0 setup and records · S1 closing loose ends · S2 firms + RLS · S3 managed ke
 | Date | Step | What happened |
 |---|---|---|
 | 2026-10-16 | S1–S6 | Built and tested in worktree `auth-orgs` against a clone database. RLS run: 1513 passed, 2 known failures. |
+| 2026-10-17 | Merge | Merged `mvp-v1-impl` into `auth-orgs`; one sign-in design; their tables firm-scoped; tests and smoke rerun. |
 | 2026-10-17 | Production review | See §1 rows; runbook `docs/production-plan/09_auth_operations.md`. |
 | 2026-10-16 | Next steps | Ingest worker per firm; per-firm storage prefix (identical bytes in two firms are two objects); per-firm client/document numbers; redirect address derived from `PUBLIC_BASE_URL`; Playwright sign-in project. |
 | 2026-10-16 | S0 | Worktree `auth-orgs` created off `mvp-v1`. No other session had auth work in flight. D3 checked: not a conflict (app applies `matters.default_access`, default `team`). Plan 25, this tracker, 21c §5c and the IP record written. |

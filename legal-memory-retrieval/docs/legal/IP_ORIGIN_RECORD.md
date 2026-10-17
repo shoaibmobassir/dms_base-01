@@ -418,3 +418,15 @@ instead of a bypass.
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Merge of plan 25 branches (sign-in, add-ins, mail connectors)
+Date: 2026-10-17
+Mike observation (product level only): None. Mike was not opened or consulted.
+Other products consulted (product level only): none.
+Requirement (technology-independent): one sign-in design across the web app, the Word and Outlook add-ins and the
+mail connectors, keeping each firm's data apart.
+Our design decisions: our own merge of two of our own branches; firm scoping for the merged tables; add-in sessions
+limited to add-in routes.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

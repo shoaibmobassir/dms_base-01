@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from app.api.surface import FEATURE_SERVICES, WORD_EDITOR_ONLY, register_routers, surface
 from app.config import Settings
 
-FLAGS = ("ask", "assistant", "ai_review", "research", "word_editor", "projects", "knowledge", "mail_sync")
+FLAGS = ("ask", "assistant", "ai_review", "research", "word_editor", "projects", "knowledge", "mail_sync", "mcp")
 MVP = dict.fromkeys((f"feature_{f}" for f in FLAGS), False) | {"feature_ask": True}
 
 
@@ -29,7 +29,7 @@ def test_settings_default_to_the_mvp_surface(monkeypatch):
     s = Settings(_env_file=None)
     assert surface(s) == {
         "ask": True, "assistant": False, "ai_review": False, "research": False, "word_editor": False,
-        "projects": False, "knowledge": False, "mail_sync": False, "workbench": True,
+        "projects": False, "knowledge": False, "mail_sync": False, "mcp": False, "workbench": True,
     }
 
 

@@ -86,8 +86,17 @@ def idp(monkeypatch, seeded):
         "oidc_redirect_uri": "http://testserver/api/auth/callback", "session_cookie_secure": False,
     }.items():
         monkeypatch.setattr(settings, name, value)
+    _forget_links()
     yield fake
     oidc._cache.clear()
+    _forget_links()
+
+
+def _forget_links() -> None:
+    """Sign-in now remembers the provider's account on first use (plan 25, A4); each test starts unlinked."""
+    with connect() as conn:
+        conn.execute("DELETE FROM member_identities WHERE issuer = %s", (ISSUER,))
+        conn.commit()
 
 
 def _sign_in(idp: FakeIdP, next_path: str = "/ui/matters") -> tuple[TestClient, str]:

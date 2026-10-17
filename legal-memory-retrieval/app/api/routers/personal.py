@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import Request, APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -147,3 +147,71 @@ def delete_follow(object_type: str, object_id: str, member_id: str | None = Depe
 
     return _feed(feed.follow, member_id, object_type, object_id, False)
 
+
+
+# ── API keys a person makes for themselves (plan 25) ─────────────────────────
+# The same keys as /api/keys (app.auth.keys), in the shape the earlier add-in work used: one scope, a number of
+# days, and the key itself under "key". Kept so callers of that shape keep working.
+
+class OwnKeyBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str = Field(min_length=1, max_length=120)
+    scope: Literal["mcp", "read"] = "mcp"
+    days: int = Field(default=30, ge=1, le=90)
+
+
+def _keys(fn, *args, **kwargs):
+    from app import access
+    from app.auth import keys
+
+    with connect() as conn:
+        try:
+            return jsonable_encoder(fn(conn, *args, **kwargs))
+        except (keys.KeyError_, access.AccessError) as exc:
+            conn.rollback()
+            raise HTTPException(status_code=exc.status, detail={"message": exc.detail}) from exc
+
+
+def _signed_in(member_id: str | None) -> str:
+    if not member_id:
+        raise HTTPException(status_code=401, detail={"message": "Sign in to manage your keys"})
+    return member_id
+
+
+def _shape(k: dict) -> dict:
+    scope = (k.get("scopes") or ["full"])[0]
+    live = not k.get("revoked_at") and not k.get("expired")
+    return {"key_id": k["key_id"], "label": k["label"], "scope": scope, "created_at": k.get("created_at"),
+            "expires_at": k.get("expires_at"), "revoked_at": k.get("revoked_at"), "last_used_at": k.get("last_used_at"), "live": live}
+
+
+@router.get("/keys")
+def get_own_keys(member_id: str | None = Depends(resolve_member)) -> dict:
+    """Your keys: what each is for, what it may do, until when, and when it was last used. Never the key itself."""
+    from app.auth import keys
+
+    rows = _keys(keys.list_keys, _signed_in(member_id), include_revoked=True)
+    return {"service": SERVICE, "items": [_shape(k) for k in rows]}
+
+
+@router.post("/keys", status_code=201)
+def post_own_key(body: OwnKeyBody, request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    """A read or MCP key for your own AI client. The key is shown in this answer and never again."""
+    from app.api.routers.keys import signed_in_in_person
+    from app.auth import keys
+
+    signed_in_in_person(request)
+    made = _keys(keys.issue_own, _signed_in(member_id), label=body.label, scopes=[body.scope], expires_in_days=body.days)
+    return {"key_id": made["key_id"], "key": made["secret"], "scope": body.scope, "label": made["label"],
+            "expires_at": made["expires_at"]}
+
+
+@router.delete("/keys/{key_id}", status_code=204)
+def delete_own_key(key_id: str, member_id: str | None = Depends(resolve_member)) -> None:
+    from app.auth import keys
+
+    holder = _signed_in(member_id)
+    mine = {k["key_id"] for k in _keys(keys.list_keys, holder, include_revoked=False)}
+    if key_id not in mine:
+        raise HTTPException(status_code=404, detail={"message": "No such live key"})
+    _keys(keys.revoke, holder, key_id)

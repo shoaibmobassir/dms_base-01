@@ -34,11 +34,10 @@
     async function connect() {
       let res;
       try {
-        res = await fetch('/api/word/handoff/ticket', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'X-CSRF-Token': cookie('precentis_csrf') || '' },
-        });
+        const headers = { 'X-CSRF-Token': cookie('precentis_csrf') || '' };
+        // Development servers (sign-in off) act as the person chosen in the web app.
+        try { const persona = localStorage.getItem('precentis.persona'); if (persona && !cookie('precentis_csrf')) headers['X-Member-Id'] = persona; } catch (e) { /* storage blocked */ }
+        res = await fetch('/api/auth/handoff/ticket', { method: 'POST', credentials: 'same-origin', headers });
       } catch (err) {
         show('Could not reach Precentis', 'Check your connection and try again.', true);
         return;
@@ -49,7 +48,7 @@
         return;
       }
       if (!res.ok) {
-        show('Word cannot connect', 'The server refused (' + res.status + '). The Word add-in may be switched off for this firm.', true);
+        show('Word cannot connect', 'The server refused (' + res.status + ').', true);
         return;
       }
       const { ticket } = await res.json();

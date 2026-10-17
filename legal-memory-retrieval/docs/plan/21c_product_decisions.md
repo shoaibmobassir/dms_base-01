@@ -288,3 +288,20 @@ yet. Everyone else resets their own. The link is shown to the administrator only
 cannot sign a visitor into an account it controls.
 
 **Ended sessions are kept 30 days, then cleared.** Keys and the audit trail are never cleared.
+
+## 5e. One sign-in design from two branches (17 October 2026)
+
+Sign-in work was done twice in parallel: on `auth-orgs` (firms, row-level security, passwords and codes,
+directory provisioning, managed keys) and on `mvp-v1-impl` (plan 25 "auth fixes, Nango, add-ins"). They were
+merged on `auth-orgs` and keep the stronger rule from each:
+
+- **An add-in's session reaches the add-in routes only** (`/api/addin/`, `/api/word/`), and cannot ask for further
+  tickets. The Word pane and the Outlook pane both sign in this way.
+- **Sign-in is bound to the identity provider's own id** once the person has signed in. Email only makes the first
+  link, and only within the person's firm and on one of its domains. A Microsoft tenant lock is available.
+- **Anonymous refusals are recorded at most once per address and reason every five minutes**, with a count, so
+  traffic from strangers cannot swamp the audit trail.
+- **One kind of key.** A key has a list of scopes (`full`, `read`, `mcp`, `addin`, `sync`, `scim`). Keys from the
+  other design keep working, and `/api/me/keys` remains as another way in. A revoked or expired key says which.
+- **Every table belongs to a firm.** Tables added without one (mailboxes, folder links, identities, consents) were
+  given one. Migration `20261017b` does the same for any later table, and a test fails until it is done.

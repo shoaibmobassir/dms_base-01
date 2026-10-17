@@ -8,7 +8,7 @@ import os
 
 # The suite covers every feature in the code base, including the ones the MVP build
 # switches off (plan 21). tests/test_mvp_surface.py checks the MVP defaults separately.
-for _flag in ("ASSISTANT", "AI_REVIEW", "RESEARCH", "WORD_EDITOR", "PROJECTS", "KNOWLEDGE", "MCP"):
+for _flag in ("ASSISTANT", "AI_REVIEW", "RESEARCH", "WORD_EDITOR", "PROJECTS", "KNOWLEDGE", "MCP", "MAIL_SYNC"):
     os.environ.setdefault(f"FEATURE_{_flag}", "true")
 
 from dataclasses import dataclass
@@ -58,6 +58,17 @@ def _act_for_the_test_firm():
 
     with use_firm(TEST_FIRM):
         yield
+
+
+@pytest.fixture(autouse=True)
+def _fresh_limits(monkeypatch):
+    """Each test starts with no attempts counted: the limits count in Redis, shared by the whole run, and one
+    test's sign-ins must not use up the next one's. Tests of the limits themselves count from here too."""
+    from app.auth import deps, throttle
+
+    monkeypatch.setattr(throttle, "_client", lambda: None)
+    throttle._local.clear()
+    deps._anon_seen.clear()
 
 
 @pytest.fixture()

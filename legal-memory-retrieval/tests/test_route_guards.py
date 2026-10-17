@@ -23,6 +23,8 @@ PUBLIC = {
     "/api/shared/": "the link's long random address is the credential",
     "/api/share/": "the link's long random address is the credential",
     "/api/calendar-feed/": "the feed token is the credential",
+    "/api/connectors/nango/webhook": "a signed webhook (the signature is the credential)",
+    "/api/connectors/microsoft/consent/callback": "the state we sent is the credential",
 }
 HTTP = ("get", "post", "put", "patch", "delete")
 

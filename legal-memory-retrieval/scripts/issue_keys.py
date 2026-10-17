@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(ROOT / ".env")
 
@@ -36,7 +36,7 @@ def main() -> None:
     who.add_argument("--all", action="store_true", help="every active person (not service accounts) in the firm")
     ap.add_argument("--firm", default=settings.default_firm_id)
     ap.add_argument("--label", default="Issued from the command line")
-    ap.add_argument("--scopes", default="full", help="comma-separated: " + ",".join(keys.PERSON_SCOPES))
+    ap.add_argument("--scopes", "--scope", default="full", help="comma-separated: " + ",".join(keys.PERSON_SCOPES))
     ap.add_argument("--days", type=int, default=90, help=f"days the key lasts (1-{keys.MAX_DAYS})")
     a = ap.parse_args()
     scopes = [s.strip() for s in a.scopes.split(",") if s.strip()]

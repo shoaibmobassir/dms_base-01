@@ -48,7 +48,17 @@ def _hashes_for(filename: str) -> str:
     return _script_hashes(str(path), path.stat().st_mtime)
 
 
+ADDIN_PREFIX = "/ui/addin/"
+
+
 def csp_for(path: str) -> str:
+    if path.startswith(ADDIN_PREFIX):
+        # The Outlook / Word task panes and their sign-in dialog (plan 25 C): Office's own script, framed by Office only.
+        return (
+            "default-src 'self'; script-src 'self' https://appsforoffice.microsoft.com; "
+            "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; "
+            f"base-uri 'self'; form-action 'self'; frame-ancestors 'self' {OFFICE_FRAME_ANCESTORS}"
+        )
     if path.startswith("/ui/word-taskpane.html"):
         return (
             "default-src 'self'; "
@@ -102,6 +112,9 @@ class SecurityHeadersMiddleware:
             if message["type"] == "http.response.start":
                 headers = [(k, v) for k, v in message.get("headers", []) if k.lower() not in BASE_HEADERS]
                 headers += list(BASE_HEADERS.items())
+                if path.startswith(ADDIN_PREFIX):
+                    # Office's dialog answers its opener (messageParent); same-origin isolation would cut that line.
+                    headers = [(k, b"unsafe-none" if k == b"cross-origin-opener-policy" else v) for k, v in headers]
                 csp = csp_for(path)
                 if csp:
                     headers.append((b"content-security-policy", csp.encode()))

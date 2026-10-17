@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-DKj5X9O4.js";import{A as t}from"./primitives-CJ4OOzlL.js";import{t as n}from"./FullWordEditor-BMA4_1Z6.js";var r=e();function i(){let{id:e=``}=t();return(0,r.jsx)(n,{documentId:e})}export{i as FullEditorPage};

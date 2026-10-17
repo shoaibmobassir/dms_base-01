@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_the_sign_in_dialog_is_served_with_its_own_policy(client):
     r = client.get("/ui/word-signin.html")
-    assert r.status_code == 200 and "handoff/ticket" in r.text
+    assert r.status_code == 200 and "/api/auth/handoff/ticket" in r.text
     csp = r.headers["content-security-policy"]
     assert "https://appsforoffice.microsoft.com" in csp and "frame-ancestors 'none'" in csp and "'sha256-" in csp
 
@@ -22,6 +22,8 @@ def test_the_task_pane_sends_its_token_and_never_the_browser_cookie(client):
     html = r.text
     assert "Authorization" in html and "Bearer" in html and "credentials: 'omit'" in html
     assert "displayDialogAsync" in html and "word-signin.html" in html
+    assert "/api/auth/handoff/exchange" in html and "/api/addin/me" in html and "/api/word/search" in html
+    assert "/api/retrieval" not in html and "/api/people/me" not in html  # an add-in session reaches add-in routes only
     assert "FirmOS" not in html
     assert "frame-ancestors 'self' https://*.office.com" in r.headers["content-security-policy"]
 

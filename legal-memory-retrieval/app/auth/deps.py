@@ -22,6 +22,9 @@ def _key_holder(raw_key: str):
 
     try:
         return keys.lookup(raw_key)
+    except keys.KeyError_ as exc:  # revoked or expired: say which
+        _audit_denied(exc.detail.lower())
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
     except Exception as exc:
         logger.error("API key lookup failed: %s", exc)
         raise HTTPException(
@@ -30,10 +33,38 @@ def _key_holder(raw_key: str):
         ) from exc
 
 
-def _audit_denied(reason: str, member_id: str | None = None) -> None:
-    from app.audit import events as audit
+_ANON_WINDOW = 300.0        # seconds between audit entries for the same anonymous refusal
+_ANON_MAX_KEYS = 10_000
+_anon_seen: dict[tuple[str, str], list[float]] = {}  # (client address, reason) -> [last written, refused since]
 
-    audit.record("auth.request", member_id=member_id, outcome="denied", detail={"reason": reason})
+
+def _audit_denied(reason: str, member_id: str | None = None) -> None:
+    """Record a refused request.
+
+    A refusal tied to a person always goes into the audit trail. A refusal with no identity (no session, a bad key)
+    is anyone on the internet: writing each one into the hash-chained trail would let anonymous traffic queue every
+    audited action behind the chain's lock and grow a table that is never pruned. Those are logged, and written to
+    the trail at most once per address and reason every five minutes, with a count.
+    """
+    from app.audit import events as audit
+    from app.observability.request_id import current_client_ip
+
+    if member_id:
+        audit.record("auth.request", member_id=member_id, outcome="denied", detail={"reason": reason})
+        return
+    key = (current_client_ip() or "", reason)
+    now = time.monotonic()
+    logger.warning("refused anonymous request: %s (client %s)", reason, key[0] or "unknown")
+    seen = _anon_seen.get(key)
+    if seen and now - seen[0] < _ANON_WINDOW:
+        seen[1] += 1
+        return
+    if len(_anon_seen) >= _ANON_MAX_KEYS:
+        _anon_seen.clear()  # bounded memory; at worst one extra entry per address
+    suppressed = seen[1] if seen else 0
+    _anon_seen[key] = [now, 0]
+    audit.record("auth.request", member_id=None, outcome="denied",
+                 detail={"reason": reason, "refused_since_last_entry": suppressed, "window_seconds": int(_ANON_WINDOW)})
 
 
 _ACTIVE: dict[str, tuple[float, bool]] = {}
@@ -107,6 +138,10 @@ def _confine_service_account(request: Request, member_id: str | None) -> None:
 
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+# What an add-in's own session (a bearer token from a one-time ticket) may reach: the add-in routes, nothing else.
+ADDIN_PATHS = ("/api/addin/", "/api/word/")
+# Keys are told from add-in session tokens by their prefix (prc_ now; pk_ from the earlier key format).
+KEY_PREFIXES = ("prc_", "pk_")
 _LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
 
 
@@ -159,6 +194,23 @@ def _firm_for_request(member_id: str | None) -> str | None:
     return firm
 
 
+def _addin_session(request: Request, bearer: str, *, refuse: bool = True) -> str:
+    """The member of an add-in's bearer session, which reaches the add-in routes only."""
+    from app.auth import sessions
+
+    session = sessions.load(bearer)
+    if session is None or session.kind != "addin":
+        _audit_denied("expired, revoked or unknown add-in session")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Add-in session expired — sign in again")
+    if not request.url.path.startswith(ADDIN_PATHS):
+        _audit_denied("add-in session outside the add-in routes", member_id=session.member_id)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This sign-in is for the Office add-in only")
+    request.state.session_kind = "addin"
+    if refuse:
+        _refuse_inactive(session.member_id)
+    return session.member_id
+
+
 async def resolve_member(
     request: Request,
     x_api_key: str | None = Header(default=None),
@@ -194,6 +246,13 @@ def _resolve(
       2. X-Api-Key (service callers).
       X-Member-Id is never an identity; if sent, it must match the resolved member.
     """
+    bearer = _bearer(request)
+    if bearer and bearer.startswith(KEY_PREFIXES) and not x_api_key:
+        # A key sent the standard way (directories, AI clients): treated exactly as X-Api-Key.
+        x_api_key, bearer = bearer, None
+    if not settings.auth_enabled and bearer:
+        # An add-in's session means the same with sign-in off: never fall back to the header.
+        return _addin_session(request, bearer)
     if not settings.auth_enabled:
         # Dev mode trusts X-Member-Id. That is only safe on the
         # developer's own machine, so any other client address is refused.
@@ -218,27 +277,19 @@ def _resolve(
 
     from app.auth import sessions
 
-    bearer = _bearer(request)
-    if bearer and bearer.startswith("prc_") and not x_api_key:
-        # A key sent the standard way (directories, AI clients): treated exactly as X-Api-Key.
-        x_api_key, bearer = bearer, None
     if bearer and not x_api_key:
-        # A session token sent on purpose (the Word task pane). Nothing attaches it automatically, so it
-        # needs no CSRF token.
-        session = sessions.load(bearer)
-        if session is None:
-            _audit_denied("expired or revoked session token")
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired — sign in again")
-        member_id = session.member_id
+        # An Office add-in's own session. Not ambient like a cookie, so no CSRF token, but add-in routes only.
+        member_id = _addin_session(request, bearer, refuse=False)
     elif (token := request.cookies.get(sessions.SESSION_COOKIE)) and not x_api_key:
         session = sessions.load(token)
-        if session is None:
+        if session is None or session.kind != "browser":
             _audit_denied("expired or revoked session")
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired — sign in again")
         if request.method not in SAFE_METHODS and not sessions.csrf_ok(session, x_csrf_token):
             _audit_denied("missing or invalid CSRF token", member_id=session.member_id)
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CSRF token missing or invalid")
         member_id = session.member_id
+        request.state.session_kind = "browser"
     else:
         if not x_api_key:
             _audit_denied("no session or api key")

@@ -8,7 +8,6 @@ import hashlib
 import hmac
 import io
 import json
-import os
 from typing import Any, Dict, List, Tuple
 import zipfile
 
@@ -16,8 +15,11 @@ import zipfile
 class ManifestSigner:
     """Creates cryptographically verifiable legal export bundles."""
 
-    def __init__(self, signing_secret: str = "firmos-tamper-evident-export-signing-secret-2026"):
-        self.secret = os.environ.get("DOWNLOAD_SIGNING_SECRET", signing_secret).encode("utf-8")
+    def __init__(self, signing_secret: str | None = None):
+        from app.config import settings
+
+        secret = signing_secret or settings.download_signing_secret.strip() or settings.model_fields["download_signing_secret"].default
+        self.secret = secret.encode("utf-8")
 
     def build_signed_export_zip(
         self,

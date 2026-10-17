@@ -194,20 +194,52 @@ def complete_login(code: str, state: str) -> SignedIn:
     if not id_token:
         raise OIDCError("no id_token in token response")
     claims = verify_id_token(id_token, row["nonce"], cfg)
+    member_id, email, created = link_member(claims, cfg, firm_id)
+    return SignedIn(member_id=member_id, email=email, subject=str(claims["sub"]), next_path=row["next_path"],
+                    firm_id=firm_id, created=created)
 
-    email = (claims.get("email") or claims.get("preferred_username") or "").strip().lower()
-    # Entra ID omits email_verified for work accounts; its emails are tenant-managed.
-    verified = claims.get("email_verified", "login.microsoftonline.com" in cfg.issuer)
-    if not email or verified is False:
+
+def _email_of(claims: dict, issuer: str) -> str:
+    """The sign-in's email, if the provider vouches for it. Entra work accounts often carry it only as the
+    user principal name, which the firm's own tenant administers; it is accepted when it looks like an address."""
+    entra = "login.microsoftonline.com" in issuer
+    email = (claims.get("email") or "").strip().lower()
+    if not email and entra:
+        upn = (claims.get("preferred_username") or "").strip().lower()
+        email = upn if "@" in upn else ""
+    # Entra omits email_verified for work accounts (the address is tenant-managed); others must say true.
+    verified = claims.get("email_verified", entra)
+    if not email or verified is False or verified == "false":
         raise OIDCError("id_token has no verified email")
+    return email
+
+
+def link_member(claims: dict, cfg: IdpConfig, firm_id: str) -> tuple[str, str, bool]:
+    """The member of the firm this sign-in belongs to: (member_id, email, created).
+
+    The provider's (issuer, subject) pair never changes and is never reused, so after the first sign-in that is what
+    finds the person. Email is used only once, to link an account the first time (and only on one of the firm's
+    domains); a later change of email at the provider, or someone presenting another person's address, cannot move
+    an existing link. The deployment's own provider can be held to one Microsoft tenant (OIDC_TENANT_ID).
+    """
+    issuer, subject = str(claims["iss"]), str(claims["sub"])
+    tenant = claims.get("tid")
+    if settings.oidc_tenant_id and cfg.issuer.rstrip("/") == settings.oidc_issuer.rstrip("/") and tenant != settings.oidc_tenant_id:
+        raise OIDCError("sign-in from another Microsoft tenant")
     with connect("auth") as conn:
-        # A provider that serves many organisations (a consumer Google account, say) must not sign anyone into a
-        # firm that has said which domains are its own.
+        linked = conn.execute(
+            """SELECT i.member_id, m.email FROM member_identities i JOIN members m USING (member_id)
+               WHERE i.issuer = %s AND i.subject = %s AND m.firm_id = %s""", (issuer, subject, firm_id)).fetchone()
+        if linked:
+            conn.execute("UPDATE member_identities SET last_seen_at = now() WHERE issuer = %s AND subject = %s", (issuer, subject))
+            conn.commit()
+            return linked["member_id"], (linked["email"] or "").lower(), False
+        email = _email_of(claims, cfg.issuer)
+        # A provider that serves many organisations must not sign anyone into a firm that has named its domains.
         domains = [r["domain"] for r in conn.execute("SELECT domain FROM firm_domains WHERE firm_id = %s", (firm_id,))]
         if domains and email.rsplit("@", 1)[-1] not in domains:
             raise OIDCError(f"{email} is not on one of the firm's domains")
-        member = conn.execute("SELECT member_id, active FROM members WHERE firm_id = %s AND lower(email) = %s",
-                              (firm_id, email)).fetchone()
+        member = conn.execute("SELECT member_id FROM members WHERE firm_id = %s AND lower(email) = %s", (firm_id, email)).fetchone()
     created = False
     if member is None:
         member_id = _create_on_first_sign_in(firm_id, email, claims)
@@ -216,8 +248,16 @@ def complete_login(code: str, state: str) -> SignedIn:
         created = True
     else:
         member_id = member["member_id"]
-    return SignedIn(member_id=member_id, email=email, subject=str(claims["sub"]), next_path=row["next_path"],
-                    firm_id=firm_id, created=created)
+    with connect("auth") as conn:
+        other = conn.execute("SELECT subject FROM member_identities WHERE issuer = %s AND member_id = %s",
+                             (issuer, member_id)).fetchone()
+        if other:
+            # This person already signs in with another account at this provider: an address alone does not move it.
+            raise OIDCError(f"{email} is already linked to a different account at the identity provider")
+        conn.execute("""INSERT INTO member_identities (issuer, subject, member_id, tenant_id, email_at_link, firm_id)
+                        VALUES (%s, %s, %s, %s, %s, %s)""", (issuer, subject, member_id, tenant, email, firm_id))
+        conn.commit()
+    return member_id, email, created
 
 
 def _create_on_first_sign_in(firm_id: str, email: str, claims: dict) -> str | None:

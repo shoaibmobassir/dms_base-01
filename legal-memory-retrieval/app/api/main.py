@@ -25,8 +25,12 @@ from app.observability import redaction  # noqa: E402
 
 redaction.install()
 
-if settings.env == "production" and (_problems := settings.production_problems()):
+_problems = settings.production_problems()
+if settings.env == "production" and _problems:
     raise RuntimeError("Refusing to start with unsafe production settings:\n  - " + "\n  - ".join(_problems))
+if _problems and settings.auth_enabled:
+    # Sign-in is on, so this server is meant for real people, yet ENV is not "production": say what is unsafe.
+    logger.warning("This server would refuse to start with ENV=production:\n  - %s", "\n  - ".join(_problems))
 
 
 
@@ -71,6 +75,9 @@ async def lifespan(_app: FastAPI):
         from app.integrations import webhooks
 
         webhooks.start()  # tells other systems what the audit trail records
+        from app.connectors import mailboxes
+
+        mailboxes.start()  # files what lands in linked mail folders (only with FEATURE_MAIL_SYNC and Nango set up)
     yield
     await close_pool()
     loop_workers.shutdown()

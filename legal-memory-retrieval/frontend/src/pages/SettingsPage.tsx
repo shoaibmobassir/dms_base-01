@@ -10,6 +10,8 @@ import { useTheme, type Theme } from "@/lib/theme";
 import { initials, useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 import { SecuritySection } from "@/components/settings/SecuritySection";
+import { IfFeature } from "@/components/common/IfFeature";
+import { MyMailboxes } from "@/components/connectors/Mailboxes";
 
 export function SettingsPage() {
   // Deep links such as /settings#teams (the old /teams route redirects here).
@@ -70,6 +72,10 @@ export function SettingsPage() {
       </section>
 
       <SecuritySection />
+
+      <IfFeature feature="mail_sync">
+        <MyMailboxes />
+      </IfFeature>
 
       <section className="max-w-2xl" id="appearance">
         <SectionLabel>Appearance</SectionLabel>

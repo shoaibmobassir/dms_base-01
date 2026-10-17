@@ -30,6 +30,16 @@ which encrypts SSO client secrets and authenticator secrets, and without an http
 Without `APP_DATABASE_URL` (development) the API runs as the owner, which only works for a single firm. It logs an
 error at start if a database like that holds more than one firm.
 
+### Connections
+
+Each API worker process holds three pools:
+- the request login, up to `DB_POOL_MAX_SIZE` (default 20), plus a small pool per background event loop;
+- the sign-in login and the owner login, 4 each.
+
+Plan Postgres `max_connections` for workers × (`DB_POOL_MAX_SIZE` + about 30), plus the ingest workers, plus
+headroom. Or put PgBouncer in transaction mode in front. If it is too low you will see `remaining connection slots
+are reserved` and requests that wait.
+
 ## 2. Firms
 
 Firms are made by the operator, never through the API:
@@ -110,7 +120,7 @@ Rules for every key:
 - What a key does is recorded on the audit trail with the key's id.
 - A key may be sent as `X-Api-Key` or `Authorization: Bearer`.
 
-## 6. The Word add-in
+## 6. The Word and Outlook add-ins
 
 ```
 python scripts/word_manifest.py --base-url https://dms.northgate.example --out word-addin/manifest.xml
@@ -119,9 +129,12 @@ python scripts/word_manifest.py --base-url https://dms.northgate.example --out w
 Upload the manifest in the Microsoft 365 admin centre (Integrated apps), and switch the assistant feature
 (`FEATURE_ASSISTANT`) on.
 
-The pane signs in through a window on this server. The window holds the browser session and gets a one-time ticket. The
-pane trades the ticket for a session of its own and sends it as a bearer token. The pane never sees the
-browser's cookie.
+The pane signs in through a window on this server (`/ui/word-signin.html`; Outlook uses `/ui/addin/connect.html`).
+The window holds the browser session and gets a one-time ticket. The pane trades the ticket for a session of its
+own and sends it as a bearer token. The pane never sees the browser's cookie.
+
+That session lasts 12 hours. It reaches only the add-in routes (`/api/addin/`, `/api/word/`), cannot ask for
+further tickets, and ends with the person's other sessions.
 
 ## 7. Checks
 

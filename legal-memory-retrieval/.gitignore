@@ -11,6 +11,7 @@ evals/runs/
 
 # Production env, build output, browser-test artefacts
 .env.production
+.env.nango
 frontend/test-results/
 frontend/playwright-report/
 

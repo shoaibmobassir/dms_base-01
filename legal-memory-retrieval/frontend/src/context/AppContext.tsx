@@ -14,7 +14,7 @@ import type { FirmProfile, Person } from '@/api/types'
 
 const PERSONA_KEY = 'precentis.persona'
 const API_KEY = 'precentis.apiKey'
-const RETURN_PAGES = ['/ui/word-signin.html']
+const RETURN_PAGES = ['/ui/word-signin.html', '/ui/addin/connect.html']
 
 function readStore(store: 'local' | 'session', key: string): string | null {
   try {

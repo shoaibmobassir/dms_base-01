@@ -20,6 +20,7 @@ FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "research": ("caselaw",),
     "projects": ("projects",),
     "knowledge": ("knowledge",),
+    "mail_sync": ("connectors",),
 }
 
 # The editor service also carries check-out locks, version compare, restore and history,
@@ -52,6 +53,7 @@ def surface(s: Settings) -> dict[str, bool]:
         "projects": s.feature_projects and s.workbench_enabled,
         "knowledge": s.feature_knowledge,
         "mail_sync": s.feature_mail_sync,
+        "mcp": s.feature_mcp,
         "workbench": s.workbench_enabled,
     }
 
@@ -189,6 +191,11 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
 
     mount("me", personal_routes.router)
 
+    # The Outlook and Word add-ins (plan 25): their one-time-ticket sessions reach these routes and no others.
+    from app.api.routers import addin as addin_routes
+
+    mount("addin", addin_routes.router, listed=False)
+
     # Email filing (plan 21 S13b). The hand-over point is called by the mail server with a shared secret, so it
     # is mounted without a member identity; everything else on the service needs one.
     from app.api.routers import mail as mail_routes
@@ -228,6 +235,12 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
 
     if "scim" not in off:
         app.include_router(scim_routes.router, prefix="/scim/v2", dependencies=[Depends(resolve_member)])
+    # Mailboxes through Nango and folders linked to matters (plan 25 B); only with FEATURE_MAIL_SYNC.
+    from app.api.routers import connectors as connector_routes
+
+    mount("connectors", connector_routes.router)
+    if "connectors" not in off:
+        app.include_router(connector_routes.public_router, prefix="/api/connectors")
     if s.feature_mcp:  # a person's own AI client: search and fetch under that person's access (plan 23 pile 3)
         from app.api.routers import mcp as mcp_routes
 

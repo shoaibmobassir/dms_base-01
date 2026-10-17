@@ -111,16 +111,19 @@ def main() -> int:
               "the directory cannot see the first firm's people")
 
         print("Word add-in")
-        ticket = web.post("/api/word/handoff/ticket", headers=csrf)
+        ticket = web.post("/api/auth/handoff/ticket", headers=csrf)
         check(ticket.status_code == 200, "the browser session gets a one-time ticket")
         if ticket.status_code == 200:
             pane = httpx.Client(base_url=base, timeout=30)
-            ex = pane.post("/api/word/handoff/exchange", json={"ticket": ticket.json()["ticket"]})
+            ex = pane.post("/api/auth/handoff/exchange", json={"ticket": ticket.json()["ticket"]})
             check(ex.status_code == 200, "the pane trades it for a session")
-            bearer = {"Authorization": f"Bearer {ex.json().get('session_token', '')}"}
-            check(pane.get("/api/people/me", headers=bearer).json().get("person", {}).get("member_id") == made.admin_member_id,
-                  "the pane acts as the person")
-            check(pane.post("/api/word/handoff/exchange", json={"ticket": ticket.json()["ticket"]}).status_code == 401, "a ticket works once")
+            bearer = {"Authorization": f"Bearer {ex.json().get('token', '')}"}
+            check(pane.get("/api/addin/me", headers=bearer).json().get("member_id") == made.admin_member_id, "the pane acts as the person")
+            check(pane.get("/api/people/me", headers=bearer).status_code == 403, "the pane's session reaches the add-in routes only")
+            check(pane.post("/api/auth/handoff/ticket", headers=bearer).status_code == 403, "the pane cannot ask for more tickets")
+            check(pane.post("/api/auth/handoff/exchange", json={"ticket": ticket.json()["ticket"]}).status_code == 401, "a ticket works once")
+            check(pane.post("/api/auth/addin/logout", headers=bearer).status_code == 204
+                  and pane.get("/api/addin/me", headers=bearer).status_code == 401, "signing the pane out ends its session")
 
         print("Signing out")
         check(web.post("/api/auth/logout", headers=csrf).status_code == 204, "sign-out")

@@ -238,21 +238,21 @@
     }
 
     async function exchange(ticket) {
-      const res = await fetch('/api/word/handoff/exchange', {
+      const res = await fetch('/api/auth/handoff/exchange', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
         body: JSON.stringify({ ticket }),
       });
       if (!res.ok) throw new Error('Sign-in did not complete (' + res.status + ')');
       const data = await res.json();
-      token = data.session_token;
+      token = data.token;
       try { sessionStorage.setItem(TOKEN_KEY, token); } catch (e) { /* kept in memory only */ }
       await whoAmI();
     }
 
     async function whoAmI() {
       try {
-        const me = await api('/api/people/me', { method: 'GET' });
-        setSignedIn(true, me.person && me.person.name);
+        const me = await api('/api/addin/me', { method: 'GET' });
+        setSignedIn(true, me.name);
       } catch (e) {
         setSignedIn(false);
       }
@@ -284,7 +284,12 @@
       });
     }
 
-    function signOut() {
+    async function signOut() {
+      // End the pane's session on the server too, not only here.
+      if (token) {
+        try { await fetch('/api/auth/addin/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, credentials: 'omit' }); }
+        catch (e) { /* signed out locally either way */ }
+      }
       forget();
     }
 
@@ -392,7 +397,7 @@
       if (!q.trim()) return;
       resBox.replaceChildren(statusLine('Searching...', '#9CA3AF'));
       try {
-        const data = await api('/api/retrieval', {
+        const data = await api('/api/word/search', {
           method: 'POST',
           body: JSON.stringify({ query: q, k: 3 })
         });

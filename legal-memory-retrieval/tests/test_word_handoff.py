@@ -30,12 +30,16 @@ def test_ticket_is_for_the_caller_whatever_the_body_says(client, seeded):
 
 def test_exchange_gives_a_session_that_works_as_a_bearer_token(pane):
     web, ticket = pane
-    ex = web.post("/api/word/handoff/exchange", json={"ticket": ticket})
+    ex = web.post("/api/auth/handoff/exchange", json={"ticket": ticket})
     assert ex.status_code == 200 and ex.json()["member_id"] == MEMBER
-    token = ex.json()["session_token"]
-    assert not token.startswith("SES-")
-    me = web.get("/api/people/me", headers={"Authorization": f"Bearer {token}"})
-    assert me.status_code == 200 and me.json()["person"]["member_id"] == MEMBER
+    token = ex.json()["token"]
+    me = web.get("/api/addin/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code == 200 and me.json()["member_id"] == MEMBER
+    # An add-in's session reaches the add-in routes only.
+    assert web.get("/api/people/me", headers={"Authorization": f"Bearer {token}"}).status_code == 403
+    assert web.get("/api/matters", headers={"Authorization": f"Bearer {token}"}).status_code == 403
+    # Nor can it ask for further tickets (it could otherwise keep itself alive).
+    assert web.post("/api/word/handoff/ticket", headers={"Authorization": f"Bearer {token}"}).status_code == 403
     ok = web.post("/api/word/analyze-selection", json={"selection_text": " "}, headers={"Authorization": f"Bearer {token}"})
     assert ok.status_code == 400  # past the identity check, refused for the empty selection
 
@@ -62,7 +66,7 @@ def test_an_invented_bearer_token_is_refused(pane):
 
 def test_revoking_the_member_ends_the_pane_session(pane):
     web, ticket = pane
-    token = web.post("/api/word/handoff/exchange", json={"ticket": ticket}).json()["session_token"]
+    token = web.post("/api/word/handoff/exchange", json={"ticket": ticket}).json()["token"]
     from app.auth import sessions
 
     sessions.revoke_all(MEMBER)

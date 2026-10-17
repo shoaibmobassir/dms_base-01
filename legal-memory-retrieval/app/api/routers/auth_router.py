@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from app.audit import events as audit
-from app.auth import local, oidc, public_firm, sessions
+from app.auth import handoff, local, oidc, public_firm, sessions
 from app.auth.deps import resolve_member
 from app.config import settings
 from app.db.connection import connect
@@ -225,6 +225,60 @@ def logout(request: Request) -> Response:
         with use_firm(firm_of(member)):
             audit.record("auth.sign_out", member_id=member)
     return response
+
+
+# ── Office add-ins: a one-time ticket from the browser, spent once for a session of the add-in's own ────────
+
+class ExchangeBody(BaseModel):
+    ticket: str = Field(min_length=10, max_length=200)
+
+
+def browser_only(request: Request) -> None:
+    """Tickets are asked for by a person in the browser. Neither a key nor an add-in's own session may ask for one,
+    so a leaked key or add-in token cannot keep making itself new sessions."""
+    if getattr(request.state, "key_id", None) or getattr(request.state, "session_kind", None) == "addin":
+        raise HTTPException(status_code=403, detail="Ask for a sign-in ticket from Precentis in the browser")
+
+
+@router.post("/handoff/ticket")
+def handoff_ticket(request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    """The signed-in browser asks for a one-time ticket to hand to an Office add-in (five minutes, one use)."""
+    if not member_id:
+        raise HTTPException(status_code=401, detail="Sign in first")
+    browser_only(request)
+    ticket, expires = handoff.create_ticket(member_id)
+    audit.record("auth.handoff_ticket", member_id=member_id, detail={"purpose": "addin"})
+    return {"ticket": ticket, "expires_at": expires.isoformat(), "expires_in_seconds": handoff.TICKET_TTL_SECONDS}
+
+
+@router.post("/handoff/exchange")
+def handoff_exchange(body: ExchangeBody, request: Request) -> dict:
+    """An add-in spends its ticket for a session of its own, sent afterwards as ``Authorization: Bearer``."""
+    from app.auth import throttle
+
+    if not throttle.hit(f"handoff:{current_client_ip() or '-'}", limit=20, window_seconds=300):
+        raise HTTPException(status_code=429, detail="Too many attempts; wait a few minutes")
+    session = handoff.exchange_ticket(body.ticket, ip=current_client_ip() or None, user_agent=request.headers.get("user-agent"))
+    if session is None:
+        audit.record("auth.handoff_exchange", member_id=None, outcome="denied", detail={"reason": "unknown, used or expired ticket"})
+        raise HTTPException(status_code=401, detail="This sign-in link has expired or was already used. Sign in again.")
+    with use_firm(session["firm_id"]):
+        audit.record("auth.handoff_exchange", member_id=session["member_id"], detail={"kind": "addin"})
+    return session
+
+
+@router.post("/addin/logout", status_code=204)
+def addin_logout(request: Request) -> Response:
+    """Sign the add-in out: its bearer session ends at once."""
+    header = request.headers.get("authorization") or ""
+    token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+    member = sessions.revoke(token) if token else None
+    if member:
+        from app.auth.deps import firm_of
+
+        with use_firm(firm_of(member)):
+            audit.record("auth.sign_out", member_id=member, detail={"kind": "addin"})
+    return Response(status_code=204)
 
 
 # ── administrators ───────────────────────────────────────────────────────────

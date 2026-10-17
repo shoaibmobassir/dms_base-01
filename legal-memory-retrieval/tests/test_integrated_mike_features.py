@@ -127,14 +127,19 @@ async def test_clause_diff_service():
 # 5. Word Taskpane Auth Handoff & Selection Router
 # -----------------------------------------------------------------------------
 def test_auth_handoff_ticket_lifecycle():
-    ticket = handoff.create_ticket("MEM-00001")
+    from app.auth import sessions
+
+    ticket, _ = handoff.create_ticket("MEM-00001")
     assert ticket.startswith("TKT-")
 
-    # Spend once -> the member it was made for
-    assert handoff.spend_ticket(ticket) == "MEM-00001"
+    # Exchange once -> succeeds, with a real add-in session
+    session = handoff.exchange_ticket(ticket)
+    assert session is not None
+    assert session["member_id"] == "MEM-00001" and session["token"]
 
     # Replay -> fails (one-time token)
-    assert handoff.spend_ticket(ticket) is None
+    assert handoff.exchange_ticket(ticket) is None
+    sessions.revoke(session["token"])
 
 
 def test_word_selection_api(client):
