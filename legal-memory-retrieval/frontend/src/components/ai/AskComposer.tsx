@@ -36,7 +36,7 @@ export function AskComposer({
 
   return (
     <div className={cn("animate-rise", large && "mx-auto max-w-3xl")} data-testid="ask-composer">
-      <div className="rounded-xl border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02)] transition-all focus-within:border-wine/50 focus-within:ring-1 focus-within:ring-wine/20">
+      <div className="rounded-xl border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02)] transition-all focus-within:border-wine/60 focus-within:ring-2 focus-within:ring-wine/30">
         <div className="flex items-start gap-3 px-5 pt-5">
           <Icon name="menu_book" className="mt-1 text-wine" />
           <textarea
@@ -68,7 +68,7 @@ export function AskComposer({
             onClick={() => submit()}
             disabled={!q.trim()}
             data-testid="ask-submit"
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.98] disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100"
           >
             {followUpOf ? "Ask follow-up" : "Ask the Firm"} <Icon name="arrow_forward" style={{ fontSize: 16 }} />
           </button>

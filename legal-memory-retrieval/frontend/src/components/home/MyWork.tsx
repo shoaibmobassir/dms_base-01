@@ -18,7 +18,7 @@ export function MyWork() {
   return (
     <section className="space-y-4" data-testid="my-work">
       <SectionLabel>Needs your attention</SectionLabel>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
         {w.due.length > 0 && (
           <Card title={w.due.some((d) => d.overdue) ? "Your deadlines: missed and next two weeks" : "Due in the next two weeks"} icon="event">
             {(["missed", "next"] as const).map((group) => {

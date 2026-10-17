@@ -68,7 +68,7 @@ def my_work(conn, member_id: str | None) -> dict[str, Any]:
             ORDER BY next_due NULLS LAST, m.title LIMIT 50""", params).fetchall()
     mine = [m["matter_id"] for m in matters]
     due = conn.execute(
-        f"""SELECT cd.deadline_id, cd.matter_id, m.matter_code, cd.title, cd.kind, cd.due_date, cd.owner_member_id,
+        f"""SELECT cd.deadline_id, cd.matter_id, m.matter_code, m.title AS matter_title, cd.title, cd.kind, cd.due_date, cd.owner_member_id,
                    cd.due_date < current_date AS overdue
             FROM court_deadlines cd JOIN matters m USING (matter_id) LEFT JOIN permissions p ON p.matter_id = m.matter_id
             WHERE cd.status = 'open' AND cd.due_date <= current_date + 14

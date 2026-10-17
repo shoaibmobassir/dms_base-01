@@ -58,7 +58,10 @@ async function signIn(browser, who, { viewport = { width: 1440, height: 900 } } 
   const stateFile = path.join(STATE, `state-${who}.json`)
   if (fs.existsSync(stateFile) && Date.now() - fs.statSync(stateFile).mtimeMs < 6 * 3600e3) {
     const ctx = await browser.newContext({ viewport, storageState: stateFile })
-    const ok = await (await ctx.newPage()).evaluate(async (base) => (await fetch(base + "/api/auth/session")).ok, BASE).catch(() => false)
+    // Ask the server from a page on its own origin (a blank page cannot send the session cookie).
+    const probe = await ctx.newPage()
+    const ok = await probe.request.get(BASE + "/api/auth/session").then((r) => r.ok()).catch(() => false)
+    await probe.close()
     if (ok) return ctx
     await ctx.close()
   }

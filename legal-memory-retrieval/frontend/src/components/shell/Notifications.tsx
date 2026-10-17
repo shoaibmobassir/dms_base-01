@@ -45,7 +45,7 @@ export function Notifications() {
             {overdue.slice(0, 5).map((d) => (
               <Link key={d.deadline_id} to={`/matters/${d.matter_id}?tab=deadlines`} className={row}>
                 <span className="block truncate">{d.title}</span>
-                <span className="block text-xs text-destructive">Overdue since {formatDate(d.due_date)} · {d.matter_code}</span>
+                <span className="block truncate text-xs text-destructive">Missed on {formatDate(d.due_date)} · {d.matter_title ?? d.matter_code}</span>
               </Link>
             ))}
             {comments.slice(0, 5).map((c) => (

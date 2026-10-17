@@ -17,6 +17,9 @@ import { useApp } from "@/context/AppContext";
 import { can, useMyAccess } from "@/api/access";
 import { apiFetch } from "@/api/client";
 import { onSurface, useSurface, type Feature } from "@/api/surface";
+import { cn } from "@/lib/utils";
+
+type Entry = { id: string; label: string; icon: string; words?: string; testId?: string; accent?: boolean; run: () => void };
 
 const QUICK_LINKS: { label: string; to: string; icon: string; feature?: Feature }[] = [
   { label: "Home", to: "/", icon: "home" },
@@ -128,11 +131,40 @@ export function CommandPalette({
     .map((kind) => ({ kind, rows: results.filter((r) => r.kind === kind) }))
     .filter((g) => g.rows.length > 0);
 
+  // Pages and actions are one list. Empty box: all of them, actions first. Typing: only those that match, first, so
+  // "calendar" or "new matter" is the first row and Enter takes it.
+  const showAdmin = ["settings.manage", "users.manage", "roles.manage", "teams.manage", "auth.manage", "walls.manage", "audit.read", "records.manage", "integrations.manage"].some((p) => can(myAccess.data, p));
+  const actions: Entry[] = [
+    ...(surface.assistant ? [{ id: "new-conversation", label: "New Assistant conversation", icon: "edit_note", words: "draft chat", testId: "command-new-conversation", run: () => go("/chat"), accent: true }] : []),
+    ...(can(myAccess.data, "content.edit") ? [{ id: "add-documents", label: "Add documents to a matter", icon: "upload_file", words: "upload file", testId: "command-add-documents", run: () => go("/documents?add=1"), accent: true }] : []),
+    ...(surface.projects && can(myAccess.data, "content.edit") ? [{ id: "new-project", label: "New project", icon: "create_new_folder", words: "start", testId: "command-new-project", run: () => go("/projects?new=1"), accent: true }] : []),
+    ...(surface.projects && can(myAccess.data, "content.edit") ? [{ id: "upload-library", label: "Upload to My library", icon: "person_book", words: "personal files", run: () => go("/library"), accent: true }] : []),
+    ...(can(myAccess.data, "matters.create") ? [{ id: "new-matter", label: "New matter", icon: "add", words: "open start", run: () => go("/matters?new=1"), accent: true }] : []),
+    { id: "theme", label: `Switch to ${theme === "dark" ? "light" : "dark"} theme`, icon: "contrast", words: "dark light mode appearance", run: () => { setTheme(theme === "dark" ? "light" : "dark"); setOpen(false); } },
+    ...(surface.assistant ? [{ id: "history", label: "Open conversation history", icon: "history", words: "recent conversations", run: () => go("/chat?history=open") }] : []),
+  ];
+  const pages: Entry[] = [
+    ...onSurface(QUICK_LINKS, surface).map((l) => ({ id: l.to, label: l.label, icon: l.icon, run: () => go(l.to) })),
+    { id: "/updates", label: "Updates", icon: "notifications", words: "news following waiting", run: () => go("/updates") },
+    { id: "/settings", label: "Settings", icon: "settings", words: "profile access keys password", run: () => go("/settings") },
+    ...(showAdmin ? [{ id: "/admin", label: "Admin", icon: "admin_panel_settings", words: "administration roles teams walls audit records", run: () => go("/admin") }] : []),
+  ];
+  const needle = input.trim().toLowerCase();
+  const matches = (e: Entry) => needle.split(/\s+/).every((w) => `${e.label} ${e.words ?? ""}`.toLowerCase().includes(w));
+  const matchedEntries = needle ? [...actions, ...pages].filter(matches) : [];
+
+  const row = (e: Entry) => (
+    <CommandItem key={e.id} value={`${e.id} ${e.label}`} onSelect={e.run} data-testid={e.testId}>
+      <Icon name={e.icon} className={cn("mr-2", e.accent ? "text-wine" : "text-muted-foreground")} style={{ fontSize: 18 }} />
+      {e.label}
+    </CommandItem>
+  );
+
   return (
     // Server-side search: cmdk's own filtering is off so results aren't re-filtered locally.
     <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
       <CommandInput
-        placeholder="Search matters, documents, clients, people…"
+        placeholder="Search matters, documents, clients, people… or type a page or action"
         value={input}
         onValueChange={setInput}
         data-testid="command-input"
@@ -148,8 +180,8 @@ export function CommandPalette({
             </button>
           </PaletteNote>
         )}
-        {q.length >= 2 && search.isFetching && groups.length === 0 && <PaletteNote>Searching…</PaletteNote>}
-        {q.length >= 2 && !search.isError && !search.isFetching && groups.length === 0 && yours.length === 0 && (
+        {q.length >= 2 && search.isFetching && groups.length === 0 && matchedEntries.length === 0 && <PaletteNote>Searching…</PaletteNote>}
+        {q.length >= 2 && !search.isError && !search.isFetching && groups.length === 0 && yours.length === 0 && matchedEntries.length === 0 && (
           <PaletteNote testId="search-empty">No matches in titles or document text within your access scope.</PaletteNote>
         )}
 
@@ -162,23 +194,7 @@ export function CommandPalette({
           </CommandGroup>
         )}
 
-        {input.trim().length >= 2 && (
-          <CommandGroup heading="Search">
-            <CommandItem value={`search-all ${input}`} onSelect={() => go(`/search?q=${encodeURIComponent(input.trim())}`)} data-testid="command-search-all">
-              <Icon name="search" className="mr-2 text-wine" style={{ fontSize: 18 }} />
-              See all results for “{input.trim()}”
-            </CommandItem>
-          </CommandGroup>
-        )}
-
-        {input.trim() && surface.ask && (
-          <CommandGroup heading="Ask">
-            <CommandItem value={`ask ${input}`} onSelect={() => go(`/ask?q=${encodeURIComponent(input.trim())}`)}>
-              <Icon name="manage_search" className="mr-2 text-wine" style={{ fontSize: 18 }} />
-              Ask the Firm: “{input.trim()}”
-            </CommandItem>
-          </CommandGroup>
-        )}
+        {matchedEntries.length > 0 && <CommandGroup heading="Pages and actions">{matchedEntries.map(row)}</CommandGroup>}
 
         {yours.length > 0 && (
           <CommandGroup heading="Your files" data-testid="palette-your-files">
@@ -186,7 +202,7 @@ export function CommandPalette({
               <CommandItem key={`own-${d.document_id}`} value={`own-${d.document_id}`} onSelect={() => go(`/documents/${d.document_id}`)}>
                 <Icon name={d.home_kind === "project" ? "folder_special" : "person_book"} className="mr-2 text-muted-foreground" style={{ fontSize: 18 }} />
                 <span className="min-w-0 flex-1 truncate">{d.title}</span>
-                <span className="ml-2 truncate text-xs text-muted-foreground">{d.home_label}</span>
+                <span className="ml-2 hidden truncate text-xs text-muted-foreground sm:inline">{d.home_label}</span>
               </CommandItem>
             ))}
           </CommandGroup>
@@ -195,79 +211,55 @@ export function CommandPalette({
           <CommandGroup key={kind} heading={KIND[kind].heading}>
             {rows.slice(0, 6).map((r) => (
               <CommandItem key={`${kind}-${r.id}`} value={`${kind}-${r.id}`} onSelect={() => go(`${KIND[kind].path}/${r.id}`)}>
-                <Icon name={KIND[kind].icon} className="mr-2 text-muted-foreground" style={{ fontSize: 18 }} />
+                <Icon name={KIND[kind].icon} className="mr-2 shrink-0 text-muted-foreground" style={{ fontSize: 18 }} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{r.title}</span>
+                  {r.subtitle && <span className="block truncate text-xs text-muted-foreground sm:hidden">{r.subtitle}</span>}
                   {r.match_kind === "content" && r.snippet && <Snippet text={r.snippet} />}
                 </span>
-                {r.subtitle && <span className="ml-2 truncate text-xs text-muted-foreground">{r.subtitle}</span>}
+                {r.subtitle && <span className="ml-2 hidden max-w-[40%] truncate text-xs text-muted-foreground sm:inline">{r.subtitle}</span>}
               </CommandItem>
             ))}
           </CommandGroup>
         ))}
 
+        {input.trim().length >= 2 && (
+          <CommandGroup heading="More">
+            <CommandItem value={`search-all ${input}`} onSelect={() => go(`/search?q=${encodeURIComponent(input.trim())}`)} data-testid="command-search-all">
+              <Icon name="search" className="mr-2 text-wine" style={{ fontSize: 18 }} />
+              See all results for “{input.trim()}”
+            </CommandItem>
+            {surface.ask && (
+              <CommandItem value={`ask ${input}`} onSelect={() => go(`/ask?q=${encodeURIComponent(input.trim())}`)}>
+                <Icon name="manage_search" className="mr-2 text-wine" style={{ fontSize: 18 }} />
+                Ask the Firm: “{input.trim()}”
+              </CommandItem>
+            )}
+          </CommandGroup>
+        )}
+        {input.trim().length === 1 && surface.ask && (
+          <CommandGroup heading="More">
+            <CommandItem value={`ask ${input}`} onSelect={() => go(`/ask?q=${encodeURIComponent(input.trim())}`)}>
+              <Icon name="manage_search" className="mr-2 text-wine" style={{ fontSize: 18 }} />
+              Ask the Firm: “{input.trim()}”
+            </CommandItem>
+          </CommandGroup>
+        )}
+
         {!input.trim() && (
           <>
-            <CommandGroup heading="Actions">
-              {surface.assistant && (
-              <CommandItem value="new assistant conversation" onSelect={() => go("/chat")} data-testid="command-new-conversation">
-                <Icon name="edit_note" className="mr-2 text-wine" style={{ fontSize: 18 }} />
-                New Assistant conversation
-              </CommandItem>
-              )}
-              {can(myAccess.data, "content.edit") && (
-              <CommandItem value="add documents upload matter" onSelect={() => go("/documents?add=1")} data-testid="command-add-documents">
-                <Icon name="upload_file" className="mr-2 text-wine" style={{ fontSize: 18 }} />
-                Add documents to a matter
-              </CommandItem>
-              )}
-              {surface.projects && (
-              <CommandItem value="new project workspace" onSelect={() => go("/projects?new=1")} data-testid="command-new-project">
-                <Icon name="create_new_folder" className="mr-2 text-wine" style={{ fontSize: 18 }} />
-                New project
-              </CommandItem>
-              )}
-              {surface.projects && can(myAccess.data, "content.edit") && (
-              <CommandItem value="upload to my library personal files" onSelect={() => go("/library")}>
-                <Icon name="person_book" className="mr-2 text-wine" style={{ fontSize: 18 }} />
-                Upload to My library
-              </CommandItem>
-              )}
-              {can(myAccess.data, "matters.create") && (
-              <CommandItem value="new matter" onSelect={() => go("/matters?new=1")}>
-                <Icon name="add" className="mr-2 text-wine" style={{ fontSize: 18 }} />
-                New matter
-              </CommandItem>
-              )}
-              <CommandItem
-                value="toggle theme dark light"
-                onSelect={() => {
-                  setTheme(theme === "dark" ? "light" : "dark");
-                  setOpen(false);
-                }}
-              >
-                <Icon name="contrast" className="mr-2 text-muted-foreground" style={{ fontSize: 18 }} />
-                Switch to {theme === "dark" ? "light" : "dark"} theme
-              </CommandItem>
-              {surface.assistant && (
-              <CommandItem value="recent conversations history" onSelect={() => go("/chat?history=open")}>
-                <Icon name="history" className="mr-2 text-muted-foreground" style={{ fontSize: 18 }} />
-                Open conversation history
-              </CommandItem>
-              )}
-            </CommandGroup>
+            <CommandGroup heading="Actions">{actions.map(row)}</CommandGroup>
             <CommandSeparator />
-            <CommandGroup heading="Navigate">
-              {onSurface(QUICK_LINKS, surface).map((link) => (
-                <CommandItem key={link.to} value={link.label} onSelect={() => go(link.to)}>
-                  <Icon name={link.icon} className="mr-2 text-muted-foreground" style={{ fontSize: 18 }} />
-                  {link.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            <CommandGroup heading="Go to">{pages.map(row)}</CommandGroup>
           </>
         )}
       </CommandList>
+      <div className="flex items-center gap-4 border-t border-border px-3 py-2 text-xs text-muted-foreground" aria-hidden>
+        <span>↵ open</span>
+        <span>↑↓ move</span>
+        <span>esc close</span>
+        <span className="ml-auto hidden sm:inline">Type a document number such as 6765 to open it</span>
+      </div>
     </CommandDialog>
   );
 }

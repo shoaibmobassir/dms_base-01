@@ -6,13 +6,13 @@ import { DataTable, type TableSort } from "@/components/common/DataTable";
 import { BulkBar } from "@/components/common/BulkBar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
-import { Action, EmptyState, PageHeader, SearchField, StatusLabel } from "@/components/common/primitives";
+import { Action, EmptyState, Icon, PageHeader, SearchField, StatusLabel } from "@/components/common/primitives";
 import { can, useMyAccess } from "@/api/access";
 import { NewMatterDialog } from "@/components/matter/MatterEditors";
 import { Pager, QueryState } from "@/components/common/QueryState";
 import { PAGE_SIZE, setPinned, useMatters } from "@/api/resources";
 import type { Matter } from "@/api/types";
-import { formatDate } from "@/lib/format";
+import { formatDate, isOverdue } from "@/lib/format";
 import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
@@ -216,7 +216,10 @@ export function MattersPage() {
                   render: (m) =>
                     m.next_deadline_date ? (
                       <div className="text-sm" title={m.next_deadline_title ?? undefined}>
-                        <div className="tabular-nums">{formatDate(m.next_deadline_date)}</div>
+                        <div className={isOverdue(m.next_deadline_date) ? "flex items-center gap-1 font-medium tabular-nums text-destructive" : "tabular-nums"}>
+                          {isOverdue(m.next_deadline_date) && <Icon name="error" style={{ fontSize: 14 }} aria-label="Missed" />}
+                          {formatDate(m.next_deadline_date)}
+                        </div>
                         <div className="max-w-[200px] truncate text-xs text-muted-foreground">{m.next_deadline_title}</div>
                       </div>
                     ) : (

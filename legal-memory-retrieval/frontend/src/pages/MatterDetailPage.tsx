@@ -4,6 +4,7 @@ import { FollowButton } from "@/pages/UpdatesPage";
 import { ExportMatterItem, MatterRecordBanner } from "@/components/matter/RecordStatus";
 import { MatterEmails } from "@/components/matter/MatterEmails";
 import { MatterTemplateDialog } from "@/components/matter/MatterTemplate";
+import { apiFetch } from "@/api/client";
 import { firmError, updateMatter } from "@/api/firm";
 import { useFirmWrite } from "@/components/matter/MatterEditors";
 import { ProfileCard, ProfileDialog } from "@/components/profile/ProfileFields";
@@ -348,7 +349,10 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
           </button>
           <button type="button" onClick={() => onTab("Deadlines")} className="hover:text-wine">
             <span className="font-display text-2xl text-ink">{upcoming.data ? openDeadlines.length : "·"}</span>{" "}
-            <span className="text-muted-foreground">open {openDeadlines.length === 1 ? "deadline" : "deadlines"}</span>
+            <span className="text-muted-foreground">
+              open {openDeadlines.length === 1 ? "deadline" : "deadlines"}
+              {openDeadlines.some((d) => isOverdue(d.due)) && <span className="text-destructive"> ({openDeadlines.filter((d) => isOverdue(d.due)).length} missed)</span>}
+            </span>
           </button>
         </div>
 
@@ -565,6 +569,21 @@ function TimelineTab({ matterId, canEdit }: { matterId: string; canEdit: boolean
 function DeadlinesTab({ matterId, canEdit }: { matterId: string; canEdit: boolean }) {
   const deadlines = useDeadlines({ status: "all", matter_id: matterId });
   const [adding, setAdding] = useState(false);
+  const queryClient = useQueryClient();
+  const { toast } = useApp();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const setStatus = async (d: { id: string; title: string }, status: "open" | "done") => {
+    setBusyId(d.id);
+    try {
+      await apiFetch(`/api/calendar/deadlines/${encodeURIComponent(d.id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+      await queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("deadlines") || q.queryKey.includes("calendar") || q.queryKey.includes("my-work") });
+      toast(status === "done" ? `“${d.title}” marked done` : `“${d.title}” reopened`);
+    } catch (err) {
+      toast(firmError(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
   return (
     <div className="space-y-4">
       {canEdit && (
@@ -573,17 +592,39 @@ function DeadlinesTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
         </Action>
       )}
       {adding && <CreateDialog kind="deadline" defaultMatter={matterId} onClose={() => setAdding(false)} />}
-    <QueryState query={deadlines} isEmpty={(d) => d.length === 0} empty={<EmptyState icon="event" title="No deadlines on this matter" />}>
+    <QueryState query={deadlines} isEmpty={(d) => d.length === 0} empty={<EmptyState icon="event" title="No deadlines on this matter" description={canEdit ? "Add the court dates and filing deadlines the team must keep." : undefined} />}>
       {(rows) => (
         <DataTable
+          testId="matter-deadlines"
           rows={rows}
           getRowKey={(d) => d.id}
           columns={[
-            { key: "due", header: "Due", render: (d) => <span className="font-mono-id text-sm">{d.due}</span> },
-            { key: "when", header: "", render: (d) => <span className="text-xs text-muted-foreground">{dueLabel(d.due)}</span> },
+            { key: "due", header: "Due", render: (d) => <span className="whitespace-nowrap tabular-nums">{formatDate(d.due)}</span> },
+            { key: "when", header: "", render: (d) => {
+              const missed = d.status !== "done" && isOverdue(d.due);
+              return <span className={missed ? "font-medium text-destructive" : "text-xs text-muted-foreground"}>{missed ? `Missed, ${dueLabel(d.due)}` : dueLabel(d.due)}</span>;
+            } },
             { key: "title", header: "Deadline", render: (d) => d.title },
-            { key: "owner", header: "Owner", render: (d) => d.owner_name || "—" },
-            { key: "status", header: "Status", align: "right", render: (d) => <StatusLabel status={d.status === "done" ? "Resolved" : "Open"} /> },
+            { key: "owner", secondary: true, header: "Owner", render: (d) => d.owner_name || "—" },
+            { key: "status", header: "Status", align: "right", render: (d) => {
+              const missed = d.status !== "done" && isOverdue(d.due);
+              return (
+                <span className="inline-flex items-center justify-end gap-3">
+                  {missed ? (
+                    <span className="inline-flex items-center gap-1 text-destructive"><Icon name="error" style={{ fontSize: 15 }} /> Missed</span>
+                  ) : (
+                    <StatusLabel status={d.status === "done" ? "Resolved" : "Open"} />
+                  )}
+                  {canEdit && (
+                    <button type="button" disabled={busyId === d.id} data-testid={d.status === "done" ? "deadline-reopen" : "deadline-done"}
+                      onClick={(e) => { e.stopPropagation(); void setStatus(d, d.status === "done" ? "open" : "done"); }}
+                      className="rounded px-2 py-1 text-xs font-medium text-wine hover:bg-secondary disabled:opacity-50">
+                      {d.status === "done" ? "Reopen" : "Mark done"}
+                    </button>
+                  )}
+                </span>
+              );
+            } },
           ]}
         />
       )}

@@ -139,7 +139,8 @@ export function TargetDialog({
                 isPending: projects.isPending,
               })}
               placeholder="Find a project"
-              emptyLabel="You are not an editor of any other project yet."
+              emptyLabel="Choose a project"
+              noOptionsText="You are not an editor of any other project yet. Start one from Projects."
               testId="target-project"
             />
           )}
@@ -313,6 +314,9 @@ export function TagsDialog({
           </div>
         )}
         {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        <div className="flex justify-end">
+          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="tags-done">Done</Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -516,16 +520,18 @@ export function LibraryShareDialog({ documentId, title, open, onOpenChange }: {
   const [person, setPerson] = useState<string | null>(null);
   const [level, setLevel] = useState<"read" | "edit">("read");
   const [error, setError] = useState<string | null>(null);
+  const { me, toast } = useApp();
   const run = async (body: Parameters<typeof shareLibraryDocument>[1]) => {
     setError(null);
     try {
       await shareLibraryDocument(documentId, body);
-      await shares.refetch();
+      const fresh = (await shares.refetch()).data ?? [];
+      const who = fresh.find((x) => x.principal_id === body.principal_id)?.name ?? "them";
+      toast(body.level === null ? `Stopped sharing “${title}” with ${who}` : `“${title}” shared with ${who} (${body.level === "edit" ? "can edit" : "can read"})`);
     } catch (err) {
       setError(firmError(err));
     }
   };
-  const { me } = useApp();
   // Not yourself (it is already yours), nor people it is already shared with.
   const present = new Set([...(shares.data ?? []).filter((x) => x.principal_type === "member").map((x) => x.principal_id), ...(me ? [me.member_id] : [])]);
   return (
@@ -534,8 +540,8 @@ export function LibraryShareDialog({ documentId, title, open, onOpenChange }: {
         <DialogHeader>
           <DialogTitle>Share “{title}”</DialogTitle>
           <DialogDescription>
-            It stays in your library. The people you add find it under “Shared with me” in their library. It is never in
-            firm search or Ask the Firm.
+            It stays in your library. The people you add find it under “Shared with you” in their library. It is never in
+            firm search or Ask the Firm. “Can read” lets them open and download it; “Can edit” also lets them change it.
           </DialogDescription>
         </DialogHeader>
         <ul className="divide-y divide-border rounded-md border border-border">
@@ -570,6 +576,9 @@ export function LibraryShareDialog({ documentId, title, open, onOpenChange }: {
           </Button>
         </div>
         {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        <div className="flex justify-end">
+          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="library-share-done">Done</Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
