@@ -15,7 +15,7 @@ import { Icon } from "@/components/common/primitives";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 
-const LABEL: Record<Visibility, string> = { matter: "Matter", restricted: "Restricted", private: "Private" };
+const LABEL: Record<Visibility, string> = { matter: "the matter's team", restricted: "named people", private: "only you and those named" };
 const ICON: Record<Visibility, string> = { matter: "group", restricted: "shield_lock", private: "lock" };
 const HELP: Record<Visibility, string> = {
   matter: "Everyone who can see the matter can see this document.",
@@ -41,9 +41,10 @@ export function PrivacyControl({ documentId }: { documentId: string }) {
           v === "matter" ? "border-border text-muted-foreground" : "border-warning/60 bg-warning-soft text-warning-ink",
         )}
         title={HELP[v]}
+        aria-label={`Who can see this document: ${LABEL[v]}. ${privacy.data.can_change ? "Change" : "Details"}`}
         data-testid="privacy-chip"
       >
-        <Icon name={ICON[v]} style={{ fontSize: 14 }} /> {LABEL[v]}
+        <Icon name={ICON[v]} style={{ fontSize: 14 }} aria-hidden /> <span className="hidden sm:inline">Who can see it: </span>{LABEL[v]}
       </button>
       {open && <PrivacyDialog documentId={documentId} queryKey={key} onClose={() => setOpen(false)} />}
     </>

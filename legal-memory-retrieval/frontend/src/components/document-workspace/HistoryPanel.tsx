@@ -19,7 +19,7 @@ import { Icon, SectionLabel } from "@/components/common/primitives";
 import { VersionDiff } from "@/components/document-workspace/VersionDiff";
 import { useDocumentPlaces } from "@/api/workspaces";
 import { useApp } from "@/context/AppContext";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, versionText } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const KIND: Record<string, string> = {
@@ -106,7 +106,7 @@ export function HistoryPanel({
           <li key={c.version_id} data-testid="commit-deleted" data-version={c.version_number}
             className="rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium line-through">{c.version_label || `Version ${c.version_number}`}</span>
+              <span className="font-medium line-through">{versionText(c)}</span>
               <span className="rounded bg-secondary px-1.5 py-0.5 text-xs uppercase tracking-wide">Deleted</span>
             </div>
             <p className="mt-1 text-xs">
@@ -119,7 +119,7 @@ export function HistoryPanel({
             className={cn("rounded-md border px-3 py-2 text-sm", c.version_id === openVersionId ? "border-border bg-wine-soft" : "border-transparent hover:bg-secondary")}>
             <div className="flex items-center justify-between gap-2">
               <button type="button" className="font-medium hover:underline" onClick={() => onOpen(c.version_id)}>
-                {c.version_label || `Version ${c.version_number}`}
+                {versionText(c)}
               </button>
               <span className="flex items-center gap-1.5">
                 <span className="rounded bg-secondary px-1.5 py-0.5 text-xs uppercase tracking-wide text-muted-foreground">

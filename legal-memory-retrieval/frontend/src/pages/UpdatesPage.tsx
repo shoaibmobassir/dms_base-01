@@ -28,23 +28,30 @@ export function useFeedSummary() {
 }
 
 /** Follow or stop following a matter or a document; what others do there then shows under Updates. */
-export function FollowButton({ type, id, following, className }: { type: "matter" | "document"; id: string; following: boolean; className?: string }) {
+/** Follow or stop following a matter or document: what others do on it then shows under Updates. */
+export function useFollowToggle(type: "matter" | "document", id: string, following: boolean) {
   const { toast } = useApp();
   const queryClient = useQueryClient();
-  const toggle = async () => {
+  return async () => {
     try {
       await apiFetch(`/api/me/follows/${type}/${encodeURIComponent(id)}`, { method: following ? "DELETE" : "PUT" });
       await queryClient.invalidateQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes(id) || q.queryKey.some((k) => typeof k === "string" && k.startsWith("me-")) });
-      toast(following ? "No longer following" : `Following: what others do on this ${type} shows under Updates`);
+      toast(following ? `No longer following this ${type}` : `Following this ${type}: what others do on it shows under Updates`);
     } catch (err) {
       toast(firmError(err));
     }
   };
+}
+
+export function FollowButton({ type, id, following, className, iconOnly }: { type: "matter" | "document"; id: string; following: boolean; className?: string; iconOnly?: boolean }) {
+  const toggle = useFollowToggle(type, id, following);
   return (
     <button type="button" onClick={() => void toggle()} aria-pressed={following} data-testid={`follow-${type}`}
       title={following ? "Stop following" : `Be told what others do on this ${type}`}
-      className={cn("inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-2 text-sm hover:bg-secondary", following ? "bg-wine-soft text-wine" : "bg-card", className)}>
-      <Icon name={following ? "notifications_active" : "notifications"} style={{ fontSize: 18 }} /> {following ? "Following" : "Follow"}
+      aria-label={iconOnly ? (following ? `Following this ${type}: stop` : `Follow this ${type}`) : undefined}
+      className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 py-2 text-sm hover:bg-secondary", following ? "bg-wine-soft text-wine" : "bg-card", className)}>
+      <Icon name={following ? "notifications_active" : "notifications"} style={{ fontSize: 18 }} />
+      {iconOnly ? <span className="hidden xl:inline">{following ? "Following" : "Follow"}</span> : following ? "Following" : "Follow"}
     </button>
   );
 }

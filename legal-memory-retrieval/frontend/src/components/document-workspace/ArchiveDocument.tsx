@@ -10,26 +10,38 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApp } from "@/context/AppContext";
 
-/** Archive a document (hide it for everyone; an administrator can restore it). Only for people who manage it. */
-export function ArchiveDocument({ documentId, matterId, title }: { documentId: string; matterId?: string | null; title: string }) {
-  // Matter documents: manage on the matter. Project, library and template documents: manage where they live.
+/** May this person move the document to the trash? Matter documents: manage on the matter; others: manage where they live. */
+export function useCanArchive(documentId: string, matterId?: string | null): boolean {
   const matter = useMatter(matterId ?? "");
   const places = useDocumentPlaces(documentId, !matterId);
+  return (matterId ? matter.data?.my_level : places.data?.my_level) === "manage";
+}
+
+/**
+ * Move a document to the trash (hide it for everyone; an administrator can restore it, and so can the person who did
+ * it). Without ``open`` it shows its own button; with it, a menu item opens the dialog.
+ */
+export function ArchiveDocument({ documentId, matterId, title, open: controlled, onOpenChange }: {
+  documentId: string; matterId?: string | null; title: string; open?: boolean; onOpenChange?: (open: boolean) => void;
+}) {
+  const allowed = useCanArchive(documentId, matterId);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useApp();
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = controlled ?? own;
+  const setOpen = (v: boolean) => (onOpenChange ? onOpenChange(v) : setOwn(v));
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if ((matterId ? matter.data?.my_level : places.data?.my_level) !== "manage") return null;
+  if (!allowed) return null;
 
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
       await archiveDocument(documentId, reason);
-      toast("Document archived");
+      toast(`“${title}” moved to the trash`);
       await queryClient.invalidateQueries();
       navigate("/documents");
     } catch (err) {
@@ -40,21 +52,23 @@ export function ArchiveDocument({ documentId, matterId, title }: { documentId: s
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} data-testid="document-archive">
-        <Icon name="archive" style={{ fontSize: 16 }} /> Archive
-      </Button>
+      {controlled === undefined && (
+        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} data-testid="document-archive">
+          <Icon name="delete" style={{ fontSize: 16 }} /> Move to trash
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md" data-testid="archive-dialog">
           <DialogHeader>
-            <DialogTitle>Archive “{title}”?</DialogTitle>
-            <DialogDescription>It disappears from lists, search and answers for everyone. Nothing is deleted: an administrator can restore it.</DialogDescription>
+            <DialogTitle>Move “{title}” to the trash?</DialogTitle>
+            <DialogDescription>It disappears from lists, search and answers for everyone. Nothing is deleted: you or an administrator can restore it.</DialogDescription>
           </DialogHeader>
-          <Field label="Why is it being archived?" error={error}>
+          <Field label="Why is it being moved to the trash? (recorded)" error={error}>
             {(p) => <textarea {...p} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} className={fieldControl} data-testid="archive-reason" />}
           </Field>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button variant="destructive" disabled={busy || reason.trim().length < 3} onClick={submit} data-testid="archive-confirm">Archive document</Button>
+            <Button variant="destructive" disabled={busy || reason.trim().length < 3} onClick={submit} data-testid="archive-confirm">Move to trash</Button>
           </div>
         </DialogContent>
       </Dialog>

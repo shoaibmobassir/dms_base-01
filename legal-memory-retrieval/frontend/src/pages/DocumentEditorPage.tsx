@@ -29,7 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { EmptyState, Icon, MonoId } from "@/components/common/primitives";
+import { EmptyState, Icon } from "@/components/common/primitives";
 import { ExactView } from "@/components/editor/ExactView";
 import { CommentsPanel, useDocComments } from "@/components/comments/DocComments";
 import { PrivacyControl } from "@/components/editor/PrivacyControl";
@@ -239,6 +239,11 @@ function EditorWorkspace({ model }: { model: EditModel }) {
 
   const canEdit = model.editable && model.mode !== "pdf" && lock.mine;
 
+  // A reader has nothing to edit here: the document page says what they can do (and why there is no Edit).
+  useEffect(() => {
+    if (!model.editable && model.mode !== "pdf") navigate(`/documents/${encodeURIComponent(id)}`, { replace: true });
+  }, [model.editable, model.mode, id, navigate]);
+
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -433,15 +438,14 @@ function EditorWorkspace({ model }: { model: EditModel }) {
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-secondary/40" data-testid="document-editor">
       {/* header */}
       <div className="sticky top-0 z-20 border-b border-border bg-background/95 px-6 py-3 backdrop-blur">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Link to={`/documents/${encodeURIComponent(id)}`} className="text-muted-foreground hover:text-foreground" aria-label="Back to document">
             <Icon name="arrow_back" />
           </Link>
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-display text-lg text-ink" data-testid="editor-title">{model.title}</div>
+          <div className="min-w-[12rem] flex-1 basis-[calc(100%-3rem)] sm:basis-0">
+            <div className="line-clamp-2 font-display text-lg leading-snug text-ink sm:truncate" data-testid="editor-title" title={model.title}>{model.title}</div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <MonoId>{id}</MonoId>
-              <span>· {canEdit ? "editing" : "reading"} v{model.version_number ?? "?"}</span>
+              <span>{canEdit ? "Editing" : "Reading"} v{model.version_number ?? "?"}</span>
               {(model.pending_changes ?? 0) > 0 && (
                 <button type="button" onClick={() => setView("review")} className="rounded bg-warning-soft px-1.5 text-warning-ink hover:underline"
                   data-testid="editor-pending-chip">
@@ -449,7 +453,7 @@ function EditorWorkspace({ model }: { model: EditModel }) {
                 </button>
               )}
               {canEdit && <DraftBadge state={draftState} pending={ops.length} />}
-              <PrivacyControl documentId={id} />
+              {model.matter_id && <PrivacyControl documentId={id} />}
             </div>
           </div>
           <div className="flex rounded-md border border-border p-0.5" role="tablist" aria-label="View">
@@ -516,7 +520,9 @@ function EditorWorkspace({ model }: { model: EditModel }) {
             <ToolButton icon="format_italic" label="Italic (Ctrl+I)" active={fmt?.italic} onPress={() => syncSelection(editor)} onClick={() => editor?.chain().focus().toggleItalic().run()} testId="editor-italic" />
             <ToolButton icon="format_underlined" label="Underline (Ctrl+U)" active={fmt?.underline} onPress={() => syncSelection(editor)} onClick={() => editor?.chain().focus().toggleUnderline().run()} testId="editor-underline" />
             <span className="ml-3 text-xs text-muted-foreground">
-              Text and formatting changes are saved into the original Word file as tracked changes under your name; everything you do not touch keeps its formatting.
+              {model.mode === "docx"
+                ? "Text and formatting changes are saved into the original Word file as tracked changes under your name; everything you do not touch keeps its formatting."
+                : "Your changes are saved as a new version of this text file."}
             </span>
           </div>
         )}

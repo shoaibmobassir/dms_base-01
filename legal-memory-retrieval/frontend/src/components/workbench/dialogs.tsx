@@ -26,7 +26,7 @@ import { useApp } from "@/context/AppContext";
 import { SearchPicker } from "@/components/common/SearchPicker";
 import { FolderPicker } from "./FolderPicker";
 
-export type TargetChoice = { kind: WorkspaceKind; id: string; folder: string; title?: string };
+export type TargetChoice = { kind: WorkspaceKind; id: string; folder: string; title?: string; label?: string };
 
 /**
  * Pick a workspace for a document: link it (show it there), copy it (a separate document), or file it into a
@@ -67,6 +67,7 @@ export function TargetDialog({
   const [kind, setKind] = useState<WorkspaceKind>(kinds[0]);
   const [projectId, setProjectId] = useState("");
   const [matterId, setMatterId] = useState<string | null>(null);
+  const [matterLabel, setMatterLabel] = useState("");
   const [folder, setFolder] = useState("");
   const [name, setName] = useState(defaultTitle ?? "");
   const [busy, setBusy] = useState(false);
@@ -92,7 +93,8 @@ export function TargetDialog({
     setBusy(true);
     setError(null);
     try {
-      await onConfirm({ kind, id, folder: folder.trim(), title: askTitle ? name.trim() || undefined : undefined });
+      const where = kind === "project" ? editable.find((p) => p.project_id === projectId)?.title : kind === "matter" ? matterLabel : kind === "library" ? "My library" : "Firm templates";
+      await onConfirm({ kind, id, folder: folder.trim(), title: askTitle ? name.trim() || undefined : undefined, label: where || undefined });
       onOpenChange(false);
     } catch (err) {
       setError(firmError(err));
@@ -145,7 +147,7 @@ export function TargetDialog({
             />
           )}
           {kind === "matter" && (
-            <MatterPicker label="Matter" value={matterId} onChange={(m) => setMatterId(m?.matter_id ?? null)} testId="target-matter" />
+            <MatterPicker label="Matter" value={matterId} onChange={(m) => { setMatterId(m?.matter_id ?? null); setMatterLabel(m?.title ?? ""); }} testId="target-matter" />
           )}
           {id ? (
             <FolderPicker kind={kind} id={id} value={folder} onChange={setFolder} label="Folder (optional)" />

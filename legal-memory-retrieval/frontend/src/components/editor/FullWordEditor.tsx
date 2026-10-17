@@ -58,8 +58,18 @@ export function FullWordEditor({ documentId, onSaved }: { documentId: string; on
     try {
       const m = await getEditModel(documentId);
       setModel(m);
+      if (m.mode === "text") {
+        // No Word file here (a text file): the simple editor is the editor, so go straight to it.
+        navigate(`/documents/${encodeURIComponent(documentId)}/edit`, { replace: true });
+        return;
+      }
+      if (!m.editable) {
+        // A reader has nothing to edit: the document page says what they can do.
+        navigate(`/documents/${encodeURIComponent(documentId)}`, { replace: true });
+        return;
+      }
       if (m.mode !== "docx") {
-        setError(m.mode === "pdf" ? "PDFs are not edited in the browser. Upload a Word version to edit its text." : "This document has no Word file; use the simple editor.");
+        setError("PDFs are not edited in the browser. Upload a Word version to edit its text.");
         return;
       }
       const res = await fetch(`/api/documents/${encodeURIComponent(documentId)}/download?version_id=${encodeURIComponent(m.base_version_id)}`,
@@ -274,7 +284,10 @@ export function FullWordEditor({ documentId, onSaved }: { documentId: string; on
       )}
       <div className="relative min-h-0 flex-1 overflow-hidden">
         {error ? (
-          <div className="p-6 text-sm text-destructive" role="alert">{error}</div>
+          <div className="mx-auto max-w-md space-y-3 p-8 text-center text-sm" role="alert">
+            <p className="text-foreground">{error}</p>
+            <Button variant="outline" size="sm" onClick={() => navigate(`/documents/${encodeURIComponent(documentId)}`)}>Back to the document</Button>
+          </div>
         ) : !buffer ? (
           <div className="p-6 text-sm text-muted-foreground">Opening the Word file…</div>
         ) : (

@@ -636,6 +636,7 @@ test("archiving a document hides it for everyone and an administrator can restor
   const docId = (await made.json()).document_id as string;
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), lead);
   await page.goto(`/ui/documents/${docId}`);
+  await page.getByTestId("document-more").click();
   await page.getByTestId("document-archive").click();
   await page.getByTestId("archive-reason").fill("Filed in error");
   await page.getByTestId("archive-confirm").click();

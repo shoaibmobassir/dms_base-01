@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { archiveDocument, firmError } from "@/api/firm";
+import { archiveDocument, firmError, restoreDocument } from "@/api/firm";
 import { downloadDocument } from "@/api/resources";
 import {
   addTag,
@@ -122,7 +122,7 @@ export function useContainerActions({
       const ok = await confirm({
         title: homes.length === 1 && !links.length ? `Move “${displayTitle(homes[0].title)}” to the trash?` : `Move ${homes.length} documents to the trash?`,
         description:
-          "They leave every place they were shown and every search, for everyone. An administrator can put them back from Admin → Trash." +
+          `${homes.length === 1 ? "It leaves" : "They leave"} every place ${homes.length === 1 ? "it was" : "they were"} shown and every search, for everyone. You can undo this straight afterwards; an administrator can restore it later from Admin → Trash.` +
           (links.length ? ` ${links.length} ${links.length === 1 ? "document that lives elsewhere is" : "documents that live elsewhere are"} only removed from here.` : ""),
         confirmLabel: "Move to trash",
         destructive: true,
@@ -131,13 +131,27 @@ export function useContainerActions({
       for (const d of homes) await archiveDocument(d.document_id, `Moved to trash from ${label}`);
       for (const d of links) await unlinkDocument(d.document_id, kind, id);
       onSettled?.();
-      toast(homes.length === 1 ? "Moved to the trash" : `${homes.length} moved to the trash`);
+      toast(homes.length === 1 ? `“${displayTitle(homes[0].title)}” moved to the trash` : `${homes.length} documents moved to the trash`, {
+        action: {
+          label: "Undo",
+          onClick: () => void (async () => {
+            try {
+              for (const d of homes) await restoreDocument(d.document_id);
+              for (const d of links) await linkDocument(d.document_id, { kind, id, folder: d.folder });
+              await refresh();
+              toast(homes.length === 1 ? `“${displayTitle(homes[0].title)}” is back` : `${homes.length} documents are back`);
+            } catch (err) {
+              toast(firmError(err));
+            }
+          })(),
+        },
+      });
     });
   const moveDoc = (source: DragSource, folder: string) =>
     void guarded(async () => {
       if (source.kind === kind && source.id === id) {
         await placeInFolder(source.documentId, { kind, id, folder });
-        toast(folder ? `Moved to ${folder}` : "Moved to the top level");
+        toast(`“${displayTitle(source.title)}” moved to ${folder || "the top level"}`);
       } else {
         // From another place: not a move. Ask, because the document will show here and keep its own access.
         const ok = await confirm({
@@ -147,7 +161,7 @@ export function useContainerActions({
         });
         if (!ok) return;
         await linkDocument(source.documentId, { kind, id, folder });
-        toast(`Added to ${label}${folder ? ` / ${folder}` : ""}`);
+        toast(`“${displayTitle(source.title)}” added to ${label}${folder ? ` / ${folder}` : ""}`);
       }
     });
   const firmRoot = useWorkspaceItems("firm", "templates", { folder: "", enabled: curate && kind !== "firm" });
@@ -161,7 +175,7 @@ export function useContainerActions({
       });
       if (!ok) return;
       await copyDocument(doc.document_id, { kind: "firm", id: "templates", folder: "" });
-      toast("Copied into Firm templates");
+      toast(`“${displayTitle(doc.title)}” copied into Firm templates`);
     });
 
   const close = () => setAsking(null);
@@ -172,7 +186,7 @@ export function useContainerActions({
       <NewFromTemplateDialog kind={kind} id={id} open={fromTemplate} onOpenChange={setFromTemplate} canFill={!!onFill}
         onCreated={(d, fill) => {
           void refresh();
-          toast("Made from the template — it is your own copy");
+          toast(`“${displayTitle(d.title)}” made from the template: it is your own copy`);
           onOpened?.(d);
           if (fill) onFill?.(d);
         }} />
@@ -196,22 +210,33 @@ export function useContainerActions({
         title="Rename document"
         label="Name"
         hint="Only the name changes; the file and its versions stay as they are."
-        initial={asking?.type === "rename" ? asking.doc.title : ""}
+        initial={asking?.type === "rename" ? displayTitle(asking.doc.title) : ""}
         confirm="Rename"
-        onConfirm={async (title) => {
+        onConfirm={async (typed) => {
           if (asking?.type !== "rename") return;
+          // The list shows names without their file type: keep the type unless the person typed one.
+          const ext = asking.doc.title.match(/\.(pdf|docx?|txt|md|xlsx?|rtf)$/i)?.[0] ?? "";
+          const title = ext && !/\.[A-Za-z0-9]{2,4}$/.test(typed) ? `${typed}${ext}` : typed;
           await renameDocument(asking.doc.document_id, title);
+          toast(`Renamed to “${displayTitle(title)}”`);
           await queryClient.invalidateQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes(asking.doc.document_id) });
           await refresh();
         }}
       />
       <MoveDialog kind={kind} id={id} docs={asking?.type === "move" ? asking.docs : null} onClose={close}
-        onDone={(n, folder) => { void refresh(); toast(`${n === 1 ? "Moved" : `${n} moved`} to ${folder || "the top level"}`); onSettled?.(); }} />
+        onDone={(n, folder, names) => { void refresh(); toast(`${n === 1 ? `“${names[0]}” moved` : `${n} documents moved`} to ${folder || "the top level"}`); onSettled?.(); }} />
       <TargetDialog
         open={asking?.type === "link" || asking?.type === "link-many"}
         onOpenChange={(o) => !o && close()}
-        title={manyAsk && asking?.type === "link-many" ? `Add ${manyAsk.docs.length} documents to another place` : "Add to a matter, project or your library"}
-        description="Nothing is copied: the document shows in both places and stays one document with one history. People there see it only if they can already read it where it lives."
+        title={manyAsk && asking?.type === "link-many" ? `Add ${manyAsk.docs.length} documents to a matter or project` : `Add “${displayTitle(docAsk?.doc.title)}” to a matter or project`}
+        description={
+          <>
+            Nothing is copied: it shows in both places and stays one document with one history.{" "}
+            {(manyAsk?.docs ?? (docAsk ? [docAsk.doc] : [])).some((d) => d.home_kind === "library")
+              ? "A file from your library is private to you, so people there will not be able to open it. To let them read it, use “Move to a matter or project…” instead."
+              : "People there see it only if they can already read it where it lives."}
+          </>
+        }
         confirm="Add"
         kinds={["project", "matter", "library"]}
         exclude={{ kind, id }}
@@ -220,7 +245,7 @@ export function useContainerActions({
           for (const d of docs) await linkDocument(d.document_id, t);
           await refresh();
           onSettled?.();
-          toast(docs.length === 1 ? "Added — it is the same document in both places" : `${docs.length} added`);
+          toast(docs.length === 1 ? `“${displayTitle(docs[0].title)}” added to ${t.label ?? "the place you chose"}: the same document in both places` : `${docs.length} documents added to ${t.label ?? "the place you chose"}`);
         }}
       />
       <TargetDialog
@@ -233,27 +258,26 @@ export function useContainerActions({
         confirm={kind === "firm" ? "Make my copy" : "Make copy"}
         kinds={["library", "project", "matter"]}
         askTitle
-        defaultTitle={docAsk ? `${docAsk.doc.title}` : ""}
+        defaultTitle={docAsk ? (kind === "firm" ? displayTitle(docAsk.doc.title) : `${displayTitle(docAsk.doc.title)} (copy)`) : ""}
         onConfirm={async (t: TargetChoice) => {
           if (!docAsk) return;
           const made = await copyDocument(docAsk.doc.document_id, t);
           await refresh();
-          toast("Copy made");
-          if (t.kind === kind && t.id === id) onOpened?.(made);
+          toast(`“${displayTitle(made.title)}” made${t.label ? ` in ${t.label}` : ""}`, { action: { label: "Open", onClick: () => onOpened?.(made) } });
         }}
       />
       <TargetDialog
         open={asking?.type === "file"}
         onOpenChange={(o) => !o && close()}
-        title={docAsk?.doc.home_kind === "library" ? "Move it to a matter or project" : "File it into a matter"}
-        description="Its new home decides who can read it from now on. It stays visible here as well."
+        title={`${docAsk?.doc.home_kind === "library" ? "Move" : "File"} “${displayTitle(docAsk?.doc.title)}” ${docAsk?.doc.home_kind === "library" ? "to a matter or project" : "into a matter"}`}
+        description="Where it is moved decides who can read it from now on. It also stays listed here, as a link."
         confirm="Move"
         kinds={docAsk?.doc.home_kind === "library" ? ["matter", "project"] : ["matter"]}
         onConfirm={async (t: TargetChoice) => {
           if (!docAsk) return;
           await moveHome(docAsk.doc.document_id, t);
           await refresh();
-          toast(t.kind === "matter" ? "Filed into the matter" : "Moved to the project");
+          toast(`“${displayTitle(docAsk.doc.title)}” ${t.kind === "matter" ? "filed into" : "moved to"} ${t.label ?? (t.kind === "matter" ? "the matter" : "the project")}`);
         }}
       />
       <PromptDialog
@@ -320,12 +344,14 @@ export function DocumentMenuItems({
   const canFile = canEdit && doc.home_kind !== "matter" && isHome;
   const canShare = kind === "library" && doc.home_kind === "library" && isHome && canEdit;
   const isWord = /word|docx/i.test((doc.mime_type ?? "") + doc.title);
+  const hint = (text: string) => <span className="block text-xs font-normal text-muted-foreground">{text}</span>;
   return (
     <>
       {kind === "firm" && (
         <>
           <DropdownMenuItem onSelect={() => ask({ type: "copy", doc })} data-testid="doc-action-use-template">
-            <Icon name="note_add" style={{ fontSize: 16 }} /> Use in a matter, project or your library…
+            <Icon name="note_add" style={{ fontSize: 16 }} />
+            <span>Use this template…{hint("Makes your own copy in a matter, project or your library")}</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
         </>
@@ -351,7 +377,7 @@ export function DocumentMenuItems({
           <Icon name="drive_file_rename_outline" style={{ fontSize: 16 }} /> Rename
         </DropdownMenuItem>
       )}
-      <DropdownMenuSeparator />
+      {kind !== "firm" && <DropdownMenuSeparator />}
       {canShare && (
         <DropdownMenuItem onSelect={() => ask({ type: "share", doc })} data-testid="explorer-share">
           <Icon name="person_add" style={{ fontSize: 16 }} /> Share with people…
@@ -360,26 +386,31 @@ export function DocumentMenuItems({
       {kind !== "firm" && (
         <>
           <DropdownMenuItem onSelect={() => ask({ type: "link", doc })} data-testid="doc-action-add-to">
-            <Icon name="add_link" style={{ fontSize: 16 }} /> Add to a matter or project…
+            <Icon name="add_link" style={{ fontSize: 16 }} />
+            <span>Add to a matter or project…{hint("Shows it there too; it stays here")}</span>
           </DropdownMenuItem>
+          {canFile && (
+            <DropdownMenuItem onSelect={() => ask({ type: "file", doc })} data-testid="doc-action-move-home">
+              <Icon name="gavel" style={{ fontSize: 16 }} />
+              <span>{doc.home_kind === "library" ? "Move to a matter or project…" : "File into a matter…"}{hint("It lives there from now on, and its people can read it")}</span>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => ask({ type: "copy", doc })}>
-            <Icon name="content_copy" style={{ fontSize: 16 }} /> Make a copy…
+            <Icon name="content_copy" style={{ fontSize: 16 }} />
+            <span>Make a copy…{hint("A separate document that goes its own way")}</span>
           </DropdownMenuItem>
         </>
-      )}
-      {canFile && (
-        <DropdownMenuItem onSelect={() => ask({ type: "file", doc })} data-testid="doc-action-move-home">
-          <Icon name="gavel" style={{ fontSize: 16 }} /> {doc.home_kind === "library" ? "Move to a matter or project…" : "File into a matter…"}
-        </DropdownMenuItem>
       )}
       {canEdit && (
         <DropdownMenuItem onSelect={() => ask({ type: "move", docs: [doc] })}>
           <Icon name="drive_file_move" style={{ fontSize: 16 }} /> Move to folder…
         </DropdownMenuItem>
       )}
-      <DropdownMenuItem onSelect={() => ask({ type: "tags", doc })}>
-        <Icon name="sell" style={{ fontSize: 16 }} /> Tags…
-      </DropdownMenuItem>
+      {canEdit && (
+        <DropdownMenuItem onSelect={() => ask({ type: "tags", doc })}>
+          <Icon name="sell" style={{ fontSize: 16 }} /> Tags…
+        </DropdownMenuItem>
+      )}
       {canCurate && (
         <DropdownMenuItem onSelect={() => actions.copyToTemplates(doc)} data-testid="explorer-to-templates">
           <Icon name="library_add" style={{ fontSize: 16 }} /> Copy into firm templates…
@@ -405,7 +436,7 @@ export function DocumentMenuItems({
 
 /** Move one or more documents to a folder of this container, picked from its folder tree. */
 function MoveDialog({ kind, id, docs, onClose, onDone }: {
-  kind: WorkspaceKind; id: string; docs: WorkspaceDocument[] | null; onClose: () => void; onDone: (n: number, folder: string) => void;
+  kind: WorkspaceKind; id: string; docs: WorkspaceDocument[] | null; onClose: () => void; onDone: (n: number, folder: string, names: string[]) => void;
 }) {
   const [folder, setFolder] = useState("");
   const [busy, setBusy] = useState(false);
@@ -420,8 +451,8 @@ function MoveDialog({ kind, id, docs, onClose, onDone }: {
     <Dialog open={!!docs} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md" data-testid="move-dialog">
         <DialogHeader>
-          <DialogTitle>{docs && docs.length > 1 ? `Move ${docs.length} documents` : "Move to folder"}</DialogTitle>
-          <DialogDescription>Choose a folder here.</DialogDescription>
+          <DialogTitle>{docs && docs.length > 1 ? `Move ${docs.length} documents to a folder` : `Move “${displayTitle(docs?.[0]?.title)}” to a folder`}</DialogTitle>
+          <DialogDescription>Choose a folder in {kind === "matter" ? "this matter" : kind === "project" ? "this project" : kind === "library" ? "your library" : "the templates"}. Now: {docs && docs.length === 1 ? docs[0].folder || "the top level" : "see each document"}.</DialogDescription>
         </DialogHeader>
         <FolderPicker kind={kind} id={id} value={folder} onChange={setFolder} />
         {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
@@ -433,7 +464,7 @@ function MoveDialog({ kind, id, docs, onClose, onDone }: {
             setError(null);
             try {
               for (const d of docs) await placeInFolder(d.document_id, { kind, id, folder });
-              onDone(docs.length, folder);
+              onDone(docs.length, folder, docs.map((d) => displayTitle(d.title)));
               onClose();
             } catch (err) {
               setError(firmError(err));

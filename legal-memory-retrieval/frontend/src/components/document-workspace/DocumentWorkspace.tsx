@@ -15,10 +15,10 @@ import type { DocumentDetail, DocumentOutlineItem, DocVersion } from "@/api/type
 import { Icon, MonoId, SectionLabel } from "@/components/common/primitives";
 import { QueryState } from "@/components/common/QueryState";
 import { PrivacyControl } from "@/components/editor/PrivacyControl";
-import { ArchiveDocument } from "@/components/document-workspace/ArchiveDocument";
+import { ArchiveDocument, useCanArchive } from "@/components/document-workspace/ArchiveDocument";
 import { CheckOutControl } from "@/components/document-workspace/CheckOut";
-import { DocumentRecordControl } from "@/components/matter/RecordStatus";
-import { FollowButton } from "@/pages/UpdatesPage";
+import { DocumentRecordControl, useRecordActions } from "@/components/matter/RecordStatus";
+import { useFollowToggle } from "@/pages/UpdatesPage";
 import { ShareDocumentControl } from "@/components/documents/Sharing";
 import { EmailCard } from "@/components/matter/MatterEmails";
 import { FavouriteStar, RelatedDocuments } from "@/components/documents/Personal";
@@ -40,10 +40,10 @@ import { askAssistant, comparePrompt } from "@/lib/assistantRequest";
 import type { ViewerTarget } from "@/components/viewer/DocumentViewer";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { DocumentPlacesPanel } from "@/components/workbench/DocumentPlacesPanel";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, versionText } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useWorkbenchHost } from "@/lib/workbenchHost";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { HistoryPanel } from "@/components/document-workspace/HistoryPanel";
 import { GripVertical, X } from "lucide-react";
 import type { Attachment } from "@/api/types";
@@ -861,8 +861,6 @@ function Toolbar({
     openVersion?.version_number != null
       ? `v${openVersion.version_number}`
       : openVersion?.version_label || (openVersionId ? "Version" : "—");
-  const status = openVersion?.version_status;
-
   const docType = doc.document_type;
   return (
     <header className="shrink-0 border-b border-border bg-card" data-testid="document-toolbar">
@@ -891,7 +889,6 @@ function Toolbar({
             data-testid="document-version-chip"
           >
             {versionLabel}
-            {status && status !== "draft" ? ` · ${status}` : ""}
             {newerAvailable ? " · newer version available" : ""}
           </span>
           {newerAvailable && (
@@ -911,6 +908,7 @@ function Toolbar({
           )}
           {docType && <span className="truncate">{docType}</span>}
         </div>
+        <ReaderNote documentId={doc.document_id} matter={!!doc.matter_id} />
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-1.5" data-testid="document-actions">
@@ -946,11 +944,10 @@ function Toolbar({
         {/* Keeping track of it, and what happens to it later. */}
         <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
         <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
-        {/* Following and records management belong to the firm's filed record, not to a private draft. */}
-        {doc.matter_id && <FollowButton type="document" id={doc.document_id} following={!!doc.following} className="px-2 py-1 text-xs" />}
+        {/* Who can see it, and whether it is a record, stay in view; the rest is one step away in More. */}
         {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
         {doc.matter_id && <DocumentRecordControl documentId={doc.document_id} record={doc.record} />}
-        <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} />
+        <DocumentMoreMenu doc={doc} />
         {!surface.word_editor ? null : <IfCanEdit documentId={doc.document_id}>{/word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
           // A Word file has one Edit: the Word editor (tables, footnotes, tracked changes). The text-only editor stays
           // reachable for quick wording changes.
@@ -1307,6 +1304,62 @@ function ThumbnailList({
   );
 }
 
+/** One quiet line for someone who can read the document but not change it, so a missing Edit is a rule, not a bug. */
+function ReaderNote({ documentId, matter }: { documentId: string; matter: boolean }) {
+  const status = useCheckout(documentId);
+  if (!status.data || status.data.can_edit) return null;
+  return (
+    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="document-access-line">
+      <Icon name="visibility" style={{ fontSize: 14 }} aria-hidden />
+      {matter ? "You can read this document. To change it, ask the matter's team for edit access." : "You can read this document; its owner has not given you edit access."}
+    </p>
+  );
+}
+
+/** The less used things you can do with a document: follow it, declare it a record, move it to the trash. */
+function DocumentMoreMenu({ doc }: { doc: DocumentDetail }) {
+  const follow = useFollowToggle("document", doc.document_id, !!doc.following);
+  const record = useRecordActions(doc.document_id, doc.matter_id ? doc.record : null);
+  const canArchive = useCanArchive(doc.document_id, doc.matter_id);
+  const [archiving, setArchiving] = useState(false);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" size="sm" variant="outline" aria-label="More actions for this document" data-testid="document-more">
+            <Icon name="more_horiz" style={{ fontSize: 18 }} />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-72">
+          <DropdownMenuItem onSelect={() => void follow()} data-testid="follow-document">
+            <Icon name={doc.following ? "notifications_active" : "notifications"} style={{ fontSize: 16 }} />
+            <span>{doc.following ? "Stop following this document" : "Follow this document"}
+              <span className="block text-xs font-normal text-muted-foreground">{doc.following ? "You are told what others do on it" : "Be told what others do on it, under Updates"}</span>
+            </span>
+          </DropdownMenuItem>
+          {record.canDeclare && (
+            <DropdownMenuItem onSelect={() => void record.declare()} data-testid="document-declare-record">
+              <Icon name="verified" style={{ fontSize: 16 }} />
+              <span>Declare as a record…
+                <span className="block text-xs font-normal text-muted-foreground">Keep it exactly as it is: no new versions, no trash</span>
+              </span>
+            </DropdownMenuItem>
+          )}
+          {canArchive && !doc.record?.is_record && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setArchiving(true)} className="text-destructive" data-testid="document-archive">
+                <Icon name="delete" style={{ fontSize: 16 }} /> Move to trash…
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {canArchive && <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} open={archiving} onOpenChange={setArchiving} />}
+    </>
+  );
+}
+
 /** Edit buttons only for people who may change the document: a reader is never offered an edit that ends in "you can't". */
 function IfCanEdit({ documentId, children }: { documentId: string; children: ReactNode }) {
   const status = useCheckout(documentId);
@@ -1355,7 +1408,7 @@ function InfoPanel({
         <div>
           <SectionLabel>Open version</SectionLabel>
           <p className="mt-1">
-            {openVersion.version_label || `Version ${openVersion.version_number ?? ""}`}
+            {versionText(openVersion)}
             {openVersion.version_status ? ` · ${openVersion.version_status}` : ""}
           </p>
           {openVersion.author_name && (

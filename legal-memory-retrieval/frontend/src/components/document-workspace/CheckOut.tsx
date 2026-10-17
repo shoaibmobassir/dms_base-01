@@ -101,6 +101,8 @@ function SendVersionDialog({ documentId, status, onClose, onDone }: { documentId
   const checkedOut = status.mine;
   const problem = file ? (isZip(file) ? "Choose the document itself, not a zip." : fileProblem(file)) : null;
   const ready = !!file && !problem && (!status.note_required || note.trim().length > 0);
+  // Say why the button waits, in words, next to it.
+  const waiting = busy || ready ? null : !file ? "Choose the edited file first." : problem ? null : "Say what changed to continue.";
 
   const submit = async () => {
     if (!file) return;
@@ -136,8 +138,9 @@ function SendVersionDialog({ documentId, status, onClose, onDone }: { documentId
         </button>
         {problem && <p className="text-sm text-destructive">{problem}</p>}
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">What changed?{status.note_required ? "" : " (optional)"}</span>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000}
+          <span className="mb-1 block font-medium">What changed?{status.note_required ? " (required by the firm)" : " (optional)"}</span>
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} aria-required={status.note_required || undefined}
+            placeholder={status.note_required ? "A few words, for the next person to read" : undefined}
             className="w-full resize-y rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
             data-testid="send-version-note" />
         </label>
@@ -148,7 +151,8 @@ function SendVersionDialog({ documentId, status, onClose, onDone }: { documentId
           </label>
         )}
         {error && <p className="text-sm text-destructive" role="alert" data-testid="send-version-error">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-2">
+          {waiting && <span className="mr-auto text-xs text-muted-foreground" data-testid="send-version-waiting">{waiting}</span>}
           <Button variant="outline" size="sm" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button size="sm" onClick={() => void submit()} disabled={busy || !ready} data-testid="send-version-submit">
             {busy ? "Saving…" : checkedOut ? "Check in" : "Save version"}

@@ -12,6 +12,12 @@ export function todayISO(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** One way to write a version everywhere: "v2" (a firm's own label, such as "Final", wins when it has one). */
+export function versionText(v: { version_number?: number | null; version_label?: string | null }): string {
+  if (v.version_label && !/^v?\d+(\.\d+)*$/i.test(v.version_label.trim())) return v.version_label;
+  return v.version_number != null ? `v${v.version_number}` : v.version_label ?? "—";
+}
+
 /** A due date before today (the firm's day): open and missed. */
 export function isOverdue(iso?: string | null): boolean {
   return !!iso && iso.slice(0, 10) < todayISO();

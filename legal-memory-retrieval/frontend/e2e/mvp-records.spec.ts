@@ -62,6 +62,7 @@ test("a record is kept as it is, a hold stops deletion, and disposal takes two p
     const lead = await as(browser, partner.member_id);
     await lead.page.goto(`/ui/documents/${documentId}`);
     await expect(lead.page.getByTestId("document-check-out")).toBeVisible();
+    await lead.page.getByTestId("document-more").click();
     await lead.page.getByTestId("document-declare-record").click();
     await lead.page.getByTestId("confirm-accept").click();
     await expect(lead.page.getByTestId("record-badge")).toBeVisible();

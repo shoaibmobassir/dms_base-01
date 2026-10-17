@@ -92,9 +92,9 @@ function PinAction({ matterId }: { matterId: string }) {
   };
   return (
     <button type="button" onClick={busy ? undefined : () => void toggle()} data-testid="matter-pin" aria-pressed={isPinned}
-      title={isPinned ? "Unpin from the sidebar" : "Pin to the sidebar"}
-      className={cn("inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-2 text-sm hover:bg-secondary", isPinned ? "bg-wine-soft text-wine" : "bg-card")}>
-      <Icon name="push_pin" style={{ fontSize: 18 }} /> {isPinned ? "Unpin" : "Pin"}
+      title={isPinned ? "Unpin from the sidebar" : "Pin to the sidebar"} aria-label={isPinned ? "Unpin this matter from the sidebar" : "Pin this matter to the sidebar"}
+      className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 py-2 text-sm hover:bg-secondary", isPinned ? "bg-wine-soft text-wine" : "bg-card")}>
+      <Icon name="push_pin" style={{ fontSize: 18 }} /> <span className="hidden xl:inline">{isPinned ? "Unpin" : "Pin"}</span>
     </button>
   );
 }
@@ -158,7 +158,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         actions={
           <>
             {canEdit && (
-              <Action onClick={addDocuments} primary icon="upload" testId="matter-header-add">
+              <Action onClick={addDocuments} primary icon="upload" testId="matter-add-documents">
                 Add documents
               </Action>
             )}
@@ -167,7 +167,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
                 Ask about this matter
               </Action>
             </IfFeature>
-            <FollowButton type="matter" id={m.matter_id} following={!!m.following} />
+            <FollowButton type="matter" id={m.matter_id} following={!!m.following} iconOnly />
             <PinAction matterId={m.matter_id} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
