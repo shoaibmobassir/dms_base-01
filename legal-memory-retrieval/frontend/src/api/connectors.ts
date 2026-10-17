@@ -46,3 +46,32 @@ export const syncFolder = (id: string) => apiFetch<SyncResult>(`/api/connectors/
 export const useConsent = (enabled = true) => useScopedQuery(['connectors', 'consent'], () => apiFetch<ConsentStatus>('/api/connectors/consent'), enabled)
 export const microsoftConsentUrl = () => apiFetch<{ url: string }>('/api/connectors/microsoft/consent', json('POST'))
 export const recordGoogleTrusted = (domain: string) => apiFetch<ConsentStatus>('/api/connectors/google/trusted', json('POST', { domain }))
+
+// Mirrors app/connectors/catalog.py, hub.py and sources.py (connected systems).
+
+export type CatalogUse = 'mail' | 'browse' | 'by_id' | 'soon' | 'elsewhere'
+export type CatalogItem = {
+  key: string; label: string; category: string; use: CatalogUse; blurb: string; verified: boolean
+  ready: boolean | null; needs: string[]; scopes: string; route: string; nango_provider: string | null; guide: string | null; connected: number
+}
+export type Catalog = { nango: boolean; callback_url: string | null; categories: { key: string; label: string }[]; items: CatalogItem[] }
+export type AppConnection = {
+  connection_id: string; connector: string; label: string; use: CatalogUse; searchable: boolean
+  status: 'pending' | 'connected' | 'error' | 'disconnected'; error: string | null; created_at: string; connected_at: string | null
+}
+export type SourceItem = { id: string; name: string; folder: boolean; importable: boolean; size: number | null; modified: string | null }
+export type ImportOutcome = { id: string; outcome: 'imported' | 'already_imported' | 'failed' | 'refused'; name?: string; message?: string; document_id?: string }
+
+export const useCatalog = (enabled = true) => useScopedQuery(['connectors', 'catalog'], () => apiFetch<Catalog>('/api/connectors/catalog'), enabled)
+export const useApps = (enabled = true) =>
+  useScopedQuery(['connectors', 'apps'], () => apiFetch<{ items: AppConnection[] }>('/api/connectors/apps').then((r) => r.items), enabled)
+export const startApp = (connector: string) =>
+  apiFetch<{ connection_id: string; connect_link: string; expires_at: string }>('/api/connectors/apps', json('POST', { connector }))
+export const disconnectApp = (id: string) => apiFetch(`/api/connectors/apps/${enc(id)}`, json('DELETE'))
+export const useBrowse = (connectionId: string, folder: string | null, q: string) =>
+  useScopedQuery(['connectors', 'browse', connectionId, folder, q], () =>
+    apiFetch<{ items: SourceItem[]; by_id: boolean }>(
+      `/api/connectors/apps/${enc(connectionId)}/browse?${new URLSearchParams({ ...(folder ? { folder } : {}), ...(q ? { q } : {}) })}`))
+export const importFromApp = (connectionId: string, matterId: string, items: string[]) =>
+  apiFetch<{ matter_id: string; imported: number; items: ImportOutcome[] }>(
+    `/api/connectors/apps/${enc(connectionId)}/import`, json('POST', { matter_id: matterId, items }))

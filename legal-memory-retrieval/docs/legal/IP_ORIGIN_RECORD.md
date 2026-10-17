@@ -430,3 +430,17 @@ limited to add-in routes.
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Connected systems (Nango browse-and-import)
+Date: 2026-10-17
+Mike observation (product level only): None. Mike was not opened or consulted.
+Other products consulted (product level only): the public README of Anthropic's `claude-for-legal` repository, for the
+list of legal-technology systems firms connect (names only); Nango's public provider catalogue and docs, for which systems
+have an OAuth integration and what each vendor's public API paths look like.
+Requirement (technology-independent): a lawyer connects the firm's document systems once, browses them as themselves,
+and brings chosen files into a matter, with the matter's access rules applied and every import on record.
+Our design decisions: our own catalogue, per-system adapters over Nango's proxy, an import path that reuses our upload
+policy, our own tables and screens. No code taken from `claude-for-legal` or Nango.
+Mike source used as coding basis: NO
+New dependencies introduced: none (Nango, Elastic License 2.0, runs as a separate container, as in plan 25).
+IP notes: Not legal advice.

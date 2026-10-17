@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import re
+import time
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from typing import Any
 
@@ -25,8 +26,39 @@ def configured() -> bool:
     return bool(settings.nango_url and settings.nango_secret_key)
 
 
-def integration_for(provider: str) -> str:
-    return {"microsoft": settings.nango_microsoft_integration, "google": settings.nango_google_integration}[provider]
+_integrations_cache: tuple[float, list[dict[str, Any]]] | None = None
+
+
+def integrations() -> list[dict[str, Any]]:
+    """The integrations set up in this Nango (unique_key, provider). Cached for a few seconds: the admin screen and
+    every connect or proxy call ask, and the answer changes only when someone edits Nango."""
+    global _integrations_cache
+    if _integrations_cache and time.monotonic() - _integrations_cache[0] < 15:
+        return _integrations_cache[1]
+    r = _request("GET", "/integrations", headers=_auth(), timeout=20)
+    if r.status_code >= 400:
+        raise ConnectorError(502, f"Nango would not list its integrations ({r.status_code})")
+    found = [{"unique_key": i.get("unique_key"), "provider": i.get("provider")} for i in r.json().get("data", [])]
+    _integrations_cache = (time.monotonic(), found)
+    return found
+
+
+def integration_for(key: str) -> str:
+    """Nango's integration id for a mailbox provider ("microsoft", "google") or a catalogue key ("box", "imanage").
+    Catalogue keys are found by Nango's provider name, so the firm may name the integration anything."""
+    if key == "microsoft":
+        return settings.nango_microsoft_integration
+    if key == "google":
+        return settings.nango_google_integration
+    from app.connectors import catalog
+
+    known = catalog.entry(key)
+    if known is None or not known.nango_provider:
+        raise ConnectorError(422, "That system is not connected through Nango")
+    matches = [i["unique_key"] for i in integrations() if i["provider"] == known.nango_provider]
+    if not matches:
+        raise ConnectorError(409, f"{known.label} has not been set up in Nango yet; ask your administrator")
+    return key if key in matches else matches[0]
 
 
 def _request(method: str, path: str, *, headers: dict[str, str] | None = None, json: Any = None,
@@ -77,16 +109,16 @@ def proxy(method: str, path: str, *, provider: str, nango_connection_id: str, pa
     r = _request(method, "/proxy" + path, headers=headers, params=params, json=json)
     nango_error = _nango_error(r)
     if nango_error:
-        # Nango itself answered (not the mailbox): its record of the connection is gone or its token cannot be refreshed.
-        raise ConnectorError(409, f"The mailbox connection needs to be made again ({nango_error})")
+        # Nango itself answered (not the other system): its record of the connection is gone or its token cannot be refreshed.
+        raise ConnectorError(409, f"The connection needs to be made again ({nango_error})")
     if r.status_code == 401 or r.status_code == 403:
-        raise ConnectorError(r.status_code, "The mailbox refused access; the person may need to connect again")
+        raise ConnectorError(r.status_code, "The connected account refused access; the person may need to connect again")
     if r.status_code == 404:
-        raise ConnectorError(404, "Not found in the mailbox")
+        raise ConnectorError(404, "Not found in the connected account")
     if r.status_code == 429:
-        raise ConnectorError(429, "The mailbox asked us to slow down")
+        raise ConnectorError(429, "The connected account asked us to slow down")
     if r.status_code >= 400:
-        raise ConnectorError(502, f"The mailbox answered {r.status_code}")
+        raise ConnectorError(502, f"The connected account answered {r.status_code}")
     if raw:
         return r.content
     return r.json() if r.content else {}
@@ -113,6 +145,16 @@ def find_connection(connection_ref: str) -> dict[str, Any] | None:
         return None
     found = r.json().get("connections") or []
     return found[0] if found else None
+
+
+def connection_config(*, provider: str, nango_connection_id: str) -> dict[str, Any]:
+    """What the person told Nango when connecting (a server address, a customer id). Tokens are never read from here."""
+    r = _request("GET", f"/connection/{nango_connection_id}", headers=_auth(),
+                 params={"provider_config_key": integration_for(provider)}, timeout=20)
+    if r.status_code >= 400:
+        raise ConnectorError(409, "The connection needs to be made again")
+    cfg = r.json().get("connection_config")
+    return cfg if isinstance(cfg, dict) else {}
 
 
 def delete_connection(*, provider: str, nango_connection_id: str) -> None:

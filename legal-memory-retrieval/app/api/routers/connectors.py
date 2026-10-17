@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from app.access import AccessError
 from app.audit import events as audit
 from app.auth.deps import resolve_member
-from app.connectors import ConnectorError, mailboxes, nango
+from app.connectors import ConnectorError, hub, mailboxes, nango
 from app.db.connection import connect
 
 router = APIRouter(tags=["connectors"])
@@ -45,6 +45,15 @@ class LinkBody(BaseModel):
     matter_id: str = Field(min_length=1, max_length=64)
 
 
+class AppStartBody(BaseModel):
+    connector: str = Field(min_length=2, max_length=40)
+
+
+class ImportBody(BaseModel):
+    matter_id: str = Field(min_length=1, max_length=64)
+    items: list[str] = Field(min_length=1, max_length=hub.IMPORT_CAP, description="The system's own ids (or, for NetDocuments, links)")
+
+
 class GoogleTrusted(BaseModel):
     domain: str = Field(min_length=3, max_length=200)
 
@@ -52,6 +61,43 @@ class GoogleTrusted(BaseModel):
 @router.get("/health")
 def connectors_health() -> dict:
     return {"service": SERVICE, "status": "ok", "nango": nango.configured()}
+
+
+@router.get("/catalog")
+def get_catalog(member_id: str | None = Depends(resolve_member)) -> dict:
+    """Every system on the firm's list, how far Precentis goes with each, and whether this server has it set up."""
+    return _run(hub.catalogue, member_id)
+
+
+@router.get("/apps")
+def get_apps(member_id: str | None = Depends(resolve_member)) -> dict:
+    """Your connections to document systems and other apps (mailboxes are listed separately)."""
+    return {"items": _run(hub.my_connections, member_id)}
+
+
+@router.post("/apps", status_code=201)
+def post_app(body: AppStartBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Start connecting a system: open the returned ``connect_link`` to sign in."""
+    return _run(hub.start_connection, member_id, body.connector)
+
+
+@router.delete("/apps/{connection_id}")
+def delete_app(connection_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Disconnect: Nango forgets the tokens. Nothing already brought into a matter is removed."""
+    return _run(hub.disconnect, member_id, connection_id)
+
+
+@router.get("/apps/{connection_id}/browse")
+def browse_app(connection_id: str, folder: str | None = Query(None, max_length=500), q: str | None = Query(None, max_length=200),
+               member_id: str | None = Depends(resolve_member)) -> dict:
+    """What is in a folder of the connected system (the top level when ``folder`` is empty), or a search."""
+    return _run(hub.browse, member_id, connection_id, folder, q)
+
+
+@router.post("/apps/{connection_id}/import")
+def import_from_app(connection_id: str, body: ImportBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Bring the chosen files into a matter you can add documents to. Each file has its own outcome."""
+    return _run(hub.import_items, member_id, connection_id, body.matter_id, body.items)
 
 
 @router.get("/mailboxes")
@@ -140,7 +186,10 @@ async def nango_webhook(request: Request) -> dict:
     firm = await run_in_threadpool(public_firm.firm_for_mail_connection, tags.get("precentis_connection"),
                                    payload.get("connectionId"))
     with use_firm(firm), connect() as conn:
-        return mailboxes.handle_webhook(conn, payload)
+        done = mailboxes.handle_webhook(conn, payload)
+        if not done.get("handled") and done.get("reason") == "unknown connection":
+            done = hub.handle_webhook(conn, payload)       # not a mailbox: one of the document systems
+        return done
 
 
 @public_router.get("/microsoft/consent/callback")

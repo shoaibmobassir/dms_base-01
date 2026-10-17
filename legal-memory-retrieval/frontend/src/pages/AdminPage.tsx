@@ -44,6 +44,7 @@ import { OneTimeSecret } from "@/components/common/OneTimeSecret";
 import { sendPasswordLink, useOrganization } from "@/api/auth";
 import { PracticeSync, Webhooks } from "@/components/admin/IntegrationsAdmin";
 import { MailboxConsent } from "@/components/connectors/ConsentAdmin";
+import { SystemsAdmin } from "@/components/connectors/SystemsAdmin";
 import { IfFeature } from "@/components/common/IfFeature";
 
 type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations" | "signin" | "keys" | "organization";
@@ -146,7 +147,7 @@ export function AdminPage() {
       {active === "keys" && <KeysSection />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}
-      {active === "integrations" && <IfFeature feature="mail_sync"><MailboxConsent /></IfFeature>}
+      {active === "integrations" && <IfFeature feature="mail_sync"><MailboxConsent /><SystemsAdmin /></IfFeature>}
       {active === "integrations" && <Webhooks />}
       {active === "integrations" && <PracticeSync />}
       {active === "records" && <RecordsSection />}
