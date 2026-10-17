@@ -106,6 +106,10 @@ def password_sign_in(email: str, password: str, *, firm_slug: str | None = None,
         audit.record("auth.sign_in", member_id=None, outcome="denied", detail={"method": "password", "reason": "throttled"})
         raise SignInError(429, "Too many attempts; wait a few minutes and try again")
     firm_id = public_firm.firm_for_sign_in(email, firm_slug)
+    if firm_id is None:  # no organization uses this address: the answer any failure gets
+        passwords.verify(password, None)
+        audit.record("auth.sign_in", member_id=None, outcome="denied", detail={"method": "password", "reason": "no organization"})
+        raise SignInError(401, FAILED)
     with use_firm(firm_id), connect("auth") as conn:
         if not firm_setting(conn, firm_id, "auth.password_enabled"):
             raise SignInError(403, "This firm signs in with single sign-on")
@@ -255,6 +259,8 @@ def forgot(email: str, *, firm_slug: str | None = None, ip: str | None = None) -
     if not throttle.hit(f"forgot:{ip or '-'}", limit=10, window_seconds=900) or not throttle.hit(f"forgot:{email}", limit=3, window_seconds=900):
         return
     firm_id = public_firm.firm_for_sign_in(email, firm_slug)
+    if firm_id is None:
+        return
     with use_firm(firm_id), connect("auth") as conn:
         if not firm_setting(conn, firm_id, "auth.password_enabled"):
             return

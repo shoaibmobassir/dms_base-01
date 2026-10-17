@@ -6,14 +6,14 @@ import { expect, test } from "@playwright/test";
 test("unauthenticated users see firm sign-in, not the app or a key box", async ({ page }) => {
   await page.goto("/ui/matters");
   await expect(page.getByTestId("sign-in")).toBeVisible();
-  await expect(page.getByTestId("sign-in-oidc")).toBeVisible();
+  await expect(page.getByTestId("sign-in-oidc-direct")).toBeVisible();
   await expect(page.getByLabel("API key")).toHaveCount(0);
   expect((await page.request.get("/api/matters")).status()).toBe(401);
 });
 
 test("firm sign-in → session cookie → app → sign-out", async ({ page, context }) => {
   await page.goto("/ui/matters");
-  await page.getByTestId("sign-in-oidc").click();
+  await page.getByTestId("sign-in-oidc-direct").click();
   await expect(page).toHaveURL(/\/ui\/matters$/); // returned to the page asked for
   await expect(page.getByTestId("matters-table")).toBeVisible();
 
@@ -39,7 +39,7 @@ test("firm sign-in → session cookie → app → sign-out", async ({ page, cont
 
 test("a write without the CSRF token is refused", async ({ page }) => {
   await page.goto("/ui/");
-  await page.getByTestId("sign-in-oidc").click();
+  await page.getByTestId("sign-in-oidc-direct").click();
   await expect(page.getByTestId("topbar")).toBeVisible();
   const matterId = (await (await page.request.get("/api/matters?status=Open&limit=1")).json()).items[0].matter_id;
   expect((await page.request.put(`/api/matters/${matterId}/pin`)).status()).toBe(403);

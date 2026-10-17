@@ -82,18 +82,24 @@ def _signed_in(outcome: local.Outcome, extra: dict | None = None) -> JSONRespons
 
 @router.get("/config")
 def auth_config(firm: str | None = Query(default=None, max_length=41), email: str | None = Query(default=None, max_length=254)) -> dict:
-    """What the sign-in screen should offer, for the firm the email or address points to."""
+    """What the sign-in screen should offer, for the firm the email or address points to. Says nothing about
+    whether a particular person exists: only which firm the address belongs to, and how that firm signs in."""
     firm_id = public_firm.firm_for_sign_in(email, firm)
+    base = {"auth_enabled": settings.auth_enabled, "api_key_login": settings.auth_enabled and settings.allow_api_key_browser_login,
+            # The deployment's own provider can be offered before anyone types an email (it belongs to the default firm).
+            "deployment_sso": settings.oidc_enabled}
+    if firm_id is None:
+        return {**base, "known": False, "firm": None, "oidc_enabled": False, "password_enabled": False, "mfa_required": False}
     with connect("auth") as conn:
         password = bool(local.firm_setting(conn, firm_id, "auth.password_enabled"))
         mfa = bool(local.firm_setting(conn, firm_id, "auth.require_mfa"))
         name = conn.execute("SELECT name, slug FROM firms WHERE firm_id = %s", (firm_id,)).fetchone()
     return {
-        "auth_enabled": settings.auth_enabled,
+        **base,
+        "known": True,
         "oidc_enabled": oidc.config_for(firm_id) is not None,
         "password_enabled": password,
         "mfa_required": mfa,
-        "api_key_login": settings.auth_enabled and settings.allow_api_key_browser_login,
         "firm": {"name": name["name"], "slug": name["slug"]} if name else None,
     }
 
@@ -102,6 +108,11 @@ def auth_config(firm: str | None = Query(default=None, max_length=41), email: st
 def login(next: str | None = Query(default=None), firm: str | None = Query(default=None, max_length=41),
           email: str | None = Query(default=None, max_length=254)) -> RedirectResponse:
     firm_id = public_firm.firm_for_sign_in(email, firm)
+    if firm_id is None and not email and settings.oidc_enabled:
+        # No email and no firm in the address: the deployment's own provider, which belongs to the default firm.
+        firm_id = settings.default_firm_id
+    if firm_id is None:
+        raise HTTPException(status_code=404, detail="No organization signs in with that email address")
     if oidc.config_for(firm_id) is None:
         raise HTTPException(status_code=404, detail="Firm sign-in is not configured")
     return RedirectResponse(oidc.begin_login(next, firm_id=firm_id, login_hint=email), status_code=302)

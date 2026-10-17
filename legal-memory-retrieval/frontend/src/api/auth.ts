@@ -5,6 +5,8 @@ import { apiFetch, qs } from './client'
 // ── Types (mirror app/api/routers/auth_router.py and keys.py) ────────────────
 
 export type SignInConfig = {
+  /** Whether the email (or address) points to an organization at all. */
+  known: boolean
   auth_enabled: boolean
   oidc_enabled: boolean
   password_enabled: boolean
@@ -162,3 +164,37 @@ export const SIGN_IN_WORDS: Record<MySession['amr'], string> = {
   pwd: 'Password',
   'pwd+otp': 'Password and code',
 }
+
+// ── The organization and each person's sign-in (plan 26) ─────────────────────
+
+export type Organization = {
+  firm: { firm_id: string; name: string; slug: string; status: string; created_at: string }
+  profile: { name?: string; descriptor?: string | null; office?: string | null }
+  domains: string[]
+  sign_in: { sso: boolean; sso_issuer: string | null; sso_is_firms_own: boolean; password: boolean; require_code: boolean; idle_minutes: number }
+  directory: { scim_url: string; connected: boolean; last_used_at: string | null }
+  counts: { people: number; active: number; service_accounts: number; signed_in_24h: number; live_keys: number }
+}
+
+export const useOrganization = (enabled = true) =>
+  useScoped(['organization'], () => apiFetch<Organization>('/api/admin/organization'), enabled)
+
+export const saveOrganizationProfile = (body: { name: string; descriptor: string | null; office: string | null }) =>
+  apiFetch('/api/admin/organization', { method: 'PUT', body: JSON.stringify(body) })
+
+export type PersonSignIn = {
+  member_id: string
+  name: string
+  email: string | null
+  active: boolean
+  is_service: boolean
+  password: { set: boolean; set_at: string | null; locked_until: string | null; failed_attempts: number }
+  authenticator: { set_up: boolean; since: string | null; recovery_codes_left: number }
+  sso: { issuer: string; email_at_link: string | null; linked_at: string; last_seen_at: string }[]
+  sessions: { live: number; addin: number; last_sign_in: string | null }
+  keys: { live: number }
+  pending_link: { purpose: 'invite' | 'reset'; expires_at: string } | null
+}
+
+export const usePersonSignIn = (memberId: string, enabled = true) =>
+  useScoped(['person-sign-in', memberId], () => apiFetch<PersonSignIn>(`/api/admin/users/${encodeURIComponent(memberId)}/sign-in`), enabled && !!memberId)

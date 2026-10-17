@@ -59,7 +59,7 @@ export function ClientDetailPage() {
                 <Action to={`/ask?scope=${encodeURIComponent(c.name)}&scopeType=client`} primary icon="manage_search">
                   Ask about this client
                 </Action>
-                {mayEdit && c.status !== "inactive" && c.status !== "declined" && (
+                {can(access.data, "matters.create") && c.status !== "inactive" && c.status !== "declined" && (
                   <Action onClick={() => setNewMatter(true)} icon="add" testId="client-new-matter">
                     New matter
                   </Action>

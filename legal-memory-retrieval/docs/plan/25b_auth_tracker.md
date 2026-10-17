@@ -38,6 +38,7 @@ S0 setup and records · S1 closing loose ends · S2 firms + RLS · S3 managed ke
 | Date | Step | What happened |
 |---|---|---|
 | 2026-10-16 | S1–S6 | Built and tested in worktree `auth-orgs` against a clone database. RLS run: 1513 passed, 2 known failures. |
+| 2026-10-17 | Plan 26 | Pushed to `mvp-v1`; shared DB migrated (backup kept); email-first organization sign-in; Admin → Organization, person sign-in card, team roles, invite on add; My access; UI gating for read-only people; test accounts script; browser tour as manager, employee and read-only. |
 | 2026-10-17 | Merge | Merged `mvp-v1-impl` into `auth-orgs`; one sign-in design; their tables firm-scoped; tests and smoke rerun. |
 | 2026-10-17 | Production review | See §1 rows; runbook `docs/production-plan/09_auth_operations.md`. |
 | 2026-10-16 | Next steps | Ingest worker per firm; per-firm storage prefix (identical bytes in two firms are two objects); per-firm client/document numbers; redirect address derived from `PUBLIC_BASE_URL`; Playwright sign-in project. |

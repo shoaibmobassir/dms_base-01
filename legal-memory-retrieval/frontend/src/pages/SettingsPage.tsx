@@ -10,6 +10,7 @@ import { useTheme, type Theme } from "@/lib/theme";
 import { initials, useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 import { SecuritySection } from "@/components/settings/SecuritySection";
+import { MyAccess } from "@/components/settings/MyAccess";
 import { IfFeature } from "@/components/common/IfFeature";
 import { MyMailboxes } from "@/components/connectors/Mailboxes";
 
@@ -70,6 +71,8 @@ export function SettingsPage() {
           </details>
         )}
       </section>
+
+      <MyAccess />
 
       <SecuritySection />
 

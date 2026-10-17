@@ -683,6 +683,7 @@ def list_teams(conn) -> list[dict]:
         conn,
         """
         SELECT t.team_id, t.name, t.kind, t.description, t.external_group_id,
+               coalesce((SELECT array_agg(g.role_key ORDER BY g.role_key) FROM team_role_grants g WHERE g.team_id = t.team_id), '{}') AS granted_roles,
                count(tm.member_id) AS member_count,
                coalesce(json_agg(json_build_object('member_id', mb.member_id, 'name', mb.name, 'role', mb.role, 'team_role', tm.team_role)
                                  ORDER BY mb.name) FILTER (WHERE mb.member_id IS NOT NULL), '[]') AS members
@@ -772,6 +773,9 @@ def set_team_member(conn, actor: str | None, team_id: str, member_id: str, prese
     else:
         conn.execute("DELETE FROM team_members WHERE team_id = %s AND member_id = %s", (team_id, member_id))
     conn.commit()
+    from app.scim import sync_team_roles
+
+    sync_team_roles(conn, member_id)  # the roles the team gives (Admin -> Teams) follow membership, however it changes
     audit.record("admin.team.member", member_id=actor, object_type="team", object_id=team_id,
                  detail={"member_id": member_id, "present": present, "team_role": team_role})
 
@@ -811,3 +815,43 @@ def walls_overview(conn, actor: str | None) -> list[dict]:
         ORDER BY a.mode DESC, m.matter_code
         """,
     )
+
+
+# ── A person's own access, in their words (plan 26) ──────────────────────────
+
+def my_matters(conn, member_id: str | None) -> dict[str, Any]:
+    """The matters a person is on and why, their level on each, how many matters are open to the whole firm, and
+    how many they are screened from (counted, never named: naming them would tell them what they may not see)."""
+    if not member_id:
+        raise AccessError(401, "Sign in first")
+    rows = _rows(
+        conn,
+        """
+        WITH why AS (
+            SELECT mm.matter_id, CASE WHEN lower(mm.role_on_matter) = 'lead' THEN 'Lead on the matter' ELSE 'On the matter team' END AS reason, 1 AS rank
+            FROM matter_members mm WHERE mm.member_id = %(u)s AND (mm.ended_at IS NULL OR mm.ended_at >= current_date)
+            UNION ALL
+            SELECT g.matter_id, 'Given ' || g.level || ' access' || coalesce(' until ' || to_char(g.expires_at, 'DD Mon YYYY'), ''), 2
+            FROM matter_grants g WHERE g.principal_type = 'member' AND g.principal_id = %(u)s AND (g.expires_at IS NULL OR g.expires_at > now())
+            UNION ALL
+            SELECT g.matter_id, 'Through the team ' || t.name, 3
+            FROM matter_grants g JOIN team_members tm ON g.principal_type = 'team' AND tm.team_id = g.principal_id
+            JOIN teams t ON t.team_id = g.principal_id
+            WHERE tm.member_id = %(u)s AND (g.expires_at IS NULL OR g.expires_at > now())
+        )
+        SELECT DISTINCT ON (w.matter_id) w.matter_id, w.reason, m.matter_code, m.matter_number, m.title, m.status, c.name AS client_name
+        FROM why w JOIN matters m ON m.matter_id = w.matter_id JOIN clients c ON c.client_id = m.client_id
+        WHERE NOT EXISTS (SELECT 1 FROM matter_screens s WHERE s.matter_id = w.matter_id AND s.member_id = %(u)s)
+        ORDER BY w.matter_id, w.rank
+        """,
+        {"u": member_id},
+    )
+    for r in rows:
+        r["level"] = matter_level(conn, member_id, r["matter_id"], frozen_ok=True)
+    rows.sort(key=lambda r: (r["status"] not in ("Open", "Pending", "On hold"), r["matter_code"] or ""))
+    counts = _one(conn, """SELECT (SELECT count(*) FROM matter_access WHERE mode = 'open') AS firm_wide,
+                                  (SELECT count(*) FROM matter_screens WHERE member_id = %s) AS screened""", (member_id,)) or {}
+    teams = [r["name"] for r in _rows(conn, "SELECT t.name FROM team_members tm JOIN teams t USING (team_id) WHERE tm.member_id = %s ORDER BY t.name",
+                                       (member_id,))]
+    return {"items": rows, "teams": teams, "firm_wide_matters": counts.get("firm_wide", 0), "screened_from": counts.get("screened", 0),
+            "can_edit_content": may_edit_content(conn, member_id)}

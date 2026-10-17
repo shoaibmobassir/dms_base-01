@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "@/api/client";
-import { forgotPassword, sendCode, setPasswordWithLink, signInWithPassword } from "@/api/auth";
+import { fetchSignInConfig, forgotPassword, sendCode, setPasswordWithLink, signInWithPassword, type SignInConfig } from "@/api/auth";
 import { Icon } from "@/components/common/primitives";
 import { useApp } from "@/context/AppContext";
 
@@ -70,6 +70,8 @@ export function SignIn({ error }: { error?: string }) {
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // The organization the typed email belongs to, and how it signs in (step two of the start screen).
+  const [org, setOrg] = useState<SignInConfig | null>(null);
 
   // Sign-in returns to the page the lawyer was trying to open.
   const here = window.location.pathname + window.location.search.replace(/[?&]signin=failed/, "");
@@ -88,10 +90,28 @@ export function SignIn({ error }: { error?: string }) {
     }
   };
 
+  const submitEmail = (e: FormEvent) => {
+    e.preventDefault();
+    void attempt(async () => {
+      const cfg = await fetchSignInConfig({ email: email.trim(), firm: authOptions.firmSlug });
+      if (!cfg.known || !cfg.firm) {
+        setProblem("We don't recognise that organization. Check the address, or use the sign-in link your firm gave you.");
+        return;
+      }
+      setOrg(cfg);
+    });
+  };
+
+  const useAnotherEmail = () => {
+    setOrg(null);
+    setPassword("");
+    setProblem(null);
+  };
+
   const submitPassword = (e: FormEvent) => {
     e.preventDefault();
     void attempt(async () => {
-      const out = await signInWithPassword({ email: email.trim(), password, firm: authOptions.firmSlug, next: here });
+      const out = await signInWithPassword({ email: email.trim(), password, firm: org?.firm?.slug ?? authOptions.firmSlug, next: here });
       setPassword("");
       if (out.signed_in) await adoptSession();
       else setStep({ kind: "code", challenge: out.challenge, enroll: out.enroll });
@@ -161,7 +181,7 @@ export function SignIn({ error }: { error?: string }) {
               {busy ? "Checking…" : "Continue"}
             </button>
           </form>
-          <button type="button" className="text-sm text-muted-foreground hover:text-ink" onClick={() => setStep({ kind: "start" })}>
+          <button type="button" className="text-sm text-muted-foreground hover:text-ink" onClick={() => { setStep({ kind: "start" }); useAnotherEmail(); }}>
             Start again
           </button>
         </Frame>
@@ -215,37 +235,78 @@ export function SignIn({ error }: { error?: string }) {
     );
   }
 
-  const nothing = !authOptions.oidc && !authOptions.apiKey && !authOptions.password;
+  const ssoHref = (forEmail: string | null) =>
+    `/api/auth/login?next=${next}${firmParam}${forEmail ? `&email=${encodeURIComponent(forEmail)}` : ""}`;
+
+  // Step two: the organization is known; offer exactly how it signs in.
+  if (org?.firm) {
+    const none = !org.oidc_enabled && !org.password_enabled;
+    return (
+      <Centered>
+        <Frame title="Sign in" subtitle={null}>
+          <div className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2.5" data-testid="sign-in-org">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-wine-soft font-display text-lg text-wine">
+              {org.firm.name.slice(0, 1)}
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-ink">{org.firm.name}</div>
+              <div className="truncate text-xs text-muted-foreground">{email.trim()}</div>
+            </div>
+            <button type="button" onClick={useAnotherEmail} className="ml-auto shrink-0 text-xs text-muted-foreground hover:text-ink" data-testid="sign-in-change-email">
+              Use another email
+            </button>
+          </div>
+          {(error || problem) && <Alert>{problem ?? error}</Alert>}
+          {org.oidc_enabled && (
+            <a href={ssoHref(email.trim())} data-testid="sign-in-oidc" className={primaryClass}>
+              <Icon name="login" style={{ fontSize: 18 }} /> Continue with your organization's sign-in
+            </a>
+          )}
+          {org.password_enabled && (
+            <form onSubmit={submitPassword} className="space-y-3" data-testid="sign-in-password">
+              {org.oidc_enabled && <div className="meta-label text-center">or with your password</div>}
+              <input type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password" aria-label="Password" className={inputClass} />
+              <button type="submit" disabled={busy || !password} className={org.oidc_enabled ? secondaryClass : primaryClass}>
+                {busy ? "Checking…" : "Sign in"}
+              </button>
+              <button type="button" className="text-sm text-muted-foreground hover:text-ink" onClick={() => setStep({ kind: "forgot" })}>
+                Forgot your password?
+              </button>
+            </form>
+          )}
+          {none && <p className="text-sm text-muted-foreground">Your organization has no way to sign in set up yet. Ask your administrator.</p>}
+        </Frame>
+      </Centered>
+    );
+  }
+
+  // Step one: who are you? The email says which organization, and so how to sign in.
+  const signInAvailable = authOptions.oidc || authOptions.password || authOptions.anyFirmSignIn;
   return (
     <Centered>
-      <Frame title="Sign in" subtitle={firm?.name}>
+      <Frame title="Sign in" subtitle={firm?.name && firm.name !== "Precentis" ? firm.name : "Use your work email"}>
         {(error || problem) && <Alert>{problem ?? error}</Alert>}
 
-        {authOptions.oidc && (
-          <a href={`/api/auth/login?next=${next}${firmParam}`} data-testid="sign-in-oidc" className={primaryClass}>
-            <Icon name="login" style={{ fontSize: 18 }} /> Sign in with your firm account
-          </a>
-        )}
-
-        {authOptions.password && (
-          <form onSubmit={submitPassword} className="space-y-3" data-testid="sign-in-password">
-            {authOptions.oidc && <div className="meta-label text-center">or with your email and password</div>}
-            <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work email"
+        {signInAvailable && (
+          <form onSubmit={submitEmail} className="space-y-3" data-testid="sign-in-email">
+            <input type="email" autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work email"
               aria-label="Work email" className={inputClass} />
-            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password" aria-label="Password" className={inputClass} />
-            <button type="submit" disabled={busy || !email.includes("@") || !password} className={authOptions.oidc ? secondaryClass : primaryClass}>
-              {busy ? "Checking…" : "Sign in"}
-            </button>
-            <button type="button" className="text-sm text-muted-foreground hover:text-ink" onClick={() => setStep({ kind: "forgot" })}>
-              Forgot your password?
+            <button type="submit" disabled={busy || !email.includes("@")} className={primaryClass}>
+              {busy ? "Finding your organization…" : "Continue"}
             </button>
           </form>
         )}
 
+        {authOptions.oidc && (
+          <a href={ssoHref(null)} data-testid="sign-in-oidc-direct" className={secondaryClass + " flex items-center justify-center gap-2"}>
+            <Icon name="login" style={{ fontSize: 18 }} /> Sign in with your firm account
+          </a>
+        )}
+
         {authOptions.apiKey && (
           <form onSubmit={submitKey} className="space-y-3">
-            {(authOptions.oidc || authOptions.password) && <div className="meta-label text-center">or, for development</div>}
+            <div className="meta-label text-center">or, for development</div>
             <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="API key"
               aria-label="API key" className={inputClass} />
             <button type="submit" disabled={busy || !key.trim()} className={secondaryClass}>
@@ -254,7 +315,9 @@ export function SignIn({ error }: { error?: string }) {
           </form>
         )}
 
-        {nothing && <p className="text-sm text-muted-foreground">Sign-in is not configured on this server. Contact your administrator.</p>}
+        {!signInAvailable && !authOptions.apiKey && (
+          <p className="text-sm text-muted-foreground">Sign-in is not configured on this server. Contact your administrator.</p>
+        )}
       </Frame>
     </Centered>
   );

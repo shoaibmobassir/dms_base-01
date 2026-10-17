@@ -40,7 +40,15 @@ type BootState =
   | { phase: 'needs-key'; error?: string }  // signed out: offer firm sign-in and/or a dev API key
   | { phase: 'ready' }
 
-export type AuthOptions = { oidc: boolean; apiKey: boolean; password: boolean; mfaRequired: boolean; firmSlug: string | null }
+export type AuthOptions = {
+  oidc: boolean
+  apiKey: boolean
+  password: boolean
+  mfaRequired: boolean
+  firmSlug: string | null
+  /** Sign-in is on but the firm is not known until an email is typed (several firms on this server). */
+  anyFirmSignIn: boolean
+}
 
 type AppContextValue = {
   boot: BootState
@@ -71,7 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [boot, setBoot] = useState<BootState>({ phase: 'loading' })
   const [firm, setFirm] = useState<FirmProfile | null>(null)
   const [authEnabled, setAuthEnabled] = useState(false)
-  const [authOptions, setAuthOptions] = useState<AuthOptions>({ oidc: false, apiKey: false, password: false, mfaRequired: false, firmSlug: null })
+  const [authOptions, setAuthOptions] = useState<AuthOptions>({ oidc: false, apiKey: false, password: false, mfaRequired: false, firmSlug: null, anyFirmSignIn: false })
   const [personas, setPersonas] = useState<Person[]>([])
   const [me, setMe] = useState<Person | null>(null)
   const [identityKey, setIdentityKey] = useState<string | null>(null)
@@ -115,7 +123,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const firmSlug = new URLSearchParams(window.location.search).get('firm')
         const suffix = firmSlug ? `?firm=${encodeURIComponent(firmSlug)}` : ''
         const [config, firmProfile] = await Promise.all([
-          apiFetch<{ auth_enabled: boolean; oidc_enabled: boolean; api_key_login: boolean; password_enabled?: boolean; mfa_required?: boolean }>(
+          apiFetch<{ auth_enabled: boolean; oidc_enabled: boolean; api_key_login: boolean; password_enabled?: boolean; mfa_required?: boolean; known?: boolean; deployment_sso?: boolean }>(
             `/api/auth/config${suffix}`,
           ),
           apiFetch<FirmProfile>(`/api/system/firm${suffix}`),
@@ -124,11 +132,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setFirm(firmProfile)
         setAuthEnabled(config.auth_enabled)
         setAuthOptions({
-          oidc: config.oidc_enabled,
+          oidc: config.oidc_enabled || !!config.deployment_sso,
           apiKey: config.api_key_login,
           password: !!config.password_enabled,
           mfaRequired: !!config.mfa_required,
           firmSlug,
+          anyFirmSignIn: config.auth_enabled && config.known === false,
         })
 
         if (config.auth_enabled) {
@@ -215,10 +224,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(() => {
-    // Revoke the server session (no-op for API-key mode), then forget local state.
+    // Revoke the server session (no-op for API-key mode), then forget local state and land on the sign-in page.
     void apiFetch('/api/auth/logout', { method: 'POST' })
       .catch(() => undefined)
-      .finally(() => endSession())
+      .finally(() => {
+        window.history.replaceState(null, '', '/ui/login')
+        endSession()
+      })
   }, [endSession])
 
   // A 401 after sign-in means the session expired or was revoked by an administrator.

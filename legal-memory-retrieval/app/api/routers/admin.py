@@ -198,3 +198,33 @@ def put_team_roles(team_id: str, body: TeamRoles, member_id: str | None = Depend
             raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
         except access.AccessError as exc:
             raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+
+
+# ── The organization (plan 26) ───────────────────────────────────────────────
+
+class OrganizationProfile(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    descriptor: str | None = Field(default=None, max_length=200)
+    office: str | None = Field(default=None, max_length=120)
+
+
+@router.get("/organization")
+def get_organization(member_id: str | None = Depends(resolve_member)) -> dict:
+    from app import organization
+
+    return _run(organization.get, member_id)
+
+
+@router.put("/organization")
+def put_organization(body: OrganizationProfile, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app import organization
+
+    return _run(organization.update_profile, member_id, name=body.name, descriptor=body.descriptor, office=body.office)
+
+
+@router.get("/users/{target}/sign-in")
+def get_person_sign_in(target: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """How one person signs in (password, authenticator, single sign-on, sessions, keys): state, never a secret."""
+    from app import organization
+
+    return _run(organization.person_sign_in, member_id, target)

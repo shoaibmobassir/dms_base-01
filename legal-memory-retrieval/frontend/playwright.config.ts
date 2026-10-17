@@ -51,8 +51,8 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "app", testIgnore: [/auth\.spec\.ts/, /signin\.spec\.ts/, MVP_SPECS], use: { baseURL: `http://127.0.0.1:${PORT}` } },
-    { name: "signin", testMatch: /signin\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${SIGNIN_PORT}` } },
+    { name: "app", testIgnore: [/auth\.spec\.ts/, /signin(-[a-z]+)?\.spec\.ts/, MVP_SPECS], use: { baseURL: `http://127.0.0.1:${PORT}` } },
+    { name: "signin", testMatch: /signin(-[a-z]+)?\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${SIGNIN_PORT}` } },
     { name: "auth", testMatch: /auth\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${AUTH_PORT}` } },
     { name: "mvp", testMatch: MVP_SPECS, use: { baseURL: MVP_URL ?? `http://127.0.0.1:${MVP_PORT}` } },
   ],

@@ -46,8 +46,10 @@ function codeFor(secret: string, at = Date.now()): string {
 async function signIn(page: Page, who: Person, expectSetUp: boolean): Promise<string | null> {
   await page.goto("/ui/");
   await expect(page.getByTestId("sign-in")).toBeVisible();
-  await expect(page.getByTestId("sign-in-oidc")).toHaveCount(0); // no single sign-on on this stack
+  await expect(page.getByTestId("sign-in-oidc-direct")).toHaveCount(0); // no single sign-on on this stack
   await page.getByLabel("Work email").fill(who.email);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("sign-in-org")).toBeVisible();
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByTestId("sign-in-code")).toBeVisible();
@@ -63,6 +65,7 @@ async function signIn(page: Page, who: Person, expectSetUp: boolean): Promise<st
 test("a wrong password says so without saying why", async ({ page }) => {
   await page.goto("/ui/");
   await page.getByLabel("Work email").fill(people[PARTNER].email);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill("not the password at all");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Wrong email, password or code");
@@ -108,6 +111,7 @@ test("the next sign-in asks only for a code, and a code already used is refused"
 
   await page.goto("/ui/");
   await page.getByLabel("Work email").fill(people[ADMIN].email);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByTestId("sign-in-code")).toBeVisible();
@@ -188,6 +192,7 @@ test("the Word sign-in window gets a ticket for a signed-in person, and sends so
   // Signed in (through the link's round trip): the window gets a ticket. Outside Word it says so, and shows no credential.
   await page.goto("/ui/?return=%2Fui%2Fword-signin.html");
   await page.getByLabel("Work email").fill(people[PARTNER].email);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const secret = (await page.getByTestId("enroll-secret").innerText()).replace(/\s+/g, "");

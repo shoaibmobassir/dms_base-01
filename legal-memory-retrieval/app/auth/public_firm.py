@@ -64,10 +64,16 @@ def firm_by_slug(slug: str | None) -> str | None:
 
 
 def _signed_in_firm(request: Request) -> str | None:
+    """The firm of whoever is calling, if anyone: the browser session, or (sign-in off, development) the person
+    named in X-Member-Id."""
     from app.auth import deps, sessions
 
     session = sessions.load(request.cookies.get(sessions.SESSION_COOKIE))
-    return deps.firm_of(session.member_id) if session else None
+    if session:
+        return deps.firm_of(session.member_id)
+    if not settings.auth_enabled and request.headers.get("x-member-id"):
+        return deps.firm_of(request.headers["x-member-id"])
+    return None
 
 
 async def branding_firm(request: Request) -> None:
@@ -79,19 +85,34 @@ async def branding_firm(request: Request) -> None:
     if firm is None:
         asked = request.query_params.get("firm") or (request.url.hostname or "").split(".")[0]
         firm = await run_in_threadpool(firm_by_slug, asked)
-    _act_for(request, firm or settings.default_firm_id)
+    if firm is None:
+        firm = await run_in_threadpool(only_firm)  # several firms and nothing to go on: no firm's name is shown
+    _act_for(request, firm)
 
 
 def firm_for_sign_in(email: str | None = None, slug: str | None = None) -> str | None:
-    """The firm a person signing in belongs to: by their email's domain, else the firm in the address, else the
-    default firm (a single-firm install has no domains to go by)."""
+    """The firm a person signing in belongs to, or None.
+
+    In order: the firm that owns the email's domain; the firm named in the address (``?firm=``); on a server with
+    only one firm, that firm. With several firms and nothing to go on, there is no firm: guessing would show one
+    firm's sign-in page (and name) to another firm's people."""
     domain = (email or "").rsplit("@", 1)[-1].strip().lower() if email and "@" in email else ""
     if domain:
         by_domain = _lookup("SELECT d.firm_id FROM firm_domains d JOIN firms f USING (firm_id)"
                             " WHERE d.domain = %s AND f.status = 'active'", (domain,))
         if by_domain:
             return by_domain
-    return firm_by_slug(slug) or settings.default_firm_id
+    named = firm_by_slug(slug)
+    if named:
+        return named
+    return only_firm()
+
+
+def only_firm() -> str | None:
+    """The single active firm on a one-firm server, else None."""
+    with connect("auth") as conn:
+        rows = conn.execute("SELECT firm_id FROM firms WHERE status = 'active' LIMIT 2").fetchall()
+    return rows[0]["firm_id"] if len(rows) == 1 else None
 
 
 def firm_for_mail_connection(connection_ref: str | None, nango_id: str | None) -> str | None:

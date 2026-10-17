@@ -136,7 +136,26 @@ own and sends it as a bearer token. The pane never sees the browser's cookie.
 That session lasts 12 hours. It reaches only the add-in routes (`/api/addin/`, `/api/word/`), cannot ask for
 further tickets, and ends with the person's other sessions.
 
-## 7. Checks
+## 7. Test accounts (development and staging only)
+
+```
+python scripts/create_test_accounts.py            # prints the accounts once; also var/test-accounts.txt (owner-only)
+python scripts/totp_code.py <authenticator secret>   # the current code, if you have no phone to hand
+```
+
+This makes three people in the default firm: **Test Manager** (every person role), **Test Employee** (fee earner)
+and **Test Read-only**. They share one password, each has an authenticator already set up, and each gets 10
+recovery codes. The manager also gets a read-only key.
+
+The script switches passwords on for the firm and keeps codes required. Running it again resets the password and
+recovery codes, and keeps the authenticators unless you pass `--new-authenticator`. It refuses `ENV=production`.
+
+Signing in goes like this:
+1. Open `/ui/login` and type the work email.
+2. The page finds the firm from the email's domain (`harbourchambers.int` is registered for the demo firm).
+3. Enter the password, then the code.
+
+## 8. Checks
 
 - Before go-live, and after any change to sign-in, run on staging:
   `python scripts/smoke_multifirm.py --base-url https://staging…`. It makes a throwaway firm and drives sign-in, isolation,
@@ -144,7 +163,7 @@ further tickets, and ends with the person's other sessions.
 - Run the backend tests with the request logins set as well as without them. CI does both (the `isolation` job).
 - Browser tests: `npm run build && npx playwright test --project=signin --project=auth`.
 
-## 8. Incidents
+## 9. Incidents
 
 | Situation | Do |
 |---|---|
@@ -154,7 +173,7 @@ further tickets, and ends with the person's other sessions.
 | A firm stops paying | `create_firm.py --suspend`. Nothing is deleted. |
 | A firm's SSO is broken | Switch passwords on for the firm (Admin → Sign-in) and send set-password links, or fix the provider. |
 
-## 9. Housekeeping
+## 10. Housekeeping
 
 - Expired sign-in records are cleared every ten minutes by the API's background loop. These are ended sessions
 after 30 days, plus spent tickets, challenges, links and login requests.
