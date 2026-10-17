@@ -49,6 +49,23 @@ the screenshots that prove it.
   - Sessions are shared (`var/ui-tour-state/`); a reused authenticator code is retried after 30 s automatically.
 - **Look at screenshots** with the Read tool. A finding without a screenshot path or a file:line is not a finding.
 
+### If nobody can sign in
+
+The backend test suite deletes every firm-setting row with no recorded author when it finishes, which removes the two
+settings the test people sign in with (round 2 lost its first ten minutes to this). Symptom: `/api/auth/config?email=
+test.employee@harbourchambers.int` shows `"password_enabled":false`, and the sign-in page offers only the organization
+button. Fix, from `legal-memory-retrieval/`: `.venv/bin/python scripts/ui_tour/ensure_signin.py` (changes nothing else).
+Run it after every pytest run, before every tour. A review agent that finds sign-in broken reports it at once and stops;
+it does not touch settings itself (the lead runs the script).
+
+### The browser test suites (`mvp`, `app`) do not run on this branch
+
+They make requests without a signed-in person, which the auth work refuses whenever two firms share a database (checked
+on unchanged `auth-orgs`: the same failures). Until they run against a single-firm database, the regression gate is: the
+backend suite (`pytest tests/`, known failures: 7 in test_firm_config / test_matter_numbers / test_records /
+test_ui_contract and 3 webhook errors, all present before round 1), `npx tsc --noEmit -p .`, `npm run build`, and the
+tours in `scripts/ui_tour/`. `scripts/e2e_cleanup.py` now runs in the default firm's context and removes `E2E-TMP` data.
+
 ### Data rules (shared database)
 
 - Read-only review creates nothing. A flow that must create data (upload, project, share, folder) names everything
