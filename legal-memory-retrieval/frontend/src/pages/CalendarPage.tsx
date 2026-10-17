@@ -203,7 +203,15 @@ function Badges({ it }: { it: CalItem }) {
 }
 
 function ListView({ rows, onOpen }: { rows: CalItem[]; onOpen: (it: CalItem) => void }) {
+  const missed = rows.filter(isOverdue).length;
   return (
+    <div className="space-y-3">
+    {missed > 0 && (
+      <p className="flex items-center gap-1.5 text-sm font-medium text-destructive" data-testid="calendar-missed">
+        <Icon name="error" style={{ fontSize: 17 }} />
+        {missed === 1 ? "1 deadline was missed and is still open." : `${missed} deadlines were missed and are still open.`} Mark each done, or move its date.
+      </p>
+    )}
     <DataTable
       testId="deadlines-table"
       rows={rows}
@@ -216,10 +224,13 @@ function ListView({ rows, onOpen }: { rows: CalItem[]; onOpen: (it: CalItem) => 
           width: 160,
           render: (d) => (
             <div>
-              <div className={cn("text-sm tabular-nums", isOverdue(d) ? "text-destructive" : "text-foreground")}>
+              <div className={cn("flex items-center gap-1 text-sm tabular-nums", isOverdue(d) ? "text-destructive" : "text-foreground")}>
+                {isOverdue(d) && <Icon name="error" style={{ fontSize: 15 }} aria-hidden />}
                 {formatDate(dayOf(d))} {timeOf(d) && <span className="text-muted-foreground">{timeOf(d)}</span>}
               </div>
-              <div className="text-xs text-muted-foreground">{dueLabel(dayOf(d))}</div>
+              <div className={cn("text-xs", isOverdue(d) ? "font-medium text-destructive" : "text-muted-foreground")}>
+                {isOverdue(d) ? `Missed, ${dueLabel(dayOf(d))}` : dueLabel(dayOf(d))}
+              </div>
             </div>
           ),
         },
@@ -249,6 +260,7 @@ function ListView({ rows, onOpen }: { rows: CalItem[]; onOpen: (it: CalItem) => 
         { key: "status", header: "Status", align: "right", render: (d) => <StatusLabel status={d.status === "done" ? "Resolved" : "Open"} /> },
       ]}
     />
+    </div>
   );
 }
 

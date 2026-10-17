@@ -13,7 +13,6 @@ async function as(browser: Browser, member: string) {
   const ctx = await browser.newContext();
   await ctx.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
   const page = await ctx.newPage();
-  page.on("dialog", (d) => void d.accept("E2E reason"));
   return { ctx, page };
 }
 
@@ -64,6 +63,7 @@ test("a record is kept as it is, a hold stops deletion, and disposal takes two p
     await lead.page.goto(`/ui/documents/${documentId}`);
     await expect(lead.page.getByTestId("document-check-out")).toBeVisible();
     await lead.page.getByTestId("document-declare-record").click();
+    await lead.page.getByTestId("confirm-accept").click();
     await expect(lead.page.getByTestId("record-badge")).toBeVisible();
     await expect(lead.page.getByTestId("document-check-out")).toHaveCount(0);
     await expect(lead.page.getByTestId("document-new-version")).toHaveCount(0);
@@ -108,6 +108,7 @@ test("a record is kept as it is, a hold stops deletion, and disposal takes two p
     await approver.page.goto("/ui/admin");
     await approver.page.getByTestId("admin-tab-records").click();
     await approver.page.getByTestId("records-proposal").filter({ hasText: `E2E-TMP records matter ${stamp}` }).getByTestId("records-approve").click();
+    await approver.page.getByTestId("confirm-accept").click();
     await expect.poll(count).toBe(0);
     await approver.ctx.close();
     const shell = await as(browser, partner.member_id);

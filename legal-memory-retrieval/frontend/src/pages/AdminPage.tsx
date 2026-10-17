@@ -61,10 +61,10 @@ const SECTIONS: { key: Section; label: string; group: Group; hint: string; permi
   { key: "requests", label: "Access requests", group: "Security", hint: "People asking to see a matter they are not on.", permission: ["access_requests.decide", "walls.manage"] },
   { key: "records", label: "Records", group: "Governance", hint: "Retention by matter type, legal holds, and disposal approved by a second person.", permission: ["records.manage"] },
   { key: "audit", label: "Audit", group: "Governance", hint: "Everything people did and were refused, chained so a changed entry shows.", permission: ["audit.read"] },
-  { key: "settings", label: "Settings", group: "Configuration", hint: "Firm-wide rules: numbering, conflict checks, closed matters, uploads.", permission: ["settings.manage"] },
+  { key: "settings", label: "Firm rules", group: "Configuration", hint: "Firm-wide rules: numbering, conflict checks, closed matters, uploads.", permission: ["settings.manage"] },
   { key: "lists", label: "Lists", group: "Configuration", hint: "Pick-lists: document classes, statuses, matter types, courts.", permission: ["settings.manage"] },
   { key: "fields", label: "Fields", group: "Configuration", hint: "Profile fields the firm adds to clients, matters and documents.", permission: ["settings.manage"] },
-  { key: "templates", label: "Templates", group: "Configuration", hint: "Matter templates: the folder tree and defaults a new matter starts with.", permission: ["settings.manage"] },
+  { key: "templates", label: "Matter templates", group: "Configuration", hint: "Matter templates: the folder tree and defaults a new matter starts with.", permission: ["settings.manage"] },
   { key: "import", label: "Import", group: "Data", hint: "Bring in clients, matters and people from a spreadsheet, and a document archive by folder.", permission: ["users.manage", "clients.create", "matters.create", "settings.manage"] },
   { key: "archive", label: "Trash", group: "Data", hint: "Documents moved to trash, and putting them back.", permission: ["users.manage"] },
   { key: "integrations", label: "Integrations", group: "Integrations", hint: "Mailbox connections and the firm's approval, webhooks to other systems, and the practice-system link.", permission: ["integrations.manage"] },
@@ -101,7 +101,7 @@ export function AdminPage() {
               if (!items.length) return null;
               return (
                 <div key={g} className="shrink-0">
-                  <div className="meta-label mb-1.5 px-2 text-[11px]">{g}</div>
+                  <div className="meta-label mb-1.5 px-2 text-xs">{g}</div>
                   <ul className="flex gap-1 lg:block lg:space-y-0.5">
                     {items.map((s) => (
                       <li key={s.key}>

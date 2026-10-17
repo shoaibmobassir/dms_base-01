@@ -1,3 +1,4 @@
+import { useAskReason } from "@/components/common/Confirm";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -41,6 +42,7 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
   const people = usePeople();
   const teams = useTeams();
   const { identityKey, toast } = useApp();
+  const askReason = useAskReason();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
 
@@ -231,10 +233,12 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
                   ) : (a.pending_removals ?? []).some((p) => p.member_id === s.member_id) ? (
                     <span className="text-xs text-muted-foreground" data-testid="access-screen-pending">Waiting for a second person to lift it</span>
                   ) : (
-                    <Button size="sm" variant="ghost" disabled={busy} data-testid="access-screen-lift" onClick={() => {
+                    <Button size="sm" variant="ghost" disabled={busy} data-testid="access-screen-lift" onClick={async () => {
                       // Two people: the one who asks says why; another approves in Admin.
-                      const why = a.two_person_removal ? window.prompt(`Ask for the screen on ${s.name} to be lifted? Say why. A second person must approve.`) : "";
-                      if (a.two_person_removal && (!why || why.trim().length < 3)) return;
+                      const why = a.two_person_removal
+                        ? await askReason({ title: `Ask for the screen on ${s.name} to be lifted?`, description: "A second person must approve. The reason is recorded.", confirmLabel: "Ask to lift", destructive: false })
+                        : "";
+                      if (a.two_person_removal && !why) return;
                       void run(async () => {
                         const out = await liftMatterScreen(matterId, s.member_id, (why ?? "").trim());
                         toast(out.lifted ? "Screen lifted" : "Asked: a second person must approve before the screen is lifted");
@@ -351,13 +355,14 @@ function ScreenForm({ busy, people, onAdd }: { busy: boolean; people: Option[]; 
 /** Documents with their own access (restricted or private), and one step to put the restricted ones back on the matter's. */
 function OwnAccessDocuments({ matterId, busy, run }: { matterId: string; busy: boolean; run: (fn: () => Promise<unknown>, done?: string) => Promise<void> }) {
   const { identityKey } = useApp();
+  const askReason = useAskReason();
   const docs = useQuery({ queryKey: [identityKey, "matter-access", matterId, "own-access-docs"], queryFn: () => listOwnAccessDocs(matterId), enabled: Boolean(identityKey) });
   const items = docs.data ?? [];
   if (!items.length) return null;
   const restricted = items.filter((d) => d.visibility === "restricted").length;
-  const reset = () => {
-    const why = window.prompt(`Put ${restricted} restricted ${restricted === 1 ? "document" : "documents"} back on this matter's access? Say why (recorded).`);
-    if (why && why.trim().length >= 3) void run(() => resetDocumentAccess(matterId, why.trim()).then(() => docs.refetch()), "Documents now follow the matter's access");
+  const reset = async () => {
+    const why = await askReason({ title: `Put ${restricted} restricted ${restricted === 1 ? "document" : "documents"} back on the matter's access?`, description: "The reason is recorded.", confirmLabel: "Put back", destructive: false });
+    if (why) void run(() => resetDocumentAccess(matterId, why).then(() => docs.refetch()), "Documents now follow the matter's access");
   };
   return (
     <div className="mt-4 rounded-md border border-border px-3 py-2 text-sm" data-testid="access-own-docs">

@@ -1,13 +1,13 @@
 import { useSurface } from "@/api/surface";
 import { Link, useNavigate } from "react-router-dom";
-import { Action, EmptyState, PageHeader, SectionLabel, StatusLabel } from "@/components/common/primitives";
+import { Action, EmptyState, Icon, PageHeader, SectionLabel, StatusLabel } from "@/components/common/primitives";
 import { AskComposer } from "@/components/ai/AskComposer";
 import { DataTable } from "@/components/common/DataTable";
 import { QueryState } from "@/components/common/QueryState";
 import { useQuery } from "@tanstack/react-query";
 import { listAskHistory, useQuestionIdeas } from "@/api/ask";
 import { useDeadlines, useHomeStats, useMatters, useRecentConversations } from "@/api/resources";
-import { dueLabel, formatDate } from "@/lib/format";
+import { dueLabel, formatDate, isOverdue } from "@/lib/format";
 import { useApp } from "@/context/AppContext";
 import { MyWork } from "@/components/home/MyWork";
 import { PickUp } from "@/components/home/PickUp";
@@ -25,7 +25,7 @@ export function HomePage() {
   const ideas = useQuestionIdeas(3);
   const stats = useHomeStats();
   const openMatters = useMatters({ status: "Open", limit: 6 });
-  const deadlines = useDeadlines({ status: "open", limit: 6 });
+  const deadlines = useDeadlines({ status: "open", limit: 40 });
   const recent = useRecentConversations();
   const surface = useSurface();
   const questions = useQuery({ queryKey: [identityKey, "ask-history"], queryFn: () => listAskHistory(), enabled: !!identityKey });
@@ -44,8 +44,7 @@ export function HomePage() {
   return (
     <div className="space-y-12">
       <PageHeader
-        eyebrow={first ? `${greeting()}, ${first}` : greeting()}
-        title="Firm Intelligence"
+        title={first ? `${greeting()}, ${first}` : greeting()}
         actions={
           <>
             {surface.assistant ? (
@@ -59,9 +58,6 @@ export function HomePage() {
                 </Action>
               )
             )}
-            <Action to="/matters" icon="gavel" testId="home-browse">
-              Browse matters
-            </Action>
           </>
         }
       />
@@ -102,34 +98,28 @@ export function HomePage() {
               isEmpty={(d) => d.length === 0}
               empty={<EmptyState icon="event" title="No open deadlines in your scope" />}
             >
-              {(rows) => (
-                <ul className="space-y-px" data-testid="home-deadlines">
-                  {rows.map((d) => (
-                    <li key={d.id}>
-                      <Link
-                        to={`/matters/${d.matter_id}`}
-                        className="flex items-baseline justify-between gap-4 border-b border-border py-3 transition-colors hover:bg-secondary/60"
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-foreground">
-                            {d.title}
-                            {d.owner_member_id && d.owner_member_id === me?.member_id && (
-                              <span className="ml-2 rounded bg-wine-soft px-1.5 py-px align-middle text-xs font-semibold uppercase text-wine">Yours</span>
-                            )}
-                          </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {d.matter_title} · {d.court || d.client_name}
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block text-xs tabular-nums text-foreground">{formatDate(d.due)}</span>
-                          <span className="block text-xs text-wine">{dueLabel(d.due)}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {(rows) => {
+                // Missed dates are never "coming up": they get their own heading, an icon and the word, not colour alone.
+                const overdue = rows.filter((d) => isOverdue(d.due));
+                const upcoming = rows.filter((d) => !isOverdue(d.due)).slice(0, 6);
+                return (
+                  <div className="space-y-5" data-testid="home-deadlines">
+                    {overdue.length > 0 && (
+                      <div data-testid="home-overdue">
+                        <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-destructive">
+                          <Icon name="error" style={{ fontSize: 17 }} /> Overdue ({overdue.length})
+                        </p>
+                        <DeadlineRows rows={overdue.slice(0, 5)} me={me?.member_id} overdue />
+                      </div>
+                    )}
+                    {upcoming.length > 0 ? (
+                      <DeadlineRows rows={upcoming} me={me?.member_id} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Nothing else is due.</p>
+                    )}
+                  </div>
+                );
+              }}
             </QueryState>
           </div>
           <div>
@@ -267,5 +257,38 @@ function RecentList({
         </ul>
       )}
     </div>
+  );
+}
+
+type DeadlineRow = { id: string; matter_id: string; title: string; owner_member_id?: string | null; matter_title?: string | null; court?: string | null; client_name?: string | null; due: string };
+
+function DeadlineRows({ rows, me, overdue }: { rows: DeadlineRow[]; me?: string; overdue?: boolean }) {
+  return (
+    <ul className="space-y-px">
+      {rows.map((d) => (
+        <li key={d.id}>
+          <Link to={`/matters/${d.matter_id}?tab=deadlines`}
+            className="flex items-baseline justify-between gap-4 border-b border-border py-3 transition-colors hover:bg-secondary/60">
+            <span className="min-w-0">
+              <span className="block text-foreground">
+                {d.title}
+                {d.owner_member_id && d.owner_member_id === me && (
+                  <span className="ml-2 rounded bg-wine-soft px-1.5 py-px align-middle text-xs font-semibold uppercase text-wine">Yours</span>
+                )}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {[d.matter_title, d.court || d.client_name].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <span className="shrink-0 text-right">
+              <span className="block text-xs tabular-nums text-foreground">{formatDate(d.due)}</span>
+              <span className={overdue ? "block text-xs font-medium text-destructive" : "block text-xs text-muted-foreground"}>
+                {overdue ? `missed, ${dueLabel(d.due)}` : dueLabel(d.due)}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

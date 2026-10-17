@@ -441,14 +441,14 @@ function EditorWorkspace({ model }: { model: EditModel }) {
             <div className="truncate font-display text-lg text-ink" data-testid="editor-title">{model.title}</div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <MonoId>{id}</MonoId>
-              <span>· editing v{model.version_number ?? "?"}</span>
+              <span>· {canEdit ? "editing" : "reading"} v{model.version_number ?? "?"}</span>
               {(model.pending_changes ?? 0) > 0 && (
                 <button type="button" onClick={() => setView("review")} className="rounded bg-warning-soft px-1.5 text-warning-ink hover:underline"
                   data-testid="editor-pending-chip">
                   {model.pending_changes} pending change{model.pending_changes === 1 ? "" : "s"} by {model.pending_people?.join(", ")}
                 </button>
               )}
-              <DraftBadge state={draftState} pending={ops.length} />
+              {canEdit && <DraftBadge state={draftState} pending={ops.length} />}
               <PrivacyControl documentId={id} />
             </div>
           </div>
@@ -555,7 +555,7 @@ function EditorWorkspace({ model }: { model: EditModel }) {
             <Button size="sm" variant="outline" className="ml-2" onClick={() => setBlocked(false)}>OK</Button>
           </Banner>
         )}
-        {unplaced.length > 0 && (
+        {canEdit && unplaced.length > 0 && (
           <Banner icon="warning">New text above the first paragraph cannot be placed; type it below the title instead.</Banner>
         )}
       </div>

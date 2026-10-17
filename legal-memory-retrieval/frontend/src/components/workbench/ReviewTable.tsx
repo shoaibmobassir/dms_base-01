@@ -210,7 +210,7 @@ function Table({ review, onOpenSource }: { review: Review; onOpenSource: (r: Ope
           <div style={{ width: FIRST_W + review.columns.length * COL_W, height: (rows.length + 1) * ROW_H }} className="relative">
             {/* header */}
             <div className="sticky top-0 z-20 flex bg-paper" role="row" style={{ height: ROW_H }}>
-              <div className="sticky left-0 z-30 flex items-end border-b border-r border-border bg-paper px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" style={{ width: FIRST_W }} role="columnheader">
+              <div className="sticky left-0 z-30 flex items-end border-b border-r border-border bg-paper px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground" style={{ width: FIRST_W }} role="columnheader">
                 {review.group_by === "folder" ? "Folder" : "Document"}
               </div>
               {review.columns.map((c) => (
@@ -273,7 +273,7 @@ function ColumnHeader({ col, canEdit, onEdit, onRun, onDelete }: { col: ReviewCo
           </DropdownMenu>
         )}
       </div>
-      <span className="truncate text-[11px] text-muted-foreground">{FORMAT_LABEL[col.answer_format]} · {col.question}</span>
+      <span className="truncate text-xs text-muted-foreground">{FORMAT_LABEL[col.answer_format]} · {col.question}</span>
     </div>
   );
 }
@@ -334,7 +334,7 @@ function CellView({ cell, rowRestricted, format, onSelect }: { cell?: ReviewCell
           <span className={cn("line-clamp-2 w-full", format === "yes_no" && "font-medium", status === "stale" && "text-muted-foreground line-through decoration-muted-foreground/40")}>
             {cell.answer}
           </span>
-          <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
             {cell.edited ? <><Icon name="person_edit" style={{ fontSize: 12 }} /> edited</>
               : cell.citations?.[0]?.verified ? <><Icon name="format_quote" style={{ fontSize: 12 }} /> {cell.citations[0].page ? `p. ${cell.citations[0].page}` : "quoted"}</>
               : cell.citations?.[0] ? <><Icon name="help" style={{ fontSize: 12 }} /> quote not found</> : null}

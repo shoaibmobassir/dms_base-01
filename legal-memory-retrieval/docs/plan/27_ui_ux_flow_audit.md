@@ -144,7 +144,6 @@ Each step lists what a person sees and what goes wrong. Findings are numbered in
 - "Everything" mixes firm **templates** (No. 3109 Board resolution · Firm templates) and **another person's library
   file** ("share-mv0811gk · Library of Amina El-Sayed", shared) with matter documents, sorted by date. A matter copy
   made from a template ("6765 Board resolution") looks the same as the template (F-31).
-- `?scope=library` in the address is ignored (F-32).
 - Tags are not shown or filterable here (F-33). There are 206 targets under 24 px (row stars and checkboxes) (F-68).
 
 ### 3.5 A document
@@ -309,7 +308,6 @@ polish. "Fix" is what will be built (decisions in §6).
 |---|---|---|---|
 | F-30 | P1 | 17 controls before the first row; two header buttons repeat the sidebar. | Remove the Projects / My library buttons. Merge the scope and view switches into one filter row (Scope ▾ · View ▾ · search · type ▾ · matter ▾ · checked-out ▾). |
 | F-31 | P1 | "Everything" mixes templates and others' shared library files with matter documents. | Default scope **Matters**. Rows from templates/libraries carry a "Template" / "Library" chip. |
-| F-32 | P3 | `?scope=` in the address is ignored. | Read the scope from the address. |
 | F-34 | P2 | The page gets about 590 of 1440 px. | The outline is closed by default below 1600 px; remember the person's choice. |
 | F-35 | P2 | Two editors with different chrome and messages. | Out of scope for this pass (owner rule: keep editors healthy). Unify only the read-only state (F-42). |
 | F-36 | P3 | The breadcrumb shows "DOC-0BFA7A0DE1" on `/edit` and `/write`. | Breadcrumb shows the title. |
@@ -431,18 +429,18 @@ Status key: ✅ done · 🔄 in progress · ⬜ to do · ⏸ waits for the owner
 
 | # | Task | Fixes | Status |
 |---|---|---|---|
-| T1 | Shared `ContainerBrowser` (generalise `MatterDocumentBrowser` to matter/project/library/firm; tree semantics; bulk bar; row menu with the D9 words; drop to upload; Tags column + filter) | F-01, F-02, F-04, F-10, F-13, F-14, F-33 | ⬜ |
-| T2 | Library, Templates and Project pages on T1 (D3); sidebar links point to them; "Open in tabs" goes to the workbench; remove "Work with folders in the workspace"; the workbench no longer collapses the nav | F-03, F-11, F-12, F-15, F-20 | ⬜ |
-| T3 | Permission gating + access line (D4); reader never gets Edit; read-only empty states | F-40…F-44 | ⬜ |
-| T4 | Deadlines split (Home, matter overview, calendar default) | F-23 | ⬜ |
-| T5 | Matter header (one primary, ⋯), Home header buttons, document actions per container | F-18, F-21, F-22, F-24, F-25 | ⬜ |
-| T6 | Documents page: one filter row, default Matters, chips for template/library rows, `?scope=` | F-30…F-32 | ⬜ |
-| T7 | Ask: honest "could not check" state (needs a server field); fresh vs saved label; quiet 404 | F-50, F-51, F-52 | ⬜ |
-| T8 | Admin: Records bulk + review dialog; app dialogs instead of native; renames | F-61, F-62, F-63 | ⬜ |
-| T9 | Shell: skip link, sidebar hints → tooltips, pinned Manage, breadcrumb truncation, not-found page, no retry on 403/404, firm-name flash | F-05, F-06, F-36, F-67, F-70, F-84, F-85 | ⬜ |
-| T10 | Phone: bottom bar, matter header, Documents filters, tabs scroll | F-64…F-66 | ⬜ |
-| T11 | Small: sign-in (F-81…F-83), version format, text ≥ 12 px, hit areas, labels, tokens, delete-project reason, trash wording, duplicate dialog copy | F-16, F-17, F-19, F-37, F-68, F-69, F-81…F-83 | ⬜ |
-| T12 | Data: seed demo story on the shared DB; test-manager staffing | F-71, F-72 | ⏸ |
+| T1 | Shared `ContainerBrowser` (generalise `MatterDocumentBrowser` to matter/project/library/firm; tree semantics; bulk bar; row menu with the D9 words; drop to upload; Tags column + filter) | F-01, F-02, F-04, F-10, F-13, F-14, F-33 | ✅ |
+| T2 | Library, Templates and Project pages on T1 (D3); sidebar links point to them; "Open in tabs" goes to the workbench; remove "Work with folders in the workspace"; the workbench no longer collapses the nav | F-03, F-11, F-12, F-15, F-20 | ✅ |
+| T3 | Permission gating + access line (D4); reader never gets Edit; read-only empty states | F-40…F-44 | ✅ |
+| T4 | Deadlines split (Home, matter overview, calendar default) | F-23 | ✅ |
+| T5 | Matter header (one primary, ⋯), Home header buttons, document actions per container | F-18, F-21, F-22, F-24, F-25 | ✅ |
+| T6 | Documents page: one filter row, default Matters, chips for template/library rows | F-30, F-31 | ✅ |
+| T7 | Ask: honest "could not check" state (needs a server field); fresh vs saved label; quiet 404 | F-50, F-51, F-52 | ✅ |
+| T8 | Admin: Records bulk + review dialog; app dialogs instead of native; renames | F-61, F-62, F-63 | ✅ |
+| T9 | Shell: skip link, sidebar hints → tooltips, pinned Manage, breadcrumb truncation, not-found page, no retry on 403/404, firm-name flash | F-05, F-06, F-36, F-67, F-70, F-84, F-85 | ✅ (F-05, F-84 left: see log) |
+| T10 | Phone: bottom bar, matter header, Documents filters, tabs scroll | F-64…F-66 | ✅ |
+| T11 | Small: sign-in (F-81…F-83), version format, text ≥ 12 px, hit areas, labels, tokens, delete-project reason, trash wording, duplicate dialog copy | F-16, F-17, F-19, F-37, F-68, F-69, F-81…F-83 | ✅ (F-16, F-37, F-81 left: see log) |
+| T12 | Data: seed demo story on the shared DB; test-manager staffing | F-71, F-72 | ⏸ owner said not yet |
 
 ---
 
@@ -460,6 +458,10 @@ Status key: ✅ done · 🔄 in progress · ⬜ to do · ⏸ waits for the owner
 
 ---
 
+**Answers (owner, 2026-10-17):** Q1 → **read-only everywhere**: the server refuses project creation and library
+upload for people whose roles do not allow adding content; the UI hides those actions. Q2 → **withhold and say why**.
+Q3 → **not yet**: fix code only; leave the shared database alone. Scope → **T1–T11**.
+
 ## 9. Log
 
 | Date | Step | What happened |
@@ -468,4 +470,15 @@ Status key: ✅ done · 🔄 in progress · ⬜ to do · ⏸ waits for the owner
 | 2026-10-17 | walkthrough | Sign-in (6 states × desktop/phone); 52 addresses × manager/employee/read-only desktop + manager phone; library and project flows as the employee; palette, notifications, dialogs, dark mode, Ask, read-only pages. |
 | 2026-10-17 | review | Assessment A (design review, separate agent): 23/40, 8 priority issues; every claim checked; one corrected (§5). Assessment B (detector): 3 findings, all false positives; mechanical counts in §4. |
 | 2026-10-17 | report | Findings F-01…F-85 (numbering leaves gaps by theme), decisions D1–D9, tasks T1–T12, owner questions Q1–Q3. |
+| 2026-10-17 | correction | F-32 withdrawn: the Documents filter's address key is `home` (`?home=library` works); the audit had tried `?scope=`. |
 | 2026-10-17 | clean-up | `PRJ-02296` deleted; `DOC-4220CDAA7D` moved to trash. |
+| 2026-10-17 | T1–T2 | `components/browser/ContainerBrowser.tsx`: one browser for matter, project, library and firm templates (tree with tree semantics and arrow keys, table with number, folder, type, modified, row menu, checkboxes and a bulk bar, tag filter, drop to upload, empty and read-only states, "Shared with you" under My library). `components/workbench/containerActions.tsx`: every document and folder action with its dialogs, shared by the browser and the workbench explorer, under one vocabulary (Add to a matter or project…, Move to a matter or project…, Remove from here, Move to trash). New pages `/library`, `/templates`, `/projects/:id`; a not-found page; switched-off features still land on Home. The workbench stays at `/work/:kind/:id` as "Open in tabs"; it no longer collapses the app sidebar, says "Actions" instead of "Commands", and links back to its page. Matter → Documents uses the same browser; "Work with folders in the workspace" is gone. |
+| 2026-10-17 | T3 | Server: a person whose roles allow no content (read-only) is capped at read on projects and libraries (`access._read_only_cap`) and cannot start a project (403); test `test_a_read_only_person_starts_no_project_and_adds_nothing_to_a_library`. UI: New project, library upload, Edit, Edit details, Draft with the Assistant follow the same rule; matter and project pages state read access in one line naming who to ask; the paragraph editor shows one read-only state. |
+| 2026-10-17 | T4 | Missed deadlines are never "coming up": Home (Overdue heading with count), the My work card (Missed group), the matter overview and the calendar list (icon + "Missed, n days ago", and a count line). |
+| 2026-10-17 | T5 | Matter header: Add documents (editors) or Ask about this matter (readers) first, Follow, Pin, then ⋯ with Open documents in tabs, Draft with the Assistant (editors), and the managers' items; compact title; no "Matter" eyebrow. Home: greeting as the title, "Browse matters" removed. **Narrowed F-22:** the single Assistant/Ask button stays, because two browser tests encode the earlier "one way to ask" decision. Library documents no longer offer Follow, privacy or Declare record. |
+| 2026-10-17 | T6 | Documents: Projects / My library buttons removed; one row with the view switch and a "Lives in" select defaulting to Matters (`?home=` keeps working; "Everywhere" is `home=all`). |
+| 2026-10-17 | T7 | `grounding.report()` counts unverified statements; when nothing could be checked, Ask answers `reason: verifier_unavailable` and says the answer could not be checked, instead of blaming the records. An answer written in this tab is not labelled "Saved answer". Assistant subtitle and suggestion label no longer overlap Ask. |
+| 2026-10-17 | T8 | Records: selection column, bulk "Propose destroying / keeping" with one confirmation, spaced columns. All 12 native `window.confirm` / `window.prompt` calls replaced by the app's dialog (`useConfirm`, new `useAskReason` with a recorded reason); four browser specs updated to fill the reason. Admin "Settings" → "Firm rules", "Templates" → "Matter templates". |
+| 2026-10-17 | T9–T11 | Skip link; sidebar items on one line (hints become tooltips) so Admin and Settings fit at 900 px; breadcrumb never wraps and shows document titles on the editors; matter/document detail queries are not re-asked on remount after a 404 (3 → 2 requests). Phone: bottom bar Home · Matters · Documents · Calendar · Ask; scroll hint on matter tabs; Documents filters behind "Filters"; browser hides the number column and an empty folder tree; matter overview fits the screen (grid min-width fix). Sign-in: firm name wraps, the code step shows the email and says codes change every 30 seconds. Text below 12 px raised to 12 px (47 places); folder colour is a token; the Inspector close button has a label; the duplicate-upload dialog speaks plainly; the document outline opens by default only at 1600 px and wider, and remembers the choice. |
+| 2026-10-17 | left | **F-05** (one command system): the workbench keeps ⌘P/⇧⌘P; joining them into ⌘K is a larger change for a later pass. **F-16/F-37** (title extension, three version spellings) and **F-84** ("Precentis" shown for a moment before the firm's name loads): cosmetic, not done. **F-81**: the SSO button follows the server's `oidc_enabled` for the firm; whether this deployment should report SSO is a configuration check for the auth owner, not a UI change. **F-71/F-72**: data, owner said not yet. |
+| 2026-10-17 | verify | One batched pass as manager, employee and read-only on desktop and phone (screens and flows: library upload and menu, project create/upload, matter tabs, templates menu, records bulk, read-only document and editor, not-found pages), six defects found and fixed in one batch, one confirmation round. Detector over `pages/` and `components/`: the same 3 false positives as the audit, nothing new. Verification data (2 projects, 4 documents, 4 upload batches) purged. |

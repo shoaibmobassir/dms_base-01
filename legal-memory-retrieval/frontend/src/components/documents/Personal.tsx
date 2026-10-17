@@ -163,7 +163,7 @@ export function RelatedDocuments({ documentId, canEdit }: { documentId: string; 
         {items.map((d) => (
           <li key={d.document_id} className="flex items-start gap-2 text-sm" data-testid="related-row">
             <span className="min-w-0 flex-1">
-              <span className="block text-[11px] uppercase tracking-wide text-muted-foreground">{d.relation_label}</span>
+              <span className="block text-xs uppercase tracking-wide text-muted-foreground">{d.relation_label}</span>
               <Link to={`/documents/${encodeURIComponent(d.document_id)}`} className="block truncate hover:underline">
                 {d.doc_number ? `${d.doc_number} · ` : ""}{d.title}
               </Link>

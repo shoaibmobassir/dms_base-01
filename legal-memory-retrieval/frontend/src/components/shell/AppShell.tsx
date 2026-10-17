@@ -83,13 +83,13 @@ function useSidebarWidth() {
 }
 
 const BOTTOM_NAV: { to: string; icon: string; label: string; end?: boolean; feature?: Feature }[] = [
+  // On a phone people check matters, court dates and documents; drafting is a desk job (PRODUCT.md).
   { to: "/", icon: "home", label: "Home", end: true },
   { to: "/matters", icon: "gavel", label: "Matters" },
-  { to: "/chat", icon: "edit_note", label: "Assistant", feature: "assistant" },
-  { to: "/clients", icon: "apartment", label: "Clients" },
+  { to: "/documents", icon: "description", label: "Documents" },
+  { to: "/calendar", icon: "event", label: "Calendar" },
   { to: "/ask", icon: "manage_search", label: "Ask", feature: "ask" },
-  // "Files" opens Documents, which lists every place a document lives and links to projects and the library.
-  { to: "/documents", icon: "folder_open", label: "Files" },
+  { to: "/chat", icon: "edit_note", label: "Assistant", feature: "assistant" },
 ];
 
 function BottomNav() {
@@ -157,14 +157,8 @@ function Shell({ children }: { children: ReactNode }) {
   const section = pathname.split("/")[1] ?? "";
   // Full-bleed workspaces: document viewer and chat (history + thread need the width).
   // Ask the Firm too: its document panel sits beside the answer and needs the full height.
-  // The workbench has its own file list and side panels: the app sidebar starts collapsed there to give documents the
-  // width; the toggle opens it for this visit to the workbench.
-  const inWorkbench = pathname.startsWith("/work/");
-  const [workbenchExpanded, setWorkbenchExpanded] = useState(false);
-  useEffect(() => {
-    if (!inWorkbench) setWorkbenchExpanded(false);
-  }, [inWorkbench]);
-  const sidebarCollapsed = inWorkbench ? !workbenchExpanded : collapsed;
+  // The person's own choice of a collapsed or open sidebar holds everywhere, the workbench included.
+  const sidebarCollapsed = collapsed;
   const fillFrame =
     /^\/documents\/[^/]+/.test(pathname) || pathname.startsWith("/work/") || pathname === "/chat" || pathname.startsWith("/chat/") || pathname === "/ask" || pathname.startsWith("/ask/");
 
@@ -172,6 +166,10 @@ function Shell({ children }: { children: ReactNode }) {
     <InspectorProvider>
       <ConfirmProvider>
       <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:text-paper"
+          data-testid="skip-link">
+          Skip to content
+        </a>
         <aside
           className="relative hidden shrink-0 border-r border-border lg:block"
           style={{ width: sidebarCollapsed ? 68 : sidebar.width }}
@@ -201,12 +199,14 @@ function Shell({ children }: { children: ReactNode }) {
             onOpenCommand={() => setCmdOpen(true)}
             onOpenSidebar={() => setMobileNav(true)}
             collapsed={sidebarCollapsed}
-            onToggleCollapse={() => (inWorkbench ? setWorkbenchExpanded((e) => !e) : setCollapsed((c) => !c))}
+            onToggleCollapse={() => setCollapsed((c) => !c)}
           />
           <main
+            id="main"
+            tabIndex={-1}
             key={section}
             className={cn(
-              "flex min-h-0 flex-1 animate-fade",
+              "flex min-h-0 flex-1 animate-fade outline-none",
               fillFrame ? "overflow-hidden pb-16 md:pb-0" : "overflow-y-auto pb-16 md:pb-0",
             )}
           >

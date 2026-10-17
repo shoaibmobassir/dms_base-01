@@ -20,15 +20,28 @@ export function MyWork() {
       <SectionLabel>Needs your attention</SectionLabel>
       <div className="grid gap-4 md:grid-cols-2">
         {w.due.length > 0 && (
-          <Card title="Due in the next two weeks" icon="event">
-            {w.due.slice(0, 6).map((d) => (
-              <Link key={d.deadline_id} to={`/matters/${d.matter_id}`} className="flex items-baseline justify-between gap-3 py-1 text-sm hover:text-wine">
-                <span className="truncate">{d.title} <span className="text-xs text-muted-foreground">{d.matter_code}</span></span>
-                <span className={cn("whitespace-nowrap font-mono-id text-xs", d.overdue ? "text-destructive" : "text-muted-foreground")}>
-                  {d.overdue ? "overdue " : ""}{formatDate(d.due_date)}
-                </span>
-              </Link>
-            ))}
+          <Card title={w.due.some((d) => d.overdue) ? "Your deadlines: missed and next two weeks" : "Due in the next two weeks"} icon="event">
+            {(["missed", "next"] as const).map((group) => {
+              const items = w.due.filter((d) => (group === "missed") === !!d.overdue).slice(0, 5);
+              if (!items.length) return null;
+              return (
+                <div key={group} className={cn(group === "next" && "mt-2")} data-testid={`my-work-${group}`}>
+                  {group === "missed" && (
+                    <p className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-destructive">
+                      <Icon name="error" style={{ fontSize: 15 }} /> Missed
+                    </p>
+                  )}
+                  {items.map((d) => (
+                    <Link key={d.deadline_id} to={`/matters/${d.matter_id}?tab=deadlines`} className="flex items-baseline justify-between gap-3 py-1 text-sm hover:text-wine">
+                      <span className="truncate">{d.title} <span className="text-xs text-muted-foreground">{d.matter_code}</span></span>
+                      <span className={cn("whitespace-nowrap text-xs tabular-nums", d.overdue ? "text-destructive" : "text-muted-foreground")}>
+                        {formatDate(d.due_date)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              );
+            })}
           </Card>
         )}
         {w.matters.length > 0 && (

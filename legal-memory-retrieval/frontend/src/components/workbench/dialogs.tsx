@@ -353,8 +353,8 @@ export function DuplicatesDialog({
         <DialogHeader>
           <DialogTitle>{files.length === 1 ? "This file is already in Precentis" : "Some files are already in Precentis"}</DialogTitle>
           <DialogDescription>
-            Using the existing document keeps one copy and one history, and it stays governed by where it lives: people here
-            who cannot read it there see it as a restricted document. Uploading again makes a separate document.
+            Adding the existing document keeps one file with one history; who can open it is still decided where it lives, so
+            people here who cannot read it there see only that a document is here. Uploading again makes a second, separate copy.
           </DialogDescription>
         </DialogHeader>
         {open_.length > 1 && (
@@ -388,7 +388,7 @@ export function DuplicatesDialog({
                       </label>
                     )}
                     <div className="flex flex-wrap gap-3 text-xs" role="radiogroup" aria-label={`What to do with ${f.name}`}>
-                      {([["link", "Use the existing document"], ["upload", "Upload as a separate document"], ["skip", "Skip this file"]] as const).map(([c, label]) => (
+                      {([["link", "Add the existing document here"], ["upload", "Upload a separate copy"], ["skip", "Skip this file"]] as const).map(([c, label]) => (
                         <label key={c} className="flex items-center gap-1.5">
                           <input type="radio" name={f.sha} checked={d?.choice === c} onChange={() => choose(f.sha, { choice: c })} />
                           {label}

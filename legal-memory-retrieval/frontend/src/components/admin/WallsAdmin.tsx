@@ -1,3 +1,4 @@
+import { useAskReason } from "@/components/common/Confirm";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAdminUsers } from "@/api/access";
@@ -73,15 +74,16 @@ export function ClientWalls() {
   const [search, setSearch] = useState("");
   const clients = useClients({ q: search.trim() || undefined });
   const { act, busy } = useAct();
+  const askReason = useAskReason();
   const [clientId, setClientId] = useState("");
   const [memberId, setMemberId] = useState("");
   const [reason, setReason] = useState("");
   const items = screens.data ?? [];
 
-  const liftOne = (clientId: string, memberId: string, name: string) => {
-    const why = window.prompt(`Lift the client wall for ${name}? Say why (recorded).`);
-    if (!why || why.trim().length < 3) return;
-    void act(() => liftClientScreen(clientId, memberId, why.trim()).then((r) => (r.lifted ? "Client wall lifted" : "Asked: a second person must approve before the wall is lifted")));
+  const liftOne = async (clientId: string, memberId: string, name: string) => {
+    const why = await askReason({ title: `Lift the client wall for ${name}?`, description: "The reason is recorded. If the firm asks for two people, a second person approves.", confirmLabel: "Lift wall" });
+    if (!why) return;
+    void act(() => liftClientScreen(clientId, memberId, why).then((r) => (r.lifted ? "Client wall lifted" : "Asked: a second person must approve before the wall is lifted")));
   };
 
   return (
@@ -101,7 +103,7 @@ export function ClientWalls() {
                 <td className="max-w-xs truncate text-muted-foreground">{s.reason}</td>
                 <td className="text-muted-foreground">{formatDate(s.created_at)}</td>
                 <td className="text-right">
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => liftOne(s.client_id, s.member_id, s.name)} data-testid="client-wall-lift">Lift</Button>
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => void liftOne(s.client_id, s.member_id, s.name)} data-testid="client-wall-lift">Lift</Button>
                 </td>
               </tr>
             ))}

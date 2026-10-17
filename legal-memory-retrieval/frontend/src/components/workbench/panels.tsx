@@ -22,7 +22,7 @@ export function SearchView({ kind, id, onOpen }: { kind: WorkspaceKind; id: stri
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="workbench-search">
       <div className="border-b border-border px-3 py-2">
-        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Search this workspace</div>
+        <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Search this workspace</div>
         <input
           autoFocus
           value={q}
@@ -60,10 +60,10 @@ export function SearchView({ kind, id, onOpen }: { kind: WorkspaceKind; id: stri
                   <div className="flex items-center gap-1.5 text-[13px] font-medium">
                     <Icon name={iconFor({ title: h.title })} className="text-muted-foreground" style={{ fontSize: 15 }} />
                     <span className="truncate">{displayTitle(h.title)}</span>
-                    {h.page_number ? <span className="ml-auto shrink-0 font-mono-id text-[11px] text-muted-foreground">p. {h.page_number}</span> : null}
+                    {h.page_number ? <span className="ml-auto shrink-0 font-mono-id text-xs text-muted-foreground">p. {h.page_number}</span> : null}
                   </div>
                   {h.snippet && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{marked(h.snippet)}</p>}
-                  {h.folder_path && <p className="mt-0.5 truncate text-[11px] text-muted-foreground/80">{h.folder_path}</p>}
+                  {h.folder_path && <p className="mt-0.5 truncate text-xs text-muted-foreground/80">{h.folder_path}</p>}
                 </button>
               </li>
             ))}
@@ -213,7 +213,7 @@ export function WorkbenchCommands({
                     data-testid={`command-${c.id}`}
                   >
                     <span className="truncate">{c.title}</span>
-                    {c.keys && <kbd className="ml-auto rounded border border-border px-1.5 font-mono-id text-[11px] text-muted-foreground">{keys(c.keys)}</kbd>}
+                    {c.keys && <kbd className="ml-auto rounded border border-border px-1.5 font-mono-id text-xs text-muted-foreground">{keys(c.keys)}</kbd>}
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -244,7 +244,7 @@ export function StatusBar({ documentId, workspaceLabel, level, kind }: { documen
   const openComments = (comments.data?.threads ?? []).filter((t) => t.status === "open").length;
   const pages = d?.current_version?.page_count ?? d?.page_count;
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-3 overflow-hidden border-t border-border bg-paper px-3 text-[11px] text-muted-foreground" data-testid="workbench-status">
+    <footer className="flex h-6 shrink-0 items-center gap-3 overflow-hidden border-t border-border bg-paper px-3 text-xs text-muted-foreground" data-testid="workbench-status">
       <span className="flex shrink-0 items-center gap-1 truncate">
         <Icon name="workspaces" style={{ fontSize: 13 }} /> {workspaceLabel}
         {level && <span className="ml-1">· {kind === "library" ? "yours" : LEVEL_LABEL[level] ?? level}</span>}
@@ -282,7 +282,7 @@ export function StatusBar({ documentId, workspaceLabel, level, kind }: { documen
           {places.data?.tags.user.map((t) => <span key={t} className="hidden lg:inline">#{t}</span>)}
         </>
       )}
-      <span className="ml-auto hidden shrink-0 xl:inline">{keys("⌘P")} open · {keys("⇧⌘P")} commands</span>
+      <span className="ml-auto hidden shrink-0 xl:inline">{keys("⌘P")} find a document · {keys("⇧⌘P")} all actions</span>
     </footer>
   );
 }
@@ -314,12 +314,12 @@ export function ChangesView({
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="workbench-changes">
       <div className="flex items-center gap-1 border-b border-border px-3 py-2">
-        <div className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Versions · {title ?? documentId}
         </div>
         {canEdit && <button
           type="button"
-          className="rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-secondary hover:text-foreground"
+          className="rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
           onClick={() => setReplacing(true)}
           title="Make another document's content this document's next version"
           data-testid="changes-replace-from"

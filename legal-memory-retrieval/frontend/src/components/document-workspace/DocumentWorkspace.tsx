@@ -263,7 +263,27 @@ function WorkspaceFrame({
   const [rightTab, setRightTab] = useState<RightTab>(panelParam === "versions" || panelParam === "comments" ? panelParam : "info");
   // Inside a workbench tab the explorer already lists the files: the outline starts closed to give the page the width.
   const inWorkbench = useWorkbenchHost() !== null;
-  const [leftOpen, setLeftOpen] = useState(!inWorkbench);
+  // Elsewhere it opens only on a wide screen, unless the person chose otherwise (their choice is remembered).
+  const [leftOpen, setLeftOpenState] = useState(() => {
+    if (inWorkbench) return false;
+    try {
+      const saved = localStorage.getItem("precentis.document.outline");
+      if (saved) return saved === "open";
+    } catch {
+      // storage unavailable: fall back to the screen width
+    }
+    return typeof window !== "undefined" && window.innerWidth >= 1600;
+  });
+  const setLeftOpen = (next: boolean | ((v: boolean) => boolean)) =>
+    setLeftOpenState((v) => {
+      const value = typeof next === "function" ? next(v) : next;
+      try {
+        if (!inWorkbench) localStorage.setItem("precentis.document.outline", value ? "open" : "closed");
+      } catch {
+        // storage unavailable: the choice lasts this visit
+      }
+      return value;
+    });
   const [rightOpen, setRightOpen] = useState(true);
   // Below these widths the rails are drawers, opened from the toolbar.
   const isMdWindow = useMediaQuery("(min-width: 768px)");
@@ -865,7 +885,7 @@ function Toolbar({
           {doc.display_number ? <DocNumber value={doc.display_number} /> : <MonoId>{doc.document_id}</MonoId>}
           <span
             className={cn(
-              "shrink-0 rounded-md border border-border px-1.5 py-px text-[11px]",
+              "shrink-0 rounded-md border border-border px-1.5 py-px text-xs",
               newerAvailable && "border-wine/40 bg-wine-soft text-wine",
             )}
             data-testid="document-version-chip"
@@ -926,11 +946,12 @@ function Toolbar({
         {/* Keeping track of it, and what happens to it later. */}
         <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
         <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
-        <FollowButton type="document" id={doc.document_id} following={!!doc.following} className="px-2 py-1 text-xs" />
+        {/* Following and records management belong to the firm's filed record, not to a private draft. */}
+        {doc.matter_id && <FollowButton type="document" id={doc.document_id} following={!!doc.following} className="px-2 py-1 text-xs" />}
         {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
-        <DocumentRecordControl documentId={doc.document_id} record={doc.record} />
+        {doc.matter_id && <DocumentRecordControl documentId={doc.document_id} record={doc.record} />}
         <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} />
-        {!surface.word_editor ? null : /word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
+        {!surface.word_editor ? null : <IfCanEdit documentId={doc.document_id}>{/word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
           // A Word file has one Edit: the Word editor (tables, footnotes, tracked changes). The text-only editor stays
           // reachable for quick wording changes.
           <span className="inline-flex">
@@ -967,7 +988,7 @@ function Toolbar({
               <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
             </Link>
           </Button>
-        )}
+        )}</IfCanEdit>}
       </div>
 
       <button
@@ -1286,10 +1307,22 @@ function ThumbnailList({
   );
 }
 
+/** Edit buttons only for people who may change the document: a reader is never offered an edit that ends in "you can't". */
+function IfCanEdit({ documentId, children }: { documentId: string; children: ReactNode }) {
+  const status = useCheckout(documentId);
+  return status.data?.can_edit ? <>{children}</> : null;
+}
+
 /** Share outside the firm: offered to those who can edit the document (the server decides the rest). */
 function ShareOutside({ documentId, title, sharedOutside }: { documentId: string; title: string; sharedOutside?: number }) {
   const status = useCheckout(documentId);
   return <ShareDocumentControl documentId={documentId} title={title} canShare={!!status.data?.can_edit} sharedOutside={sharedOutside} />;
+}
+
+/** The profile; who may change it follows who may edit the document. */
+function ProfileInfo({ doc }: { doc: DocumentDetail }) {
+  const status = useCheckout(doc.document_id);
+  return <DocumentProfilePanel doc={doc} canEdit={!!status.data?.can_edit} />;
 }
 
 /** Related documents; who may change the links follows who may edit the document. */
@@ -1312,7 +1345,7 @@ function InfoPanel({
   return (
     <div className="space-y-4 text-sm" data-testid="document-info">
       {doc.email && <EmailCard email={doc.email} currentId={doc.document_id} />}
-      <DocumentProfilePanel doc={doc} />
+      <ProfileInfo doc={doc} />
       <RelatedInfo documentId={doc.document_id} />
       <div>
         <SectionLabel>{unitLabel}s</SectionLabel>

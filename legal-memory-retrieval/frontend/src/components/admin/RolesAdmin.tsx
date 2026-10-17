@@ -65,9 +65,9 @@ export function RolesSection({ canEdit }: { canEdit: boolean }) {
               {list.map((r) => (
                 <th key={r.role_key} className="px-2 py-2 text-center align-bottom font-medium" title={r.description}>
                   <span className="block text-xs leading-tight">{r.name}</span>
-                  <span className="block text-[11px] font-normal text-muted-foreground">{r.member_count} {r.member_count === 1 ? "person" : "people"}</span>
+                  <span className="block text-xs font-normal text-muted-foreground">{r.member_count} {r.member_count === 1 ? "person" : "people"}</span>
                   {canEdit && r.is_system === false && r.member_count === 0 && (
-                    <button type="button" className="text-[11px] font-normal text-destructive hover:underline" data-testid={`role-delete-${r.role_key}`}
+                    <button type="button" className="text-xs font-normal text-destructive hover:underline" data-testid={`role-delete-${r.role_key}`}
                       onClick={() => void act(r.role_key, () => apiFetch(`/api/admin/roles/${encodeURIComponent(r.role_key)}`, json("DELETE")), `Role “${r.name}” deleted`)}>
                       Delete
                     </button>

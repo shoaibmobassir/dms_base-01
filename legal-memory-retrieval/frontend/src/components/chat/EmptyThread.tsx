@@ -86,7 +86,7 @@ export function EmptyThread({
           {scoped && matter.data ? `Working on ${matter.data.matter.matter_code}` : "What would you like to work on?"}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {scoped && matter.data ? matter.data.matter.title : "Ask the firm's records, review documents, research authorities or draft."}
+          {scoped && matter.data ? matter.data.matter.title : "Draft, review and edit documents, with the firm's records and authorities at hand."}
         </p>
       </div>
 
@@ -114,7 +114,7 @@ export function EmptyThread({
 
         {!scoped && suggestions.length > 0 && (
           <div className="mx-auto mt-6 max-w-2xl">
-            <div className="mb-1.5 text-xs font-medium text-muted-foreground">From your open matters</div>
+            <div className="mb-1.5 text-xs font-medium text-muted-foreground">From the firm's open matters</div>
             <div className="divide-y divide-border border-y border-border">
               {suggestions.slice(0, 3).map((q) => (
                 <button

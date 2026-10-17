@@ -1,3 +1,4 @@
+import { useAskReason } from "@/components/common/Confirm";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAdminUsers } from "@/api/access";
@@ -166,6 +167,7 @@ function SideColumn({ side }: { side: WallSide }) {
 
 function WallCard({ wall }: { wall: OpposingWall }) {
   const { act, busy } = useAct();
+  const askReason = useAskReason();
   const users = useAdminUsers();
   const [mode, setMode] = useState<"" | "person" | "scope">("");
   const [side, setSide] = useState<Side>("a");
@@ -173,10 +175,10 @@ function WallCard({ wall }: { wall: OpposingWall }) {
   const [why, setWhy] = useState("");
   const done = () => { setMode(""); setMemberId(""); setWhy(""); };
 
-  const end = () => {
-    const reason = window.prompt(`End the wall "${wall.name}"? Its screens come down. Say why (recorded).`);
-    if (!reason || reason.trim().length < 3) return;
-    void act(() => endOpposingWall(wall.wall_id, { reason: reason.trim() }).then((r) => (r.ended ? "Wall ended" : "Asked: a second person must approve before the wall ends")));
+  const end = async () => {
+    const reason = await askReason({ title: `End the wall “${wall.name}”?`, description: "Its screens come down. The reason is recorded.", confirmLabel: "End wall" });
+    if (!reason) return;
+    void act(() => endOpposingWall(wall.wall_id, { reason }).then((r) => (r.ended ? "Wall ended" : "Asked: a second person must approve before the wall ends")));
   };
 
   return (

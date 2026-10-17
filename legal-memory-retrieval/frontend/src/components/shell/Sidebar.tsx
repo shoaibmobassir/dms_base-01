@@ -33,8 +33,8 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
     items: [
       { to: "/documents", icon: "description", label: "Documents", hint: "Everything you can open" },
       { to: "/projects", icon: "folder_special", label: "Projects", hint: "Shared working folders", feature: "projects" },
-      { to: "/work/library/me", icon: "person_book", label: "My library", hint: "Only you, and who you share with", feature: "projects" },
-      { to: "/work/firm/templates", icon: "library_books", label: "Templates", hint: "The firm's templates and precedents", feature: "projects" },
+      { to: "/library", icon: "person_book", label: "My library", hint: "Only you, and who you share with", feature: "projects" },
+      { to: "/templates", icon: "library_books", label: "Templates", hint: "The firm's templates and precedents", feature: "projects" },
     ],
   },
   {
@@ -78,14 +78,7 @@ function NavItem({ item, collapsed }: { item: NavItemConfig; collapsed?: boolean
           />
           {item.to === "/updates" && <UpdatesCount collapsed={collapsed} />}
           {!collapsed && (
-            <span className="min-w-0">
-              <span className="block truncate">{text}</span>
-              {item.hint && (
-                <span aria-hidden className="block truncate text-xs font-normal text-muted-foreground">
-                  {item.hint}
-                </span>
-              )}
-            </span>
+            <span className="min-w-0 truncate">{text}</span>
           )}
         </>
       )}
@@ -100,7 +93,7 @@ function UpdatesCount({ collapsed }: { collapsed?: boolean }) {
   if (!n) return null;
   return (
     <span data-testid="updates-count" aria-label={`${n} new or waiting`}
-      className={cn("absolute rounded-full bg-wine px-1.5 text-[10px] font-semibold leading-4 text-white", collapsed ? "right-1 top-1" : "right-2 top-1/2 -translate-y-1/2")}>
+      className={cn("absolute rounded-full bg-wine px-1.5 text-xs font-semibold leading-4 text-white", collapsed ? "right-1 top-1" : "right-2 top-1/2 -translate-y-1/2")}>
       {n > 99 ? "99+" : n}
     </span>
   );

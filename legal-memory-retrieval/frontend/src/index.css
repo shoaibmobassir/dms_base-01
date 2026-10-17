@@ -42,6 +42,7 @@
         --warning: oklch(0.62 0.13 70);
         --warning-soft: oklch(0.96 0.045 80);
         --warning-ink: oklch(0.42 0.1 65);
+        --folder: oklch(0.66 0.13 72);
         --info: oklch(0.45 0.1 235);
         --info-soft: oklch(0.95 0.025 235);
 
@@ -96,6 +97,7 @@
         --warning: oklch(0.8 0.13 75);
         --warning-soft: oklch(0.3 0.05 75);
         --warning-ink: oklch(0.86 0.1 80);
+        --folder: oklch(0.78 0.12 78);
         --info: oklch(0.78 0.09 235);
         --info-soft: oklch(0.28 0.04 235);
 

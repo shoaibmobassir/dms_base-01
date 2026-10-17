@@ -239,6 +239,19 @@ export function AIAnswer({ result }: { result: AskResult }) {
     );
   }
 
+  if (result.abstained && result.reason === "verifier_unavailable") {
+    // The checker could not be reached: say so plainly; the records are not to blame (plan 27, F-50).
+    return (
+      <div className="rounded-lg border border-border bg-card p-6" data-testid="ai-unverified">
+        <div className="eyebrow text-muted-foreground">Answer not checked</div>
+        <p className="mt-2 text-[15px] leading-relaxed">
+          An answer was written, but it could not be checked against the sources just now, so it is not shown.
+          The documents found for your question are listed below; try again in a few minutes.
+        </p>
+      </div>
+    );
+  }
+
   if (result.abstained) {
     return (
       <div className="rounded-lg border border-border bg-card p-6" data-testid="ai-abstained">

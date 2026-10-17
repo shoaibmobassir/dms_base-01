@@ -55,7 +55,7 @@ function Block({ block }: { block: CompareBlock }) {
         added ? "border-emerald-500/30 bg-emerald-500/5" : "border-red-500/30 bg-red-500/5")}
       data-testid={added ? "diff-added" : "diff-removed"}
     >
-      <span className="mr-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{added ? "Added" : "Removed"}</span>
+      <span className="mr-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{added ? "Added" : "Removed"}</span>
       {added ? <ins className="no-underline">{block.new}</ins> : <del className="decoration-red-500/70">{block.old}</del>}
     </p>
   );

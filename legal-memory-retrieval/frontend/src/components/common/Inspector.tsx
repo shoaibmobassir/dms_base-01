@@ -74,7 +74,7 @@ function Header({
     <div className="sticky top-0 z-10 border-b border-border bg-card px-6 pb-4 pt-6">
       <div className="flex items-start justify-between">
         <div className="eyebrow text-wine">{type}</div>
-        <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground" data-testid="inspector-close">
+        <button type="button" onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground" data-testid="inspector-close">
           <Icon name="close" style={{ fontSize: 18 }} />
         </button>
       </div>

@@ -45,7 +45,7 @@ export function PlaybooksView({ onUse, onStartReview }: {
     <div className="flex h-full min-h-0 flex-col" data-testid="workbench-playbooks">
       <div className="space-y-2 border-b border-border px-3 py-2">
         <div className="flex items-center gap-1">
-          <div className="min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Playbooks</div>
+          <div className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Playbooks</div>
           <button type="button" className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground" title="New instructions playbook"
             aria-label="New instructions playbook" onClick={() => setCreating("instructions")} data-testid="playbooks-new">
             <Icon name="add" style={{ fontSize: 17 }} />
@@ -53,7 +53,7 @@ export function PlaybooksView({ onUse, onStartReview }: {
         </div>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a playbook" aria-label="Find a playbook"
           className="w-full rounded-md border border-border bg-card px-2.5 py-1.5 text-sm focus-visible:outline-none" />
-        <div className="flex gap-1 text-[11px]">
+        <div className="flex gap-1 text-xs">
           {([["", "All"], ["instructions", "Instructions"], ["columns", "Review questions"]] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => setKind(k)}
               className={cn("rounded px-2 py-0.5", kind === k ? "bg-secondary font-medium" : "text-muted-foreground hover:text-foreground")}>{l}</button>
@@ -74,12 +74,12 @@ export function PlaybooksView({ onUse, onStartReview }: {
               <div className="flex items-center gap-1.5 text-[13px] font-medium">
                 <Icon name={p.kind === "columns" ? "view_column" : "menu_book"} className="shrink-0 text-muted-foreground" style={{ fontSize: 15 }} />
                 <span className="truncate">{p.title}</span>
-                <span className="ml-auto shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">{SOURCE_LABEL[p.source]}</span>
+                <span className="ml-auto shrink-0 text-xs uppercase tracking-wide text-muted-foreground">{SOURCE_LABEL[p.source]}</span>
               </div>
               {(p.practice_area || p.jurisdiction) && (
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{[p.practice_area, p.jurisdiction].filter(Boolean).join(" · ")}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{[p.practice_area, p.jurisdiction].filter(Boolean).join(" · ")}</p>
               )}
-              {p.summary && <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{p.summary}</p>}
+              {p.summary && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{p.summary}</p>}
             </button>
           </li>
         ))}

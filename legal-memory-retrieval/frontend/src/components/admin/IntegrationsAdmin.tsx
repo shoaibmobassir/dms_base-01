@@ -1,3 +1,4 @@
+import { useConfirm } from "@/components/common/Confirm";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/api/client";
@@ -142,6 +143,7 @@ function Deliveries({ endpointId }: { endpointId: string }) {
 
 function EndpointRow({ endpoint, onSecret }: { endpoint: Endpoint; onSecret: (secret: string) => void }) {
   const { act, busy } = useAct();
+  const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const at = `${BASE}/${encodeURIComponent(endpoint.endpoint_id)}`;
   return (
@@ -167,11 +169,11 @@ function EndpointRow({ endpoint, onSecret }: { endpoint: Endpoint; onSecret: (se
           </Button>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setOpen(!open)} data-testid="webhook-log">{open ? "Hide log" : "Log"}</Button>
           <Button size="sm" variant="ghost" disabled={busy} data-testid="webhook-new-secret"
-            onClick={() => { if (window.confirm("Replace the signing secret? The old one stops working at once.")) void act(() => apiFetch<Endpoint>(`${at}/secret`, json("POST")).then((r) => onSecret(r.secret ?? ""))); }}>
+            onClick={async () => { if (await confirm({ title: "Replace the signing secret?", description: "The old one stops working at once.", confirmLabel: "Replace secret" })) void act(() => apiFetch<Endpoint>(`${at}/secret`, json("POST")).then((r) => onSecret(r.secret ?? ""))); }}>
             New secret
           </Button>
           <Button size="sm" variant="ghost" disabled={busy} data-testid="webhook-delete"
-            onClick={() => { if (window.confirm(`Remove ${endpoint.name}? Its log goes with it.`)) void act(() => apiFetch(at, json("DELETE")).then(() => "Endpoint removed")); }}>
+            onClick={async () => { if (await confirm({ title: `Remove ${endpoint.name}?`, description: "Its delivery log goes with it.", confirmLabel: "Remove endpoint" })) void act(() => apiFetch(at, json("DELETE")).then(() => "Endpoint removed")); }}>
             Remove
           </Button>
         </span>

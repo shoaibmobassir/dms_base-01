@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Fragment, useCallback, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -36,6 +37,8 @@ const LABELS: Record<string, string> = {
   edit: "Edit",
   write: "Word editor",
   projects: "Projects",
+  library: "My library",
+  templates: "Firm templates",
 };
 
 const RECORD_KEYS: Record<string, string> = {
@@ -79,6 +82,14 @@ function useRecordTitle(section: string | undefined, id: string | undefined): st
       const title = rec.title ?? rec.name;
       if (typeof title === "string") return title;
     }
+    if (key === "document") {
+      // The editors keep the document under their own keys: find any loaded record of it.
+      for (const q of queryClient.getQueryCache().getAll()) {
+        const d = q.state.data as Record<string, unknown> | undefined;
+        const rec = (d && typeof d === "object" && "document" in d ? (d.document as Record<string, unknown>) : d) ?? undefined;
+        if (rec && typeof rec === "object" && rec.document_id === id && typeof rec.title === "string") return rec.title;
+      }
+    }
     return undefined;
   }, [queryClient, identityKey, key, id, section]);
   // Re-render when the page's query resolves.
@@ -111,14 +122,15 @@ function Crumbs() {
   // The tab title follows the page: "Matters · Precentis", "Acme v. Union · Precentis".
   usePageTitle(segs.length === 0 ? "Home" : crumbs[crumbs.length - 1].label);
   return (
-    <nav className="flex items-center gap-1.5 text-sm" aria-label="Breadcrumb">
+    <nav className="flex min-w-0 items-center gap-1.5 overflow-hidden text-sm" aria-label="Breadcrumb">
       {crumbs.map((c, i) => (
         <Fragment key={c.to}>
           {i > 0 && <Icon name="chevron_right" className="text-muted-foreground" style={{ fontSize: 16 }} />}
           {i === crumbs.length - 1 ? (
-            <span className="max-w-[320px] truncate font-medium text-foreground">{c.label}</span>
+            <span className="max-w-[320px] truncate whitespace-nowrap font-medium text-foreground" aria-current="page">{c.label}</span>
           ) : (
-            <Link to={c.to} className="text-muted-foreground transition-colors hover:text-foreground">
+            <Link to={c.to} title={c.label}
+              className={cn("truncate whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground", i === 0 ? "min-w-0 max-w-[14rem]" : "shrink-0 max-w-[12rem]")}>
               {c.label}
             </Link>
           )}

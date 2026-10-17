@@ -287,6 +287,13 @@ def project_level(conn, member_id: str | None, project_id: str) -> str:
     return LEVELS[row["lvl"]] if row and row["lvl"] else "none"
 
 
+def _read_only_cap(conn, member_id: str | None, level: str) -> str:
+    """A person whose roles allow no new or changed content reads at most, wherever the document lives."""
+    if level in ("edit", "manage") and member_id is not None and not may_edit_content(conn, member_id):
+        return "read"
+    return level
+
+
 def container_level(conn, member_id: str | None, kind: str, container_id: str) -> str:
     """The member's level on a workspace: a matter, a project, or a personal library (owner only)."""
     if kind == "matter":
@@ -294,9 +301,9 @@ def container_level(conn, member_id: str | None, kind: str, container_id: str) -
             return "none"
         return matter_level(conn, member_id, container_id)
     if kind == "project":
-        return project_level(conn, member_id, container_id)
+        return _read_only_cap(conn, member_id, project_level(conn, member_id, container_id))
     if kind == "library":
-        return "manage" if member_id is None or member_id == container_id else "none"
+        return _read_only_cap(conn, member_id, "manage" if member_id is None or member_id == container_id else "none")
     if kind == "firm" and container_id == "templates":
         # The firm's template library: every member reads it; km.publish holders curate it.
         return "manage" if member_id is None or has_permission(conn, member_id, "km.publish") else "read"
@@ -321,7 +328,7 @@ def _home_document_level(conn, member_id: str | None, doc: dict) -> dict[str, An
         """, {"d": doc["document_id"], "u": member_id})
     level = max(LEVELS.index(home), share["lvl"] if share and share["lvl"] else 0)
     if level:
-        return {"level": LEVELS[level]}
+        return {"level": _read_only_cap(conn, member_id, LEVELS[level])}
     if has_permission(conn, member_id, "walls.manage"):
         return {"level": "read", "privileged": True}
     return {"level": "none"}

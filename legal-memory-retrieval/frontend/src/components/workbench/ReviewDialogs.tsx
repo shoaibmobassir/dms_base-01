@@ -313,7 +313,7 @@ export function ReviewsView({ kind, id, canEdit, onOpen }: { kind: WorkspaceKind
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="workbench-reviews">
       <div className="flex items-center gap-1 border-b border-border px-3 py-2">
-        <div className="min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Tabular reviews</div>
+        <div className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tabular reviews</div>
         {canEdit && (
           <button type="button" className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label="New review"
             title="New review" onClick={() => setCreating(true)} data-testid="reviews-new">
@@ -338,7 +338,7 @@ export function ReviewsView({ kind, id, canEdit, onOpen }: { kind: WorkspaceKind
                     <Icon name="table_chart" className="text-muted-foreground" style={{ fontSize: 15 }} />
                     <span className="truncate">{r.title}</span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  <div className="mt-0.5 text-xs text-muted-foreground">
                     {r.row_count} rows × {r.column_count} questions{r.open_cells ? ` · ${r.open_cells} open` : ""} · {formatDate(r.updated_at)}
                   </div>
                 </button>

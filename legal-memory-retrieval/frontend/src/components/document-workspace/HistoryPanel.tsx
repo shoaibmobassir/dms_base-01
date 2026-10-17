@@ -1,3 +1,4 @@
+import { useAskReason } from "@/components/common/Confirm";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lockVersion, setOfficial, unlockVersion } from "@/api/checkout";
@@ -65,6 +66,7 @@ export function HistoryPanel({
   const canManage = places.data?.my_level === "manage";
   const canEdit = canManage || places.data?.my_level === "edit";
   const { toast } = useApp();
+  const askReason = useAskReason();
   const queryClient = useQueryClient();
   const mark = async (fn: () => Promise<unknown>, done: string) => {
     try {
@@ -75,10 +77,10 @@ export function HistoryPanel({
       toast(editErrorMessage(err));
     }
   };
-  const lock = (c: Commit) => {
+  const lock = async (c: Commit) => {
     if (c.locked_at) {
-      const why = window.prompt(`Unlock version ${c.version_number}? Say why (recorded in the audit trail).`);
-      if (why && why.trim().length >= 3) void mark(() => unlockVersion(documentId, c.version_id, why.trim()), `Version ${c.version_number} unlocked`);
+      const why = await askReason({ title: `Unlock version ${c.version_number}?`, description: "It can then be deleted again. The reason is recorded in the audit trail.", confirmLabel: "Unlock", destructive: false });
+      if (why) void mark(() => unlockVersion(documentId, c.version_id, why), `Version ${c.version_number} unlocked`);
     } else {
       void mark(() => lockVersion(documentId, c.version_id, ""), `Version ${c.version_number} locked: it cannot be deleted`);
     }
@@ -105,7 +107,7 @@ export function HistoryPanel({
             className="rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium line-through">{c.version_label || `Version ${c.version_number}`}</span>
-              <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] uppercase tracking-wide">Deleted</span>
+              <span className="rounded bg-secondary px-1.5 py-0.5 text-xs uppercase tracking-wide">Deleted</span>
             </div>
             <p className="mt-1 text-xs">
               Content deleted{c.deleted_by_name ? ` by ${c.deleted_by_name}` : ""}{c.delete_reason ? ` — ${c.delete_reason}` : ""}. It cannot be
@@ -120,15 +122,15 @@ export function HistoryPanel({
                 {c.version_label || `Version ${c.version_number}`}
               </button>
               <span className="flex items-center gap-1.5">
-                <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="rounded bg-secondary px-1.5 py-0.5 text-xs uppercase tracking-wide text-muted-foreground">
                   {KIND[c.kind] ?? c.kind}
                 </span>
-                {c.is_official && <span className="rounded bg-wine-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-wine" data-testid="commit-official">Official</span>}
+                {c.is_official && <span className="rounded bg-wine-soft px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-wine" data-testid="commit-official">Official</span>}
                 {c.locked_at && (
                   <Icon name="lock" className="text-muted-foreground" style={{ fontSize: 13 }} data-testid="commit-locked"
                     aria-label={`Locked${c.locked_by_name ? ` by ${c.locked_by_name}` : ""}`} />
                 )}
-                {c.is_current && <span className="text-[10px] font-semibold uppercase tracking-wide text-wine" data-testid="commit-current">Current</span>}
+                {c.is_current && <span className="text-xs font-semibold uppercase tracking-wide text-wine" data-testid="commit-current">Current</span>}
               </span>
             </div>
             {c.message && <p className="mt-1 line-clamp-3 text-xs" data-testid="commit-message">{c.message}</p>}
@@ -137,17 +139,17 @@ export function HistoryPanel({
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {c.parent_version_id && (
-                <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => setChanges(c)} data-testid="commit-changes">
+                <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => setChanges(c)} data-testid="commit-changes">
                   Changes
                 </Button>
               )}
               {!c.is_current && head && (
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => setRestoring(c)} data-testid="commit-restore">
+                <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setRestoring(c)} data-testid="commit-restore">
                   Restore
                 </Button>
               )}
               {canEdit && (
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" data-testid="commit-official-toggle"
+                <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" data-testid="commit-official-toggle"
                   title={c.is_official ? "No longer the official version" : "The version the matter relies on"}
                   onClick={() => void mark(() => setOfficial(documentId, c.is_official ? null : c.version_id),
                     c.is_official ? "No official version now" : `Version ${c.version_number} is the official version`)}>
@@ -155,13 +157,13 @@ export function HistoryPanel({
                 </Button>
               )}
               {canManage && (
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => lock(c)} data-testid="commit-lock-toggle"
+                <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => void lock(c)} data-testid="commit-lock-toggle"
                   title={c.locked_at ? "Allow this version to be deleted again" : "Keep this version exactly as it is"}>
                   {c.locked_at ? "Unlock" : "Lock"}
                 </Button>
               )}
               {!c.is_current && canManage && !c.locked_at && (
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px] text-destructive" onClick={() => setPurging(c)} data-testid="commit-purge">
+                <Button size="sm" variant="ghost" className="h-6 px-2 text-xs text-destructive" onClick={() => setPurging(c)} data-testid="commit-purge">
                   Delete…
                 </Button>
               )}

@@ -29,7 +29,7 @@ import {
 import type { MatterDetail } from "@/api/types";
 import { DataTable } from "@/components/common/DataTable";
 import { useStartConversation } from "@/components/chat/useStartConversation";
-import { dueLabel, formatDate } from "@/lib/format";
+import { dueLabel, formatDate, isOverdue } from "@/lib/format";
 import { ClientLink } from "@/components/common/EntityLink";
 import { Action, EmptyState, Icon, MonoId, PageHeader, SectionLabel, StatusLabel, DetailSkeleton } from "@/components/common/primitives";
 import { QueryState } from "@/components/common/QueryState";
@@ -38,8 +38,8 @@ import { CreateDialog } from "@/pages/CalendarPage";
 import { useConfirm } from "@/components/common/Confirm";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
-import { useProjectList, workspaceHref } from "@/api/workspaces";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { containerHref, useProjectList, type Level } from "@/api/workspaces";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   ArgumentDialog,
   CloseMatterDialog,
@@ -98,12 +98,12 @@ function PinAction({ matterId }: { matterId: string }) {
   );
 }
 
-function AssistantAction({ matterId }: { matterId: string }) {
+function AssistantMenuItem({ matterId }: { matterId: string }) {
   const { start } = useStartConversation();
   return (
-    <Action onClick={() => start(matterId)} icon="edit_note" testId="matter-assistant">
-      Draft with the Assistant
-    </Action>
+    <DropdownMenuItem onSelect={() => start(matterId)} data-testid="matter-assistant">
+      <Icon name="edit_note" style={{ fontSize: 16 }} /> Draft with the Assistant
+    </DropdownMenuItem>
   );
 }
 
@@ -138,6 +138,12 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   const [closing, setClosing] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [templating, setTemplating] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const addDocuments = () => {
+    setTab("Documents");
+    setAdding(true);
+  };
+  const lead = team.find((t) => /lead/i.test(t.role_on_matter) && t.active !== false);
   const closed = m.status === "Closed";
   const pending = m.status === "Pending";
   const archived = m.status === "Archived";
@@ -145,65 +151,73 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Matter"
+        compact
         title={m.title}
         subtitle={m.client_name ? <ClientLink id={m.client_id} name={m.client_name} /> : undefined}
         actions={
           <>
-            <Action to={`/work/matter/${encodeURIComponent(m.matter_id)}`} primary icon="folder_copy" testId="matter-workbench">
-              Open workspace
-            </Action>
+            {canEdit && (
+              <Action onClick={addDocuments} primary icon="upload" testId="matter-header-add">
+                Add documents
+              </Action>
+            )}
             <IfFeature feature="ask">
-              <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} icon="manage_search" testId="matter-ask">
+              <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask">
                 Ask about this matter
               </Action>
             </IfFeature>
-            <IfFeature feature="assistant">
-              <AssistantAction matterId={m.matter_id} />
-            </IfFeature>
             <FollowButton type="matter" id={m.matter_id} following={!!m.following} />
             <PinAction matterId={m.matter_id} />
-            {(canManage || canDelete || canLifecycle) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" aria-label="More actions" data-testid="matter-more"
-                    className="inline-flex items-center rounded-md border border-border bg-card px-2 py-2 hover:bg-secondary">
-                    <Icon name="more_horiz" style={{ fontSize: 18 }} />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  {canManage && (
-                    <DropdownMenuItem onSelect={() => setEditing(true)} data-testid="matter-edit">
-                      <Icon name="edit" style={{ fontSize: 16 }} /> Edit details
-                    </DropdownMenuItem>
-                  )}
-                  {canLifecycle && (
-                    <ExportMatterItem matterId={m.matter_id}>
-                      {(run, exporting) => (
-                        <DropdownMenuItem onSelect={run} disabled={exporting} data-testid="matter-export">
-                          <Icon name="folder_zip" style={{ fontSize: 16 }} /> Export the client file
-                        </DropdownMenuItem>
-                      )}
-                    </ExportMatterItem>
-                  )}
-                  {canDelete && (
-                    <DropdownMenuItem onSelect={() => setDeleting(true)} data-testid="matter-delete">
-                      <Icon name="delete" style={{ fontSize: 16 }} /> Delete matter
-                    </DropdownMenuItem>
-                  )}
-                  {canManage && !closed && !archived && (
-                    <DropdownMenuItem onSelect={() => setTemplating(true)} data-testid="matter-template">
-                      <Icon name="create_new_folder" style={{ fontSize: 16 }} /> Folders from a template
-                    </DropdownMenuItem>
-                  )}
-                  {canManage && !closed && !pending && !archived && (
-                    <DropdownMenuItem onSelect={() => setClosing(true)} data-testid="matter-close">
-                      <Icon name="task_alt" style={{ fontSize: 16 }} /> Close matter
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="More actions" data-testid="matter-more"
+                  className="inline-flex h-9 items-center rounded-md border border-border bg-card px-2 hover:bg-secondary">
+                  <Icon name="more_horiz" style={{ fontSize: 18 }} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuItem asChild data-testid="matter-workbench">
+                  <Link to={`/work/matter/${encodeURIComponent(m.matter_id)}`}>
+                    <Icon name="tab" style={{ fontSize: 16 }} /> Open documents in tabs
+                  </Link>
+                </DropdownMenuItem>
+                {canEdit && (
+                  <IfFeature feature="assistant">
+                    <AssistantMenuItem matterId={m.matter_id} />
+                  </IfFeature>
+                )}
+                {(canManage || canDelete || canLifecycle) && <DropdownMenuSeparator />}
+                {canManage && (
+                  <DropdownMenuItem onSelect={() => setEditing(true)} data-testid="matter-edit">
+                    <Icon name="edit" style={{ fontSize: 16 }} /> Edit details
+                  </DropdownMenuItem>
+                )}
+                {canLifecycle && (
+                  <ExportMatterItem matterId={m.matter_id}>
+                    {(run, exporting) => (
+                      <DropdownMenuItem onSelect={run} disabled={exporting} data-testid="matter-export">
+                        <Icon name="folder_zip" style={{ fontSize: 16 }} /> Export the client file
+                      </DropdownMenuItem>
+                    )}
+                  </ExportMatterItem>
+                )}
+                {canManage && !closed && !archived && (
+                  <DropdownMenuItem onSelect={() => setTemplating(true)} data-testid="matter-template">
+                    <Icon name="create_new_folder" style={{ fontSize: 16 }} /> Folders from a template
+                  </DropdownMenuItem>
+                )}
+                {canManage && !closed && !pending && !archived && (
+                  <DropdownMenuItem onSelect={() => setClosing(true)} data-testid="matter-close">
+                    <Icon name="task_alt" style={{ fontSize: 16 }} /> Close matter
+                  </DropdownMenuItem>
+                )}
+                {canDelete && (
+                  <DropdownMenuItem onSelect={() => setDeleting(true)} className="text-destructive" data-testid="matter-delete">
+                    <Icon name="delete" style={{ fontSize: 16 }} /> Delete matter
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         }
       >
@@ -218,6 +232,14 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             {[m.practice_area, m.court || m.jurisdiction].filter(Boolean).join(" · ")}
           </span>
         </div>
+        {!canEdit && !closed && !archived && (
+          <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" data-testid="matter-access-line">
+            <Icon name="visibility" style={{ fontSize: 16 }} />
+            <span>
+              You can read this matter. To add or change documents, ask {lead ? lead.name : "the matter's lead"} to add you to the team.
+            </span>
+          </p>
+        )}
       </PageHeader>
 
       {closed && (
@@ -240,7 +262,8 @@ function MatterView({ detail }: { detail: MatterDetail }) {
       {archived && <ArchivedMatterBanner detail={detail} canManage={canLifecycle} />}
 
       <div className="sticky top-0 z-10 -mx-6 border-b border-border bg-background/90 px-6 backdrop-blur lg:-mx-10 lg:px-10">
-        <div className="flex gap-1 overflow-x-auto" role="tablist">
+        {/* On a narrow screen the row scrolls; the fading edge says there is more. */}
+        <div className="flex gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] md:[mask-image:none]" role="tablist">
           {tabs.map((t) => (
             <button
               key={t}
@@ -263,7 +286,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
 
       <div className="animate-fade">
         {tab === "Overview" && <Overview detail={detail} onTab={setTab} />}
-        {tab === "Documents" && <DocumentsTab matter={m} canEdit={canEdit} />}
+        {tab === "Documents" && <DocumentsTab matter={m} level={canManage ? "manage" : canEdit ? "edit" : "read"} adding={adding} setAdding={setAdding} />}
         {tab === "Email" && <MatterEmails matterId={m.matter_id} canEdit={canEdit} onAdd={() => setTab("Documents")} />}
         {tab === "Timeline" && <TimelineTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Deadlines" && <DeadlinesTab matterId={m.matter_id} canEdit={canEdit} />}
@@ -316,7 +339,7 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
   const upcoming = useDeadlines({ status: "open", matter_id: m.matter_id });
   const openDeadlines = upcoming.data ?? [];
   return (
-    <div className="grid gap-10 lg:grid-cols-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-3">
       <div className="space-y-10 lg:col-span-2">
         <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm" data-testid="matter-glance">
           <button type="button" onClick={() => onTab("Documents")} className="hover:text-wine">
@@ -330,19 +353,26 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
         </div>
 
         {openDeadlines.length > 0 && (
-          <section>
+          <section data-testid="matter-coming-up">
             <SectionLabel right={<button type="button" onClick={() => onTab("Deadlines")} className="text-xs font-semibold text-wine hover:underline">All deadlines</button>}>
-              Coming up
+              Deadlines
             </SectionLabel>
             <ul className="divide-y divide-border border-y border-border">
-              {openDeadlines.slice(0, 3).map((d) => (
-                <li key={d.id} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
-                  <span className="min-w-0 truncate">{d.title}</span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {formatDate(d.due)} <span className="text-wine">{dueLabel(d.due)}</span>
-                  </span>
-                </li>
-              ))}
+              {[...openDeadlines.filter((d) => isOverdue(d.due)), ...openDeadlines.filter((d) => !isOverdue(d.due))].slice(0, 4).map((d) => {
+                const missed = isOverdue(d.due);
+                return (
+                  <li key={d.id} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      {missed && <Icon name="error" className="shrink-0 text-destructive" style={{ fontSize: 16 }} aria-label="Missed" />}
+                      <span className="truncate">{d.title}</span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end tabular-nums text-muted-foreground sm:flex-row sm:gap-1">
+                      <span>{formatDate(d.due)}</span>
+                      <span className={missed ? "font-medium text-destructive" : "text-muted-foreground"}>{missed ? `missed, ${dueLabel(d.due)}` : dueLabel(d.due)}</span>
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}
@@ -433,7 +463,7 @@ function MatterProjects({ matterId }: { matterId: string }) {
         <ul className="divide-y divide-border border-y border-border">
           {items.map((p) => (
             <li key={p.project_id} className="py-2.5 text-sm">
-              <Link to={workspaceHref("project", p.project_id)} className="flex items-center gap-2 font-medium hover:text-wine">
+              <Link to={containerHref("project", p.project_id)} className="flex items-center gap-2 font-medium hover:text-wine">
                 <Icon name="folder_special" className="shrink-0 text-muted-foreground" style={{ fontSize: 16 }} />
                 <span className="truncate">{p.title}</span>
               </Link>
@@ -455,32 +485,31 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function DocumentsTab({ matter, canEdit }: { matter: MatterDetail["matter"]; canEdit: boolean }) {
+function DocumentsTab({ matter, level, adding, setAdding }: {
+  matter: MatterDetail["matter"]; level: Level; adding: boolean; setAdding: (v: boolean) => void;
+}) {
+  const canEdit = level !== "read";
   const { toast } = useApp();
-  const [adding, setAdding] = useState(false);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {canEdit && (
-          <Action onClick={() => setAdding(true)} icon="upload" testId="matter-add-documents">
-            Add documents
-          </Action>
-        )}
-        <Action to={`/work/matter/${encodeURIComponent(matter.matter_id)}`} icon="folder_copy" testId="matter-docs-workspace">
-          Work with folders in the workspace
-        </Action>
-        <Action icon="folder_zip" testId="matter-documents-zip"
-          onClick={() => { toast("Putting the zip together…"); void downloadZip(matter.matter_id).catch((err) => toast(firmError(err))); }}>
-          Download all as a zip
-        </Action>
-      </div>
       {adding && (
         <UploadFlow
           matter={{ matter_id: matter.matter_id, matter_code: matter.matter_code, title: matter.title }}
           onClose={() => setAdding(false)}
         />
       )}
-      <MatterDocumentBrowser matterId={matter.matter_id} />
+      <MatterDocumentBrowser
+        matterId={matter.matter_id}
+        title={matter.title}
+        level={level}
+        onAdd={canEdit ? () => setAdding(true) : undefined}
+        extra={
+          <button type="button" className="inline-flex items-center gap-1 font-medium text-wine hover:underline" data-testid="matter-documents-zip"
+            onClick={() => { toast("Putting the zip together…"); void downloadZip(matter.matter_id).catch((err) => toast(firmError(err))); }}>
+            <Icon name="folder_zip" style={{ fontSize: 15 }} /> Download all as a zip
+          </button>
+        }
+      />
     </div>
   );
 }

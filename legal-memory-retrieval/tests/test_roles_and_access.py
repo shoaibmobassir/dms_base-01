@@ -181,6 +181,25 @@ def test_a_read_only_person_on_a_team_can_open_and_change_nothing(client, world)
     assert _able(client, reader, mid)["edit"] is False
 
 
+def test_a_read_only_person_starts_no_project_and_adds_nothing_to_a_library(client, world):
+    """Read-only means read-only everywhere (plan 27 Q1): no new project, nothing uploaded to their own library."""
+    reader = as_member(world["reader"])
+    made = client.post("/api/projects", json={"title": f"RO {uuid.uuid4().hex[:6]}"}, headers=reader)
+    assert made.status_code == 403, made.text
+    assert "cannot start a project" in made.json()["detail"]["message"]
+    assert client.get("/api/workspaces/library/me/items", headers=reader).json()["my_level"] == "read"
+    upload = client.post("/api/uploads/batches", data={"container_kind": "library"}, headers=reader,
+                         files=[("files", (f"n-{uuid.uuid4().hex[:6]}.txt", io.BytesIO(uuid.uuid4().hex.encode()), "text/plain"))])
+    assert upload.status_code == 403, upload.text
+    # A working role puts both back.
+    boss = as_member(world["boss"])
+    assert client.put(f"/api/admin/users/{world['reader']}/roles", json={"roles": ["read_only", "paralegal"]}, headers=boss).status_code == 200
+    try:
+        assert client.get("/api/workspaces/library/me/items", headers=reader).json()["my_level"] == "manage"
+    finally:
+        assert client.put(f"/api/admin/users/{world['reader']}/roles", json={"roles": ["read_only"]}, headers=boss).status_code == 200
+
+
 # ── Risk: access, not content ────────────────────────────────────────────────
 
 def test_risk_changes_who_can_see_a_matter_it_cannot_read(client, world):

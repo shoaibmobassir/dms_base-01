@@ -413,13 +413,17 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
     answer = re.sub(r"\[(\d{1,3})\]", lambda m: f"[{renum.get(int(m.group(1)), int(m.group(1)))}]", body.text)
     spans = key.citations + [{**c, "ref": renum[c["ref"]]} for c in body.citations]
     report = body.report()
-    for k in ("checked", "supported", "partial", "contradicted", "removed"):
+    for k in ("checked", "supported", "partial", "contradicted", "unverified", "removed"):
         report[k] = report.get(k, 0) + key.report().get(k, 0)
     report["removed_statements"] = key.removed + body.removed
     report["claims"] = key.report()["claims"] + report["claims"]
     kept = report["supported"] + report["partial"]
     base.update(answer=answer, key_finding=key.text, span_citations=spans, grounding=report)
-    if report["checked"] and not kept:
+    if report["checked"] and not kept and report.get("unverified") == report["checked"]:
+        # The checker gave no verdict on anything: say that, rather than blame the records (plan 27, F-50).
+        base.update(abstained=True, reason="verifier_unavailable", status="unverified",
+                    answer="The answer could not be checked against the sources just now, so it is not shown.")
+    elif report["checked"] and not kept:
         base.update(abstained=True, reason="not_supported_by_sources", status="insufficient",
                     answer="The records you can access do not contain a supported answer to this question.")
     g.timings["grounding_ms"] = round((time.perf_counter() - t) * 1000, 1)

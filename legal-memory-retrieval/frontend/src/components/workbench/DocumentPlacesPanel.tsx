@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { copyDocument, linkDocument, moveHome, unlinkDocument, useDocumentPlaces, workspaceHref, type Place } from "@/api/workspaces";
+import { copyDocument, linkDocument, moveHome, unlinkDocument, useDocumentPlaces, containerHref, type Place } from "@/api/workspaces";
 import { useConfirm } from "@/components/common/Confirm";
 import { firmError } from "@/api/firm";
 import { Chip, Icon, SectionLabel } from "@/components/common/primitives";
@@ -43,7 +43,7 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
                 <span className="min-w-0 truncate">{p.label}</span>
               ) : (
                 <Link
-                  to={`${workspaceHref(p.kind, p.kind === "library" ? "me" : p.id!)}?doc=${encodeURIComponent(documentId)}`}
+                  to={containerHref(p.kind, p.kind === "library" ? "me" : p.id!)}
                   className="min-w-0 truncate text-wine hover:underline"
                   title="Open in the workbench"
                 >
@@ -51,7 +51,7 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
                 </Link>
               )}
               {p.folder ? <span className="truncate text-xs text-muted-foreground">/ {p.folder}</span> : null}
-              <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{p.home ? "lives here" : "also shown here"}</span>
+              <span className="ml-auto shrink-0 text-xs text-muted-foreground">{p.home ? "lives here" : "also shown here"}</span>
               {!p.home && p.id && (
                 <button type="button" aria-label={`Stop showing it in ${p.label}`} title={`Stop showing it in ${p.label}`}
                   className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"

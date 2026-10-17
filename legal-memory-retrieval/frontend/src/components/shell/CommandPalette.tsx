@@ -26,8 +26,8 @@ const QUICK_LINKS: { label: string; to: string; icon: string; feature?: Feature 
   { label: "Clients", to: "/clients", icon: "apartment" },
   { label: "Documents", to: "/documents", icon: "description" },
   { label: "Projects", to: "/projects", icon: "folder_special", feature: "projects" },
-  { label: "My library", to: "/work/library/me", icon: "person_book", feature: "projects" },
-  { label: "Firm templates", to: "/work/firm/templates", icon: "library_books", feature: "projects" },
+  { label: "My library", to: "/library", icon: "person_book", feature: "projects" },
+  { label: "Firm templates", to: "/templates", icon: "library_books", feature: "projects" },
   { label: "People", to: "/people", icon: "groups" },
   { label: "Calendar", to: "/calendar", icon: "event" },
   { label: "Arguments", to: "/arguments", icon: "balance", feature: "knowledge" },
@@ -228,7 +228,7 @@ export function CommandPalette({
               </CommandItem>
               )}
               {surface.projects && can(myAccess.data, "content.edit") && (
-              <CommandItem value="upload to my library personal files" onSelect={() => go("/work/library/me")}>
+              <CommandItem value="upload to my library personal files" onSelect={() => go("/library")}>
                 <Icon name="person_book" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 Upload to My library
               </CommandItem>

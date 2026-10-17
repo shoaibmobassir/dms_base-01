@@ -58,9 +58,10 @@ test("a screen is lifted by two people, and the access report shows who touched 
 
     // First person: asks, with a reason, from the matter's Access tab.
     const first = await as(browser, admin.member_id);
-    first.page.on("dialog", (d) => void d.accept("Conflict resolved"));
     await first.page.goto(`/ui/matters/${matter.matter_id}?tab=access`);
     await first.page.getByTestId("access-screen-lift").click();
+    await first.page.getByTestId("reason-input").fill("Conflict resolved");
+    await first.page.getByTestId("confirm-accept").click();
     await expect(first.page.getByTestId("access-screen-pending")).toBeVisible();
     expect(await sees()).toBe(404); // nothing lifted yet
 

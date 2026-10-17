@@ -1,3 +1,4 @@
+import { useConfirm } from "@/components/common/Confirm";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiFetch, authHeaders } from "@/api/client";
@@ -18,6 +19,7 @@ export function MatterNotes({ matterId, canEdit }: { matterId: string; canEdit: 
   const notes = useQuery({ queryKey: [identityKey, "matter", matterId, "notes"], queryFn: () => apiFetch<{ items: Note[] }>(base).then((r) => r.items), enabled: Boolean(identityKey) });
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     try {
@@ -57,7 +59,7 @@ export function MatterNotes({ matterId, canEdit }: { matterId: string; canEdit: 
                       {n.pinned ? "Unpin" : "Pin"}
                     </button>
                     <button type="button" className="hover:underline" disabled={busy} data-testid="matter-note-delete"
-                      onClick={() => { if (window.confirm("Delete this note?")) void act(() => apiFetch(`${base}/${encodeURIComponent(n.note_id)}`, json("DELETE"))); }}>
+                      onClick={async () => { if (await confirm({ title: "Delete this note?", description: "It is removed for everyone on the matter.", confirmLabel: "Delete note" })) void act(() => apiFetch(`${base}/${encodeURIComponent(n.note_id)}`, json("DELETE"))); }}>
                       Delete
                     </button>
                   </>

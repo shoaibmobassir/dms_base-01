@@ -19,18 +19,18 @@ import { UploadFlow } from "@/components/documents/UploadFlow";
 import { can, useMyAccess } from "@/api/access";
 import { RecentUploads } from "@/components/documents/RecentUploads";
 import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { displayTitle, linkDocument, workspaceHref, type WorkspaceKind } from "@/api/workspaces";
+import { containerHref, displayTitle, linkDocument, type WorkspaceKind } from "@/api/workspaces";
 import { TargetDialog, type TargetChoice } from "@/components/workbench/dialogs";
 import { Link } from "react-router-dom";
 
-type HomeFilter = "" | "matter" | "project" | "library" | "firm";
+// Matters by default: the firm's filed record. Projects, libraries and templates are one choice away.
+type HomeFilter = "all" | "matter" | "project" | "library" | "firm";
 const HOMES: { key: HomeFilter; label: string }[] = [
-  { key: "", label: "Everything" },
   { key: "matter", label: "Matters" },
   { key: "project", label: "Projects" },
-  { key: "library", label: "Libraries" },
-  { key: "firm", label: "Templates" },
+  { key: "library", label: "Libraries (yours and shared)" },
+  { key: "firm", label: "Firm templates" },
+  { key: "all", label: "Everywhere" },
 ];
 const HOME_ICON: Record<WorkspaceKind, string> = { matter: "gavel", project: "folder_special", library: "person_book", firm: "library_books" };
 import { useDebounced } from "@/lib/use-debounced";
@@ -72,6 +72,7 @@ export function DocumentsPage() {
   // "Add documents" in the command palette arrives as ?add=1.
   const [params, setParams] = useSearchParams();
   const [showUpload, setShowUpload] = useState(params.get("add") === "1");
+  const [showFilters, setShowFilters] = useState(false);
   const [detailing, setDetailing] = useState(false);
   useEffect(() => {
     if (params.get("add") === "1")
@@ -90,10 +91,10 @@ export function DocumentsPage() {
     ? { key: params.get("sort")!, dir: params.get("dir") === "asc" ? "asc" : "desc" }
     : undefined;
   // Where a document lives is a filter in the address bar (shared links and reloads keep it).
-  const home = (params.get("home") ?? "") as HomeFilter;
+  const home = (HOMES.some((h) => h.key === params.get("home")) ? params.get("home") : "matter") as HomeFilter;
   const setHome = (h: HomeFilter) => setParams((prev) => {
     const next = new URLSearchParams(prev);
-    if (h) next.set("home", h);
+    if (h !== "matter") next.set("home", h);
     else next.delete("home");
     return next;
   }, { replace: true });
@@ -116,7 +117,7 @@ export function DocumentsPage() {
   const documents = useDocuments({
     q, page, doc_type: docType || undefined, matter_id: matterId || undefined,
     // Projects, libraries and templates exist only when that feature is on; otherwise this is the matters' documents.
-    homes: surface.projects ? "all" : "matter", home_kind: surface.projects ? home || undefined : undefined, checked_out: checkedOut,
+    homes: surface.projects ? "all" : "matter", home_kind: surface.projects && home !== "all" ? home : undefined, checked_out: checkedOut,
     // Recently opened reads newest first unless a column was chosen.
     sort: sort ?? (view === "recent" ? { key: "opened", dir: "desc" } : undefined),
     recent: view === "recent", favourite: view === "favourites", mine: view === "mine",
@@ -124,7 +125,7 @@ export function DocumentsPage() {
   // What "Save this search" keeps, and what choosing a saved search puts back.
   const filters: Record<string, string> = {
     ...(query.trim() ? { q: query.trim() } : {}), ...(docType ? { type: docType } : {}), ...(matterId ? { matter: matterId } : {}),
-    ...(home ? { home } : {}), ...(checkedOut ? { checked_out: checkedOut } : {}), ...(view ? { view } : {}),
+    ...(home !== "matter" ? { home } : {}), ...(checkedOut ? { checked_out: checkedOut } : {}), ...(view ? { view } : {}),
   };
   const applySaved = (p: Record<string, string>) => {
     setQuery(p.q ?? "");
@@ -155,13 +156,9 @@ export function DocumentsPage() {
         compact
         title="Documents"
         count={documents.data ? `${documents.data.total} ${documents.data.total === 1 ? "document" : "documents"}` : undefined}
-        subtitle={surface.projects ? "Every document you can open: matter files, your projects, your library and the firm's templates." : "Every document you can open, across the matters you can see."}
+        subtitle={surface.projects ? "Every document you can open. Matter files are shown first; “Lives in” switches to projects, libraries or the firm's templates." : "Every document you can open, across the matters you can see."}
         actions={
           <>
-            <IfFeature feature="projects">
-              <Action to="/projects" icon="folder_special" testId="documents-projects">Projects</Action>
-              <Action to="/work/library/me" icon="person_book" testId="documents-library">My library</Action>
-            </IfFeature>
             {can(myAccess.data, "content.edit") && (
               <Action onClick={() => setShowUpload(true)} icon="upload" testId="add-documents">
                 Add to a matter
@@ -170,30 +167,40 @@ export function DocumentsPage() {
           </>
         }
       />
-      {surface.projects && <div className="flex flex-wrap gap-1 rounded-md border border-border p-0.5 text-sm sm:w-fit" role="radiogroup" aria-label="Where it lives" data-testid="documents-home">
-        {HOMES.map((h) => (
-          <button key={h.key} type="button" role="radio" aria-checked={home === h.key} onClick={() => setHome(h.key)}
-            className={cn("rounded px-3 py-1", home === h.key ? "bg-secondary font-medium" : "text-muted-foreground hover:text-foreground")}>
-            {h.label}
-          </button>
-        ))}
-      </div>}
       <FilingInboxNotice />
-      <div className="flex flex-wrap gap-1 text-sm" role="radiogroup" aria-label="Whose documents" data-testid="documents-view">
-        {([["", "All documents"], ["recent", "Recently opened"], ["favourites", "Favourites"], ["mine", "Added by me"]] as const).map(([v, label]) => (
-          <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} data-testid={`documents-view-${v || "all"}`}
-            className={`rounded-md px-3 py-1.5 font-medium ${view === v ? "bg-wine-soft text-wine" : "text-muted-foreground hover:bg-secondary"}`}>
-            {label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1 text-sm" role="radiogroup" aria-label="Whose documents" data-testid="documents-view">
+          {([["", "All documents"], ["recent", "Recently opened"], ["favourites", "Favourites"], ["mine", "Added by me"]] as const).map(([v, label]) => (
+            <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} data-testid={`documents-view-${v || "all"}`}
+              className={`rounded-md px-3 py-1.5 font-medium ${view === v ? "bg-wine-soft text-wine" : "text-muted-foreground hover:bg-secondary"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {surface.projects && (
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Lives in
+            <select value={home} onChange={(e) => setHome(e.target.value as HomeFilter)} data-testid="documents-home"
+              className="rounded-md border border-border bg-card px-2.5 py-1.5 text-sm text-foreground focus:border-wine/50 focus:outline-none">
+              {HOMES.map((h) => <option key={h.key} value={h.key}>{h.label}</option>)}
+            </select>
+          </label>
+        )}
       </div>
       <SavedSearches kind="documents" current={filters} onApply={applySaved} />
       <SearchReadout search={documents.data?.search} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <SearchField value={query} onChange={setQuery} placeholder="Search words, or narrow: type:order status:final after:2026-01" testId="documents-search" />
+          <SearchField value={query} onChange={setQuery} placeholder="Search documents (try type:order status:final)" testId="documents-search" />
         </div>
-        <SearchHelp kind="document" onPick={(example) => setQuery((q) => `${q} ${example}`.trim())} />
+        <div className="flex items-center gap-2">
+          <SearchHelp kind="document" onPick={(example) => setQuery((q) => `${q} ${example}`.trim())} />
+          <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 text-sm sm:hidden" data-testid="documents-filters-toggle">
+            <Icon name="tune" style={{ fontSize: 17 }} /> Filters{docType || matterId || checkedOut ? " (on)" : ""}
+          </button>
+        </div>
+        <div className={(showFilters ? "flex" : "hidden") + " flex-col gap-2 sm:flex sm:flex-row sm:items-center"}>
         <select value={docType} onChange={(e) => setDocType(e.target.value)} aria-label="Document type" data-testid="documents-type" className={selectClass}>
           <option value="">All types</option>
           {(facets.data?.document_types ?? []).map((t) => (
@@ -215,6 +222,7 @@ export function DocumentsPage() {
             Clear filters
           </button>
         )}
+        </div>
       </div>
       <BulkBar count={chosen.size} noun="document" onClear={() => setChosen(new Map())}>
         <IfFeature feature="assistant">
@@ -326,7 +334,7 @@ export function DocumentsPage() {
                     const label = kind === "matter" ? doc.matter_title : doc.home_label;
                     const to = kind === "matter" ? `/matters/${encodeURIComponent(doc.matter_id ?? "")}`
                       : kind === "library" && doc.home_label !== "My library" ? null
-                      : workspaceHref(kind, kind === "library" ? "me" : kind === "firm" ? "templates" : doc.home_id ?? "");
+                      : containerHref(kind, kind === "library" ? "me" : kind === "firm" ? "templates" : doc.home_id ?? "");
                     return (
                       <div className="flex max-w-[280px] items-start gap-1.5">
                         <Icon name={HOME_ICON[kind]} className="mt-0.5 shrink-0 text-muted-foreground" style={{ fontSize: 14 }} />

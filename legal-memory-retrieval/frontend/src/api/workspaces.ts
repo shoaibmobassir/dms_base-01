@@ -125,6 +125,9 @@ export type DuplicateMatch = {
 /** The library of the signed-in person is addressed as ``library/me``. */
 export const containerPath = (kind: WorkspaceKind, id: string) => `${kind}/${enc(id)}`
 export const workspaceHref = (kind: WorkspaceKind, id: string) => `/work/${kind}/${enc(id)}`
+/** A container's own page, where its documents are browsed (the workbench, ``workspaceHref``, is the tabbed view). */
+export const containerHref = (kind: WorkspaceKind, id: string) =>
+  kind === 'matter' ? `/matters/${enc(id)}?tab=documents` : kind === 'project' ? `/projects/${enc(id)}` : kind === 'library' ? '/library' : '/templates'
 
 function useScoped<T>(key: unknown[], fn: () => Promise<T>, enabled = true) {
   const { identityKey } = useApp()

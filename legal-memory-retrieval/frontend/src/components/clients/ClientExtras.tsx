@@ -150,7 +150,7 @@ export function ClientContacts({ client, canEdit }: { client: ClientDetail & Cli
           <li key={c.contact_id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm" data-testid="client-contact">
             <span className="min-w-0">
               <span className="font-medium">{c.name}</span>{c.title && <span className="text-muted-foreground"> · {c.title}</span>}
-              {c.is_primary && <span className="ml-2 rounded bg-wine-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-wine">Main</span>}
+              {c.is_primary && <span className="ml-2 rounded bg-wine-soft px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-wine">Main</span>}
               <span className="block text-xs text-muted-foreground">{[c.email, c.phone].filter(Boolean).join(" · ")}</span>
             </span>
             {canEdit && (

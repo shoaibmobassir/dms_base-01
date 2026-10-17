@@ -12,6 +12,11 @@ export function todayISO(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** A due date before today (the firm's day): open and missed. */
+export function isOverdue(iso?: string | null): boolean {
+  return !!iso && iso.slice(0, 10) < todayISO();
+}
+
 export function formatDate(value?: string | null, fallback = "—"): string {
   if (!value) return fallback;
   const d = parse(value);

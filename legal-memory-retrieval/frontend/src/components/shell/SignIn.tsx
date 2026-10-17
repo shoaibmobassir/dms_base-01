@@ -146,7 +146,7 @@ export function SignIn({ error }: { error?: string }) {
   if (step.kind === "code") {
     return (
       <Centered>
-        <Frame title={step.enroll ? "Set up your authenticator" : "Enter your code"} subtitle={firm?.name}>
+        <Frame title={step.enroll ? "Set up your authenticator" : "Enter your code"} subtitle={email.trim() || firm?.name}>
           {problem && <Alert>{problem}</Alert>}
           {step.enroll ? (
             <div className="space-y-3 text-sm" data-testid="sign-in-enroll">
@@ -163,7 +163,10 @@ export function SignIn({ error }: { error?: string }) {
               </a>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Type the six-digit code from your authenticator app, or one of your recovery codes.</p>
+            <p className="text-sm text-muted-foreground">
+              Type the six-digit code from your authenticator app, or one of your recovery codes. Codes change every 30 seconds
+              and each works once.
+            </p>
           )}
           <form onSubmit={submitCode} className="space-y-3">
             <input
@@ -249,7 +252,7 @@ export function SignIn({ error }: { error?: string }) {
               {org.firm.name.slice(0, 1)}
             </div>
             <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-ink">{org.firm.name}</div>
+              <div className="text-sm font-semibold leading-snug text-ink">{org.firm.name}</div>
               <div className="truncate text-xs text-muted-foreground">{email.trim()}</div>
             </div>
             <button type="button" onClick={useAnotherEmail} className="ml-auto shrink-0 text-xs text-muted-foreground hover:text-ink" data-testid="sign-in-change-email">

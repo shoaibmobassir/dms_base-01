@@ -4,7 +4,7 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { firmError } from "@/api/firm";
 import { useMatter } from "@/api/resources";
-import { archiveProject, deleteProject, useProject, useWorkspaceItems, type Level, type WorkspaceKind } from "@/api/workspaces";
+import { archiveProject, containerHref, deleteProject, useProject, useWorkspaceItems, type Level, type WorkspaceKind } from "@/api/workspaces";
 import { useConfirm } from "@/components/common/Confirm";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { EmptyState, Icon, MonoId } from "@/components/common/primitives";
@@ -18,7 +18,8 @@ import type { PlaybookSummary } from "@/api/playbooks";
 import { AssistantView } from "@/components/workbench/AssistantView";
 import { registerAssistantRequests } from "@/lib/assistantRequest";
 import { EMPTY, useGuardedClose, useWorkbench, type SideView } from "@/components/workbench/state";
-import { useWorkspaceUpload, type UploadProgress } from "@/components/workbench/useWorkspaceUpload";
+import { useWorkspaceUpload } from "@/components/workbench/useWorkspaceUpload";
+import { UploadToast } from "@/components/workbench/UploadToast";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
 import { keys, typingTarget } from "@/lib/keys";
@@ -47,6 +48,7 @@ function useWorkspaceInfo(kind: WorkspaceKind, id: string): Info {
   const matter = useMatter(kind === "matter" ? id : "");
   const project = useProject(id, kind === "project");
   const firmRoot = useWorkspaceItems("firm", "templates", { enabled: kind === "firm" });
+  const libraryRoot = useWorkspaceItems("library", "me", { enabled: kind === "library" });
   if (kind === "matter") {
     const m = matter.data;
     const lvl = m?.my_level;
@@ -60,7 +62,7 @@ function useWorkspaceInfo(kind: WorkspaceKind, id: string): Info {
     const lvl = firmRoot.data?.my_level;
     return { label: "Firm templates", level: lvl, ready: !!firmRoot.data, missing: firmRoot.isError };
   }
-  return { label: "My library", level: "manage", ready: true, missing: false };
+  return { label: "My library", level: libraryRoot.data?.my_level, ready: !!libraryRoot.data, missing: libraryRoot.isError };
 }
 
 /** Does a keydown match a shortcut written the Mac way ("⇧⌘P", "⌥W", "⌘\\")? ⌘ means Ctrl off a Mac. */
@@ -262,13 +264,14 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
             <Icon name="group" style={{ fontSize: 16 }} /> <span className="hidden sm:inline">People</span> ({project.data.members.length})
           </Button>
         )}
-        {kind === "matter" && (
-          <Button variant="ghost" size="sm" asChild>
-            <Link to={`/matters/${encodeURIComponent(id)}`}><Icon name="info" style={{ fontSize: 16 }} /> <span className="hidden sm:inline">Matter page</span></Link>
-          </Button>
-        )}
-        <Button variant="ghost" size="sm" onClick={() => setCommands(true)} title={`Commands (${keys("⇧⌘P")})`} data-testid="workbench-commands-button">
-          <Icon name="terminal" style={{ fontSize: 16 }} /> <span className="hidden sm:inline">Commands</span>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to={containerHref(kind, id)} data-testid="workbench-back">
+            <Icon name="view_list" style={{ fontSize: 16 }} />{" "}
+            <span className="hidden sm:inline">{kind === "matter" ? "Matter page" : kind === "project" ? "Project page" : "Back to the list"}</span>
+          </Link>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setCommands(true)} title={`All actions (${keys("⇧⌘P")})`} data-testid="workbench-commands-button">
+          <Icon name="bolt" style={{ fontSize: 16 }} /> <span className="hidden sm:inline">Actions</span>
         </Button>
       </header>
 
@@ -372,20 +375,6 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
       <WorkbenchCommands open={commands} onOpenChange={setCommands} commands={commandList} />
       {project.data && <ProjectMembersDialog project={project.data} open={people} onOpenChange={setPeople} />}
       {project.data && details && <EditProjectDialog project={project.data} open={details} onOpenChange={setDetails} />}
-    </div>
-  );
-}
-
-/** A quiet progress line while files are checked and uploaded. */
-export function UploadToast({ progress }: { progress: UploadProgress }) {
-  if (!progress) return null;
-  const { phase, done, total, sending } = progress;
-  return (
-    <div className="pointer-events-none fixed bottom-10 right-6 z-40 min-w-[220px] rounded-md bg-ink px-3 py-2 text-xs text-paper shadow-lg" role="status" data-testid="upload-progress">
-      <div>{phase === "checking" ? `Checking ${total} ${total === 1 ? "file" : "files"}…` : sending ? `Sending ${sending}` : `Uploading ${Math.min(done, total)} of ${total}…`}</div>
-      <div className="mt-1.5 h-1 overflow-hidden rounded bg-paper/20">
-        <div className="h-full bg-paper transition-[width]" style={{ width: `${total ? Math.max(5, (done / total) * 100) : 5}%` }} />
-      </div>
     </div>
   );
 }
