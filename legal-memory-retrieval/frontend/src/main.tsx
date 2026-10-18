@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "@/App";
-import { ApiError } from "@/api/client";
+import { ApiError, CHANGED_EVENT } from "@/api/client";
+import { ATTENTION_KEYS } from "@/api/feed";
 import { AppProvider } from "@/context/AppContext";
 import { ThemeProvider } from "@/lib/theme";
 import "@fontsource-variable/manrope";
@@ -24,6 +25,15 @@ const queryClient = new QueryClient({
       retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
     },
   },
+});
+
+// The bell, the count beside Updates and Home's "needs you" refresh after any change, wherever it was made.
+let refreshTimer: number | undefined;
+window.addEventListener(CHANGED_EVENT, () => {
+  window.clearTimeout(refreshTimer);
+  refreshTimer = window.setTimeout(() => {
+    void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.some((k) => typeof k === "string" && ATTENTION_KEYS.includes(k)) });
+  }, 400);
 });
 
 // Icons are font ligatures: keep them hidden until the icon font is ready (no flash of icon names).

@@ -165,3 +165,23 @@ def test_waiting_on_you_counts_what_only_you_can_move(client, space):
     assert waiting["checkout_overdue"]["count"] == before.get("checkout_overdue", 0) + 1 and waiting["checkout_overdue"]["link"] == "/documents?checked_out=mine"
     assert client.get("/api/me/feed/summary", headers=as_member(ben)).json()["waiting"] >= 1
     assert "checkout_overdue" not in {w["kind"] for w in client.get("/api/me/feed", headers=as_member(space["ann"])).json()["waiting"]} or True
+
+
+def test_the_bell_and_updates_count_the_same_things(client, space):
+    """One list feeds the bell, the count beside Updates and the Updates page: a missed date is waiting until done,
+    and the summary is exactly the waiting counts plus the unseen news."""
+    ann, mid = space["ann"], space["matter"]
+    r = client.post("/api/calendar/deadlines", headers=as_member(space["lead"]), json={
+        "matter_id": mid, "title": "Reply to the tribunal", "kind": "filing", "due_date": "2020-01-15"})
+    assert r.status_code == 201, r.text
+    deadline = r.json()["id"]
+    feed = client.get("/api/me/feed", headers=as_member(ann)).json()
+    missed = {w["kind"]: w for w in feed["waiting"]}["missed"]
+    assert any(i["title"] == "Reply to the tribunal" and i["link"] == f"/matters/{mid}?tab=deadlines" for i in missed["items"])
+    summary = client.get("/api/me/feed/summary", headers=as_member(ann)).json()
+    assert summary["waiting"] == sum(w["count"] for w in feed["waiting"])
+    assert summary["new"] == sum(1 for n in feed["news"] if n["is_new"])
+    assert all("tab=" not in w["link"] or w["link"].startswith("/matters/") for w in feed["waiting"])  # admin links use ?section=
+    assert client.patch(f"/api/calendar/deadlines/{deadline}", headers=as_member(space["lead"]), json={"status": "done"}).status_code == 200
+    after = {w["kind"]: w for w in client.get("/api/me/feed", headers=as_member(ann)).json()["waiting"]}
+    assert "missed" not in after or all(i["title"] != "Reply to the tribunal" for i in after["missed"]["items"])

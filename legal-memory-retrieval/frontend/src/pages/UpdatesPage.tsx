@@ -2,32 +2,15 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/api/client";
+import { useFeed, markFeedSeen } from "@/api/feed";
 import { firmError } from "@/api/firm";
 import { EmptyState, Icon, PageHeader, SectionLabel } from "@/components/common/primitives";
+import { NewsRow, WaitingRows } from "@/components/shell/AttentionList";
 import { useApp } from "@/context/AppContext";
-import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type NewsItem = {
-  at: string | null; kind: "matter" | "document"; what: string; text: string; link: string
-  matter_number: string | null; matter_title: string | null; is_new: boolean
-};
-type Waiting = { kind: string; count: number; text: string; link: string };
-type Feed = { news: NewsItem[]; waiting: Waiting[] };
 type Follows = { matters: { matter_id: string; matter_number: string | null; title: string }[]; documents: { document_id: string; doc_number: number | null; title: string }[] };
 
-export function useFeedSummary() {
-  const { identityKey } = useApp();
-  return useQuery({
-    queryKey: [identityKey, "me-feed-summary"],
-    queryFn: () => apiFetch<{ new: number; waiting: number }>("/api/me/feed/summary"),
-    enabled: Boolean(identityKey),
-    refetchInterval: 120_000,
-    refetchOnWindowFocus: "always",
-  });
-}
-
-/** Follow or stop following a matter or a document; what others do there then shows under Updates. */
 /** Follow or stop following a matter or document: what others do on it then shows under Updates. */
 export function useFollowToggle(type: "matter" | "document", id: string, following: boolean) {
   const { toast } = useApp();
@@ -63,13 +46,13 @@ export function FollowButton({ type, id, following, className, iconOnly }: { typ
 export function UpdatesPage() {
   const { identityKey } = useApp();
   const queryClient = useQueryClient();
-  const feed = useQuery({ queryKey: [identityKey, "me-feed"], queryFn: () => apiFetch<Feed>("/api/me/feed"), enabled: Boolean(identityKey) });
+  const feed = useFeed();
   const follows = useQuery({ queryKey: [identityKey, "me-follows"], queryFn: () => apiFetch<Follows>("/api/me/follows"), enabled: Boolean(identityKey) });
   // Seen once shown: the count in the navigation clears, the "new" marks stay for this visit.
   const loaded = feed.isSuccess;
   useEffect(() => {
     if (!loaded) return;
-    void apiFetch("/api/me/feed/seen", { method: "POST" }).then(() => queryClient.invalidateQueries({ queryKey: [identityKey, "me-feed-summary"] }));
+    void markFeedSeen().then(() => queryClient.invalidateQueries({ queryKey: [identityKey, "me-feed-summary"] }));
   }, [loaded, identityKey, queryClient]);
 
   const news = feed.data?.news ?? [];
@@ -78,44 +61,24 @@ export function UpdatesPage() {
 
   return (
     <div className="space-y-8" data-testid="updates-page">
-      <PageHeader compact title="Updates" subtitle="What is waiting on you, and what others did on the matters and documents you follow." />
+      <PageHeader compact title="Updates" subtitle="What is waiting on you, comments for you, and what others did on the matters and documents you follow. The bell shows the same." />
       {waiting.length > 0 && (
         <section data-testid="updates-waiting">
           <SectionLabel>Waiting on you</SectionLabel>
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {waiting.map((w) => (
-              <li key={w.kind}>
-                <Link to={w.link} className="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-secondary/60" data-testid={`waiting-${w.kind}`}>
-                  <Icon name="priority_high" className="text-wine" style={{ fontSize: 18 }} />
-                  <span className="flex-1">{w.text}</span>
-                  <Icon name="chevron_right" className="text-muted-foreground" style={{ fontSize: 18 }} />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <WaitingRows waiting={waiting} />
         </section>
       )}
       <section data-testid="updates-news">
-        <SectionLabel>From what you follow</SectionLabel>
+        <SectionLabel>News</SectionLabel>
         {feed.isPending ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : news.length === 0 ? (
-          <EmptyState icon="notifications" title={followed ? "Nothing new on what you follow" : "You are not following anything yet"}
-            description={followed ? undefined : "Open a matter or a document and choose Follow. What others add or change there will show here."} />
+          <EmptyState icon="notifications" title={followed ? "No news yet" : "No news yet: you are not following anything"}
+            description={followed ? "Comments for you, and what others add or change on what you follow, will show here." : "Comments for you show here. To hear about a matter or a document, open it and choose Follow."} />
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {news.map((n, i) => (
-              <li key={`${n.link}-${n.at}-${i}`}>
-                <Link to={n.link} className="flex items-start gap-3 px-3 py-2.5 text-sm hover:bg-secondary/60" data-testid="news-item">
-                  <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.is_new ? "bg-wine" : "bg-transparent")} aria-label={n.is_new ? "New" : undefined} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block">{n.text}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {[n.kind === "document" && n.matter_title ? `${n.matter_number ? `${n.matter_number} · ` : ""}${n.matter_title}` : null, n.at ? formatDateTime(n.at) : null].filter(Boolean).join(" · ")}
-                    </span>
-                  </span>
-                </Link>
-              </li>
+              <li key={`${n.link}-${n.at}-${i}`}><NewsRow n={n} /></li>
             ))}
           </ul>
         )}

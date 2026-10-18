@@ -14,7 +14,7 @@ export function LibraryPage() {
       <PageHeader
         compact
         title="My library"
-        subtitle="Drafts, notes and research that do not belong to a matter yet. Only you see them, plus anyone you share a file with; they are never in firm search or Ask the Firm. Move a file to a matter when it is ready."
+        subtitle="Drafts, notes and research that do not belong to a matter yet. They are yours: the people you share a file with can open it, and Risk & compliance can read any file to check the firm's obligations (each look is recorded). They are never in firm search or Ask the Firm. Move a file to a matter when it is ready."
       />
       <ContainerBrowser kind="library" id="me" label="My library" level={access.data ? (canAdd ? "manage" : "read") : undefined} />
     </div>

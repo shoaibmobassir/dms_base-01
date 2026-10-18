@@ -144,7 +144,12 @@ def documents_list(
                fv.object_id IS NOT NULL AS is_favourite, rc.last_at AS opened_at,
                CASE d.home_kind WHEN 'project' THEN pr.title
                     WHEN 'library' THEN CASE WHEN d.home_id = %(member_id)s THEN 'My library' ELSE 'Library of ' || lo.name END
-                    WHEN 'firm' THEN 'Firm templates' ELSE m.title END AS home_label
+                    WHEN 'firm' THEN 'Firm templates' ELSE m.title END AS home_label,
+               -- someone else's library file nobody shared with the caller: seen only through Risk's oversight (audited on open)
+               (d.home_kind = 'library' AND d.home_id IS DISTINCT FROM %(member_id)s AND %(member_id)s::text IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM document_shares s LEFT JOIN team_members tm ON s.principal_type = 'team' AND tm.team_id = s.principal_id
+                                WHERE s.document_id = d.document_id
+                                  AND ((s.principal_type = 'member' AND s.principal_id = %(member_id)s) OR tm.member_id = %(member_id)s))) AS oversight
         FROM documents d
         LEFT JOIN permissions p ON p.matter_id = d.matter_id
         LEFT JOIN matters m ON m.matter_id = d.matter_id

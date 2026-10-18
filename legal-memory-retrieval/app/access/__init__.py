@@ -625,7 +625,7 @@ def request_access(conn, member_id: str | None, matter_id: str, level: str, reas
 
 
 def list_requests(conn, actor: str | None, scope: str = "to_decide") -> list[dict]:
-    """``mine``: requests I made. ``to_decide``: pending requests on matters I manage (or all, for walls.manage)."""
+    """``mine``: requests I made. ``to_decide``: pending requests on matters I manage (or all, for walls.manage and access_requests.decide)."""
     if scope == "mine":
         return _rows(
             conn,
@@ -644,8 +644,8 @@ def list_requests(conn, actor: str | None, scope: str = "to_decide") -> list[dic
         WHERE r.status = 'pending' ORDER BY r.created_at LIMIT 200
         """,
     )
-    if has_permission(conn, actor, "walls.manage"):
-        return rows
+    if has_permission(conn, actor, "walls.manage") or has_permission(conn, actor, "access_requests.decide"):
+        return rows  # the same people decide_request lets decide any request
     return [r for r in rows if matter_level(conn, actor, r["matter_id"], frozen_ok=True) == "manage"]
 
 

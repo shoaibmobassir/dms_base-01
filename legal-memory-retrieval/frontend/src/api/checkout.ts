@@ -13,6 +13,8 @@ export type CheckoutStatus = {
   can_release: boolean
   can_edit: boolean
   can_manage: boolean
+  /** Readable only through Risk & compliance's oversight of private files; every opening is recorded. */
+  oversight?: boolean
   /** The firm's rule: a new version must say what changed. */
   note_required: boolean
 }

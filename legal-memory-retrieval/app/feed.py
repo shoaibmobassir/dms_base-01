@@ -4,8 +4,11 @@ A person follows a matter or a document. Their feed is then read from what alrea
 history, matter events, filed email), never copied into a per-person inbox: so it always respects access as it
 stands now, and following costs nothing when nobody is looking.
 
-Beside the news sits **waiting on you**: the things only this person can move (a check-out overdue, a screen
-or a disposal waiting for a second person, an access request, email that could not be filed).
+Beside the news sits **waiting on you**: the things only this person can move (a missed court date, a check-out
+overdue, a screen or a disposal waiting for a second person, an access request, email that could not be filed).
+
+The bell, the count beside Updates and the Updates page all read these two lists, so they always agree. Waiting
+items stay until they are dealt with; news (including comments for the person) stops counting once seen.
 """
 from __future__ import annotations
 
@@ -124,6 +127,21 @@ def news(conn, member_id: str | None, limit: int = 60) -> list[dict]:
                                                        {"ids": [r["actor"] for r in rows if r["actor"]]})}
     matters = {r["matter_id"]: r for r in _rows(conn, "SELECT matter_id, matter_number, title FROM matters WHERE matter_id = ANY(%(ids)s)",
                                                 {"ids": [r["matter_id"] for r in rows if r["matter_id"]]})}
+    comments = _rows(conn, f"""
+        SELECT a.created_at AS at, a.document_id, d.title, d.doc_number, d.matter_id, a.content AS body, a.author_name,
+               CASE WHEN root.author_id = %(member_id)s THEN 'reply' ELSE 'comment' END AS what
+        FROM annotations a
+        JOIN annotations root ON root.annotation_id = coalesce(a.parent_id, a.annotation_id)
+        JOIN documents d ON d.document_id = a.document_id
+        LEFT JOIN permissions p ON p.matter_id = d.matter_id
+        WHERE a.annotation_type = 'comment' AND root.status = 'active'
+          AND a.author_id IS DISTINCT FROM %(member_id)s AND a.created_at > now() - interval '60 days'
+          AND (root.author_id = %(member_id)s OR d.author_id = %(member_id)s)
+          AND {readable_doc}
+        ORDER BY a.created_at DESC LIMIT %(limit)s""", params)
+    if comments:
+        matters.update({r["matter_id"]: r for r in _rows(conn, "SELECT matter_id, matter_number, title FROM matters WHERE matter_id = ANY(%(ids)s)",
+                                                         {"ids": [c["matter_id"] for c in comments if c["matter_id"]]})})
     seen = conn.execute("SELECT seen_at FROM member_feed_state WHERE member_id = %s", (me,)).fetchone()
     seen_at = seen["seen_at"] if seen else None
     out = []
@@ -141,7 +159,16 @@ def news(conn, member_id: str | None, limit: int = 60) -> list[dict]:
                     "matter_id": r["matter_id"], "matter_number": matter.get("matter_number"), "matter_title": matter.get("title"),
                     "document_id": r["document_id"], "doc_number": r["doc_number"],
                     "is_new": seen_at is None or (r["at"] is not None and r["at"] > seen_at)})
-    return out
+    for c in comments:
+        matter = matters.get(c["matter_id"]) or {}
+        verb = "replied to your comment on" if c["what"] == "reply" else "commented on"
+        out.append({"at": c["at"], "kind": "comment", "what": c["what"], "text": f"{c['author_name'] or 'Someone'} {verb} {c['title']}",
+                    "detail": (c["body"] or "")[:200], "link": f"/documents/{c['document_id']}/edit", "actor_name": c["author_name"],
+                    "matter_id": c["matter_id"], "matter_number": matter.get("matter_number"), "matter_title": matter.get("title"),
+                    "document_id": c["document_id"], "doc_number": c["doc_number"],
+                    "is_new": seen_at is None or (c["at"] is not None and c["at"] > seen_at)})
+    out.sort(key=lambda r: (r["at"] is not None, r["at"]), reverse=True)
+    return out[: params["limit"]]
 
 
 def mark_seen(conn, member_id: str | None) -> dict:
@@ -154,42 +181,52 @@ def mark_seen(conn, member_id: str | None) -> dict:
 # ── waiting on you ───────────────────────────────────────────────────────────
 
 def waiting(conn, member_id: str | None) -> list[dict]:
-    """The things this person, and often only this person, can move. Each is a count and where to go."""
+    """The things this person, and often only this person, can move. Each is a count, where to go, and (where
+    it helps) the first few items themselves, so the bell can name them."""
+    from app.firm import feed as firm_feed
+
     me = _me(member_id)
     out: list[dict[str, Any]] = []
 
-    def add(kind: str, n: int, one: str, many: str, link: str) -> None:
+    def add(kind: str, n: int, one: str, many: str, link: str, items: list[dict] | None = None) -> None:
         if n:
-            out.append({"kind": kind, "count": n, "text": one if n == 1 else many.format(n=n), "link": link})
+            out.append({"kind": kind, "count": n, "text": one if n == 1 else many.format(n=n), "link": link, "items": (items or [])[:5]})
 
     def count(sql: str, params: tuple = ()) -> int:
         return conn.execute(sql, params).fetchone()["n"]
 
+    work = firm_feed.my_work(conn, me)
+    missed = [d for d in work["due"] if d["overdue"]]
+    add("missed", len(missed), "A court date or deadline was missed", "{n} court dates or deadlines were missed", "/calendar",
+        [{"title": d["title"], "date": d["due_date"], "detail": d["matter_title"] or d["matter_code"],
+          "link": f"/matters/{d['matter_id']}?tab=deadlines"} for d in missed])
     add("checkout_overdue", count("SELECT count(*) AS n FROM document_checkouts WHERE member_id = %s AND due_at < now()", (me,)),
         "A document you checked out is overdue: check it in or cancel the check-out", "{n} documents you checked out are overdue", "/documents?checked_out=mine")
     add("filing_inbox", count("SELECT count(*) AS n FROM mail_inbox WHERE status = 'pending' AND sender_member_id = %s", (me,)),
         "An email you sent could not be filed", "{n} emails you sent could not be filed", "/documents")
+    requests = work["decisions"]["access_requests"]
     perms = access.member_permissions(conn, me)
     has = lambda p: access.ALL in perms or p in perms  # noqa: E731
+    add("access_request", len(requests), "An access request is waiting for your decision", "{n} access requests are waiting for your decision",
+        "/admin?section=requests" if has("access_requests.decide") or has("walls.manage") else (f"/matters/{requests[0]['matter_id']}?tab=access" if requests else "/"),
+        [{"title": f"{r.get('requester_name') or 'Someone'} asks for {r.get('level') or 'read'} access",
+          "detail": r.get("matter_title") or r.get("matter_code"), "link": f"/matters/{r['matter_id']}?tab=access"} for r in requests])
+    checks = work["decisions"]["conflict_checks"]
+    add("conflict", len(checks), "A conflict check is waiting for a decision", "{n} conflict checks are waiting for a decision", "/clients",
+        [{"title": "Conflict check: " + ", ".join(c["names"] or []), "detail": None, "link": "/clients"} for c in checks])
     if has("walls.manage") or has("roles.manage"):
         from app.access import walls
 
         add("screen_removal", sum(1 for r in walls.removals(conn, me) if r["can_decide"]),
-            "A request to lift a screen is waiting for you as the second person", "{n} requests to lift a screen are waiting for a second person", "/admin?tab=walls")
+            "A request to lift a screen is waiting for you as the second person", "{n} requests to lift a screen are waiting for a second person", "/admin?section=walls")
     if has("records.manage"):
         add("disposal", count("SELECT count(*) AS n FROM dispositions WHERE status = 'proposed' AND proposed_by <> %s", (me,)),
-            "A disposal is waiting for your approval", "{n} disposals are waiting for approval", "/admin?tab=records")
-    if has("access_requests.decide"):
-        add("access_request", count("SELECT count(*) AS n FROM access_requests WHERE status = 'pending'"),
-            "An access request is waiting for a decision", "{n} access requests are waiting for a decision", "/admin?tab=requests")
-    if has("conflicts.decide"):
-        add("conflict", count("SELECT count(*) AS n FROM conflict_checks WHERE decision IS NULL"),
-            "A conflict check is waiting for a decision", "{n} conflict checks are waiting for a decision", "/clients")
+            "A disposal is waiting for your approval", "{n} disposals are waiting for approval", "/admin?section=records")
     return out
 
 
 def summary(conn, member_id: str | None) -> dict:
-    """For the mark beside the bell: how much is new and how much is waiting."""
+    """For the bell and the mark beside Updates (the same number in both): how much is new and how much is waiting."""
     items = news(conn, member_id, 100)
     queue = waiting(conn, member_id)
     return {"new": sum(1 for i in items if i["is_new"]), "waiting": sum(w["count"] for w in queue)}

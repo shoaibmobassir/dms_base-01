@@ -128,6 +128,8 @@ export type DocumentItem = {
   home_kind?: 'matter' | 'project' | 'library' | 'firm'
   home_id?: string | null
   home_label?: string | null
+  /** Someone else's library file nobody shared with the viewer: seen only through Risk & compliance. */
+  oversight?: boolean
   folder_path?: string
   matter_number?: string | null
   /** Profile field values ({field_key: value}). */

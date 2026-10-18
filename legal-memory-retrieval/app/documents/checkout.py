@@ -34,6 +34,7 @@ def status(conn, document_id: str, member_id: str | None) -> dict:
     level = _require(conn, member_id, doc, "read")
     held = _row(conn, document_id)
     mine = bool(held) and held["member_id"] == member_id
+    oversight = member_id is not None and access.document_access(conn, member_id, doc["document_id"]).get("privileged", False)
     return {
         "checkout": held,
         "mine": mine,
@@ -41,6 +42,8 @@ def status(conn, document_id: str, member_id: str | None) -> dict:
         "can_release": bool(held) and not mine and _may_release(conn, member_id, level),
         "can_edit": level in ("edit", "manage"),
         "can_manage": level == "manage",
+        # Readable only through Risk & compliance's oversight of private files (every opening is audited).
+        "oversight": bool(oversight),
         # The firm's rule: a new version must say what changed.
         "note_required": bool(firm_settings.get(conn, "documents.require_version_comment")),
     }

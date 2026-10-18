@@ -908,7 +908,7 @@ function Toolbar({
           )}
           {docType && <span className="truncate">{docType}</span>}
         </div>
-        <ReaderNote documentId={doc.document_id} matter={!!doc.matter_id} />
+        <ReaderNote documentId={doc.document_id} matter={!!doc.matter_id} owner={doc.home_kind === "library" ? doc.author_name : null} />
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-1.5" data-testid="document-actions">
@@ -1305,8 +1305,19 @@ function ThumbnailList({
 }
 
 /** One quiet line for someone who can read the document but not change it, so a missing Edit is a rule, not a bug. */
-function ReaderNote({ documentId, matter }: { documentId: string; matter: boolean }) {
+function ReaderNote({ documentId, matter, owner }: { documentId: string; matter: boolean; owner?: string | null }) {
   const status = useCheckout(documentId);
+  if (status.data?.oversight) {
+    return (
+      <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="document-oversight-line">
+        <Icon name="policy" className="mt-px" style={{ fontSize: 14 }} aria-hidden />
+        <span>
+          {matter ? "This document is private to its owner." : `This is a private file in ${owner ? `${owner}'s` : "someone's"} library.`}{" "}
+          You can read it only because you are in Risk &amp; compliance. Each time you open it is recorded in the audit log.
+        </span>
+      </p>
+    );
+  }
   if (!status.data || status.data.can_edit) return null;
   return (
     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="document-access-line">

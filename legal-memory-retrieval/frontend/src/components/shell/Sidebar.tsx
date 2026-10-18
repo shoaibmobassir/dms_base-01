@@ -1,4 +1,4 @@
-import { useFeedSummary } from "@/pages/UpdatesPage";
+import { useFeedSummary } from "@/api/feed";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/common/primitives";
