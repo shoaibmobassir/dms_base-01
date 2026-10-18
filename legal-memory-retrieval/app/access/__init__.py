@@ -348,8 +348,19 @@ def _manages_matter(conn, member_id: str, matter_id: str) -> bool:
     return row is not None
 
 
+_PRIVILEGED_SEEN: dict[tuple[str | None, str], float] = {}
+PRIVILEGED_READ_WINDOW = 600  # seconds: one opening of a document makes several requests, but is one look
+
+
 def record_privileged_read(member_id: str | None, document_id: str, matter_id: str | None, via: str) -> None:
-    """Every read of a private/restricted document by someone only allowed through walls.manage."""
+    """Every look at a private/restricted document by someone only allowed through walls.manage: one audit entry per
+    person and document per ten minutes (opening the page makes several requests; they are one look)."""
+    import time
+
+    now, key = time.monotonic(), (member_id, document_id)
+    if now - _PRIVILEGED_SEEN.get(key, -PRIVILEGED_READ_WINDOW) < PRIVILEGED_READ_WINDOW:
+        return
+    _PRIVILEGED_SEEN[key] = now
     audit.record("document.privileged_read", member_id=member_id, object_type="document", object_id=document_id,
                  matter_id=matter_id, detail={"via": via})
 
@@ -400,7 +411,8 @@ def matter_access_summary(conn, actor: str | None, matter_id: str) -> dict[str, 
         """
         SELECT mm.member_id, mb.name, mb.role, mm.role_on_matter, mm.started_at, mm.ended_at
         FROM matter_members mm JOIN members mb USING (member_id)
-        WHERE mm.matter_id = %s ORDER BY CASE WHEN mm.role_on_matter = 'Lead' THEN 0 ELSE 1 END, mb.name
+        WHERE mm.matter_id = %s AND (mm.ended_at IS NULL OR mm.ended_at >= current_date)  -- who is on it now, not who was
+        ORDER BY CASE WHEN mm.role_on_matter = 'Lead' THEN 0 ELSE 1 END, mb.name
         """,
         (matter_id,),
     )

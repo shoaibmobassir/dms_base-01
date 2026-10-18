@@ -40,7 +40,7 @@ import { askAssistant, comparePrompt } from "@/lib/assistantRequest";
 import type { ViewerTarget } from "@/components/viewer/DocumentViewer";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { DocumentPlacesPanel } from "@/components/workbench/DocumentPlacesPanel";
-import { formatDateTime, versionText } from "@/lib/format";
+import { formatDate, formatDateTime, versionText } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useWorkbenchHost } from "@/lib/workbenchHost";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -368,7 +368,9 @@ function WorkspaceFrame({
   const newerAvailable =
     Boolean(currentVersionId) && Boolean(openVersionId) && currentVersionId !== openVersionId;
   // Comments are made on the current version, on pages as filed.
-  const dc = useDocComments({ documentId: doc.document_id, versionId: address.versionId, canAdd: pagesMode && !newerAvailable });
+  // Risk reading a private file under oversight reads only: no comments (the server refuses them too).
+  const oversight = !!useCheckout(doc.document_id).data?.oversight;
+  const dc = useDocComments({ documentId: doc.document_id, versionId: address.versionId, canAdd: pagesMode && !newerAvailable && !oversight });
   const viewerTarget = jump && (!dc.target || jump.nonce > dc.target.nonce) ? jump : dc.target;
 
   // A document that is being discussed opens on its comments; one that is not opens on its details.
@@ -1380,7 +1382,18 @@ function DocumentMoreMenu({ doc }: { doc: DocumentDetail }) {
 /** Edit buttons only for people who may change the document: a reader is never offered an edit that ends in "you can't". */
 function IfCanEdit({ documentId, children }: { documentId: string; children: ReactNode }) {
   const status = useCheckout(documentId);
-  return status.data?.can_edit ? <>{children}</> : null;
+  const held = status.data?.checkout;
+  if (status.data?.can_edit && held && !status.data.mine) {
+    // Someone else has it checked out: say so where Edit would be, instead of offering a save that will be refused.
+    return (
+      <span className="order-first inline-flex" title={`${held.name} has it checked out until ${formatDate(held.due_at)}. Edit once they check it in.`}>
+        <Button size="sm" variant="outline" disabled data-testid="document-edit-blocked">
+          <Icon name="lock" style={{ fontSize: 16 }} /> Edit
+        </Button>
+      </span>
+    );
+  }
+  return status.data?.can_edit_now ?? status.data?.can_edit ? <>{children}</> : null;
 }
 
 /** Share outside the firm: offered to those who can edit the document (the server decides the rest). */

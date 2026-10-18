@@ -267,6 +267,10 @@ def matter_detail(
         from app import feed
 
         matter["following"] = feed.is_following(conn, member_id, "matter", matter_id)
+        from app.firm.matters import filing_block
+
+        # Why nothing can be filed here right now (pending intake, closed and read-only), so the page does not offer it.
+        matter["filing_block"] = filing_block(conn, matter_id)
     return {"service": SERVICE, "matter": matter, "team": team, "documents": docs, "my_level": my_level, "abilities": able,
             "profile_sections": profile}
 

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { markFeedSeen, useFeed, useFeedSummary } from "@/api/feed";
 import { Icon } from "@/components/common/primitives";
 import { NewsRow, WaitingRows } from "@/components/shell/AttentionList";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/AppContext";
 
 /**
@@ -76,9 +76,9 @@ export function Notifications() {
             )}
           </div>
         )}
-        <Link to="/updates" onClick={close} className="mt-1 block border-t border-border px-3 py-2 text-xs font-semibold text-wine hover:underline" data-testid="notifications-all">
-          See all updates
-        </Link>
+        <DropdownMenuItem asChild className="mt-1 cursor-pointer rounded-none border-t border-border px-3 py-2 text-xs font-semibold text-wine">
+          <Link to="/updates" onClick={close} data-testid="notifications-all">See all updates</Link>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -199,7 +199,11 @@ def document_places(conn, actor: str | None, document_id: str) -> dict:
         places.append({"kind": kind, "id": cid, "label": container_label(conn, kind, cid),
                        "folder": doc["folder_path"] or "", "home": True})
     else:
-        places.append({"kind": kind, "home": True, "hidden": True})
+        place = {"kind": kind, "home": True, "hidden": True}
+        if kind == "library":  # whose library it is: the reader can already read the file, so the name tells nothing new
+            owner = one(conn, "SELECT name FROM members WHERE member_id = %s", (cid,))
+            place["owner_name"] = owner["name"] if owner else None
+        places.append(place)
     for l in rows(conn, "SELECT link_id, container_kind, container_id, folder_path, added_by, added_via, added_at "
                         "FROM document_links WHERE document_id = %s ORDER BY added_at", (doc_id,)):
         if _can_see(l["container_kind"], l["container_id"], actor, matters, projects):

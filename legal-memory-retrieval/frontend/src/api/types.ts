@@ -62,6 +62,8 @@ export type MatterDetail = {
     conflict_check_id?: string | null
     conflict_decision?: 'clear' | 'conflict' | 'waived' | null
     archived_at?: string | null
+    /** Why documents cannot be filed here right now (pending, closed read-only), or null. */
+    filing_block?: string | null
     profile?: Record<string, unknown>
   }
   team: TeamMember[]

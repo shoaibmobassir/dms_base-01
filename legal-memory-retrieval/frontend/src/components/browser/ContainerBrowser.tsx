@@ -643,7 +643,7 @@ function Contents({
             <SortHead label="Name" sort="name" current={sortKey} dir={sortDir} onSort={onSort} />
             {showFolder && <SortHead label="Folder" sort="folder" current={sortKey} dir={sortDir} onSort={onSort} className="hidden w-40 lg:table-cell" />}
             <SortHead label="Type" sort="type" current={sortKey} dir={sortDir} onSort={onSort} className="hidden w-36 md:table-cell" />
-            <SortHead label="Modified" sort="modified" current={sortKey} dir={sortDir} onSort={onSort} className="w-28" align="right" />
+            <SortHead label="Modified" sort="modified" current={sortKey} dir={sortDir} onSort={onSort} className="hidden w-28 sm:table-cell" align="right" />
             <th className="w-12 py-2 pr-3"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -715,10 +715,11 @@ function DocRow({ kind, doc, showFolder, checked, onToggle, actions, onOpen, onO
         <div className="flex min-w-0 items-center gap-2">
           <Icon name={fileIcon(doc)} className="shrink-0 text-muted-foreground" style={{ fontSize: 17 }} />
           <Link to={`/documents/${encodeURIComponent(doc.document_id)}`} onClick={(e) => e.stopPropagation()}
-            className="min-w-0 truncate text-foreground hover:text-wine hover:underline" title={doc.title}>
+            className="min-w-0 text-foreground hover:text-wine hover:underline max-sm:break-words sm:truncate" title={doc.title}>
             {title}
           </Link>
         </div>
+        <div className="pl-[25px] text-xs tabular-nums text-muted-foreground sm:hidden">{formatDate(doc.updated_at ?? doc.doc_date)}</div>
         {hasMeta && (
           <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 pl-[25px] text-xs text-muted-foreground">
             {doc.checked_out_by && (
@@ -741,7 +742,7 @@ function DocRow({ kind, doc, showFolder, checked, onToggle, actions, onOpen, onO
       </td>
       {showFolder && <td className="hidden truncate px-2 py-2 align-top text-muted-foreground lg:table-cell" title={doc.folder || undefined}>{doc.folder ? doc.folder.split("/").join(" / ") : "Top level"}</td>}
       <td className="hidden truncate px-2 py-2 align-top text-muted-foreground md:table-cell" title={doc.document_type ?? undefined}>{doc.document_type ?? "—"}</td>
-      <td className="whitespace-nowrap px-2 py-2 text-right align-top tabular-nums text-muted-foreground">{formatDate(doc.updated_at ?? doc.doc_date)}</td>
+      <td className="hidden whitespace-nowrap px-2 py-2 text-right align-top tabular-nums text-muted-foreground sm:table-cell">{formatDate(doc.updated_at ?? doc.doc_date)}</td>
       <td className="py-1 pr-2 text-right align-top" onClick={(e) => e.stopPropagation()}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

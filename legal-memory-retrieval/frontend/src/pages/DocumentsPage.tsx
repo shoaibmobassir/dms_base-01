@@ -28,7 +28,7 @@ type HomeFilter = "all" | "matter" | "project" | "library" | "firm";
 const HOMES: { key: HomeFilter; label: string }[] = [
   { key: "matter", label: "Matters" },
   { key: "project", label: "Projects" },
-  { key: "library", label: "Libraries (yours and shared)" },
+  { key: "library", label: "Libraries" },
   { key: "firm", label: "Firm templates" },
   { key: "all", label: "Everywhere" },
 ];
@@ -264,7 +264,7 @@ export function DocumentsPage() {
       <QueryState
         query={documents}
         isEmpty={(d) => d.items.length === 0}
-        empty={<EmptyState title="No documents found" description="No documents match your search within your access scope." />}
+        empty={<EmptyState title="No documents found" description="Nothing matches your search among the documents you can open." />}
       >
         {(d) => (
           <>

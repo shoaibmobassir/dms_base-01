@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/format";
+import { useConfirm } from "@/components/common/Confirm";
 import { ApiError } from "@/api/client";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -161,16 +163,25 @@ export function ConflictQueue() {
   const key = [identityKey, "conflicts", "to_decide"];
   const checks = useQuery({ queryKey: key, queryFn: () => listConflictChecks("to_decide"), enabled: Boolean(identityKey) });
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
-  const decide = async (id: string, decision: "clear" | "conflict" | "waived") => {
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
+  const confirm = useConfirm();
+  const WORDS = { clear: "No conflict", waived: "Waived", conflict: "Conflict" } as const;
+  const decide = async (id: string, names: string, decision: "clear" | "conflict" | "waived") => {
     setError(null);
+    const ok = await confirm({
+      title: decision === "clear" ? `No conflict for ${names}?` : decision === "waived" ? `Waive the conflict for ${names}?` : `Declare a conflict for ${names}?`,
+      description: decision === "conflict" ? "The client cannot be taken on. This is recorded with your reasons." : "Work on this client can then start. This is recorded with your name and reasons.",
+      confirmLabel: WORDS[decision],
+      destructive: decision === "conflict",
+    });
+    if (!ok) return;
     try {
       await decideConflict(id, decision, notes[id] ?? "");
       await queryClient.invalidateQueries({ queryKey: key });
       await queryClient.invalidateQueries({ queryKey: [identityKey, "clients"] });
-      toast(`Recorded: ${decision}`);
+      toast(`${names}: ${WORDS[decision].toLowerCase()} recorded`);
     } catch (err) {
-      setError(firmError(err));
+      setError({ id, text: firmError(err) });
     }
   };
   if (!checks.data?.length) return null;
@@ -180,17 +191,21 @@ export function ConflictQueue() {
       {checks.data.map((c) => (
         <div key={c.check_id} className="space-y-2 rounded-md border border-border bg-card p-3" data-testid="conflict-queue-item">
           <div className="text-sm font-medium">{c.names.join(" · ")}</div>
-          <ul className="space-y-1.5">{c.results.map((h, i) => <Hit key={i} hit={h} />)}</ul>
-          <input className={inputCls} placeholder="Reasons (required to waive or declare a conflict)" value={notes[c.check_id] ?? ""}
-            onChange={(e) => setNotes((n) => ({ ...n, [c.check_id]: e.target.value }))} />
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => void decide(c.check_id, "clear")}>Clear</Button>
-            <Button size="sm" variant="outline" onClick={() => void decide(c.check_id, "waived")}>Waive</Button>
-            <Button size="sm" variant="outline" className="text-destructive" onClick={() => void decide(c.check_id, "conflict")}>Conflict</Button>
+          <div className="text-xs text-muted-foreground">
+            Asked {formatDate(c.requested_at)}{c.requested_by_name ? ` by ${c.requested_by_name}` : ""}{c.purpose ? ` · ${c.purpose}` : ""}
           </div>
+          <ul className="space-y-1.5">{c.results.map((h, i) => <Hit key={i} hit={h} />)}</ul>
+          <label className="block text-xs font-medium" htmlFor={`reason-${c.check_id}`}>Reasons (needed to waive or to declare a conflict)</label>
+          <input id={`reason-${c.check_id}`} className={inputCls} value={notes[c.check_id] ?? ""}
+            onChange={(e) => setNotes((n) => ({ ...n, [c.check_id]: e.target.value }))} />
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => void decide(c.check_id, c.names.join(", "), "clear")}>No conflict</Button>
+            <Button size="sm" variant="outline" disabled={!(notes[c.check_id] ?? "").trim()} onClick={() => void decide(c.check_id, c.names.join(", "), "waived")}>Waive…</Button>
+            <Button size="sm" variant="outline" className="text-destructive" disabled={!(notes[c.check_id] ?? "").trim()} onClick={() => void decide(c.check_id, c.names.join(", "), "conflict")}>Conflict…</Button>
+          </div>
+          {error?.id === c.check_id && <p className="text-sm text-destructive">{error.text}</p>}
         </div>
       ))}
-      {error && <p className="text-sm text-destructive">{error}</p>}
     </section>
   );
 }

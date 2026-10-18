@@ -95,7 +95,7 @@ export function SignIn({ error }: { error?: string }) {
     void attempt(async () => {
       const cfg = await fetchSignInConfig({ email: email.trim(), firm: authOptions.firmSlug });
       if (!cfg.known || !cfg.firm) {
-        setProblem("We don't recognise that organization. Check the address, or use the sign-in link your firm gave you.");
+        setProblem("We don't recognise that email. Check the address, or use the sign-in link your firm gave you.");
         return;
       }
       setOrg(cfg);
@@ -223,7 +223,7 @@ export function SignIn({ error }: { error?: string }) {
           ) : (
             <form onSubmit={submitForgot} className="space-y-3">
               {problem && <Alert>{problem}</Alert>}
-              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work email"
+              <input type="text" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work email"
                 aria-label="Work email" className={inputClass} />
               <button type="submit" disabled={busy || !email.includes("@")} className={primaryClass}>
                 {busy ? "Sending…" : "Send me a link"}
@@ -259,7 +259,7 @@ export function SignIn({ error }: { error?: string }) {
               Use another email
             </button>
           </div>
-          {(error || problem) && <Alert>{problem ?? error}</Alert>}
+          {(error || problem) && !org.password_enabled && <Alert>{problem ?? error}</Alert>}
           {org.oidc_enabled && (
             <a href={ssoHref(email.trim())} data-testid="sign-in-oidc" className={primaryClass}>
               <Icon name="login" style={{ fontSize: 18 }} /> Continue with your organization's sign-in
@@ -269,8 +269,12 @@ export function SignIn({ error }: { error?: string }) {
             <form onSubmit={submitPassword} className="space-y-3" data-testid="sign-in-password">
               {org.oidc_enabled && <div className="meta-label text-center">or with your password</div>}
               <input type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password" aria-label="Password" className={inputClass} />
-              <button type="submit" disabled={busy || !password} className={org.oidc_enabled ? secondaryClass : primaryClass}>
+                placeholder="Password" aria-label="Password" className={inputClass}
+                aria-invalid={Boolean(error || problem)} aria-describedby={error || problem ? "sign-in-problem" : undefined}
+                ref={(el) => { if (el && (error || problem) && document.activeElement === document.body) el.focus(); }} />
+              {/* The problem sits by the field it is about, and focus stays there. */}
+              {(error || problem) && <div id="sign-in-problem"><Alert>{problem ?? error}</Alert></div>}
+              <button type="submit" disabled={busy || !password} className={org.oidc_enabled && !password ? secondaryClass : primaryClass}>
                 {busy ? "Checking…" : "Sign in"}
               </button>
               <button type="button" className="text-sm text-muted-foreground hover:text-ink" onClick={() => setStep({ kind: "forgot" })}>
@@ -293,7 +297,7 @@ export function SignIn({ error }: { error?: string }) {
 
         {signInAvailable && (
           <form onSubmit={submitEmail} className="space-y-3" data-testid="sign-in-email">
-            <input type="email" autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work email"
+            <input type="text" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work email"
               aria-label="Work email" className={inputClass} />
             <button type="submit" disabled={busy || !email.includes("@")} className={primaryClass}>
               {busy ? "Finding your organization…" : "Continue"}
@@ -308,14 +312,16 @@ export function SignIn({ error }: { error?: string }) {
         )}
 
         {authOptions.apiKey && (
-          <form onSubmit={submitKey} className="space-y-3">
-            <div className="meta-label text-center">or, for development</div>
+          <details className="text-sm text-muted-foreground">
+          <summary className="cursor-pointer text-center">Sign in with a key (for developers)</summary>
+          <form onSubmit={submitKey} className="mt-3 space-y-3">
             <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="API key"
               aria-label="API key" className={inputClass} />
             <button type="submit" disabled={busy || !key.trim()} className={secondaryClass}>
               {busy ? "Checking…" : "Sign in with API key"}
             </button>
           </form>
+          </details>
         )}
 
         {!signInAvailable && !authOptions.apiKey && (

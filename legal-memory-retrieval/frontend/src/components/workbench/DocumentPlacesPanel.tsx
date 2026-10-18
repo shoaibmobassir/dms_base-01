@@ -36,7 +36,10 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         {data.places.map((p, i) =>
           p.hidden ? (
             <li key={`hidden-${i}`} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Icon name="lock" style={{ fontSize: 14 }} /> {oversight && p.home ? "A private library: you read it as Risk & compliance" : "A workspace you cannot open"}
+              <Icon name="lock" style={{ fontSize: 14 }} />
+              {p.kind === "library"
+                ? `${p.owner_name ? `${p.owner_name}'s library` : "Someone's library"} · ${oversight ? "private: you read it as Risk & compliance" : "shared with you"}`
+                : p.kind === "project" ? "A project you are not in" : p.kind === "matter" ? "A matter you cannot open" : "A place you cannot open"}
             </li>
           ) : (
             <li key={`${p.kind}:${p.id}`} className="flex items-center gap-1.5">
@@ -111,7 +114,7 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
       <TargetDialog
         open={asking === "link"}
         onOpenChange={(o) => !o && setAsking(null)}
-        title="Show in another workspace"
+        title="Show it in another matter, project or library"
         description="Nothing is copied: the document shows in both places and stays one document with one history. People there see it only if they can already read it where it lives."
         confirm="Add"
         kinds={["project", "matter", "library"]}

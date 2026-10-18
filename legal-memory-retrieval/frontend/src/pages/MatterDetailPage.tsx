@@ -94,7 +94,7 @@ function PinAction({ matterId }: { matterId: string }) {
     <button type="button" onClick={busy ? undefined : () => void toggle()} data-testid="matter-pin" aria-pressed={isPinned}
       title={isPinned ? "Unpin from the sidebar" : "Pin to the sidebar"} aria-label={isPinned ? "Unpin this matter from the sidebar" : "Pin this matter to the sidebar"}
       className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 py-2 text-sm hover:bg-secondary", isPinned ? "bg-wine-soft text-wine" : "bg-card")}>
-      <Icon name="push_pin" style={{ fontSize: 18 }} /> <span className="hidden xl:inline">{isPinned ? "Unpin" : "Pin"}</span>
+      <Icon name="push_pin" style={{ fontSize: 18 }} /> <span className="hidden 2xl:inline">{isPinned ? "Unpin" : "Pin"}</span>
     </button>
   );
 }
@@ -157,14 +157,16 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         subtitle={m.client_name ? <ClientLink id={m.client_id} name={m.client_name} /> : undefined}
         actions={
           <>
-            {canEdit && (
+            {canEdit && !m.filing_block && (
               <Action onClick={addDocuments} primary icon="upload" testId="matter-add-documents">
                 Add documents
               </Action>
             )}
             <IfFeature feature="ask">
-              <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask">
-                <span className="sm:hidden">Ask</span><span className="hidden sm:inline">Ask about this matter</span>
+              {/* On a phone Ask is in the bottom bar; the header keeps one row. */}
+              <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask"
+                className={canEdit ? "max-sm:hidden" : undefined}>
+                Ask about this matter
               </Action>
             </IfFeature>
             <FollowButton type="matter" id={m.matter_id} following={!!m.following} iconOnly />
@@ -304,7 +306,10 @@ function MatterView({ detail }: { detail: MatterDetail }) {
 
       <div className="animate-fade" role="tabpanel" id="matter-tabpanel" aria-labelledby={`matter-tab-${tab.toLowerCase()}`}>
         {tab === "Overview" && <Overview detail={detail} onTab={setTab} />}
-        {tab === "Documents" && <DocumentsTab matter={m} level={canManage ? "manage" : canEdit ? "edit" : "read"} adding={adding} setAdding={setAdding} />}
+        {tab === "Documents" && m.filing_block && canEdit && !pending && (
+          <p className="mb-3 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="matter-filing-block">{m.filing_block}</p>
+        )}
+        {tab === "Documents" && <DocumentsTab matter={m} level={m.filing_block ? "read" : canManage ? "manage" : canEdit ? "edit" : "read"} adding={adding} setAdding={setAdding} />}
         {tab === "Email" && <MatterEmails matterId={m.matter_id} canEdit={canEdit} onAdd={() => setTab("Documents")} />}
         {tab === "Timeline" && <TimelineTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Deadlines" && <DeadlinesTab matterId={m.matter_id} canEdit={canEdit} />}
@@ -352,6 +357,9 @@ function MatterDetailsCard({ detail, canManage }: { detail: MatterDetail; canMan
 
 function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => void }) {
   const { matter: m, team } = detail;
+  // People whose time on the matter has ended are not its team; the People tab lists them as former members.
+  const current = team.filter((t) => t.active !== false);
+  const former = team.length - current.length;
   const canManage = detail.my_level === "manage";
   const docs = useDocuments({ matter_id: m.matter_id, limit: 1 });
   const upcoming = useDeadlines({ status: "open", matter_id: m.matter_id });
@@ -445,8 +453,8 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
             Team
           </SectionLabel>
           <div className="divide-y divide-border border-y border-border">
-            {team.length === 0 && <p className="py-3 text-sm text-muted-foreground">No team recorded.</p>}
-            {[...team]
+            {current.length === 0 && <p className="py-3 text-sm text-muted-foreground">No team recorded.</p>}
+            {[...current]
               .sort((a, b) => Number(b.role_on_matter?.toLowerCase() === "lead") - Number(a.role_on_matter?.toLowerCase() === "lead"))
               .map((tm) => (
                 <div key={tm.member_id} className="py-2.5 text-sm" data-testid="matter-team-member">
@@ -460,6 +468,11 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
                 </div>
               ))}
           </div>
+          {former > 0 && (
+            <button type="button" onClick={() => onTab("People")} className="mt-1.5 text-xs text-muted-foreground hover:text-wine hover:underline">
+              {former === 1 ? "1 former member" : `${former} former members`}
+            </button>
+          )}
         </section>
         <IfFeature feature="projects">
           <MatterProjects matterId={m.matter_id} />

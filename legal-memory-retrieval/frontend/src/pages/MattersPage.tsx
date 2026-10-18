@@ -21,10 +21,14 @@ const PILLS = ["All", "Pending", "Open", "On hold", "Closed", "Archived"];
 
 export function MattersPage() {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
-  // Status, "my matters" and the sort live in the URL: they survive a reload and can be shared.
+  // Search words, status, "my matters" and the sort live in the URL: they survive Back, a reload, and can be shared.
   const [params, setParams] = useSearchParams();
+  const [query, setQueryState] = useState(() => params.get("q") ?? "");
+  const setQuery = (v: string) => {
+    setQueryState(v);
+    setParams((prev) => { const next = new URLSearchParams(prev); if (v.trim()) next.set("q", v); else next.delete("q"); return next; }, { replace: true });
+  };
   const status = params.get("status") ?? "All";
   const mine = params.get("mine") === "1";
   const sort: TableSort | undefined = params.get("sort")
@@ -232,7 +236,7 @@ export function MattersPage() {
                       <div className="text-sm" title={m.next_deadline_title ?? undefined}>
                         <div className={isOverdue(m.next_deadline_date) ? "flex items-center gap-1 font-medium tabular-nums text-destructive" : "tabular-nums"}>
                           {isOverdue(m.next_deadline_date) && <Icon name="error" style={{ fontSize: 14 }} aria-label="Missed" />}
-                          {formatDate(m.next_deadline_date)}
+                          {formatDate(m.next_deadline_date)}{isOverdue(m.next_deadline_date) && " · missed"}
                         </div>
                         <div className="max-w-[200px] truncate text-xs text-muted-foreground">{m.next_deadline_title}</div>
                       </div>

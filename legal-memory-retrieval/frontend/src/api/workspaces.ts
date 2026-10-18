@@ -93,6 +93,8 @@ export type Place = {
   folder?: string
   home: boolean
   hidden?: boolean
+  /** For a library you cannot open: whose it is. */
+  owner_name?: string | null
   link_id?: number
   added_via?: string
 }

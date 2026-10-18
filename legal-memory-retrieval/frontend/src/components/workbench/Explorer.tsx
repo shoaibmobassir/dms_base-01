@@ -216,10 +216,10 @@ function ExplorerRoot({
             onClick={() => setExpanded((e) => !e)} data-testid={`explorer-section-${kind}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} className="shrink-0 text-muted-foreground" style={{ fontSize: 16 }} />
             <Icon name={kind === "firm" ? "library_books" : "person_book"} className="shrink-0 text-muted-foreground" style={{ fontSize: 15 }} />
-            <span className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-muted-foreground">{label}</span>
           </button>
         ) : (
-          <div className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wider text-muted-foreground" title={label}>
+          <div className="min-w-0 flex-1 truncate text-xs font-semibold text-muted-foreground" title={label}>
             Files
           </div>
         )}
@@ -391,7 +391,7 @@ function LibraryWelcome({ canEdit, onUpload, onTemplate }: { canEdit: boolean; o
       <div className="font-medium text-foreground">Your own files</div>
       <ul className="space-y-1.5 text-xs text-muted-foreground">
         <li>Drafts, notes and research that do not belong to a matter yet.</li>
-        <li>Only you see them, plus anyone you share a file with.</li>
+        <li>You and the people you share a file with work on them. Risk &amp; compliance can read any library file; each look is recorded.</li>
         <li>They are never in firm search or Ask the Firm. File one into a matter when it is ready.</li>
       </ul>
       {canEdit && (
@@ -400,7 +400,7 @@ function LibraryWelcome({ canEdit, onUpload, onTemplate }: { canEdit: boolean; o
           <Button size="sm" variant="outline" onClick={onTemplate}>From a template</Button>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">You can also drop files here. {ACCEPTED_HINT}.</p>
+      {canEdit && <p className="text-xs text-muted-foreground">You can also drop files here. {ACCEPTED_HINT}.</p>}
     </div>
   );
 }
@@ -416,7 +416,7 @@ function SharedWithMe({ ctx }: { ctx: Ctx }) {
     <div className="mt-2 border-t border-border pt-1" data-testid="shared-with-me">
       <button type="button" className="flex w-full items-center gap-1 px-3 py-1 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <Icon name={open ? "expand_more" : "chevron_right"} className="shrink-0 text-muted-foreground" style={{ fontSize: 16 }} />
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Shared with me</span>
+        <span className="text-xs font-semibold text-muted-foreground">Shared with me</span>
         <span className="ml-1 font-mono-id text-xs text-muted-foreground">{docs.length}</span>
       </button>
       {open && docs.map((d) => <DocumentRow key={d.document_id} ctx={readOnly} doc={d} depth={0} note={d.owner_name ? `from ${d.owner_name}` : undefined} />)}
@@ -614,10 +614,10 @@ function DocumentRow({ ctx, doc, depth, showFolder, note }: { ctx: Ctx; doc: Wor
         title={`${doc.title}\n${details}`}
       >
         <Icon name={iconFor(doc)} className={cn("shrink-0", active ? "text-wine" : "text-muted-foreground")} style={{ fontSize: 15 }} />
-        <span className="truncate">{title}</span>
+        <span className="min-w-[6rem] flex-1 truncate">{title}</span>
         {doc.placement === "link" && <Icon name="link" aria-label="Shown here from where it lives" className="shrink-0 text-muted-foreground" style={{ fontSize: 13 }} />}
         {doc.private && <Icon name="lock" aria-label="Private" className="shrink-0 text-muted-foreground" style={{ fontSize: 13 }} />}
-        {doc.tags.user.slice(0, 2).map((t) => <span key={t} className="hidden shrink-0 text-xs text-muted-foreground sm:inline">#{t}</span>)}
+        {doc.tags.user.slice(0, 2).map((t) => <span key={t} className="hidden max-w-[6rem] truncate text-xs text-muted-foreground sm:inline">#{t}</span>)}
         {/* The date shows when sorting by it; otherwise the title gets the width (details are in the tooltip). */}
         {(note || showFolder || ctx.sort === "modified") && (
           <span className="ml-auto max-w-[45%] shrink-0 truncate pl-2 text-xs text-muted-foreground">

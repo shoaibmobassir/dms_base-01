@@ -34,7 +34,7 @@ export function FollowButton({ type, id, following, className, iconOnly }: { typ
       aria-label={iconOnly ? (following ? `Following this ${type}: stop` : `Follow this ${type}`) : undefined}
       className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 py-2 text-sm hover:bg-secondary", following ? "bg-wine-soft text-wine" : "bg-card", className)}>
       <Icon name={following ? "notifications_active" : "notifications"} style={{ fontSize: 18 }} />
-      {iconOnly ? <span className="hidden xl:inline">{following ? "Following" : "Follow"}</span> : following ? "Following" : "Follow"}
+      {iconOnly ? <span className="hidden 2xl:inline">{following ? "Following" : "Follow"}</span> : following ? "Following" : "Follow"}
     </button>
   );
 }

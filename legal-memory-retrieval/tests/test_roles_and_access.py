@@ -191,6 +191,9 @@ def test_a_read_only_person_starts_no_project_and_adds_nothing_to_a_library(clie
     upload = client.post("/api/uploads/batches", data={"container_kind": "library"}, headers=reader,
                          files=[("files", (f"n-{uuid.uuid4().hex[:6]}.txt", io.BytesIO(uuid.uuid4().hex.encode()), "text/plain"))])
     assert upload.status_code == 403, upload.text
+    event = client.post("/api/calendar/events", headers=reader, json={"title": "RO meeting", "kind": "meeting",
+                                                                      "start": "2030-01-10T10:00:00Z", "end": "2030-01-10T11:00:00Z"})
+    assert event.status_code == 403, event.text                                       # nor a calendar event
     # A working role puts both back.
     boss = as_member(world["boss"])
     assert client.put(f"/api/admin/users/{world['reader']}/roles", json={"roles": ["read_only", "paralegal"]}, headers=boss).status_code == 200

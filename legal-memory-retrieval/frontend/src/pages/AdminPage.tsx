@@ -629,7 +629,7 @@ function ArchiveSection() {
   const archived = useQuery({ queryKey: ["archived-documents"], queryFn: fetchArchived });
   if (archived.isPending) return <TableSkeleton />;
   const items = archived.data ?? [];
-  if (!items.length) return <EmptyState icon="archive" title="No archived documents" />;
+  if (!items.length) return <EmptyState icon="archive" title="Trash is empty" />;
   const restore = async (id: string) => {
     try {
       await restoreDocument(id);

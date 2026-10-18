@@ -176,8 +176,9 @@ def test_auditor_reads_are_audited(client, cast, doc):
     assert client.get(f"/api/documents/{doc}/text", headers=as_member(cast["auditor"])).status_code == 200
     assert client.get(f"/api/editor/documents/{doc}", headers=as_member(cast["auditor"])).status_code == 200
     after = _rows("SELECT count(*) AS n FROM audit_events WHERE action = 'document.privileged_read' AND object_id = %s", (doc,))[0]["n"]
-    assert after >= before + 2
-    # ...but they only read: no editing, no changing who sees it.
+    assert after == before + 1                     # opening it makes several requests: one look, one audit entry
+    # ...but they only read: no editing, no changing who sees it, no comments on someone's private file.
+    assert client.post(f"/api/editor/documents/{doc}/comments", json={"body": "noted"}, headers=as_member(cast["auditor"])).status_code == 403
     assert client.post(f"/api/editor/documents/{doc}/lock", headers=as_member(cast["auditor"])).status_code == 403
     assert _privacy(client, doc, cast["auditor"], "matter").status_code == 403
     # The owner's own reads are not "privileged".

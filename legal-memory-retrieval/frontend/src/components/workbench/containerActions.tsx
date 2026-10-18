@@ -339,7 +339,12 @@ export function DocumentMenuItems({
   openSide?: () => void;
   openWord?: () => void;
 }) {
-  const { canEdit, canManage, canCurate, ask } = actions;
+  const { me } = useApp();
+  const { canCurate, ask } = actions;
+  // Someone else has it checked out: no rename, move, edit or trash until they check it in (the server refuses them).
+  const heldByOther = !!doc.checked_out_by && doc.checked_out_by !== me?.member_id;
+  const canEdit = actions.canEdit && !heldByOther;
+  const canManage = actions.canManage && !heldByOther;
   const isHome = doc.placement === "home";
   const canFile = canEdit && doc.home_kind !== "matter" && isHome;
   const canShare = kind === "library" && doc.home_kind === "library" && isHome && canEdit;

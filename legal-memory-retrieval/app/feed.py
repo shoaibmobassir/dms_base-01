@@ -190,14 +190,24 @@ def waiting(conn, member_id: str | None) -> list[dict]:
 
     def add(kind: str, n: int, one: str, many: str, link: str, items: list[dict] | None = None) -> None:
         if n:
-            out.append({"kind": kind, "count": n, "text": one if n == 1 else many.format(n=n), "link": link, "items": (items or [])[:5]})
+            out.append({"kind": kind, "count": n, "text": one if n == 1 else many.format(n=n), "link": link, "items": (items or [])[:50]})
 
     def count(sql: str, params: tuple = ()) -> int:
         return conn.execute(sql, params).fetchone()["n"]
 
     work = firm_feed.my_work(conn, me)
-    missed = [d for d in work["due"] if d["overdue"]]
-    add("missed", len(missed), "A court date or deadline was missed", "{n} court dates or deadlines were missed", "/calendar",
+    # A missed date waits on whoever can act on it: its owner, or someone who may change the matter's dates.
+    levels: dict[str, str] = {}
+
+    def can_act(d: dict) -> bool:
+        if d["owner_member_id"] == me:
+            return True
+        if d["matter_id"] not in levels:
+            levels[d["matter_id"]] = access.matter_level(conn, me, d["matter_id"])
+        return levels[d["matter_id"]] in ("edit", "manage")
+
+    missed = [d for d in work["due"] if d["overdue"] and can_act(d)]
+    add("missed", len(missed), "A court date or deadline was missed", "{n} court dates or deadlines were missed", "/updates",
         [{"title": d["title"], "date": d["due_date"], "detail": d["matter_title"] or d["matter_code"],
           "link": f"/matters/{d['matter_id']}?tab=deadlines"} for d in missed])
     add("checkout_overdue", count("SELECT count(*) AS n FROM document_checkouts WHERE member_id = %s AND due_at < now()", (me,)),

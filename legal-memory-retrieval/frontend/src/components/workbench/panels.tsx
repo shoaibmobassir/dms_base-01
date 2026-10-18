@@ -22,13 +22,13 @@ export function SearchView({ kind, id, onOpen }: { kind: WorkspaceKind; id: stri
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="workbench-search">
       <div className="border-b border-border px-3 py-2">
-        <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Search this workspace</div>
+        <div className="mb-1.5 text-xs font-semibold text-muted-foreground">Search these files</div>
         <input
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Words in documents or titles"
-          aria-label="Search this workspace"
+          aria-label="Search these files"
           className="w-full rounded-md border border-border bg-card px-2.5 py-1.5 text-sm focus-visible:border-wine/60 focus-visible:outline-none"
           data-testid="workbench-search-input"
         />

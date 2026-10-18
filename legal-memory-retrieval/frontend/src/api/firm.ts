@@ -95,6 +95,7 @@ export type ConflictCheck = {
   names: string[]
   purpose: string
   requested_by: string | null
+  requested_by_name?: string | null
   requested_at: string
   decision: 'clear' | 'conflict' | 'waived' | null
   decided_by: string | null
@@ -138,7 +139,7 @@ export type MyWork = {
   editing: { document_id: string; title: string; state: 'editing' | 'draft'; at: string }[]
   comments: { comment_id: string; document_id: string; title: string; body: string; author_name: string | null; created_at: string; why: 'reply' | 'on_your_document' }[]
   decisions: {
-    access_requests: { request_id: string; matter_id: string; matter_code: string; requester_name?: string; level: string }[]
+    access_requests: { request_id: string; matter_id: string; matter_code: string; matter_title?: string; requester_name?: string; level: string }[]
     conflict_checks: { check_id: string; names: string[]; requested_at: string }[]
   }
 }

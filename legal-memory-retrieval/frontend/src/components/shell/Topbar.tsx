@@ -78,7 +78,9 @@ function useRecordTitle(section: string | undefined, id: string | undefined): st
     if (!key || !id) return undefined;
     for (const [, data] of queryClient.getQueriesData<Record<string, unknown>>({ queryKey: [identityKey, key, id] })) {
       if (!data || typeof data !== "object") continue;
-      const rec = (data.matter ?? data.person ?? data) as Record<string, unknown>;
+      // A matter's record sits under .matter, a person's under .person; a project also carries its linked matter,
+      // so only unwrap .matter on a matter page.
+      const rec = ((key === "matter" ? data.matter : key === "person" ? data.person : null) ?? data.project ?? data) as Record<string, unknown>;
       const title = rec.title ?? rec.name;
       if (typeof title === "string") return title;
     }

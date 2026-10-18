@@ -62,6 +62,19 @@ function PaletteNote({ children, testId }: { children: React.ReactNode; testId?:
   );
 }
 
+// Other words people use for a page, so "deadline" finds the Calendar and "file" finds Documents.
+const PAGE_WORDS: Record<string, string> = {
+  "/calendar": "deadline deadlines court date hearing diary missed",
+  "/documents": "files file papers",
+  "/matters": "cases case files",
+  "/library": "personal drafts my files",
+  "/templates": "precedents forms",
+  "/ask": "question research knowledge",
+  "/chat": "assistant draft",
+  "/people": "lawyers staff directory colleagues",
+  "/clients": "client conflicts intake",
+};
+
 const KIND: Record<SearchResult["kind"], { heading: string; icon: string; path: string }> = {
   matter: { heading: "Matters", icon: "gavel", path: "/matters" },
   document: { heading: "Documents", icon: "description", path: "/documents" },
@@ -144,7 +157,7 @@ export function CommandPalette({
     ...(surface.assistant ? [{ id: "history", label: "Open conversation history", icon: "history", words: "recent conversations", run: () => go("/chat?history=open") }] : []),
   ];
   const pages: Entry[] = [
-    ...onSurface(QUICK_LINKS, surface).map((l) => ({ id: l.to, label: l.label, icon: l.icon, run: () => go(l.to) })),
+    ...onSurface(QUICK_LINKS, surface).map((l) => ({ id: l.to, label: l.label, icon: l.icon, words: PAGE_WORDS[l.to], run: () => go(l.to) })),
     { id: "/updates", label: "Updates", icon: "notifications", words: "news following waiting", run: () => go("/updates") },
     { id: "/settings", label: "Settings", icon: "settings", words: "profile access keys password", run: () => go("/settings") },
     ...(showAdmin ? [{ id: "/admin", label: "Admin", icon: "admin_panel_settings", words: "administration roles teams walls audit records", run: () => go("/admin") }] : []),
@@ -152,6 +165,17 @@ export function CommandPalette({
   const needle = input.trim().toLowerCase();
   const matches = (e: Entry) => needle.split(/\s+/).every((w) => `${e.label} ${e.words ?? ""}`.toLowerCase().includes(w));
   const matchedEntries = needle ? [...actions, ...pages].filter(matches) : [];
+
+  // The first row shown is the one Enter takes, whenever what is shown changes (results arrive after typing).
+  const firstValue = docRef ? `goto-number ${docRef}`
+    : matchedEntries[0] ? `${matchedEntries[0].id} ${matchedEntries[0].label}`
+    : yours[0] ? `own-${yours[0].document_id}`
+    : groups[0] ? `${groups[0].kind}-${groups[0].rows[0].id}`
+    : input.trim().length >= 2 ? `search-all ${input}`
+    : input.trim().length === 1 ? `ask ${input}`
+    : actions[0] ? `${actions[0].id} ${actions[0].label}` : "";
+  const [selected, setSelected] = useState("");
+  useEffect(() => setSelected(firstValue), [firstValue]);
 
   const row = (e: Entry) => (
     <CommandItem key={e.id} value={`${e.id} ${e.label}`} onSelect={e.run} data-testid={e.testId}>
@@ -162,7 +186,7 @@ export function CommandPalette({
 
   return (
     // Server-side search: cmdk's own filtering is off so results aren't re-filtered locally.
-    <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
+    <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false} value={selected} onValueChange={setSelected}>
       <CommandInput
         placeholder="Search matters, documents, clients, people… or type a page or action"
         value={input}
@@ -182,7 +206,7 @@ export function CommandPalette({
         )}
         {q.length >= 2 && search.isFetching && groups.length === 0 && matchedEntries.length === 0 && <PaletteNote>Searching…</PaletteNote>}
         {q.length >= 2 && !search.isError && !search.isFetching && groups.length === 0 && yours.length === 0 && matchedEntries.length === 0 && (
-          <PaletteNote testId="search-empty">No matches in titles or document text within your access scope.</PaletteNote>
+          <PaletteNote testId="search-empty">Nothing matches in titles or document text, among what you can open.</PaletteNote>
         )}
 
         {docRef && (

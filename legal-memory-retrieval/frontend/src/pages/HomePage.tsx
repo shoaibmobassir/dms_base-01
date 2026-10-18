@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/lib/use-media-query";
 import { useSurface } from "@/api/surface";
 import { Link } from "react-router-dom";
 import { Action, EmptyState, PageHeader, SectionLabel } from "@/components/common/primitives";
@@ -18,6 +19,7 @@ function greeting() {
 }
 
 export function HomePage() {
+  const isMd = useMediaQuery("(min-width: 768px)");
   const { me, identityKey } = useApp();
   const ideas = useQuestionIdeas(3);
   const recent = useRecentConversations();
@@ -47,12 +49,13 @@ export function HomePage() {
         }
       />
 
-      <AskComposer examples={ideas} placeholder="Ask anything about the firm's work…" />
+      {/* On a phone the sample questions would push what needs you below the first screen. */}
+      <AskComposer examples={isMd ? ideas : undefined} placeholder="Ask anything about the firm's work…" />
 
       {counts && counts.matters === 0 && (
         <EmptyState
           icon="gavel"
-          title="No matters in your access scope yet"
+          title="You are not on any matter yet"
           description="Open a matter to start filing documents, tracking court dates and asking the firm about its work."
           action={
             <Action to="/matters?new=1" primary icon="add" testId="home-new-matter">

@@ -107,7 +107,7 @@ export function EditorGroup({
             <EmptyState
               icon="description"
               title="No document open"
-              description={`Open a document from the explorer, or press ${keys("⌘P")} to find one by name.`}
+              description={`Open a document from the list of files, or press ${keys("⌘P")} to find one by name.`}
             />
           </div>
         ) : null}

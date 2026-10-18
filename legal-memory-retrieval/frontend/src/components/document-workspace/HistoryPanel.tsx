@@ -1,3 +1,4 @@
+import { useCheckout } from "@/api/checkout";
 import { useAskReason } from "@/components/common/Confirm";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,7 +65,9 @@ export function HistoryPanel({
   const [purging, setPurging] = useState<Commit | null>(null);
   const places = useDocumentPlaces(documentId);
   const canManage = places.data?.my_level === "manage";
-  const canEdit = canManage || places.data?.my_level === "edit";
+  // Changing history needs edit rights and nobody else holding the check-out (the server refuses otherwise).
+  const status = useCheckout(documentId);
+  const canEdit = (canManage || places.data?.my_level === "edit") && (status.data?.can_edit_now ?? true);
   const { toast } = useApp();
   const askReason = useAskReason();
   const queryClient = useQueryClient();
@@ -143,7 +146,7 @@ export function HistoryPanel({
                   Changes
                 </Button>
               )}
-              {!c.is_current && head && (
+              {!c.is_current && head && canEdit && (
                 <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setRestoring(c)} data-testid="commit-restore">
                   Restore
                 </Button>

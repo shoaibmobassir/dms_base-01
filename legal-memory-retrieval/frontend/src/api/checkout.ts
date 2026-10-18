@@ -12,6 +12,8 @@ export type CheckoutStatus = {
   can_check_out: boolean
   can_release: boolean
   can_edit: boolean
+  /** can_edit, and nobody else has it checked out. */
+  can_edit_now?: boolean
   can_manage: boolean
   /** Readable only through Risk & compliance's oversight of private files; every opening is recorded. */
   oversight?: boolean

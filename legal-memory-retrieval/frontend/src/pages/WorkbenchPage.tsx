@@ -196,14 +196,14 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
       { id: "quick-open", group: "Go", title: "Open a document by name", keys: "⌘P", run: () => setQuickOpen(true) },
       { id: "commands", group: "Go", title: "Show all commands", keys: "⇧⌘P", run: () => setCommands(true), hidden: true },
       { id: "explorer", group: "View", title: "Show files", keys: "⇧⌘E", run: () => dispatch({ type: "side", side: "explorer" }) },
-      { id: "search", group: "View", title: "Search this workspace", keys: "⇧⌘F", run: () => dispatch({ type: "side", side: "search" }) },
+      { id: "search", group: "View", title: "Search these files", keys: "⇧⌘F", run: () => dispatch({ type: "side", side: "search" }) },
       { id: "changes", group: "View", title: "Show the document's versions", keys: "⌥⌘Y", run: () => dispatch({ type: "side", side: "changes" }) },
       { id: "assistant", group: "View", title: state.assistant ? "Hide the Assistant" : "Ask the Assistant about this workspace", keys: "⌥⌘A",
         run: () => dispatch({ type: "assistant", open: !state.assistant }), when: kind !== "firm" && surface.assistant },
       { id: "playbooks", group: "View", title: "Playbooks", run: () => dispatch({ type: "side", side: "playbooks" }), when: surface.assistant },
       { id: "reviews", group: "View", title: "Tabular reviews", run: () => dispatch({ type: "side", side: "reviews" }), when: kind !== "firm" && surface.ai_review },
       { id: "toggle-side", group: "View", title: "Show or hide the side bar", keys: "⌘B", run: () => dispatch({ type: "side", side: state.side ? null : "explorer" }) },
-      { id: "reset-layout", group: "View", title: "Reset this workspace's layout (close every tab)", run: () => dispatch({ type: "load", state: EMPTY }) },
+      { id: "reset-layout", group: "View", title: "Close every tab and reset the layout", run: () => dispatch({ type: "load", state: EMPTY }) },
       { id: "split", group: "Editor", title: "Split editor", keys: "⌘\\", run: () => dispatch({ type: "split" }), when: !!activeTab },
       { id: "close-tab", group: "Editor", title: "Close tab", keys: "⌥W", run: () => activeTab && void close({ type: "close", group: state.focused, tabId: activeTab.id }), when: !!activeTab },
       { id: "close-all", group: "Editor", title: "Close all tabs", run: () => void close({ type: "closeAll" }) },
@@ -257,7 +257,7 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
           </Link>
         )}
         {archived && <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs text-warning-ink">Archived · read only</span>}
-        {kind === "library" && <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">Only you, and people you share a file with, can see these</span>}
+        {kind === "library" && <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">Yours and the people you share a file with; Risk &amp; compliance can read them (each look is recorded)</span>}
         <div className="flex-1" />
         {kind === "project" && project.data && (
           <Button variant="ghost" size="sm" onClick={() => setPeople(true)} data-testid="workbench-people">

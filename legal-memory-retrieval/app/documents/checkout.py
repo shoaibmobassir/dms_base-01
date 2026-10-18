@@ -41,6 +41,8 @@ def status(conn, document_id: str, member_id: str | None) -> dict:
         "can_check_out": held is None and level in ("edit", "manage") and member_id is not None,
         "can_release": bool(held) and not mine and _may_release(conn, member_id, level),
         "can_edit": level in ("edit", "manage"),
+        # Edit rights, and nobody else holds the check-out: what the page may offer right now.
+        "can_edit_now": level in ("edit", "manage") and (held is None or mine),
         "can_manage": level == "manage",
         # Readable only through Risk & compliance's oversight of private files (every opening is audited).
         "oversight": bool(oversight),

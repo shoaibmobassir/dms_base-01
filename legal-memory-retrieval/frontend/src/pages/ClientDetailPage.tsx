@@ -51,7 +51,6 @@ export function ClientDetailPage() {
       {(c) => (
         <div className="space-y-10">
           <PageHeader
-            eyebrow="Client memory"
             title={c.name}
             subtitle="What the firm has observed working with this client — each note traceable to the matter it came from."
             actions={
@@ -99,7 +98,7 @@ export function ClientDetailPage() {
               Observed preferences
             </SectionLabel>
             {c.notes.length === 0 ? (
-              <EmptyState icon="psychology" title="Nothing recorded yet" description="No client notes are visible within your access scope." />
+              <EmptyState icon="psychology" title="Nothing recorded yet" description="No notes on this client that you can see." />
             ) : (
               <div className="grid gap-6 md:grid-cols-3" data-testid="client-notes">
                 {NOTE_GROUPS.map((g) => {
@@ -158,13 +157,13 @@ export function ClientDetailPage() {
           )}
 
           <section>
-            <SectionLabel>Matters in your scope</SectionLabel>
+            <SectionLabel>Matters you can open</SectionLabel>
             <DataTable
               testId="client-matters"
               getRowKey={(m) => m.matter_id}
               onRowClick={(m) => navigate(`/matters/${m.matter_id}`)}
               rows={c.matters}
-              empty={<EmptyState title="No matters for this client in your scope" />}
+              empty={<EmptyState title="No matters for this client that you can open" />}
               columns={[
                 {
                   key: "matter",
