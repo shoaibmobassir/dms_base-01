@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { SavedSearches } from "@/components/documents/Personal";
 import { SearchHelp, SearchReadout } from "@/components/common/SearchHelp";
 import { useEffect, useState } from "react";
@@ -87,7 +88,7 @@ export function MattersPage() {
         compact
         title="Matters"
         count={matters.data ? `${matters.data.total} ${matters.data.total === 1 ? "matter" : "matters"}` : undefined}
-        subtitle="Every matter you can access, newest first."
+        subtitle={params.get("sort") ? "Every matter you can open, sorted by the column you chose." : "Every matter you can open, newest first."}
         actions={
           can(myAccess.data, "matters.create") ? (
             <Action primary icon="add" onClick={() => setCreating(true)} testId="matters-new">
@@ -124,11 +125,13 @@ export function MattersPage() {
           >
             My matters
           </button>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
           {PILLS.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => setStatus(s)}
+              aria-pressed={status === s}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                 status === s ? "border-wine bg-wine-soft text-wine" : "border-border text-muted-foreground hover:bg-secondary",
@@ -153,9 +156,14 @@ export function MattersPage() {
         isEmpty={(d) => d.items.length === 0}
         empty={
           <EmptyState
-            title="No matters found"
-            description="No matters match your search within your current access scope."
-            tips={["Try a broader search term", "Clear the status filter", "Use firm-wide search (⌘K)"]}
+            title="No matters match"
+            description={[query.trim() ? `Nothing matches “${query.trim()}”` : "Nothing matches", status !== "All" ? `among ${status.toLowerCase()} matters` : null, mine ? "that you are on" : null].filter(Boolean).join(" ") + ". Matters you cannot open are not listed."}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                {query.trim() && <Button variant="outline" onClick={() => setQuery("")}>Clear the search</Button>}
+                {(status !== "All" || mine) && <Button variant="outline" onClick={() => update({ status: null, mine: null })}>Show all matters</Button>}
+              </div>
+            }
           />
         }
       >
@@ -230,7 +238,7 @@ export function MattersPage() {
                   key: "status",
                   header: "Status",
                   sortKey: "status",
-                  render: (m) => <StatusLabel status={m.restricted ? "Restricted" : m.status || "Open"} />,
+                  render: (m) => <StatusLabel status={m.status || "Open"} />,
                 },
                 { key: "docs", secondary: true, header: "Documents", sortKey: "documents", align: "right", render: (m) => <span className="text-sm tabular-nums">{m.document_count ?? "—"}</span> },
                 { key: "opened", secondary: true, header: "Opened", sortKey: "opened", align: "right", render: (m) => <span className="whitespace-nowrap text-sm tabular-nums">{formatDate(m.opened_date)}</span> },

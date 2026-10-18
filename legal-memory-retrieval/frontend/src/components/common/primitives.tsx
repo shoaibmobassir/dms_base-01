@@ -113,7 +113,7 @@ export function StatusLabel({ status, className }: { status: string; className?:
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em]",
+        "inline-flex items-center gap-1.5 text-sm font-medium",
         tone,
         className,
       )}

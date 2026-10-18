@@ -228,7 +228,11 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             <MonoId className="text-sm" data-testid="matter-reference">{m.matter_number ? `Ref ${m.matter_code}` : m.matter_code}</MonoId>
           )}
           <StatusLabel status={m.status || "Open"} />
-          {m.restricted && <StatusLabel status="Restricted" />}
+          {m.restricted && (
+            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground" title="Only people on the matter, or given access to it, can open it" data-testid="matter-team-only">
+              <Icon name="lock" style={{ fontSize: 14 }} aria-hidden /> Team only
+            </span>
+          )}
           <span className="text-sm text-muted-foreground">
             {[m.practice_area, m.court || m.jurisdiction].filter(Boolean).join(" · ")}
           </span>
@@ -264,13 +268,26 @@ function MatterView({ detail }: { detail: MatterDetail }) {
 
       <div className="sticky top-0 z-10 -mx-6 border-b border-border bg-background/90 px-6 backdrop-blur lg:-mx-10 lg:px-10">
         {/* On a narrow screen the row scrolls; the fading edge says there is more. */}
-        <div className="flex gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] md:[mask-image:none]" role="tablist">
+        <div className="flex gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] md:[mask-image:none]" role="tablist" aria-label="Parts of this matter"
+          onKeyDown={(e) => {
+            // One Tab stop for the strip; arrows, Home and End move between the parts.
+            const i = tabs.indexOf(tab);
+            const to = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length
+              : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+            if (to < 0) return;
+            e.preventDefault();
+            setTab(tabs[to]);
+            requestAnimationFrame(() => document.getElementById(`matter-tab-${tabs[to].toLowerCase()}`)?.focus());
+          }}>
           {tabs.map((t) => (
             <button
               key={t}
+              id={`matter-tab-${t.toLowerCase()}`}
               type="button"
               role="tab"
               aria-selected={tab === t}
+              aria-controls="matter-tabpanel"
+              tabIndex={tab === t ? 0 : -1}
               onClick={() => setTab(t)}
               data-testid={`matter-tab-${t.toLowerCase()}`}
               className={cn(
@@ -285,7 +302,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         </div>
       </div>
 
-      <div className="animate-fade">
+      <div className="animate-fade" role="tabpanel" id="matter-tabpanel" aria-labelledby={`matter-tab-${tab.toLowerCase()}`}>
         {tab === "Overview" && <Overview detail={detail} onTab={setTab} />}
         {tab === "Documents" && <DocumentsTab matter={m} level={canManage ? "manage" : canEdit ? "edit" : "read"} adding={adding} setAdding={setAdding} />}
         {tab === "Email" && <MatterEmails matterId={m.matter_id} canEdit={canEdit} onAdd={() => setTab("Documents")} />}
@@ -540,7 +557,7 @@ function TimelineTab({ matterId, canEdit }: { matterId: string; canEdit: boolean
               <li key={e.event_id ?? `${e.doc_id}-${e.date}`} className="group relative" data-testid={e.source === "entry" ? "timeline-entry" : undefined}>
                 <span className={cn("absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 bg-background",
                   e.source === "entry" ? "border-warning/60" : "border-wine")} />
-                <div className="font-mono-id text-xs text-wine">{e.date || "undated"}</div>
+                <div className="text-xs font-semibold text-wine">{e.date ? formatDate(e.date) : "Undated"}</div>
                 {e.doc_id ? (
                   <Link to={`/documents/${e.doc_id}`} className="mt-0.5 block text-base text-foreground hover:text-wine">{e.event}</Link>
                 ) : (
@@ -654,7 +671,7 @@ function ArgumentsTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
             {rows.map((a) => (
               <div key={a.argument_id} className="group border-b border-border py-4">
                 <div className="text-base text-foreground">{a.issue}</div>
-                {a.position && <div className="mt-0.5 text-xs uppercase tracking-wide text-wine">{a.position}</div>}
+                {a.position && <div className="mt-0.5 text-xs text-wine">Position: {a.position}</div>}
                 <p className="mt-1 text-sm text-muted-foreground">{a.argument}</p>
                 {a.outcome && <p className="mt-1 text-xs text-muted-foreground">Outcome: {a.outcome}</p>}
                 {canEdit && (

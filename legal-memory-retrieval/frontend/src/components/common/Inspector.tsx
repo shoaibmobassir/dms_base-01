@@ -123,7 +123,7 @@ function MatterPeek({ id, onClose }: { id: string; onClose: () => void }) {
             <Row label="Practice">{m.practice_area}</Row>
             {m.court && <Row label="Forum">{m.court}</Row>}
             <Row label="Status">
-              <StatusLabel status={m.restricted ? "Restricted" : m.status || "Open"} />
+              <StatusLabel status={m.status || "Open"} />
             </Row>
             {team.length > 0 && (
               <>
