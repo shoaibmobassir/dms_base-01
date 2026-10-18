@@ -116,13 +116,22 @@ def only_firm() -> str | None:
 
 
 def firm_for_mail_connection(connection_ref: str | None, nango_id: str | None) -> str | None:
-    """The firm of a mailbox connection named in a (signature-checked) webhook."""
+    """The firm of a Nango connection named in a (signature-checked) webhook.
+
+    Mailboxes and document-system apps share one webhook; look up either table.
+    """
     if connection_ref:
         firm = _lookup("SELECT firm_id FROM mail_connections WHERE connection_id = %s", (connection_ref,))
         if firm:
             return firm
+        firm = _lookup("SELECT firm_id FROM connector_connections WHERE connection_id = %s", (connection_ref,))
+        if firm:
+            return firm
     if nango_id:
-        return _lookup("SELECT firm_id FROM mail_connections WHERE nango_connection_id = %s", (nango_id,))
+        firm = _lookup("SELECT firm_id FROM mail_connections WHERE nango_connection_id = %s", (nango_id,))
+        if firm:
+            return firm
+        return _lookup("SELECT firm_id FROM connector_connections WHERE nango_connection_id = %s", (nango_id,))
     return None
 
 
