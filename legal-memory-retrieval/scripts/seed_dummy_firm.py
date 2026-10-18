@@ -1,0 +1,996 @@
+#!/usr/bin/env python3
+"""Build the Harbour International Chambers dummy firm through the API (plan 28).
+
+Safe to run twice: keyed by email, client name, matter title and document title.
+Refuses to run unless the database name is legal_memory_dummy (or --force-db).
+
+    python scripts/seed_dummy_firm.py --base http://127.0.0.1:8070
+
+Requires AUTH_ENABLED=false (X-Member-Id) against the clone API. Authenticator secrets
+for the new people are written to var/dummy-firm-accounts.txt (gitignored).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+import time
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import httpx
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from dotenv import load_dotenv
+
+load_dotenv(ROOT / ".env")
+
+from dummy_firm_content import (  # noqa: E402
+    ABSTAIN_QUESTIONS,
+    ACME_PENDING,
+    ACME_TITLE,
+    CLIENTS,
+    CONTACT_ROLES,
+    DECLINED_CLIENT,
+    DEV_PASSWORD,
+    DOMAIN,
+    DUPLICATE_A,
+    DUPLICATE_B,
+    GOLD_QUESTIONS,
+    INACTIVE_CLIENT,
+    MATTERS,
+    NORTHBRIDGE,
+    NORTHBRIDGE_MATTER,
+    PEOPLE,
+    PLAYBOOKS,
+    PROJECTS,
+    TEAMS,
+    WALL_NAME,
+)
+from dummy_firm_docs import (  # noqa: E402
+    acme_special_docs,
+    days_ahead,
+    days_ago,
+    docx_bytes,
+    eml_bytes,
+    matter_document_pack,
+)
+
+SUMMARY: dict = {"people": {}, "clients": {}, "matters": {}, "documents": 0, "emails": 0,
+                 "deadlines": 0, "events": 0, "projects": 0, "bugs": [], "notes": []}
+
+
+class Api:
+    def __init__(self, base: str):
+        self.http = httpx.Client(base_url=base.rstrip("/"), timeout=180)
+
+    def call(self, who: str, method: str, path: str, ok=(200, 201, 202, 204), allow=(409, 404), **kw):
+        r = self.http.request(method, path, headers={"X-Member-Id": who}, **kw)
+        if r.status_code in ok:
+            if not r.content:
+                return None
+            if r.headers.get("content-type", "").startswith("application/json"):
+                return r.json()
+            return r.content
+        if r.status_code in allow:
+            return {"_status": r.status_code, "_body": r.text[:400]}
+        raise SystemExit(f"{method} {path} as {who} → {r.status_code}: {r.text[:500]}")
+
+
+def say(msg: str) -> None:
+    print(f"· {msg}", flush=True)
+
+
+def bug(msg: str) -> None:
+    SUMMARY["bugs"].append(msg)
+    print(f"! BUG: {msg}", flush=True)
+
+
+def refuse_wrong_db(force: bool) -> None:
+    from app.config import settings
+    from urllib.parse import urlparse
+    name = urlparse(settings.database_url).path.lstrip("/")
+    if name != "legal_memory_dummy" and not force:
+        sys.exit(f"refusing to seed database {name!r}; expected legal_memory_dummy (pass --force-db to override)")
+
+
+def find_person_id_by_email(email: str) -> str | None:
+    from app.config import settings
+    from app.db.connection import connect
+    from app.db.firm_context import use_firm
+    with use_firm(settings.default_firm_id), connect("system", fallback_firm=settings.default_firm_id) as conn:
+        row = conn.execute(
+            "SELECT member_id FROM members WHERE firm_id=%s AND lower(email)=%s",
+            (settings.default_firm_id, email.lower()),
+        ).fetchone()
+        return row["member_id"] if row else None
+
+
+def ensure_people(api: Api, admin: str) -> dict[str, str]:
+    """local_part → member_id. Clara may already exist from create_firm."""
+    ids: dict[str, str] = {}
+    for local, name, title, office, joined, areas, specs, roles in PEOPLE:
+        email = f"{local}@{DOMAIN}"
+        mid = find_person_id_by_email(email)
+        if mid:
+            api.call(admin, "PUT", f"/api/admin/users/{mid}/roles", json={"roles": list(roles)})
+            api.call(admin, "PATCH", f"/api/people/{mid}", json={
+                "name": name, "role": title, "office": office, "joined_year": joined,
+                "practice_areas": areas, "specializations": specs, "is_lawyer": "service" not in title.lower(),
+            }, ok=(200, 201, 204))
+            say(f"person exists {name} ({mid})")
+        else:
+            made = api.call(admin, "POST", "/api/people", json={
+                "name": name, "email": email, "role": title, "office": office, "joined_year": joined,
+                "practice_areas": areas, "specializations": specs, "is_lawyer": "service" not in title.lower(),
+                "roles": list(roles),
+            })
+            person = made.get("person") or made
+            mid = person["member_id"]
+            api.call(admin, "PUT", f"/api/admin/users/{mid}/roles", json={"roles": list(roles)})
+            say(f"created {name} ({mid}) roles={','.join(roles)}")
+        ids[local] = mid
+        SUMMARY["people"][email] = mid
+    return ids
+
+
+def ensure_teams(api: Api, admin: str, ids: dict[str, str]) -> dict[str, str]:
+    data = api.call(admin, "GET", "/api/admin/teams")
+    items = data.get("items") or data.get("teams") or []
+    by_name = {t["name"]: t for t in items}
+    out = {}
+    for name, kind in TEAMS:
+        if name in by_name:
+            out[name] = by_name[name]["team_id"]
+            continue
+        made = api.call(admin, "POST", "/api/admin/teams", json={"name": name, "kind": kind})
+        team = made.get("team") or made
+        out[name] = team["team_id"]
+        say(f"team {name}")
+    # Place people on practice/office teams
+    for local, mid in ids.items():
+        person = next(p for p in PEOPLE if p[0] == local)
+        office = person[3]
+        areas = person[5]
+        for team_name in [office] + list(areas):
+            tid = out.get(team_name)
+            if not tid:
+                continue
+            api.call(admin, "PUT", f"/api/admin/teams/{tid}/members/{mid}",
+                     json={"team_role": "member"}, ok=(200, 201, 204, 409))
+    return out
+
+
+def conflict_then_client(api: Api, creator: str, risk: str, name: str, *, industry: str, hq: str,
+                         decision: str = "clear", notes: str = "No conflict on the firm's records.") -> dict:
+    clients = api.call(creator, "GET", "/api/clients", params={"q": name[:40], "limit": 50})
+    items = clients.get("items") or []
+    hit = next((c for c in items if c["name"] == name), None)
+    if hit:
+        return hit
+    check = api.call(creator, "POST", "/api/conflicts/check", json={"names": [name], "purpose": f"New client: {name}"})
+    check_id = check.get("check_id") or check.get("id")
+    cur = api.call(risk, "GET", f"/api/conflicts/{check_id}")
+    if cur.get("decision") not in ("clear", "waived", "conflict"):
+        # Auto-cleared checks are already decided; otherwise Risk decides.
+        if cur.get("status") != "cleared" and not cur.get("decision"):
+            api.call(risk, "POST", f"/api/conflicts/{check_id}/decision",
+                     json={"decision": decision, "notes": notes})
+    if decision == "conflict":
+        SUMMARY["clients"][name] = {"declined": True, "check_id": check_id}
+        say(f"declined client {name} (conflict decision)")
+        return {"client_id": None, "name": name, "declined": True}
+    made = api.call(creator, "POST", "/api/clients", json={
+        "name": name, "check_id": check_id, "industry": industry, "headquarters": hq,
+        "confirm_not_duplicate": True,
+    })
+    return made.get("client") or made
+
+
+def ensure_clients(api: Api, risk: str, partner: str, ids: dict[str, str]) -> dict[str, str]:
+    client_ids: dict[str, str] = {}
+    groups: dict[str, str] = {}  # group_key → parent client_id
+    rng = random.Random(28)
+    for name, industry, hq, group, status_hint, notes_kind in CLIENTS:
+        if status_hint == "declined":
+            conflict_then_client(api, partner, risk, name, industry=industry, hq=hq,
+                                 decision="conflict",
+                                 notes="Possible conflict with an existing regulated-entity mandate; intake declined.")
+            continue
+        client = conflict_then_client(api, partner, risk, name, industry=industry, hq=hq)
+        if client.get("declined") or not client.get("client_id"):
+            continue
+        cid = client["client_id"]
+        client_ids[name] = cid
+        SUMMARY["clients"][name] = cid
+        if status_hint == "inactive":
+            api.call(partner, "PATCH", f"/api/clients/{cid}", json={"status": "inactive"}, ok=(200, 201, 204))
+        if group:
+            if group not in groups:
+                groups[group] = cid
+            elif groups[group] != cid:
+                api.call(partner, "PUT", f"/api/clients/{cid}/parent",
+                         json={"parent_client_id": groups[group]}, ok=(200, 201, 204, 409))
+        detail = api.call(partner, "GET", f"/api/clients/{cid}")
+        client_row = detail.get("client") or detail
+        contacts = client_row.get("contacts") or detail.get("contacts") or []
+        if len(contacts) < 2:
+            for i in range(rng.randint(2, 4) - len(contacts)):
+                role = CONTACT_ROLES[(hash(name) + i) % len(CONTACT_ROLES)]
+                api.call(partner, "POST", f"/api/clients/{cid}/contacts", json={
+                    "name": f"{role.split()[0]} Contact {i+1}",
+                    "title": role,
+                    "email": f"contact{i+1}.{cid[-6:].lower()}@example.invalid",
+                    "phone": f"+91-80-4{rng.randint(100000,999999)}",
+                }, ok=(200, 201, 409))
+        if notes_kind:
+            notes = client_row.get("notes") or detail.get("notes") or []
+            if not notes:
+                text = {
+                    "prefers": "Prefers written updates on Fridays; board papers in Word.",
+                    "avoid": "Do not contact the trading desk directly; all instructions via GC.",
+                    "terms": "Standard engagement letter; 30-day billing.",
+                }[notes_kind]
+                api.call(partner, "POST", f"/api/clients/{cid}/notes",
+                         json={"kind": notes_kind, "text": text}, ok=(200, 201, 409))
+        say(f"client {name} → {cid}")
+    # Ensure duplicate pair both exist (DUPLICATE_B already in CLIENTS)
+    assert DUPLICATE_A in client_ids
+    assert DUPLICATE_B in client_ids or DUPLICATE_B in SUMMARY["clients"]
+    return client_ids
+
+
+def resolve_templates(api: Api, who: str) -> dict[str, str]:
+    """Map logical template keys (TPL-LITIGATION) to this firm's template_id."""
+    data = api.call(who, "GET", "/api/matter-templates")
+    items = data.get("items") or []
+    out = {}
+    for t in items:
+        name = (t.get("name") or "").lower()
+        tid = t["template_id"]
+        if "litigation" in name:
+            out["TPL-LITIGATION"] = tid
+        elif "arbitration" in name:
+            out["TPL-ARBITRATION"] = tid
+        elif "transaction" in name:
+            out["TPL-TRANSACTION"] = tid
+        elif "advisory" in name:
+            out["TPL-ADVISORY"] = tid
+        elif "general" in name:
+            out["TPL-GENERAL"] = tid
+    return out
+
+
+def ensure_matter(api: Api, creator: str, lead_id: str, team_ids: list[tuple[str, str]],
+                  client_id: str, spec, risk: str, templates: dict[str, str]) -> dict:
+    found = api.call(lead_id, "GET", "/api/matters", params={"q": spec.title[:50], "limit": 50})
+    items = found.get("items") or []
+    existing = next((m for m in items if m.get("title") == spec.title), None)
+    if existing:
+        return existing
+
+    decision = spec.conflict or "clear"
+    names = [spec.client] + ([spec.opposing] if spec.opposing else [])
+    check = api.call(risk, "POST", "/api/conflicts/check",
+                     json={"names": names, "purpose": spec.title})
+    check_id = check.get("check_id") or check.get("id")
+    cur = api.call(risk, "GET", f"/api/conflicts/{check_id}")
+    if cur.get("decision") not in ("clear", "waived", "conflict"):
+        if decision == "possible":
+            pass
+        else:
+            api.call(risk, "POST", f"/api/conflicts/{check_id}/decision",
+                     json={"decision": "waived" if decision == "waived" else "clear",
+                           "notes": "Dummy-firm seed conflict decision."})
+
+    template_id = templates.get(spec.template) or templates.get("TPL-GENERAL")
+    body = {
+        "title": spec.title,
+        "client_id": client_id,
+        "practice_area": spec.practice,
+        "lead_member_id": lead_id,
+        "template_id": template_id,
+        "access_mode": spec.access,
+        "team": [{"member_id": mid, "role": role} for mid, role in team_ids],
+        "facts": spec.facts,
+        "legal_issues": spec.issues,
+        "opposing_party": spec.opposing,
+        "court": spec.forum,
+        "claim_amount": float(spec.claim) if spec.claim and str(spec.claim).isdigit() else None,
+    }
+    # Keep role/currency in facts so Ask can retrieve them without firm profile-field setup.
+    facts = list(spec.facts or [])
+    facts.append(f"Our role: {spec.our_role}. Currency: {spec.currency}.")
+    body["facts"] = facts
+    # A cleared conflict_check_id makes create_matter open immediately. Pending
+    # matters omit it (or leave a possible conflict undecided).
+    if spec.stage != "Pending" and decision != "possible":
+        body["conflict_check_id"] = check_id
+    made = api.call(creator, "POST", "/api/matters", json={k: v for k, v in body.items() if v is not None})
+    if isinstance(made, dict) and made.get("_status"):
+        bug(f"matter create failed for {spec.title}: {made.get('_body')}")
+        return {}
+    matter = made.get("matter") or made
+    if not matter.get("matter_id"):
+        bug(f"matter create missing id for {spec.title}: {made}")
+        return {}
+    mid = matter["matter_id"]
+
+    if spec.stage == "Pending" or decision == "possible":
+        say(f"pending matter {spec.title} ({matter.get('status')})")
+        return matter
+
+    # Open
+    if matter.get("status") == "Pending":
+        api.call(lead_id, "POST", f"/api/matters/{mid}/open", ok=(200, 201, 204, 400, 409))
+        matter = api.call(lead_id, "GET", f"/api/matters/{mid}") or matter
+        matter = (matter.get("matter") or matter) if isinstance(matter, dict) else matter
+
+    if spec.access == "restricted":
+        api.call(risk, "PUT", f"/api/access/matters/{mid}",
+                 json={"mode": "restricted", "hide_existence": True}, ok=(200, 201, 204))
+
+    if spec.stage == "On hold":
+        api.call(lead_id, "PATCH", f"/api/matters/{mid}",
+                 json={"changes": {"status": "On hold"}}, ok=(200, 201, 204, 409))
+    elif spec.stage == "Closed":
+        api.call(lead_id, "POST", f"/api/matters/{mid}/close",
+                 json={"outcome": "Completed — dummy firm closed file"}, ok=(200, 201, 204, 409))
+    elif spec.stage == "Archived":
+        api.call(lead_id, "POST", f"/api/matters/{mid}/close",
+                 json={"outcome": "Archived after retention review"}, ok=(200, 201, 204, 409))
+        api.call(lead_id, "POST", f"/api/matters/{mid}/archive", ok=(200, 201, 204, 409))
+
+    say(f"matter {spec.stage}: {spec.title} → {mid}")
+    return matter if isinstance(matter, dict) else api.call(lead_id, "GET", f"/api/matters/{mid}")
+
+
+def upload_batch(api: Api, who: str, *, matter_id: str | None = None, container_kind: str = "matter",
+                 container_id: str | None = None, files: list[tuple[str, str, bytes]],
+                 folder_prefix: str | None = None) -> list[str]:
+    if not files:
+        return []
+    data = {}
+    if matter_id:
+        data["matter_id"] = matter_id
+    if container_kind:
+        data["container_kind"] = container_kind
+    if container_id:
+        data["container_id"] = container_id
+    if folder_prefix:
+        data["folder_prefix"] = folder_prefix
+    multipart = [("files", (name, blob, mime)) for name, mime, blob in files]
+    batch = api.call(who, "POST", "/api/uploads/batches", data=data, files=multipart)
+    batch_id = batch.get("batch_id") or (batch.get("batch") or {}).get("batch_id")
+    api.call(who, "POST", f"/api/uploads/batches/{batch_id}/run")
+    doc_ids = []
+    for _ in range(120):
+        info = api.call(who, "GET", f"/api/uploads/batches/{batch_id}")
+        rows = (info.get("batch") or info).get("files") or []
+        if rows and all(r.get("status") in ("indexed", "duplicate", "failed", "rejected", "skipped") for r in rows):
+            for r in rows:
+                if r.get("document_id"):
+                    doc_ids.append(r["document_id"])
+                    SUMMARY["documents"] += 1
+                elif r.get("status") not in ("duplicate",):
+                    say(f"  upload {r.get('filename')}: {r.get('status')} {r.get('error') or ''}")
+            return doc_ids
+        time.sleep(0.5)
+    say(f"  batch {batch_id} still processing")
+    return doc_ids
+
+
+def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: random.Random) -> list[str]:
+    mid = matter["matter_id"]
+    who = ids[spec.lead]
+    # Closed/archived matters refuse edits — reopen briefly for seeding.
+    reopened = False
+    status = (matter.get("status") or "").lower()
+    if status in ("closed", "archived"):
+        api.call(who, "POST", f"/api/matters/{mid}/unarchive",
+                 json={"reason": "Dummy-firm seed: file working papers"}, ok=(200, 201, 204, 400, 409, 422))
+        api.call(who, "POST", f"/api/matters/{mid}/reopen",
+                 json={"reason": "Dummy-firm seed: file working papers"}, ok=(200, 201, 204, 400, 409, 422))
+        reopened = True
+    if spec.flagged == "acme":
+        pack = acme_special_docs() + matter_document_pack(spec, rng=rng)
+    else:
+        pack = matter_document_pack(spec, rng=rng)
+    # dedupe by filename within this run
+    seen = set()
+    unique = []
+    for name, mime, blob, folder in pack:
+        if name in seen:
+            continue
+        seen.add(name)
+        unique.append((name, mime, blob, folder))
+    # Skip files that already exist on the matter
+    existing = api.call(who, "GET", f"/api/documents?matter_id={mid}&limit=200")
+    titles = {d["title"] for d in (existing.get("items") or [])}
+    todo = [(n, m, b, f) for n, m, b, f in unique if n.replace(".docx", "").replace(".xlsx", "") not in titles
+            and n not in titles]
+    if not todo and titles:
+        return [d["document_id"] for d in (existing.get("items") or [])]
+
+    doc_ids = []
+    chunk = 12
+    for i in range(0, len(todo), chunk):
+        part = todo[i:i + chunk]
+        # group by folder
+        by_folder: dict[str, list] = {}
+        for name, mime, blob, folder in part:
+            by_folder.setdefault(folder, []).append((name, mime, blob))
+        for folder, files in by_folder.items():
+            api.call(who, "POST", f"/api/workspaces/matter/{mid}/folders",
+                     json={"path": folder}, ok=(200, 201, 204, 409, 403))
+            ids_up = upload_batch(api, who, matter_id=mid, files=files, folder_prefix=folder)
+            doc_ids.extend(ids_up)
+    if reopened:
+        api.call(who, "POST", f"/api/matters/{mid}/close",
+                 json={"outcome": "Completed — dummy firm closed file"}, ok=(200, 201, 204, 409))
+        if spec.stage == "Archived":
+            api.call(who, "POST", f"/api/matters/{mid}/archive", ok=(200, 201, 204, 409))
+    return doc_ids
+
+
+def seed_emails(api: Api, ids: dict[str, str], matter_id: str, lead: str, titles: list[str]) -> None:
+    who = ids[lead]
+    api.call(who, "POST", f"/api/mail/matters/{matter_id}/address", ok=(200, 201, 204, 409))
+    helena = ("Helena Voss", f"helena.voss@{DOMAIN}")
+    priya = ("Priya Menon", f"priya.menon@{DOMAIN}")
+    for i, subj in enumerate(titles):
+        when = days_ago(80 - i * 3)
+        msg_id = f"<{matter_id[-8:]}-{i}@harbourchambers.int>"
+        att = None
+        if i % 3 == 0:
+            att = (f"Attachment — {subj[:30]}.docx",
+                   docx_bytes(f"Attachment to {subj}", [f"Filed beside the email on matter {matter_id}.",
+                                                        "Figures must match the matter pleadings."]))
+        data = eml_bytes(subj, priya if i % 2 else helena, [helena if i % 2 else priya],
+                         when, f"Thread update {i+1} on this matter.\n\nRegards,\nHarbour team",
+                         msg_id, attachment=att)
+        upload_batch(api, who, matter_id=matter_id, files=[(f"{subj[:50]}.eml", "message/rfc822", data)])
+        SUMMARY["emails"] += 1
+
+
+def seed_calendar(api: Api, ids: dict[str, str], matters: list[tuple[dict, object]]) -> None:
+    rng = random.Random(120)
+    open_matters = [(m, s) for m, s in matters if s.stage == "Open"]
+    # 120 deadlines
+    for i in range(120):
+        m, s = open_matters[i % len(open_matters)]
+        who = ids[s.lead]
+        due = (date.today() - timedelta(days=90)) + timedelta(days=i * 2)
+        status = "open"
+        if i < 15:
+            status = "done"
+        elif i < 25:
+            status = "open"  # missed: due in the past, still open
+            due = date.today() - timedelta(days=10 + (i % 10))
+        title = f"Deadline {i+1}: {s.title.split('—')[-1].strip()[:40]}"
+        # Idempotency: skip if this exact title already exists on the firm.
+        from app.config import settings as _settings
+        from app.db.connection import connect as _connect
+        from app.db.firm_context import use_firm as _use_firm
+        with _use_firm(_settings.default_firm_id), _connect("system", fallback_firm=_settings.default_firm_id) as _c:
+            if _c.execute("SELECT 1 FROM court_deadlines WHERE firm_id=%s AND title=%s",
+                          (_settings.default_firm_id, title)).fetchone():
+                continue
+        kind = rng.choice(["hearing", "filing", "limitation", "compliance"])
+        body = {
+            "matter_id": m["matter_id"],
+            "title": title,
+            "kind": kind,
+            "due_date": due.isoformat(),
+            "owner_member_id": who,
+            "status": status,
+        }
+        made = api.call(who, "POST", "/api/calendar/deadlines", json=body, ok=(200, 201, 409))
+        SUMMARY["deadlines"] += 1
+        if (i % 4 == 0 and kind in ("hearing", "filing", "limitation")
+                and isinstance(made, dict) and (made.get("id") or made.get("deadline_id"))):
+            did = made.get("id") or made.get("deadline_id")
+            confirmer = next((ids[t] for t in s.team if t in ids and ids[t] != who), who)
+            api.call(confirmer, "POST", f"/api/calendar/deadlines/{did}/confirm",
+                     ok=(200, 201, 409, 403, 422))
+    # 40 events
+    for i in range(40):
+        m, s = open_matters[i % len(open_matters)]
+        who = ids[s.lead]
+        start = days_ago(30) + timedelta(days=i * 4)
+        title = f"Meeting {i+1}: {s.title.split('—')[-1].strip()[:40]}"
+        api.call(who, "POST", "/api/calendar/events", json={
+            "title": title,
+            "starts_at": start.isoformat(),
+            "ends_at": (start + timedelta(hours=1)).isoformat(),
+            "matter_id": m["matter_id"],
+            "kind": "meeting",
+            "attendees": [who],
+        }, ok=(200, 201, 409, 422))
+        SUMMARY["events"] += 1
+    # feed token for one person
+    api.call(ids["helena.voss"], "POST", "/api/calendar/feed",
+             json={"show_restricted": False}, ok=(200, 201, 409))
+
+
+def seed_governance(api: Api, ids: dict[str, str], client_ids: dict[str, str],
+                    matter_map: dict[str, dict], doc_index: dict[str, list[str]]) -> None:
+    risk = ids["sofia.alvarez"]
+    records = ids["nina.sørensen"]
+    records2 = ids["tapas.banerjee"]
+    # retention schedules
+    for name, years in (("Litigation — 10 years from close", 10),
+                        ("Transactional — 7 years from close", 7),
+                        ("Advisory — 5 years from close", 5)):
+        api.call(records, "POST", "/api/records/schedules",
+                 json={"name": name, "years": years, "starts_from": "closed", "action": "review"},
+                 ok=(200, 201, 409))
+    # legal holds on two flagged matters
+    for flag, hold_name in (("hold_a", "Hold — Cascade tariff petition"),
+                            ("hold_b", "Hold — Ridgeway injunction")):
+        mid = next((matter_map[t]["matter_id"] for t, sp in
+                    ((k, next(s for s in MATTERS if s.title == k)) for k in matter_map)
+                    if False), None)
+    hold_matters = [m for title, m in matter_map.items()
+                    if any(s.flagged in ("hold_a", "hold_b") and s.title == title for s in MATTERS)]
+    if len(hold_matters) >= 2:
+        api.call(records, "POST", "/api/records/holds", json={
+            "name": "Dummy firm — Cascade and Ridgeway holds",
+            "reason": "Regulatory investigation: preserve all work product.",
+            "matter_ids": [hold_matters[0]["matter_id"], hold_matters[1]["matter_id"]],
+        }, ok=(200, 201, 409))
+    # declare 5 records on Acme docs
+    acme = matter_map.get(ACME_TITLE)
+    if acme:
+        docs = doc_index.get(ACME_TITLE) or []
+        for did in docs[:5]:
+            api.call(ids["helena.voss"], "POST", f"/api/records/documents/{did}/declare",
+                     json={"reason": "Closing set — declare as record"}, ok=(200, 201, 409))
+    # disposals: 3 waiting, 1 completed
+    closed = [matter_map[t] for t in matter_map if any(s.title == t and s.stage == "Closed" for s in MATTERS)]
+    for i, m in enumerate(closed[:4]):
+        disp = api.call(records, "POST", f"/api/records/matters/{m['matter_id']}/disposition",
+                        json={"action": "destroy"}, ok=(200, 201, 409))
+        if i == 0 and isinstance(disp, dict) and disp.get("disposition_id") or (disp or {}).get("id"):
+            did = disp.get("disposition_id") or disp.get("id")
+            api.call(records2, "POST", f"/api/records/dispositions/{did}/decision",
+                     json={"approve": True}, ok=(200, 201, 409))
+    # opposing wall
+    acme_c = client_ids.get("Acme Technologies Private Limited")
+    nb_c = client_ids.get(NORTHBRIDGE)
+    if acme_c and nb_c:
+        walls = api.call(risk, "GET", "/api/access/opposing-walls")
+        if not any(w.get("name") == WALL_NAME for w in (walls.get("items") or [])):
+            body = {"name": WALL_NAME, "reason": "Firm acts for Company and, separately, for the buyer's fund.",
+                    "label_a": "Acme team", "label_b": "Northbridge team",
+                    "side_a": [{"scope": "client", "id": acme_c}],
+                    "side_b": [{"scope": "client", "id": nb_c}]}
+            preview = api.call(risk, "POST", "/api/access/opposing-walls/preview", json=body, ok=(200, 201))
+            both = (preview or {}).get("both") or (preview or {}).get("on_both") or []
+            if both:
+                # Default to Acme (a); force Northbridge lead onto side b.
+                body["keep"] = {p["member_id"]: "a" for p in both}
+                body["keep"][ids["arjun.nair"]] = "b"
+            # Ensure Arjun is not still staffed on Acme before the wall.
+            api.call(ids["helena.voss"], "DELETE",
+                     f"/api/matters/{matter_map[ACME_TITLE]['matter_id']}/team/{ids['arjun.nair']}",
+                     ok=(200, 201, 204, 404, 409))
+            api.call(risk, "POST", "/api/access/opposing-walls", json=body)
+            say("opposing-team wall created")
+            code = api.http.get(f"/api/matters/{matter_map[ACME_TITLE]['matter_id']}",
+                                headers={"X-Member-Id": ids["arjun.nair"]}).status_code
+            say(f"Arjun → Acme status {code}")
+            if code != 404:
+                bug(f"wall leak: Arjun got {code} on Acme (expected 404)")
+    # client wall on Blue Harbor
+    bh = client_ids.get("Blue Harbor Bank N.V.")
+    if bh:
+        api.call(risk, "POST", f"/api/access/clients/{bh}/screens",
+                 json={"member_id": ids["yuki.tanaka"], "reason": "Client wall: personal conflict declared."},
+                 ok=(200, 201, 409))
+    # two screened individuals on open matters
+    for title, person in ((ACME_TITLE, "lucas.moreau"),
+                          ("Cascade Utilities — tariff petition before APTEL", "amina.elsayed")):
+        m = matter_map.get(title)
+        if m:
+            api.call(risk, "POST", f"/api/access/matters/{m['matter_id']}/screens",
+                     json={"member_id": ids[person], "reason": "Screened: prior contrary mandate."},
+                     ok=(200, 201, 409))
+    # three open access requests
+    for title, requester in (("Restricted: Cascade internal investigation", "thomas.beck"),
+                             ("Restricted: Blue Harbor insider trading inquiry", "priya.menon"),
+                             (ACME_TITLE, "elena.petrov")):
+        m = matter_map.get(title)
+        if not m:
+            continue
+        # requester may not see restricted — request via risk creating? Use a person who can see to proxy...
+        # Access requests: any caller who can see the matter. For restricted, use a team member to file on behalf? 
+        # API: POST as someone who can see. For outsider requests, use open matter.
+        api.call(ids.get(requester, ids["thomas.beck"]), "POST",
+                 f"/api/access/matters/{m['matter_id']}/requests",
+                 json={"reason": "Need read access for supporting research.", "level": "read"},
+                 ok=(200, 201, 403, 404, 409))
+    # share links
+    if acme and doc_index.get(ACME_TITLE):
+        docs = doc_index[ACME_TITLE]
+        who = ids["helena.voss"]
+        for i, did in enumerate(docs[:3]):
+            api.call(who, "POST", "/api/sharing/links", json={
+                "document_ids": [did], "days": 14, "allow_download": False,
+                "passcode": "Harbour28" if i == 0 else None,
+                "title": f"Acme share link {i+1}",
+                "recipient": "Outside counsel (demo)",
+            }, ok=(200, 201, 409))
+        # expired — create with days=1 then we cannot backdate; note limitation
+        SUMMARY["notes"].append("Share-link expiry cannot be backdated via API; created short-lived link instead of truly expired.")
+        api.call(who, "POST", "/api/sharing/links", json={
+            "document_ids": [docs[0]], "days": 1, "title": "Acme short-lived share (stand-in for expired)",
+            "recipient": "Expired demo",
+        }, ok=(200, 201, 409))
+        # withdraw one
+        links = api.call(who, "GET", f"/api/sharing/documents/{docs[1]}/links")
+        live = [l for l in (links.get("items") or []) if not l.get("withdrawn_at")]
+        if live:
+            lid = live[0].get("link_id") or live[0].get("id")
+            api.call(who, "POST", f"/api/sharing/links/{lid}/withdraw", ok=(200, 201, 204, 409))
+        # upload requests
+        api.call(who, "POST", "/api/sharing/upload-requests",
+                 json={"matter_id": acme["matter_id"]}, ok=(200, 201, 409))
+        api.call(who, "POST", "/api/sharing/upload-requests",
+                 json={"matter_id": matter_map[NORTHBRIDGE_MATTER]["matter_id"]}, ok=(200, 201, 409))
+    # webhook (API requires https)
+    wh = api.call(ids["clara.dufour"], "POST", "/api/integrations/webhooks", json={
+        "name": "Dummy firm local receiver",
+        "url": "https://127.0.0.1:9876/hooks/precentis",
+        "events": ["document.created", "matter.opened"],
+    }, ok=(200, 201, 409, 422))
+    if isinstance(wh, dict) and wh.get("_status") == 422:
+        SUMMARY["notes"].append("Webhook create requires https://; seeded https://127.0.0.1:9876 (local receiver may need TLS).")
+        bug(f"webhook create: {wh.get('_body')}")
+    # practice sync sample
+    svc = ids["svc.practice"]
+    api.call(svc, "PUT", "/api/integrations/practice/demo-pms/clients/PMS-ACME-001",
+             json={"name": "Acme Technologies Private Limited"}, ok=(200, 201, 409))
+
+
+def seed_workspaces(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) -> None:
+    km = ids["leila.nasser"]
+    # personal libraries for 12 people
+    lib_people = [k for k in ids if not k.startswith("svc.")][:12]
+    for local in lib_people:
+        who = ids[local]
+        files = [(f"Library note {j+1} — {local}.docx",
+                  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                  docx_bytes(f"Personal note {local} {j+1}",
+                             [f"Working notes for {local}.", "Tagged: research, draft."]))
+                 for j in range(4)]
+        upload_batch(api, who, container_kind="library", container_id=who, files=files,
+                     folder_prefix="Notes")
+    # firm templates
+    tmpl_files = []
+    for i in range(30):
+        paras = [f"Firm template {i+1}.", "Replace [Client Name], [Matter Title], [Date].",
+                 "Placeholders: [placeholders] [Jurisdiction] [Claim Amount]."]
+        tmpl_files.append((f"Firm template {i+1:02d}.docx",
+                           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                           docx_bytes(f"Firm template {i+1}", paras)))
+    for i in range(0, 30, 10):
+        upload_batch(api, km, container_kind="firm", container_id="templates", files=tmpl_files[i:i+10],
+                     folder_prefix="Precedents" if i < 20 else "Engagement")
+    # projects
+    for title, kind, linked, archived in PROJECTS:
+        existing = api.call(ids["helena.voss"], "GET", "/api/projects", params={"q": title[:40]})
+        items = existing.get("items") or existing.get("projects") or []
+        if any(p.get("title") == title for p in items):
+            SUMMARY["projects"] += 1
+            continue
+        body = {"title": title, "description": f"{kind} project for the dummy firm"}
+        if linked and linked in matter_map and not linked.startswith("Restricted:"):
+            body["matter_id"] = matter_map[linked]["matter_id"]
+        made = api.call(ids["helena.voss"], "POST", "/api/projects", json=body,
+                        ok=(200, 201, 404, 409, 422))
+        if isinstance(made, dict) and made.get("_status") in (404, 422):
+            # Retry without matter link
+            body.pop("matter_id", None)
+            made = api.call(ids["helena.voss"], "POST", "/api/projects", json=body,
+                            ok=(200, 201, 404, 409, 422))
+        if isinstance(made, dict) and made.get("_status") == 404:
+            bug("POST /api/projects returned 404 — FEATURE_PROJECTS may be off")
+            break
+        SUMMARY["projects"] += 1
+    # playbooks
+    for title, scope, kind in PLAYBOOKS:
+        who = km if scope != "personal" else ids["helena.voss"]
+        body: dict = {
+            "title": title,
+            "kind": kind,
+            "summary": f"Dummy-firm {scope} playbook",
+            "body_md": "## Steps\n\n1. Confirm the matter team.\n2. File the working papers.\n3. Record the outcome.\n",
+        }
+        if kind == "columns":
+            body["columns"] = [
+                {"label": "Party", "question": "Who is the named party?", "answer_format": "text"},
+                {"label": "Amount", "question": "What amount is stated?", "answer_format": "money"},
+                {"label": "Date", "question": "What date is material?", "answer_format": "date"},
+            ]
+        api.call(who, "POST", "/api/playbooks", json=body, ok=(200, 201, 404, 409, 422))
+    # tabular reviews
+    for i, (title, m) in enumerate(list(matter_map.items())[:12]):
+        if title.startswith("Restricted:"):
+            continue
+        api.call(ids["helena.voss"], "POST", "/api/tabular/reviews", json={
+            "title": f"Review {i+1}: {title[:40]}",
+            "kind": "matter",
+            "id": m["matter_id"],
+            "run": False,
+        }, ok=(200, 201, 404, 409, 422))
+
+
+def seed_knowledge(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) -> None:
+    count = 0
+    for title, m in matter_map.items():
+        spec = next((s for s in MATTERS if s.title == title), None)
+        if not spec or spec.stage == "Pending":
+            continue
+        who = ids[spec.lead]
+        for j in range(3):
+            if count >= 200:
+                break
+            api.call(who, "POST", f"/api/matters/{m['matter_id']}/arguments", json={
+                "issue": (spec.issues[0] if spec.issues else f"Issue {j+1}")[:120],
+                "position": f"Position {j+1} for {title[:40]}",
+                "argument": f"Argument text grounded in the matter facts for {title}. Claim {spec.claim or 'n/a'} {spec.currency}.",
+            }, ok=(200, 201, 409))
+            count += 1
+        if count >= 200:
+            break
+    # notes / timeline / pins / follows on selected matters
+    for title in list(matter_map.keys())[:15]:
+        m = matter_map[title]
+        spec = next(s for s in MATTERS if s.title == title)
+        who = ids[spec.lead]
+        if title in list(matter_map.keys())[:10]:
+            api.call(who, "POST", f"/api/matters/{m['matter_id']}/notes",
+                     json={"text": f"Matter note on {title}: next step is the forthcoming hearing or filing.",
+                           "pinned": True}, ok=(200, 201, 409))
+        api.call(who, "POST", f"/api/matters/{m['matter_id']}/events", json={
+            "occurred_on": (date.today() - timedelta(days=30)).isoformat(),
+            "title": "File opened / key milestone",
+            "detail": f"Timeline entry for {title}",
+            "kind": "milestone",
+        }, ok=(200, 201, 409))
+        api.call(who, "PUT", f"/api/matters/{m['matter_id']}/pin", ok=(200, 201, 204, 409))
+        api.call(who, "PUT", f"/api/me/follows/matter/{m['matter_id']}", ok=(200, 201, 204, 409))
+    api.call(ids["helena.voss"], "POST", "/api/me/saved-searches", json={
+        "name": "Open indemnity docs", "kind": "documents", "params": {"q": "indemnity"},
+    }, ok=(200, 201, 409))
+
+
+def plant_credentials(ids: dict[str, str]) -> None:
+    """Write passwords + TOTP secrets via app.auth (no admin API for known TOTP)."""
+    from app.auth import passwords, totp
+    from app.auth.key_vault import get_key_vault
+    from app.config import settings
+    from app.db.connection import connect
+    from app.db.firm_context import use_firm
+
+    firm_id = settings.default_firm_id
+    vault = get_key_vault()
+    hashed = passwords.hash_password(DEV_PASSWORD)
+    lines = [f"Dummy firm accounts — firm {firm_id}",
+             f"Password (all): {DEV_PASSWORD}",
+             "TOTP: python scripts/totp_code.py <secret>", ""]
+    with use_firm(firm_id), connect("system", fallback_firm=firm_id) as conn:
+        conn.execute("""INSERT INTO firm_settings (firm_id, key, value) VALUES (%s, 'auth.password_enabled', 'true'::jsonb)
+                        ON CONFLICT (firm_id, key) DO UPDATE SET value = EXCLUDED.value""", (firm_id,))
+        conn.execute("""INSERT INTO firm_settings (firm_id, key, value) VALUES (%s, 'auth.require_mfa', 'true'::jsonb)
+                        ON CONFLICT (firm_id, key) DO UPDATE SET value = EXCLUDED.value""", (firm_id,))
+        for local, mid in ids.items():
+            if local.startswith("svc."):
+                continue
+            email = f"{local}@{DOMAIN}"
+            conn.execute("""INSERT INTO member_credentials (member_id, firm_id, password_hash) VALUES (%s, %s, %s)
+                            ON CONFLICT (member_id) DO UPDATE SET password_hash = EXCLUDED.password_hash,
+                            failed_count = 0, locked_until = NULL""", (mid, firm_id, hashed))
+            secret = totp.new_secret()
+            conn.execute("""INSERT INTO member_totp (member_id, firm_id, secret_enc, confirmed_at, last_step)
+                            VALUES (%s, %s, %s, now(), 0)
+                            ON CONFLICT (member_id) DO UPDATE SET secret_enc = EXCLUDED.secret_enc,
+                            confirmed_at = now(), last_step = 0""",
+                         (mid, firm_id, vault.encrypt_key(secret)))
+            lines += [f"{local} <{email}> {mid}", f"  secret: {secret}", ""]
+        conn.commit()
+    out = ROOT / "var" / "dummy-firm-accounts.txt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out.chmod(0o600)
+    say(f"credentials written to {out}")
+
+
+def write_gold() -> None:
+    path = ROOT / "evals" / "dummy_firm_gold.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        for q, gold, matter in GOLD_QUESTIONS:
+            f.write(json.dumps({"question": q, "gold_answer": gold, "matter_title": matter, "must_abstain": False}) + "\n")
+        for q in ABSTAIN_QUESTIONS:
+            f.write(json.dumps({"question": q, "gold_answer": None, "must_abstain": True}) + "\n")
+    say(f"wrote {path}")
+
+
+def write_ids(matter_map: dict, ids: dict, client_ids: dict) -> None:
+    path = ROOT / "var" / "dummy-firm-ids.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "people": SUMMARY["people"],
+        "clients": client_ids,
+        "matters": {t: m.get("matter_id") for t, m in matter_map.items()},
+        "member_local": ids,
+        "summary": {k: v for k, v in SUMMARY.items() if k != "people"},
+    }, indent=2, default=str), encoding="utf-8")
+    say(f"ids → {path}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--base", default="http://127.0.0.1:8070")
+    ap.add_argument("--force-db", action="store_true")
+    ap.add_argument("--skip-docs", action="store_true", help="structure only (faster)")
+    args = ap.parse_args()
+    refuse_wrong_db(args.force_db)
+
+    api = Api(args.base)
+    # Resolve admin: Clara from create_firm, or first firm_admin
+    from app.config import settings
+    from app.db.connection import connect
+    from app.db.firm_context import use_firm
+    with use_firm(settings.default_firm_id), connect("system", fallback_firm=settings.default_firm_id) as conn:
+        row = conn.execute(
+            "SELECT member_id FROM members WHERE lower(email)=%s",
+            (f"clara.dufour@{DOMAIN}",),
+        ).fetchone()
+        if not row:
+            row = conn.execute(
+                "SELECT m.member_id FROM members m JOIN member_roles r USING (member_id) "
+                "WHERE r.role_key='firm_admin' LIMIT 1"
+            ).fetchone()
+        if not row:
+            sys.exit("no firm_admin on the clone; run scripts/create_firm.py first")
+        admin = row["member_id"]
+
+    # Health
+    api.call(admin, "GET", "/api/system/health")
+    say(f"seeding against {args.base} as {admin}")
+
+    ids = ensure_people(api, admin)
+    # Prefer clara from ids
+    admin = ids.get("clara.dufour", admin)
+    ensure_teams(api, admin, ids)
+    client_ids = ensure_clients(api, ids["sofia.alvarez"], ids["helena.voss"], ids)
+
+    # Create matters (partners / risk open them so matters.create is always present)
+    matter_map: dict[str, dict] = {}
+    role_cycle = ["Associate", "Counsel", "Junior", "Paralegal", "Associate"]
+    roles_by_local = {p[0]: p[7] for p in PEOPLE}
+    templates = resolve_templates(api, ids["helena.voss"])
+    say(f"templates: {templates}")
+    for spec in MATTERS:
+        if spec.client not in client_ids:
+            say(f"skip matter (no client): {spec.title}")
+            continue
+        lead = ids[spec.lead]
+        team = []
+        for i, local in enumerate(spec.team):
+            if local in ids:
+                team.append((ids[local], role_cycle[i % len(role_cycle)]))
+        lead_roles = roles_by_local.get(spec.lead, ())
+        if "risk_compliance" in lead_roles:
+            creator = ids["sofia.alvarez"]
+        elif "partner" in lead_roles or "firm_admin" in lead_roles:
+            creator = lead
+        else:
+            creator = ids["helena.voss"]
+        m = ensure_matter(api, creator, lead, team, client_ids[spec.client], spec, ids["sofia.alvarez"], templates)
+        if m and m.get("matter_id"):
+            matter_map[spec.title] = m
+            SUMMARY["matters"][spec.title] = m["matter_id"]
+
+    # Related matters
+    for spec in MATTERS:
+        if spec.related and spec.title in matter_map and spec.related in matter_map:
+            api.call(ids[spec.lead], "POST", f"/api/matters/{matter_map[spec.title]['matter_id']}/related",
+                     json={"related_matter_id": matter_map[spec.related]["matter_id"], "relation": "related"},
+                     ok=(200, 201, 409))
+
+    doc_index: dict[str, list[str]] = {}
+    if not args.skip_docs:
+        rng = random.Random(1200)
+        for spec in MATTERS:
+            if spec.title not in matter_map or spec.doc_count <= 0:
+                continue
+            if spec.stage in ("Pending",):
+                continue
+            docs = seed_matter_docs(api, ids, matter_map[spec.title], spec, rng)
+            doc_index[spec.title] = docs
+            say(f"docs on {spec.title}: {len(docs)}")
+
+        # versions / checkout / privacy on Acme
+        if ACME_TITLE in matter_map and doc_index.get(ACME_TITLE):
+            who = ids["priya.menon"]
+            spa = None
+            listing = api.call(who, "GET", f"/api/documents?matter_id={matter_map[ACME_TITLE]['matter_id']}&limit=200")
+            for d in listing.get("items") or []:
+                if d["title"].startswith("Share Purchase Agreement"):
+                    spa = d
+                    break
+            if spa:
+                for v in range(2, 5):
+                    api.call(who, "POST", f"/api/documents/{spa['document_id']}/versions", json={
+                        "title": spa["title"],
+                        "body": f"SPA version {v}. Indemnity discussions ongoing. Cap proposals: 25% (seller) vs 60% (Helena).",
+                        "note": f"Version {v} — negotiation markup",
+                    }, ok=(200, 201, 409))
+                state = api.call(who, "GET", f"/api/editor/documents/{spa['document_id']}/checkout")
+                if not (state and (state.get("checked_out") or state.get("checkout"))):
+                    api.call(who, "POST", f"/api/editor/documents/{spa['document_id']}/checkout",
+                             json={"note": "Marking up 7.2 and 7.5", "days": 3})
+                    say("Priya checked out SPA")
+            docs = listing.get("items") or []
+            # Privacy changes must be by the author or matter manager (Helena).
+            mgr = ids["helena.voss"]
+            for d in docs[3:6]:
+                api.call(mgr, "PUT", f"/api/editor/documents/{d['document_id']}/privacy",
+                         json={"visibility": "private"}, ok=(200, 201, 204, 409, 422, 403))
+            for d in docs[6:10]:
+                api.call(mgr, "PUT", f"/api/editor/documents/{d['document_id']}/privacy",
+                         json={"visibility": "restricted", "share_with": [mgr]},
+                         ok=(200, 201, 204, 409, 422, 403))
+            for d in docs[1:6]:
+                api.call(ids["thomas.beck"], "POST", f"/api/editor/documents/{d['document_id']}/checkout",
+                         json={"note": "Review", "days": 7}, ok=(200, 201, 409, 400, 422, 403))
+            SUMMARY["notes"].append("Checkout overdue: API only accepts days 1–90 from now; cannot create past due_at (editor.py checkout).")
+
+        # emails on 25 matters
+        email_matters = [s for s in MATTERS if s.stage == "Open" and s.title in matter_map][:25]
+        for i, spec in enumerate(email_matters):
+            n = 6
+            titles = [f"{spec.title.split('—')[-1].strip()[:30]} — email {j+1}" for j in range(n)]
+            try:
+                seed_emails(api, ids, matter_map[spec.title]["matter_id"], spec.lead, titles)
+            except SystemExit as exc:
+                bug(f"email seed on {spec.title}: {exc}")
+                continue
+
+    seed_calendar(api, ids, [(matter_map[s.title], s) for s in MATTERS if s.title in matter_map])
+    seed_workspaces(api, ids, matter_map)
+    seed_knowledge(api, ids, matter_map)
+    seed_governance(api, ids, client_ids, matter_map, doc_index)
+    plant_credentials(ids)
+    # plan-26 test accounts
+    import subprocess
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "create_test_accounts.py"),
+                    "--firm", settings.default_firm_id, "--password", DEV_PASSWORD], check=False)
+    write_gold()
+    write_ids(matter_map, ids, client_ids)
+
+    print(json.dumps({
+        "people": len(SUMMARY["people"]),
+        "clients": len(client_ids),
+        "matters": len(matter_map),
+        "documents": SUMMARY["documents"],
+        "emails": SUMMARY["emails"],
+        "deadlines": SUMMARY["deadlines"],
+        "events": SUMMARY["events"],
+        "projects": SUMMARY["projects"],
+        "bugs": SUMMARY["bugs"],
+        "notes": SUMMARY["notes"],
+    }, indent=2))
+    print("done")
+
+
+if __name__ == "__main__":
+    main()

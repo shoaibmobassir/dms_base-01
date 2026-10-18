@@ -129,8 +129,29 @@ def main() -> None:
             conn.execute("""INSERT INTO firm_settings (firm_id, key, value) VALUES (%s, %s, %s::jsonb)
                             ON CONFLICT (firm_id, key) DO UPDATE SET value = EXCLUDED.value""", (a.firm, key, value))
 
-        matters = conn.execute("""SELECT m.matter_id, m.matter_code, m.title FROM matters m
-                                  WHERE m.firm_id = %s AND m.status = 'Open' ORDER BY m.matter_id LIMIT 2""", (a.firm,)).fetchall()
+        # Two open matters the manager can hold together. Skip a second matter that sits on the
+        # other side of an opposing-team wall from the first (that would screen the manager from both).
+        open_matters = conn.execute("""SELECT m.matter_id, m.matter_code, m.title, m.client_id FROM matters m
+                                       WHERE m.firm_id = %s AND m.status = 'Open' ORDER BY m.matter_id""", (a.firm,)).fetchall()
+        matters: list = []
+        for m in open_matters:
+            if len(matters) >= 2:
+                break
+            if not matters:
+                matters.append(m)
+                continue
+            opposed = conn.execute(
+                """SELECT 1
+                     FROM opposing_wall_sides a
+                     JOIN opposing_wall_sides b ON b.wall_id = a.wall_id AND b.side <> a.side
+                     JOIN opposing_walls w ON w.wall_id = a.wall_id AND w.ended_at IS NULL
+                    WHERE a.scope = 'client' AND b.scope = 'client'
+                      AND a.scope_id = %s AND b.scope_id = %s""",
+                (matters[0]["client_id"], m["client_id"]),
+            ).fetchone()
+            if opposed:
+                continue
+            matters.append(m)
         team = conn.execute("SELECT team_id, name FROM teams WHERE firm_id = %s AND kind = 'practice' ORDER BY team_id LIMIT 1", (a.firm,)).fetchone()
         hashed = passwords.hash_password(password)
         ids: dict[str, str] = {}

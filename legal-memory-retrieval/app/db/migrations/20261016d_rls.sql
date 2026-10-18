@@ -181,6 +181,9 @@ DECLARE
     ];
 BEGIN
     FOREACH t IN ARRAY tenant_tables LOOP
+        IF to_regclass(format('public.%I', t)) IS NULL THEN
+            CONTINUE;
+        END IF;
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('DROP POLICY IF EXISTS firm_isolation ON %I', t);
         EXECUTE format($p$CREATE POLICY firm_isolation ON %I TO precentis_app
