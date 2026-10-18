@@ -26,6 +26,8 @@ const ALL_FEATURES = {
   // …and assume a matter opens as soon as it is created (the MVP default asks for a conflict check first).
   FIRM_SETTING_DEFAULTS: JSON.stringify({ "matters.require_conflict_check": false, "matters.closed_read_only": false, "documents.require_version_comment": false, "walls.two_person_removal": false }),
 };
+// Four API processes × three DB logins must fit under Postgres's local max_connections (100).
+const E2E_POOLS = { DB_POOL_MIN_SIZE: "1", DB_POOL_MAX_SIZE: "6" };
 // Anchored to the file name: a checkout's own folder may contain "mvp-".
 const MVP_SPECS = /[\\/]mvp-[^\\/]*\.spec\.ts$/;
 
@@ -64,7 +66,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       // Models are cached locally; offline mode stops a flaky network from stalling their load.
-      env: { AUTH_ENABLED: "false", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", ...ALL_FEATURES, WEBHOOKS_ALLOW_PRIVATE: "true" },
+      env: { AUTH_ENABLED: "false", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", ...ALL_FEATURES, ...E2E_POOLS, WEBHOOKS_ALLOW_PRIVATE: "true" },
     },
     {
       command: `${python} -m uvicorn app.api.main:app --port ${MVP_PORT}`,
@@ -78,6 +80,7 @@ export default defineConfig({
         FIRM_SETTING_DEFAULTS: "",
         // The webhook spec's receiver listens on this machine, over plain http.
         WEBHOOKS_ALLOW_PRIVATE: "true",
+        ...E2E_POOLS,
       },
     },
     {
@@ -91,6 +94,7 @@ export default defineConfig({
         HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", WEBHOOKS_ALLOW_PRIVATE: "true", OIDC_ISSUER: "",
         FEATURE_ASSISTANT: "true", // the Word add-in's API
         PUBLIC_BASE_URL: `http://127.0.0.1:${SIGNIN_PORT}`,
+        ...E2E_POOLS,
       },
     },
     {
@@ -117,6 +121,7 @@ export default defineConfig({
         SESSION_COOKIE_SECURE: "false",
         ALLOW_API_KEY_BROWSER_LOGIN: "false",
         WEBHOOKS_ALLOW_PRIVATE: "true",
+        ...E2E_POOLS,
       },
     },
   ],
