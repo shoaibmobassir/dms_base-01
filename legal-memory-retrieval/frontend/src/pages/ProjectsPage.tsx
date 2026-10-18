@@ -58,7 +58,7 @@ export function ProjectsPage() {
       />
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-[240px] flex-1">
-          <SearchField value={q} onChange={setQ} placeholder="Find a project" testId="projects-search" />
+          <SearchField value={q} onChange={setQ} placeholder="Find a project" testId="projects-search" label="Find a project" />
         </div>
         <Segmented
           label="Whose"

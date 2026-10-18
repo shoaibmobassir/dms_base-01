@@ -191,7 +191,7 @@ export function DocumentsPage() {
       <SearchReadout search={documents.data?.search} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <SearchField value={query} onChange={setQuery} placeholder="Search documents (try type:order status:final)" testId="documents-search" />
+          <SearchField value={query} onChange={setQuery} placeholder="Search documents (try type:order status:final)" testId="documents-search" label="Search documents" />
         </div>
         <div className="flex items-center gap-2">
           <SearchHelp kind="document" onPick={(example) => setQuery((q) => `${q} ${example}`.trim())} />

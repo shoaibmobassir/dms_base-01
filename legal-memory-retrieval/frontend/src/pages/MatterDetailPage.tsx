@@ -164,7 +164,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             )}
             <IfFeature feature="ask">
               <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask">
-                Ask about this matter
+                <span className="sm:hidden">Ask</span><span className="hidden sm:inline">Ask about this matter</span>
               </Action>
             </IfFeature>
             <FollowButton type="matter" id={m.matter_id} following={!!m.following} iconOnly />

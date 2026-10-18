@@ -166,11 +166,12 @@ function Shell({ children }: { children: ReactNode }) {
     <InspectorProvider>
       <ConfirmProvider>
       <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:text-paper"
+        <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:text-paper"
           data-testid="skip-link">
           Skip to content
         </a>
         <aside
+          aria-label="Navigation"
           className="relative hidden shrink-0 border-r border-border lg:block"
           style={{ width: sidebarCollapsed ? 68 : sidebar.width }}
         >
@@ -233,9 +234,12 @@ function BootError({ message }: { message: string }) {
   const { retryBoot } = useApp();
   return (
     <Centered>
-      <div className="w-full max-w-lg">
-        <ErrorState title="The firm's API is not reachable" description={message} onRetry={retryBoot} />
-      </div>
+      <main className="w-full max-w-lg">
+        <h1 className="sr-only">Precentis could not start</h1>
+        <ErrorState title="Precentis could not reach the firm's server"
+          description="Check your connection and try again. If it keeps happening, tell your administrator."
+          details={message} onRetry={retryBoot} />
+      </main>
     </Centered>
   );
 }

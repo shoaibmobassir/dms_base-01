@@ -109,7 +109,7 @@ export function MattersPage() {
       <SearchReadout search={matters.data?.search} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <SearchField value={query} onChange={setQuery} placeholder="Search words, or narrow: status:open client:00901 lead:voss" testId="matters-search" />
+          <SearchField value={query} onChange={setQuery} placeholder="Search words, or narrow: status:open client:00901 lead:voss" testId="matters-search" label="Search matters" />
         </div>
         <SearchHelp kind="matter" onPick={(example) => setQuery(`${query} ${example}`.trim())} />
         <div className="flex flex-wrap items-center gap-1.5">
@@ -201,11 +201,17 @@ export function MattersPage() {
                     <div>
                       <div className="font-mono-id text-xs text-muted-foreground">{m.matter_number || m.matter_code}</div>
                       <div className="text-foreground">{m.title}</div>
+                      {/* On a phone the other columns are hidden: client and status ride under the title. */}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground md:hidden">
+                        <span>{m.client_name || "No client"}</span>
+                        <StatusLabel status={m.status || "Open"} className="text-xs" />
+                      </div>
                     </div>
                   ),
                 },
                 {
                   key: "client",
+                  secondary: true,
                   header: "Client",
                   sortKey: "client",
                   render: (m) => (
@@ -237,6 +243,7 @@ export function MattersPage() {
                 {
                   key: "status",
                   header: "Status",
+                  secondary: true,
                   sortKey: "status",
                   render: (m) => <StatusLabel status={m.status || "Open"} />,
                 },

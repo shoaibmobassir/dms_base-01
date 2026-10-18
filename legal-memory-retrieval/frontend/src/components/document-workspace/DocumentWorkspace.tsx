@@ -578,6 +578,7 @@ function WorkspaceFrame({
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {isMd && leftOpen && (
           <aside
+            aria-label="Document outline"
             className="flex w-64 shrink-0 flex-col border-r border-border bg-card"
             data-testid="document-left-rail"
           >
@@ -631,6 +632,7 @@ function WorkspaceFrame({
 
         {isLg && rightOpen && (
           <aside
+            aria-label="Details, history and comments"
             className="flex w-80 shrink-0 flex-col border-l border-border bg-card"
             data-testid="document-right-rail"
           >
@@ -865,7 +867,7 @@ function Toolbar({
   return (
     <header className="shrink-0 border-b border-border bg-card" data-testid="document-toolbar">
       {/* Identity bar: what this is, and what can be done with it. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-2.5 pt-3">
+      <div className="flex items-start gap-x-3 px-3 pb-2 pt-3">
       <button
         type="button"
         className="inline-flex shrink-0 self-start rounded-md p-2 text-muted-foreground hover:bg-secondary"
@@ -875,7 +877,7 @@ function Toolbar({
         <Icon name="view_sidebar" style={{ fontSize: 20 }} />
       </button>
 
-      <div className={cn("min-w-0 flex-1", compact ? "basis-[calc(100%-3rem)]" : "basis-[calc(100%-3rem)] lg:basis-[24rem]")}>
+      <div className={cn("min-w-0 flex-1", "basis-0")}>
         <h1 className="truncate font-display text-xl leading-tight text-ink" data-testid="document-title" title={doc.title}>
           {doc.title}
         </h1>
@@ -911,7 +913,20 @@ function Toolbar({
         <ReaderNote documentId={doc.document_id} matter={!!doc.matter_id} owner={doc.author_name} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-1.5" data-testid="document-actions">
+      <button
+        type="button"
+        className="inline-flex shrink-0 self-start rounded-md p-2 text-muted-foreground hover:bg-secondary"
+        aria-label={rightOpen ? "Hide panel" : "Show panel"}
+        onClick={onToggleRight}
+      >
+        <Icon name="right_panel_open" style={{ fontSize: 20 }} />
+      </button>
+      </div>
+
+      {/* Its own row under the title; on a phone one row that scrolls sideways, so the document starts high on the screen. */}
+      <div className={cn("flex items-center gap-1.5 px-3 pb-2.5 max-sm:overflow-x-auto max-sm:[&>*]:shrink-0",
+        // a narrow frame (the Word add-in pane) scrolls the row like a phone does
+        compact ? "overflow-x-auto [&>*]:shrink-0" : "sm:flex-wrap sm:pl-14")} data-testid="document-actions">
         {/* What people come to a document to do. */}
         {doc.has_original && doc.can_download !== false && (
           <Button
@@ -948,7 +963,8 @@ function Toolbar({
         {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
         {doc.matter_id && <DocumentRecordControl documentId={doc.document_id} record={doc.record} />}
         <DocumentMoreMenu doc={doc} />
-        {!surface.word_editor ? null : <IfCanEdit documentId={doc.document_id}>{/word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
+        {/* Edit leads the row (order-first), so it is never the button that wraps out of sight. */}
+        {!surface.word_editor ? null : <IfCanEdit documentId={doc.document_id}><span className="order-first inline-flex">{/word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
           // A Word file has one Edit: the Word editor (tables, footnotes, tracked changes). The text-only editor stays
           // reachable for quick wording changes.
           <span className="inline-flex">
@@ -985,18 +1001,7 @@ function Toolbar({
               <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
             </Link>
           </Button>
-        )}</IfCanEdit>}
-        {/* The side panel's switch travels with the actions, so it never ends up alone on a line. */}
-        <button
-          type="button"
-          className="inline-flex shrink-0 rounded-md p-2 text-muted-foreground hover:bg-secondary"
-          aria-label={rightOpen ? "Hide panel" : "Show panel"}
-          onClick={onToggleRight}
-        >
-          <Icon name="right_panel_open" style={{ fontSize: 20 }} />
-        </button>
-      </div>
-
+        )}</span></IfCanEdit>}
       </div>
 
       {/* Reader bar: moving through the pages shown below. */}

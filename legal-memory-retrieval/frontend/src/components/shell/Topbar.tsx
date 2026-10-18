@@ -197,7 +197,7 @@ export function Topbar({
       <button
         type="button"
         onClick={onOpenSidebar}
-        className="text-muted-foreground hover:text-foreground lg:hidden"
+        className="-ml-2 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground lg:hidden"
         aria-label="Open navigation"
         data-testid="mobile-nav-toggle"
       >

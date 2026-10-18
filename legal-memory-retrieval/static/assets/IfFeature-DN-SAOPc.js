@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-DKj5X9O4.js";import{mr as t}from"./index-C-W35py1.js";var n=e();function r({feature:e,children:r,fallback:i=null}){return(0,n.jsx)(n.Fragment,{children:t()[e]?r:i})}export{r as t};

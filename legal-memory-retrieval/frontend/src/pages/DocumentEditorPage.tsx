@@ -1,3 +1,4 @@
+import { WayOn } from "@/components/common/WayOn";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -207,7 +208,7 @@ export function DocumentEditorPage() {
   });
   if (model.isPending) return <p className="p-8 text-sm text-muted-foreground">Opening the document…</p>;
   if (model.isError || !model.data) {
-    return <EmptyState icon="search_off" title="Document not found" description="It does not exist or is outside your access scope." />;
+    return <EmptyState icon="search_off" title="Document not found" description="It does not exist, or it is outside what you may see." action={<WayOn here="documents" />} />;
   }
   return <EditorWorkspace key={model.data.base_version_id} model={model.data} />;
 }

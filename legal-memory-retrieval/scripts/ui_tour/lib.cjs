@@ -64,9 +64,11 @@ const STATE = path.join(ROOT, "var", "ui-tour-state", new URL(BASE).port || "80"
 fs.mkdirSync(STATE, { recursive: true })
 
 async function signIn(browser, who, { viewport = { width: 1440, height: 900 } } = {}) {
+  // Phones and tablets are touch screens: emulate that, so pointer: coarse rules and touch layouts are what we see.
+  const touch = viewport.width < 1024 ? { hasTouch: true, isMobile: true } : {}
   const stateFile = path.join(STATE, `state-${who}.json`)
   if (fs.existsSync(stateFile) && Date.now() - fs.statSync(stateFile).mtimeMs < 6 * 3600e3) {
-    const ctx = await browser.newContext({ viewport, storageState: stateFile })
+    const ctx = await browser.newContext({ viewport, ...touch, storageState: stateFile })
     // Ask the server from a page on its own origin (a blank page cannot send the session cookie).
     const probe = await ctx.newPage()
     const ok = await probe.request.get(BASE + "/api/auth/session").then((r) => r.ok()).catch(() => false)
@@ -77,7 +79,7 @@ async function signIn(browser, who, { viewport = { width: 1440, height: 900 } } 
   const { password, people } = accounts()
   const p = people[who]
   for (let attempt = 0; attempt < 3; attempt++) {
-    const ctx = await browser.newContext({ viewport })
+    const ctx = await browser.newContext({ viewport, ...touch })
     const page = await ctx.newPage()
     await page.goto(BASE + "/ui/login")
     await page.getByLabel("Work email").first().fill(p.email)

@@ -219,7 +219,7 @@
         to { opacity: 1; }
     }
     @media (prefers-reduced-motion: reduce) {
-        .animate-rise, .animate-fade { animation: none !important; }
+        .animate-rise, .animate-fade, .animate-pulse, [class*="animate-in"], [class*="animate-out"] { animation: none !important; }
         * { transition-duration: 0.001ms !important; }
     }
 }
@@ -248,4 +248,11 @@
   margin-top: 0.15rem;
   font: 500 11px/1.3 ui-sans-serif, system-ui, sans-serif;
   color: var(--warning-ink);
+}
+
+/* On touch screens, small controls get a finger-sized hit area without changing how they look (WCAG 2.5.8). */
+@media (pointer: coarse) {
+    input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px; }
+    button, [role="button"], [role="tab"], a[role="menuitem"] { min-height: 40px; }
+    button:has(> .material-symbols-outlined:only-child) { min-width: 40px; }
 }

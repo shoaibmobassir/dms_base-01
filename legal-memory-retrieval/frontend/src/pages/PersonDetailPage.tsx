@@ -54,7 +54,7 @@ export function PersonDetailPage() {
               getRowKey={(m) => m.matter_id}
               onRowClick={(m) => navigate(`/matters/${m.matter_id}`)}
               rows={matters}
-              empty={<EmptyState title="No matters in your scope" description="This person's matters are either none or outside your access scope." />}
+              empty={<EmptyState title="No matters you can see" description="This person is on no matters, or only on matters you cannot open." />}
               columns={[
                 {
                   key: "matter",

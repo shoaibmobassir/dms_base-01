@@ -53,6 +53,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
           <tr className="border-b border-border">
             {selection && getRowKey && (
               <th className="w-10 py-3 pr-2 text-left">
+                <label className="-my-2 -ml-2 flex h-8 w-8 cursor-pointer items-center justify-center">
                 <input
                   type="checkbox"
                   aria-label="Select all rows on this page"
@@ -68,6 +69,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
                   }}
                   className="h-4 w-4 accent-[var(--wine)]"
                 />
+                </label>
               </th>
             )}
             {columns.map((c, ci) => (
@@ -87,7 +89,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
                   <button
                     type="button"
                     onClick={() => onSort({ key: c.sortKey!, dir: sort?.key === c.sortKey && sort?.dir === "asc" ? "desc" : "asc" })}
-                    className={cn("inline-flex items-center gap-1 hover:text-foreground", sort?.key === c.sortKey && "text-foreground")}
+                    className={cn("-my-1 inline-flex min-h-8 items-center gap-1 hover:text-foreground", sort?.key === c.sortKey && "text-foreground")}
                     data-testid={`sort-${c.sortKey}`}
                   >
                     {c.header}
@@ -129,6 +131,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
               >
                 {selection && getRowKey && (
                   <td className="w-10 py-4 pr-2 align-top" onClick={(e) => e.stopPropagation()}>
+                    <label className="-my-2 -ml-2 flex h-8 w-8 cursor-pointer items-center justify-center">
                     <input
                       type="checkbox"
                       aria-label={`Select ${selection.label(row)}`}
@@ -142,6 +145,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
                       }}
                       className="h-4 w-4 accent-[var(--wine)]"
                     />
+                    </label>
                   </td>
                 )}
                 {columns.map((c, ci) => (
