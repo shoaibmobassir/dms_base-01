@@ -443,3 +443,21 @@ def test_the_headings_of_a_read_document_are_one_source():
     heads = next(s for s in sources if s.key == "doc-0#headings")
     assert heads.text.split("\n") == ["EMPLOYMENT AGREEMENT", "1. Parties", "5. Remuneration"]
     assert all(line in text for line in heads.text.split("\n"))  # every line is verbatim from the document
+
+
+def test_verifier_falls_back_to_azure_when_bedrock_refuses_its_key(monkeypatch):
+    """A rejected Bedrock key must not fail every statement as "not verified"."""
+    import httpx
+
+    from app.grounding import verifier_llm
+    from app.llm import azure_openai_client, bedrock_client
+
+    def refused(*a, **k):
+        raise httpx.HTTPStatusError("401", request=httpx.Request("POST", "http://x"),
+                                    response=httpx.Response(401))
+
+    monkeypatch.setattr(bedrock_client, "bedrock_configured", lambda: True)
+    monkeypatch.setattr(bedrock_client, "chat_complete", refused)
+    monkeypatch.setattr(azure_openai_client, "azure_configured", lambda: True)
+    monkeypatch.setattr(azure_openai_client, "chat_complete", lambda *a, **k: {"content": '{"ok": true}'})
+    assert verifier_llm("moonshotai.kimi-k2.5")([{"role": "user", "content": "x"}]) == '{"ok": true}'
