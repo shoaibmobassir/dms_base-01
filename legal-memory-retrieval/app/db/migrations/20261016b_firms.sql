@@ -158,6 +158,10 @@ DECLARE
     ];
 BEGIN
     FOREACH t IN ARRAY tenant_tables LOOP
+        -- Optional research / legacy tables (docs_chunks, docs_files, …) may be absent on a fresh database.
+        IF to_regclass(format('public.%I', t)) IS NULL THEN
+            CONTINUE;
+        END IF;
         -- A constant default fills the existing rows without rewriting them (audit_events refuses updates).
         EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS firm_id TEXT NOT NULL DEFAULT ''FIRM-00001'' REFERENCES firms (firm_id)', t);
         EXECUTE format('ALTER TABLE %I ALTER COLUMN firm_id SET DEFAULT current_firm_id()', t);
