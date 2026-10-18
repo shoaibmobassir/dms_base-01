@@ -31,7 +31,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-10">
-      <PageHeader compact title="Settings" subtitle="Your identity, the firm, and how this deployment is configured." />
+      <PageHeader compact title="Settings" subtitle="Your profile and what you may do, how you sign in, your keys and mailboxes, and how you see the app." />
 
       <section className="max-w-2xl">
         <SectionLabel>Profile</SectionLabel>
@@ -40,7 +40,7 @@ export function SettingsPage() {
             <PersonAvatar person={{ name: me.name, initials: initials(me.name) }} size={56} />
             <div>
               <div className="font-display text-2xl text-ink">{me.name}</div>
-              <div className="text-sm text-muted-foreground">{[me.role, me.office, me.member_id].filter(Boolean).join(" · ")}</div>
+              <div className="text-sm text-muted-foreground">{[me.role, me.office].filter(Boolean).join(" · ")}</div>
             </div>
           </div>
         )}

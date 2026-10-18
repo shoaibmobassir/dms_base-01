@@ -1,3 +1,4 @@
+import { WayOn } from "@/components/common/WayOn";
 import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "@/api/client";
@@ -33,7 +34,8 @@ export function QueryState<T>({
             <EmptyState
               icon="lock"
               title="Not found"
-              description="This record does not exist or is outside your access scope."
+              description="This record does not exist, or it is outside what you may see. The address may be old."
+              action={<WayOn />}
             />
           )}
         </>

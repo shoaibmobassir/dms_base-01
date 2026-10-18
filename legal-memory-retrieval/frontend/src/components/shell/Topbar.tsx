@@ -225,7 +225,7 @@ export function Topbar({
         className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-wine/40 md:max-w-sm md:flex-none"
       >
         <Icon name="search" style={{ fontSize: 18 }} />
-        <span className="flex-1 text-left">Search Precentis…</span>
+        <span className="flex-1 truncate whitespace-nowrap text-left">Search<span className="hidden sm:inline"> Precentis…</span></span>
         <kbd className="hidden rounded border border-border bg-secondary px-1.5 py-0.5 font-mono-id text-xs text-muted-foreground sm:inline">
           {IS_MAC ? "⌘K" : "Ctrl K"}
         </kbd>

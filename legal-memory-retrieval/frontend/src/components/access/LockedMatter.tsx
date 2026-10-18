@@ -1,3 +1,4 @@
+import { WayOn } from "@/components/common/WayOn";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { requestAccess, useMatterAccessStatus } from "@/api/access";
@@ -16,7 +17,7 @@ export function LockedMatter({ matterId }: { matterId: string }) {
 
   if (status.isPending) return <p className="text-sm text-muted-foreground">Checking access…</p>;
   if (status.isError || !status.data) {
-    return <EmptyState icon="search_off" title="Matter not found" description="It does not exist or is outside your access scope." />;
+    return <EmptyState icon="search_off" title="Matter not found" description="It does not exist, or it is outside what you may see. The address may be old." action={<WayOn here="matters" />} />;
   }
   const s = status.data;
   const submit = async () => {

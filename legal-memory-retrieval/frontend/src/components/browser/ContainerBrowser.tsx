@@ -765,7 +765,7 @@ function EmptyContainer({ kind, canEdit, onUpload, onTemplate, hint }: {
   const copy: Record<WorkspaceKind, { title: string; edit: string; read: string }> = {
     matter: { title: "No documents on this matter yet", edit: "Add the first documents; they are numbered and kept with their versions.", read: "Documents filed on this matter appear here." },
     project: { title: "Nothing in this project yet", edit: "Upload files, start one from a firm template, or add documents from your matters with “Add to a matter or project…”.", read: "Documents added to this project appear here." },
-    library: { title: "Your library is empty", edit: "Drafts, notes and research that do not belong to a matter yet. Only you see them, plus anyone you share a file with. They are never in firm search or Ask the Firm.", read: "Files shared with you appear below." },
+    library: { title: "Your library is empty", edit: "Upload a draft, a note or some research, or start from a firm template. It stays private to you until you share it or move it to a matter.", read: "Files shared with you appear below." },
     firm: { title: "No templates yet", edit: "Upload approved starting points here, or use “Copy into firm templates…” on a good matter document.", read: "Your knowledge managers add templates; ask them for the ones you need." },
   };
   const c = copy[kind];

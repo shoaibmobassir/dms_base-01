@@ -9,6 +9,7 @@ export function NotFoundPage() {
   const { pathname } = useLocation();
   return (
     <div className="py-16" data-testid="not-found">
+      <h1 className="sr-only">Page not found</h1>
       <EmptyState
         icon="explore_off"
         title="There is nothing at this address"

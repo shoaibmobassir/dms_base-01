@@ -55,7 +55,7 @@ export function AskComposer({
             className="w-full resize-none bg-transparent font-display text-xl leading-snug text-ink placeholder:font-sans placeholder:text-lg placeholder:font-normal placeholder:text-muted-foreground focus:outline-none"
           />
         </div>
-        <div className="flex items-center justify-between px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
           {scopeLabel ? (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-wine-soft px-2.5 py-1 text-xs font-semibold text-wine">
               <Icon name="target" style={{ fontSize: 15 }} /> {scopeLabel}
@@ -68,7 +68,7 @@ export function AskComposer({
             onClick={() => submit()}
             disabled={!q.trim()}
             data-testid="ask-submit"
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.98] disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100"
+            className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.98] disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100"
           >
             {followUpOf ? "Ask follow-up" : "Ask the Firm"} <Icon name="arrow_forward" style={{ fontSize: 16 }} />
           </button>
