@@ -27,6 +27,15 @@ function accounts() {
       secret: block.match(/authenticator secret: (\S+)/)[1],
     }
   }
+  // The dummy firm's people (plan 28), by first name: helena, arjun, clara, sofia…
+  const extra = process.env.DUMMY_ACCOUNTS
+  if (extra && fs.existsSync(extra)) {
+    const t = fs.readFileSync(extra, "utf8")
+    const pw = t.match(/^Password \(all\): (.+)$/m)?.[1].trim()
+    for (const m of t.matchAll(/^(\S+?)\.\S* <([^>]+)> MEM-\d+\n\s+secret: (\S+)/gm)) {
+      people[m[1].normalize("NFD").replace(/[^a-z]/g, "")] = { email: m[2], secret: m[3], password: pw }
+    }
+  }
   return { password, people }
 }
 
@@ -51,7 +60,7 @@ function totp(secret, offset = 0) {
 
 // Signed-in sessions are shared by every run (and every agent), so one person signs in once per few hours:
 // an authenticator code works once, and two runs signing in at the same moment would refuse each other.
-const STATE = path.join(ROOT, "var", "ui-tour-state")
+const STATE = path.join(ROOT, "var", "ui-tour-state", new URL(BASE).port || "80")
 fs.mkdirSync(STATE, { recursive: true })
 
 async function signIn(browser, who, { viewport = { width: 1440, height: 900 } } = {}) {
@@ -73,7 +82,7 @@ async function signIn(browser, who, { viewport = { width: 1440, height: 900 } } 
     await page.goto(BASE + "/ui/login")
     await page.getByLabel("Work email").first().fill(p.email)
     await page.locator('[data-testid="sign-in-email"] button[type=submit]').click()
-    await page.getByLabel("Password").fill(password)
+    await page.getByLabel("Password").fill(p.password || password)
     await page.locator('[data-testid="sign-in-password"] button[type=submit]').click()
     await page.getByLabel("Authenticator code").fill(totp(p.secret))
     await page.getByLabel("Authenticator code").press("Enter")

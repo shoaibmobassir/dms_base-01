@@ -908,7 +908,7 @@ function Toolbar({
           )}
           {docType && <span className="truncate">{docType}</span>}
         </div>
-        <ReaderNote documentId={doc.document_id} matter={!!doc.matter_id} owner={doc.home_kind === "library" ? doc.author_name : null} />
+        <ReaderNote documentId={doc.document_id} matter={!!doc.matter_id} owner={doc.author_name} />
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-1.5" data-testid="document-actions">
@@ -986,16 +986,17 @@ function Toolbar({
             </Link>
           </Button>
         )}</IfCanEdit>}
+        {/* The side panel's switch travels with the actions, so it never ends up alone on a line. */}
+        <button
+          type="button"
+          className="inline-flex shrink-0 rounded-md p-2 text-muted-foreground hover:bg-secondary"
+          aria-label={rightOpen ? "Hide panel" : "Show panel"}
+          onClick={onToggleRight}
+        >
+          <Icon name="right_panel_open" style={{ fontSize: 20 }} />
+        </button>
       </div>
 
-      <button
-        type="button"
-        className="inline-flex shrink-0 self-start rounded-md p-2 text-muted-foreground hover:bg-secondary"
-        aria-label={rightOpen ? "Hide panel" : "Show panel"}
-        onClick={onToggleRight}
-      >
-        <Icon name="right_panel_open" style={{ fontSize: 20 }} />
-      </button>
       </div>
 
       {/* Reader bar: moving through the pages shown below. */}

@@ -160,6 +160,47 @@ F-23, F-60…F-63.
 icon buttons (axe via `evals/a11y_audit.cjs` if it runs against :8040, else manual); dark mode on every page in
 A–F; zoom 200 % on Home, a matter, the library; reduced motion. Re-check F-04, F-67…F-69.
 
+## 5b. Round 3: on the dummy firm (from 18 October 2026)
+
+Round 3 reviews run on the **dummy firm** (plan 28, `docs/plan/28_dummy_firm.md`): a realistic firm with 70 matters,
+~1,800 documents, deadlines, email, libraries, projects, walls and access requests, so screens are judged with real
+content instead of an empty or test-looking archive.
+
+- **Server:** `DB=dummy scripts/ui_tour/start_audit_api.sh` → port **8041** on database `legal_memory_dummy`, firm
+  `FIRM-00002`, reading the dummy worktree's object store (its files are recorded with absolute paths there). The vault
+  key it needs is in `var/dummy/vault.env` (git-ignored, never printed). Sign-in settings for that firm:
+  `DATABASE_URL=postgresql://legal:legal@localhost:55432/legal_memory_dummy DEFAULT_FIRM_ID=FIRM-00002 .venv/bin/python scripts/ui_tour/ensure_signin.py FIRM-00002`.
+- **Tools:** the same, with `BASE=http://127.0.0.1:8041 TEST_ACCOUNTS=var/dummy/test-accounts.txt
+  DUMMY_ACCOUNTS=var/dummy/dummy-firm-accounts.txt`. Sessions are kept per port (`var/ui-tour-state/8041/`).
+- **People** (use first names with `capture.cjs`): `helena` partner, leads Acme Series B; `priya` associate on Acme (has the
+  SPA checked out); `arjun` associate walled out of Acme (Acme must be "not found"), leads Northbridge; `sofia` and `owen`
+  Risk & compliance (no matter access by role; read others' private library files under audit); `clara` and `marcus`
+  firm administrators; `nina` records manager; `david` knowledge manager; `fatima` paralegal; `elena`, `isabella`,
+  `noah` read-only; plus the plan-26 `manager`, `employee`, `readonly` of this firm.
+- **Ids:** Acme Series B `MTR-2026-10001`, Northbridge `MTR-2026-10002`, ESOP intake (Pending) `MTR-2026-10071`, SPA
+  `DOC-2B35154E90`, Helena's library file `DOC-0CA19FF343`, project `PRJ-00001` (Acme diligence room), client Acme `CLI-00002`,
+  duplicate pair Meridian `CLI-00004`/`CLI-00005` (do not merge: it is the live demo). More in
+  `../dummy-firm-dataset/legal-memory-retrieval/var/dummy-firm-ids.json`.
+- **Data rules:** the dummy database is not shared with other people's work, but it is the demo: do not merge clients,
+  decide access requests or conflict checks, release check-outs, change walls or delete anything you did not create. Name
+  what you create `UI-AUDIT R3 <area>` and remove it at the end. Note test-looking **data** (titles such as
+  "Deadline 1: …", "Library note 1 — helena.voss") as a separate list for plan 28, not as UI findings.
+
+**Round 3 areas** (three agents at a time; each covers keyboard and dark mode for its own screens):
+
+1. **Getting around and what needs me** — Home, the bell, Updates (the bell, the count beside Updates and the Updates
+   page must always show the same number and the same things: check after opening the bell, after visiting Updates, and
+   after marking a missed deadline done as `helena`), search, ⌘K, Ask the Firm, Assistant empty state, sign-in.
+2. **Matters and documents** — matters list, every tab of Acme as `helena` (editor) and `elena` (reader), `arjun` on
+   Acme (not found), the document page (check-out by someone else, versions, tracked changes, comments, share), the
+   Documents list in each "Lives in" scope, Northbridge as `arjun`.
+3. **Workspaces, governance and settings** — My library, Projects, a project, Templates, the workbench; Risk's view of
+   others' private library files as `sofia` (the list marks them, the document says why and that it is recorded, nothing
+   can be copied, shown elsewhere or tagged); Calendar, Clients (conflict queue, duplicate pair), People, Settings, Admin
+   as `clara` and `sofia` (walls, requests, records as `nina`).
+
+Findings use ids `R3-<1|2|3>-<nn>`; files `var/ui-tour/r3-<n>/findings.md`.
+
 ---
 
 ## 6. Round log
@@ -168,3 +209,4 @@ A–F; zoom 200 % on Home, a matter, the library; reduced motion. Re-check F-04,
 |---|---|---|---|---|---|
 | 1 | 2026-10-17 | plan 27 (dual assessment + walkthrough) | F-01…F-85 | T1–T11 (see plan 27 §7) | 23/40 before fixes |
 | 2 | 2026-10-17 | areas A–G per §5 | → plan 27b | → plan 27b | → plan 27 §9 |
+| 3 | 2026-10-18 | areas 1–3 per §5b, on the dummy firm | → plan 27c | → plan 27c | → plan 27 §9 |

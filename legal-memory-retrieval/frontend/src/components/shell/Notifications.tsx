@@ -46,7 +46,7 @@ export function Notifications() {
           <Icon name="notifications" style={{ fontSize: 20 }} />
           {count > 0 && (
             <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-wine-fill px-1 text-xs font-semibold leading-none text-primary-foreground" data-testid="notifications-count">
-              {count > 9 ? "9+" : count}
+              {count > 99 ? "99+" : count}
             </span>
           )}
         </button>

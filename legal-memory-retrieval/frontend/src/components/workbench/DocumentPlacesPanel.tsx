@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { useCheckout } from "@/api/checkout";
 import { copyDocument, linkDocument, moveHome, unlinkDocument, useDocumentPlaces, containerHref, type Place } from "@/api/workspaces";
 import { useConfirm } from "@/components/common/Confirm";
 import { firmError } from "@/api/firm";
@@ -14,6 +15,8 @@ const PLACE_ICON: Record<Place["kind"], string> = { matter: "gavel", project: "f
 /** Where a document lives (its home) and the other workspaces it is shown in, its tags, and how to add it elsewhere. */
 export function DocumentPlacesPanel({ documentId, title }: { documentId: string; title: string }) {
   const places = useDocumentPlaces(documentId);
+  // Read only through Risk & compliance's oversight: nothing may be copied, shown elsewhere or tagged.
+  const oversight = !!useCheckout(documentId).data?.oversight;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast, me } = useApp();
@@ -33,7 +36,7 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         {data.places.map((p, i) =>
           p.hidden ? (
             <li key={`hidden-${i}`} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Icon name="lock" style={{ fontSize: 14 }} /> A workspace you cannot open
+              <Icon name="lock" style={{ fontSize: 14 }} /> {oversight && p.home ? "A private library: you read it as Risk & compliance" : "A workspace you cannot open"}
             </li>
           ) : (
             <li key={`${p.kind}:${p.id}`} className="flex items-center gap-1.5">
@@ -83,7 +86,7 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         {data.tags.system.filter((t) => t.kind === "client" || t.kind === "type").map((t) => <Chip key={t.key}>{t.label}</Chip>)}
         {data.tags.user.map((t) => <Chip key={t} tone="accent">#{t}</Chip>)}
       </div>
-      <div className="flex flex-wrap gap-1.5 pt-1">
+      {!oversight && <div className="flex flex-wrap gap-1.5 pt-1">
         {mineInLibrary && (
           <Button variant="outline" size="sm" onClick={() => setAsking("share")} data-testid="document-share">
             <Icon name="person_add" style={{ fontSize: 15 }} /> Share
@@ -103,7 +106,7 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         <Button variant="ghost" size="sm" onClick={() => setAsking("tags")}>
           <Icon name="sell" style={{ fontSize: 15 }} /> Tags
         </Button>
-      </div>
+      </div>}
 
       <TargetDialog
         open={asking === "link"}
