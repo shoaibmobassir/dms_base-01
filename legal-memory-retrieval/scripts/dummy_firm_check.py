@@ -22,6 +22,7 @@ from dummy_firm_content import (  # noqa: E402
     ACME_TITLE,
     DOMAIN,
     NORTHBRIDGE_MATTER,
+    RESTRICTED_MATTERS,
     WALL_NAME,
 )
 
@@ -77,9 +78,33 @@ def main() -> int:
             WHERE firm_id=%s AND (
               title ILIKE '%%(test copy)%%' OR title ILIKE '%%E2E-TMP%%' OR title ILIKE '%%UI-AUDIT%%'
               OR title ILIKE '%%lorem ipsum%%' OR title ~* '^share-[a-z0-9]+'
+              OR title ~ '^Library note [0-9]+ —' OR title ~ '^Deadline [0-9]+:'
             )""", (settings.default_firm_id,)).fetchone()["n"]
+        bad_deadlines = conn.execute("""
+            SELECT count(*) AS n FROM court_deadlines
+            WHERE firm_id=%s AND title ~ '^Deadline [0-9]+:'
+            """, (settings.default_firm_id,)).fetchone()["n"]
+        bad_matters = conn.execute("""
+            SELECT count(*) AS n FROM matters WHERE firm_id=%s AND title ILIKE 'Restricted:%%'
+            """, (settings.default_firm_id,)).fetchone()["n"]
         stages = {r["status"]: r["n"] for r in conn.execute(
             "SELECT status, count(*) AS n FROM matters WHERE firm_id=%s GROUP BY 1", (settings.default_firm_id,))}
+        dup_meetings = conn.execute("""
+            SELECT count(*) AS n FROM (
+              SELECT title FROM calendar_events WHERE firm_id=%s GROUP BY title, matter_id HAVING count(*) > 1
+            ) x
+            """, (settings.default_firm_id,)).fetchone()["n"]
+        svc_on_teams = conn.execute("""
+            SELECT count(*) AS n FROM team_members tm
+              JOIN teams t ON t.team_id = tm.team_id
+              JOIN members m ON m.member_id = tm.member_id
+             WHERE t.firm_id=%s AND t.kind IN ('practice','office')
+               AND (m.is_service OR m.email ILIKE 'test.%%' OR m.email ILIKE 'svc.%%')
+            """, (settings.default_firm_id,)).fetchone()["n"]
+        doc_date_span = conn.execute("""
+            SELECT count(DISTINCT doc_date) AS n FROM documents
+             WHERE firm_id=%s AND home_kind='matter' AND doc_date IS NOT NULL
+            """, (settings.default_firm_id,)).fetchone()["n"]
 
     print("counts:", json.dumps(counts, indent=2))
     print("stages:", stages)
@@ -112,6 +137,26 @@ def main() -> int:
         fail(f"{leftovers} leftover-looking document titles")
     else:
         ok("no leftover titles")
+    if bad_deadlines:
+        fail(f"{bad_deadlines} deadlines still titled 'Deadline N:'")
+    else:
+        ok("deadline titles look human")
+    if bad_matters:
+        fail(f"{bad_matters} matters still titled 'Restricted:…'")
+    else:
+        ok("no Restricted: matter titles")
+    if dup_meetings:
+        fail(f"{dup_meetings} duplicated meeting titles")
+    else:
+        ok("no duplicated meetings")
+    if svc_on_teams:
+        fail(f"{svc_on_teams} test/service accounts still on practice/office teams")
+    else:
+        ok("test/service accounts off practice teams")
+    if doc_date_span < 30:
+        fail(f"document dates only span {doc_date_span} distinct days (want ≥30)")
+    else:
+        ok(f"document dates span {doc_date_span} days")
     if counts["walls"] < 1:
         fail("no opposing wall")
     else:
@@ -121,6 +166,7 @@ def main() -> int:
     http = httpx.Client(base_url=args.base.rstrip("/"), timeout=60)
     arjun = people.get("arjun.nair")
     helena = people.get("helena.voss")
+    elena = people.get("elena.petrov")
     acme_id = matters.get(ACME_TITLE)
     if arjun and acme_id:
         r = http.get(f"/api/matters/{acme_id}", headers={"X-Member-Id": arjun})
@@ -148,7 +194,7 @@ def main() -> int:
             ok("Helena home responds")
 
     # Restricted matter absent for outsider
-    restricted = next((mid for title, mid in matters.items() if title.startswith("Restricted:")), None)
+    restricted = next((matters.get(t) for t in RESTRICTED_MATTERS if matters.get(t)), None)
     outsider = people.get("amina.elsayed")
     if restricted and outsider:
         r = http.get(f"/api/matters/{restricted}", headers={"X-Member-Id": outsider})
@@ -156,6 +202,13 @@ def main() -> int:
             fail(f"restricted leak: outsider got {r.status_code}")
         else:
             ok("restricted matter hidden (404)")
+
+    if elena and acme_id:
+        r = http.get(f"/api/matters/{acme_id}", headers={"X-Member-Id": elena})
+        if r.status_code != 200:
+            fail(f"reader Elena cannot open Acme: {r.status_code}")
+        else:
+            ok("Elena (read-only) can open Acme as a reader")
 
     if FAILS:
         print(f"\n{len(FAILS)} failure(s)")

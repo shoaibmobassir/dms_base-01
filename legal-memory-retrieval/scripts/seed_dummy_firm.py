@@ -48,6 +48,7 @@ from dummy_firm_content import (  # noqa: E402
     PEOPLE,
     PLAYBOOKS,
     PROJECTS,
+    RESTRICTED_MATTERS,
     TEAMS,
     WALL_NAME,
 )
@@ -58,6 +59,7 @@ from dummy_firm_docs import (  # noqa: E402
     docx_bytes,
     eml_bytes,
     matter_document_pack,
+    spa_version_docx,
 )
 
 SUMMARY: dict = {"people": {}, "clients": {}, "matters": {}, "documents": 0, "emails": 0,
@@ -115,27 +117,42 @@ def ensure_people(api: Api, admin: str) -> dict[str, str]:
     ids: dict[str, str] = {}
     for local, name, title, office, joined, areas, specs, roles in PEOPLE:
         email = f"{local}@{DOMAIN}"
+        is_service = local.startswith("svc.") or "integration" in roles
         mid = find_person_id_by_email(email)
         if mid:
             api.call(admin, "PUT", f"/api/admin/users/{mid}/roles", json={"roles": list(roles)})
             api.call(admin, "PATCH", f"/api/people/{mid}", json={
                 "name": name, "role": title, "office": office, "joined_year": joined,
-                "practice_areas": areas, "specializations": specs, "is_lawyer": "service" not in title.lower(),
+                "practice_areas": areas, "specializations": specs, "is_lawyer": not is_service,
             }, ok=(200, 201, 204))
             say(f"person exists {name} ({mid})")
         else:
             made = api.call(admin, "POST", "/api/people", json={
                 "name": name, "email": email, "role": title, "office": office, "joined_year": joined,
-                "practice_areas": areas, "specializations": specs, "is_lawyer": "service" not in title.lower(),
+                "practice_areas": areas, "specializations": specs, "is_lawyer": not is_service,
                 "roles": list(roles),
             })
             person = made.get("person") or made
             mid = person["member_id"]
             api.call(admin, "PUT", f"/api/admin/users/{mid}/roles", json={"roles": list(roles)})
             say(f"created {name} ({mid}) roles={','.join(roles)}")
+        if is_service:
+            _mark_service_account(mid)
         ids[local] = mid
         SUMMARY["people"][email] = mid
     return ids
+
+
+def _mark_service_account(member_id: str) -> None:
+    from app.config import settings
+    from app.db.connection import connect
+    from app.db.firm_context import use_firm
+    with use_firm(settings.default_firm_id), connect("system", fallback_firm=settings.default_firm_id) as conn:
+        conn.execute(
+            "UPDATE members SET is_service = true, is_lawyer = false WHERE member_id = %s AND firm_id = %s",
+            (member_id, settings.default_firm_id),
+        )
+        conn.commit()
 
 
 def ensure_teams(api: Api, admin: str, ids: dict[str, str]) -> dict[str, str]:
@@ -151,9 +168,13 @@ def ensure_teams(api: Api, admin: str, ids: dict[str, str]) -> dict[str, str]:
         team = made.get("team") or made
         out[name] = team["team_id"]
         say(f"team {name}")
-    # Place people on practice/office teams
+    # Practice/office teams: real fee-earners only — never service or plan-26 test accounts.
     for local, mid in ids.items():
-        person = next(p for p in PEOPLE if p[0] == local)
+        if local.startswith("svc.") or local.startswith("test."):
+            continue
+        person = next((p for p in PEOPLE if p[0] == local), None)
+        if not person:
+            continue
         office = person[3]
         areas = person[5]
         for team_name in [office] + list(areas):
@@ -351,10 +372,11 @@ def ensure_matter(api: Api, creator: str, lead_id: str, team_ids: list[tuple[str
 
 def upload_batch(api: Api, who: str, *, matter_id: str | None = None, container_kind: str = "matter",
                  container_id: str | None = None, files: list[tuple[str, str, bytes]],
-                 folder_prefix: str | None = None) -> list[str]:
+                 folder_prefix: str | None = None, doc_date: str | None = None,
+                 author_name: str | None = None) -> list[str]:
     if not files:
         return []
-    data = {}
+    data: dict = {}
     if matter_id:
         data["matter_id"] = matter_id
     if container_kind:
@@ -363,6 +385,13 @@ def upload_batch(api: Api, who: str, *, matter_id: str | None = None, container_
         data["container_id"] = container_id
     if folder_prefix:
         data["folder_prefix"] = folder_prefix
+    profile: dict = {}
+    if doc_date:
+        profile["doc_date"] = doc_date
+    if author_name:
+        profile["author_name"] = author_name
+    if profile:
+        data["profile"] = json.dumps(profile)
     multipart = [("files", (name, blob, mime)) for name, mime, blob in files]
     batch = api.call(who, "POST", "/api/uploads/batches", data=data, files=multipart)
     batch_id = batch.get("batch_id") or (batch.get("batch") or {}).get("batch_id")
@@ -400,34 +429,37 @@ def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: ran
         pack = acme_special_docs() + matter_document_pack(spec, rng=rng)
     else:
         pack = matter_document_pack(spec, rng=rng)
-    # dedupe by filename within this run
+    # Pack rows are (name, mime, blob, folder[, doc_date]).
     seen = set()
     unique = []
-    for name, mime, blob, folder in pack:
+    for row in pack:
+        name, mime, blob, folder = row[0], row[1], row[2], row[3]
+        doc_date = row[4] if len(row) > 4 else None
         if name in seen:
             continue
         seen.add(name)
-        unique.append((name, mime, blob, folder))
-    # Skip files that already exist on the matter
+        unique.append((name, mime, blob, folder, doc_date))
     existing = api.call(who, "GET", f"/api/documents?matter_id={mid}&limit=200")
     titles = {d["title"] for d in (existing.get("items") or [])}
-    todo = [(n, m, b, f) for n, m, b, f in unique if n.replace(".docx", "").replace(".xlsx", "") not in titles
-            and n not in titles]
+    todo = [(n, m, b, f, dd) for n, m, b, f, dd in unique
+            if n.replace(".docx", "").replace(".xlsx", "") not in titles and n not in titles]
     if not todo and titles:
         return [d["document_id"] for d in (existing.get("items") or [])]
 
+    author_name = next((p[1] for p in PEOPLE if p[0] == spec.lead), None)
     doc_ids = []
-    chunk = 12
-    for i in range(0, len(todo), chunk):
-        part = todo[i:i + chunk]
-        # group by folder
-        by_folder: dict[str, list] = {}
-        for name, mime, blob, folder in part:
-            by_folder.setdefault(folder, []).append((name, mime, blob))
-        for folder, files in by_folder.items():
-            api.call(who, "POST", f"/api/workspaces/matter/{mid}/folders",
-                     json={"path": folder}, ok=(200, 201, 204, 409, 403))
-            ids_up = upload_batch(api, who, matter_id=mid, files=files, folder_prefix=folder)
+    by_key: dict[tuple, list] = {}
+    for name, mime, blob, folder, doc_date in todo:
+        key = (folder, doc_date.isoformat() if doc_date else "")
+        by_key.setdefault(key, []).append((name, mime, blob))
+    for (folder, doc_date_s), files in by_key.items():
+        api.call(who, "POST", f"/api/workspaces/matter/{mid}/folders",
+                 json={"path": folder}, ok=(200, 201, 204, 409, 403))
+        for i in range(0, len(files), 12):
+            ids_up = upload_batch(
+                api, who, matter_id=mid, files=files[i:i + 12], folder_prefix=folder,
+                doc_date=doc_date_s or None, author_name=author_name,
+            )
             doc_ids.extend(ids_up)
     if reopened:
         api.call(who, "POST", f"/api/matters/{mid}/close",
@@ -457,10 +489,30 @@ def seed_emails(api: Api, ids: dict[str, str], matter_id: str, lead: str, titles
         SUMMARY["emails"] += 1
 
 
+def _title_exists(table: str, title: str) -> bool:
+    from app.config import settings as _settings
+    from app.db.connection import connect as _connect
+    from app.db.firm_context import use_firm as _use_firm
+    with _use_firm(_settings.default_firm_id), _connect("system", fallback_firm=_settings.default_firm_id) as _c:
+        return bool(_c.execute(
+            f"SELECT 1 FROM {table} WHERE firm_id=%s AND title=%s LIMIT 1",
+            (_settings.default_firm_id, title),
+        ).fetchone())
+
+
 def seed_calendar(api: Api, ids: dict[str, str], matters: list[tuple[dict, object]]) -> None:
     rng = random.Random(120)
     open_matters = [(m, s) for m, s in matters if s.stage == "Open"]
-    # 120 deadlines
+    actions = [
+        ("hearing", "Hearing — {short}"),
+        ("filing", "Filing — {short}"),
+        ("limitation", "Limitation — {short}"),
+        ("compliance", "Compliance — {short}"),
+        ("hearing", "Case management conference — {short}"),
+        ("filing", "Reply deadline — {short}"),
+        ("compliance", "Regulatory return — {short}"),
+        ("filing", "Disclosure exchange — {short}"),
+    ]
     for i in range(120):
         m, s = open_matters[i % len(open_matters)]
         who = ids[s.lead]
@@ -469,18 +521,16 @@ def seed_calendar(api: Api, ids: dict[str, str], matters: list[tuple[dict, objec
         if i < 15:
             status = "done"
         elif i < 25:
-            status = "open"  # missed: due in the past, still open
+            status = "open"
             due = date.today() - timedelta(days=10 + (i % 10))
-        title = f"Deadline {i+1}: {s.title.split('—')[-1].strip()[:40]}"
-        # Idempotency: skip if this exact title already exists on the firm.
-        from app.config import settings as _settings
-        from app.db.connection import connect as _connect
-        from app.db.firm_context import use_firm as _use_firm
-        with _use_firm(_settings.default_firm_id), _connect("system", fallback_firm=_settings.default_firm_id) as _c:
-            if _c.execute("SELECT 1 FROM court_deadlines WHERE firm_id=%s AND title=%s",
-                          (_settings.default_firm_id, title)).fetchone():
-                continue
-        kind = rng.choice(["hearing", "filing", "limitation", "compliance"])
+        kind, tmpl = actions[i % len(actions)]
+        short = s.title.split("—")[-1].strip()[:48]
+        title = tmpl.format(short=short)
+        # Disambiguate when the same matter gets several of the same action.
+        if i >= len(open_matters):
+            title = f"{title} ({1 + i // len(open_matters)})"
+        if _title_exists("court_deadlines", title):
+            continue
         body = {
             "matter_id": m["matter_id"],
             "title": title,
@@ -497,12 +547,23 @@ def seed_calendar(api: Api, ids: dict[str, str], matters: list[tuple[dict, objec
             confirmer = next((ids[t] for t in s.team if t in ids and ids[t] != who), who)
             api.call(confirmer, "POST", f"/api/calendar/deadlines/{did}/confirm",
                      ok=(200, 201, 409, 403, 422))
-    # 40 events
+    meeting_kinds = [
+        "Team catch-up — {short}",
+        "Client call — {short}",
+        "Settlement conference — {short}",
+        "Strategy meeting — {short}",
+        "Counsel conference — {short}",
+    ]
     for i in range(40):
         m, s = open_matters[i % len(open_matters)]
         who = ids[s.lead]
         start = days_ago(30) + timedelta(days=i * 4)
-        title = f"Meeting {i+1}: {s.title.split('—')[-1].strip()[:40]}"
+        short = s.title.split("—")[-1].strip()[:48]
+        title = meeting_kinds[i % len(meeting_kinds)].format(short=short)
+        if i >= len(open_matters):
+            title = f"{title} ({1 + i // len(open_matters)})"
+        if _title_exists("calendar_events", title):
+            continue
         api.call(who, "POST", "/api/calendar/events", json={
             "title": title,
             "starts_at": start.isoformat(),
@@ -512,7 +573,6 @@ def seed_calendar(api: Api, ids: dict[str, str], matters: list[tuple[dict, objec
             "attendees": [who],
         }, ok=(200, 201, 409, 422))
         SUMMARY["events"] += 1
-    # feed token for one person
     api.call(ids["helena.voss"], "POST", "/api/calendar/feed",
              json={"show_restricted": False}, ok=(200, 201, 409))
 
@@ -659,18 +719,31 @@ def seed_governance(api: Api, ids: dict[str, str], client_ids: dict[str, str],
 
 def seed_workspaces(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) -> None:
     km = ids["leila.nasser"]
-    # personal libraries for 12 people
-    lib_people = [k for k in ids if not k.startswith("svc.")][:12]
-    for local in lib_people:
-        who = ids[local]
-        files = [(f"Library note {j+1} — {local}.docx",
-                  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                  docx_bytes(f"Personal note {local} {j+1}",
-                             [f"Working notes for {local}.", "Tagged: research, draft."]))
-                 for j in range(4)]
-        upload_batch(api, who, container_kind="library", container_id=who, files=files,
-                     folder_prefix="Notes")
-    # firm templates
+    lib_topics = ("Indemnity research", "Hearing prep", "Closing checklist", "Disclosure queries")
+    lib_people = [p for p in PEOPLE if not p[0].startswith("svc.")][:12]
+    for local, name, *_rest in lib_people:
+        who = ids.get(local)
+        if not who:
+            continue
+        first = name.split()[0]
+        files = []
+        for j, topic in enumerate(lib_topics):
+            fname = f"{topic} — {first}.docx"
+            files.append((
+                fname,
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                docx_bytes(f"{topic} ({first})",
+                           [f"Personal working notes for {name}.", f"Focus: {topic.lower()}.",
+                            "Tagged: research, draft."]),
+            ))
+        # Skip if the library already has these titles (idempotent).
+        existing = api.call(who, "GET", f"/api/workspaces/library/{who}/items",
+                            ok=(200, 404, 409))
+        have = {it.get("title") for it in ((existing or {}).get("items") or [])} if isinstance(existing, dict) else set()
+        files = [f for f in files if f[0] not in have and f[0].replace(".docx", "") not in have]
+        if files:
+            upload_batch(api, who, container_kind="library", container_id=who, files=files,
+                         folder_prefix="Notes", author_name=name)
     tmpl_files = []
     for i in range(30):
         paras = [f"Firm template {i+1}.", "Replace [Client Name], [Matter Title], [Date].",
@@ -681,7 +754,6 @@ def seed_workspaces(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) 
     for i in range(0, 30, 10):
         upload_batch(api, km, container_kind="firm", container_id="templates", files=tmpl_files[i:i+10],
                      folder_prefix="Precedents" if i < 20 else "Engagement")
-    # projects
     for title, kind, linked, archived in PROJECTS:
         existing = api.call(ids["helena.voss"], "GET", "/api/projects", params={"q": title[:40]})
         items = existing.get("items") or existing.get("projects") or []
@@ -689,12 +761,11 @@ def seed_workspaces(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) 
             SUMMARY["projects"] += 1
             continue
         body = {"title": title, "description": f"{kind} project for the dummy firm"}
-        if linked and linked in matter_map and not linked.startswith("Restricted:"):
+        if linked and linked in matter_map and linked not in RESTRICTED_MATTERS:
             body["matter_id"] = matter_map[linked]["matter_id"]
         made = api.call(ids["helena.voss"], "POST", "/api/projects", json=body,
                         ok=(200, 201, 404, 409, 422))
         if isinstance(made, dict) and made.get("_status") in (404, 422):
-            # Retry without matter link
             body.pop("matter_id", None)
             made = api.call(ids["helena.voss"], "POST", "/api/projects", json=body,
                             ok=(200, 201, 404, 409, 422))
@@ -702,7 +773,6 @@ def seed_workspaces(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) 
             bug("POST /api/projects returned 404 — FEATURE_PROJECTS may be off")
             break
         SUMMARY["projects"] += 1
-    # playbooks
     for title, scope, kind in PLAYBOOKS:
         who = km if scope != "personal" else ids["helena.voss"]
         body: dict = {
@@ -718,12 +788,11 @@ def seed_workspaces(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) 
                 {"label": "Date", "question": "What date is material?", "answer_format": "date"},
             ]
         api.call(who, "POST", "/api/playbooks", json=body, ok=(200, 201, 404, 409, 422))
-    # tabular reviews
     for i, (title, m) in enumerate(list(matter_map.items())[:12]):
-        if title.startswith("Restricted:"):
+        if title in RESTRICTED_MATTERS:
             continue
         api.call(ids["helena.voss"], "POST", "/api/tabular/reviews", json={
-            "title": f"Review {i+1}: {title[:40]}",
+            "title": f"Clause review — {title[:40]}",
             "kind": "matter",
             "id": m["matter_id"],
             "run": False,
@@ -748,21 +817,38 @@ def seed_knowledge(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) -
             count += 1
         if count >= 200:
             break
-    # notes / timeline / pins / follows on selected matters
+    # notes / timeline / pins / follows on selected matters (idempotent by note text / event title)
+    from app.config import settings as _settings
+    from app.db.connection import connect as _connect
+    from app.db.firm_context import use_firm as _use_firm
+
     for title in list(matter_map.keys())[:15]:
         m = matter_map[title]
         spec = next(s for s in MATTERS if s.title == title)
         who = ids[spec.lead]
+        note_text = f"Next step on {title}: prepare the forthcoming hearing or filing pack."
         if title in list(matter_map.keys())[:10]:
-            api.call(who, "POST", f"/api/matters/{m['matter_id']}/notes",
-                     json={"text": f"Matter note on {title}: next step is the forthcoming hearing or filing.",
-                           "pinned": True}, ok=(200, 201, 409))
-        api.call(who, "POST", f"/api/matters/{m['matter_id']}/events", json={
-            "occurred_on": (date.today() - timedelta(days=30)).isoformat(),
-            "title": "File opened / key milestone",
-            "detail": f"Timeline entry for {title}",
-            "kind": "milestone",
-        }, ok=(200, 201, 409))
+            with _use_firm(_settings.default_firm_id), _connect("system", fallback_firm=_settings.default_firm_id) as _c:
+                has_note = _c.execute(
+                    "SELECT 1 FROM matter_notes WHERE matter_id=%s AND text=%s LIMIT 1",
+                    (m["matter_id"], note_text),
+                ).fetchone()
+            if not has_note:
+                api.call(who, "POST", f"/api/matters/{m['matter_id']}/notes",
+                         json={"text": note_text, "pinned": True}, ok=(200, 201, 409))
+        event_title = f"Key milestone — {title.split('—')[-1].strip()[:48]}"
+        with _use_firm(_settings.default_firm_id), _connect("system", fallback_firm=_settings.default_firm_id) as _c:
+            has_ev = _c.execute(
+                "SELECT 1 FROM matter_events WHERE matter_id=%s AND title=%s LIMIT 1",
+                (m["matter_id"], event_title),
+            ).fetchone()
+        if not has_ev:
+            api.call(who, "POST", f"/api/matters/{m['matter_id']}/events", json={
+                "occurred_on": (date.today() - timedelta(days=30)).isoformat(),
+                "title": event_title,
+                "detail": f"Timeline entry for {title}",
+                "kind": "milestone",
+            }, ok=(200, 201, 409))
         api.call(who, "PUT", f"/api/matters/{m['matter_id']}/pin", ok=(200, 201, 204, 409))
         api.call(who, "PUT", f"/api/me/follows/matter/{m['matter_id']}", ok=(200, 201, 204, 409))
     api.call(ids["helena.voss"], "POST", "/api/me/saved-searches", json={
@@ -809,6 +895,98 @@ def plant_credentials(ids: dict[str, str]) -> None:
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     out.chmod(0o600)
     say(f"credentials written to {out}")
+
+
+def _detach_test_accounts_from_practice_teams() -> None:
+    """Plan-26 test people may sign in, but they must not sit on practice/office teams."""
+    from app.config import settings
+    from app.db.connection import connect
+    from app.db.firm_context import use_firm
+    with use_firm(settings.default_firm_id), connect("system", fallback_firm=settings.default_firm_id) as conn:
+        conn.execute("""
+            DELETE FROM team_members tm
+             USING teams t, members m
+             WHERE tm.team_id = t.team_id AND tm.member_id = m.member_id
+               AND t.firm_id = %s AND m.firm_id = %s
+               AND (m.email ILIKE 'test.%%' OR m.is_service OR m.email ILIKE 'svc.%%')
+               AND t.kind IN ('practice', 'office')
+            """, (settings.default_firm_id, settings.default_firm_id))
+        conn.commit()
+    say("detached test/service accounts from practice and office teams")
+
+
+def polish_existing_clone() -> None:
+    """Clean leftovers from earlier seed runs (bad titles, duplicate meetings/notes, clustered dates)."""
+    from app.config import settings
+    from app.db.connection import connect
+    from app.db.firm_context import use_firm
+    firm = settings.default_firm_id
+    with use_firm(firm), connect("system", fallback_firm=firm) as conn:
+        conn.execute("SELECT set_config('app.firm_id', %s, true)", (firm,))
+        # Rename Restricted: prefixes / short titles left from earlier seeds to canonical names.
+        for old, new in (
+            ("Restricted: Cascade internal investigation", "Cascade Utilities — internal investigation"),
+            ("Restricted: Blue Harbor insider trading inquiry", "Blue Harbor Bank — insider trading inquiry"),
+            ("Cascade internal investigation", "Cascade Utilities — internal investigation"),
+            ("Blue Harbor insider trading inquiry", "Blue Harbor Bank — insider trading inquiry"),
+        ):
+            conn.execute(
+                "UPDATE matters SET title = %s WHERE firm_id = %s AND title = %s",
+                (new, firm, old),
+            )
+        conn.execute("""
+            UPDATE matters SET title = regexp_replace(title, '^Restricted:\\s*', '')
+             WHERE firm_id = %s AND title ILIKE 'Restricted:%%'
+            """, (firm,))
+        # Human deadline titles (drop "Deadline N:" prefix).
+        conn.execute("""
+            UPDATE court_deadlines
+               SET title = regexp_replace(title, '^Deadline\\s+\\d+:\\s*', '')
+             WHERE firm_id = %s AND title ~ '^Deadline\\s+[0-9]+:'
+            """, (firm,))
+        # Library notes that used local-part filenames.
+        conn.execute("""
+            UPDATE documents
+               SET title = regexp_replace(title, '^Library note \\d+ — ([^.]+)', 'Working notes — \\1')
+             WHERE firm_id = %s AND title ~ '^Library note [0-9]+ —'
+            """, (firm,))
+        # Deduplicate meetings and notes from repeated seeds.
+        conn.execute("""
+            DELETE FROM calendar_events e
+             USING calendar_events keep
+             WHERE e.firm_id = %s AND keep.firm_id = %s
+               AND e.title = keep.title AND e.matter_id IS NOT DISTINCT FROM keep.matter_id
+               AND e.ctid > keep.ctid
+            """, (firm, firm))
+        conn.execute("""
+            DELETE FROM matter_notes n
+             USING matter_notes keep
+             WHERE n.matter_id = keep.matter_id AND n.text = keep.text
+               AND n.ctid > keep.ctid
+            """, ())
+        # Spread doc_date when everything landed on seed day.
+        conn.execute("""
+            UPDATE documents d
+               SET doc_date = (CURRENT_DATE - (((abs(hashtext(d.document_id)) %% 540))::int || ' days')::interval)::date
+             WHERE d.firm_id = %s
+               AND (d.doc_date IS NULL OR d.doc_date = CURRENT_DATE
+                    OR d.doc_date = (SELECT mode() WITHIN GROUP (ORDER BY doc_date)
+                                       FROM documents WHERE firm_id = %s AND doc_date IS NOT NULL))
+               AND d.home_kind = 'matter'
+            """, (firm, firm))
+        # Service account flag for practice sync.
+        conn.execute("""
+            UPDATE members SET is_service = true, is_lawyer = false
+             WHERE firm_id = %s AND (email ILIKE 'svc.%%' OR role ILIKE '%%service account%%')
+            """, (firm,))
+        # create_firm leaves a disposable temp person — hide from the directory.
+        conn.execute("""
+            UPDATE members SET active = false, deactivated_at = coalesce(deactivated_at, now()),
+                   deactivated_by = coalesce(deactivated_by, 'dummy-firm-polish')
+             WHERE firm_id = %s AND email = 'temp.person@harbourchambers.int' AND active
+            """, (firm,))
+        conn.commit()
+    say("polished existing clone titles, duplicates, dates, and service flags")
 
 
 def write_gold() -> None:
@@ -928,17 +1106,29 @@ def main() -> None:
                     spa = d
                     break
             if spa:
+                # Upload OOXML versions (not plain-text bodies) so Comments / tracked changes survive.
                 for v in range(2, 5):
-                    api.call(who, "POST", f"/api/documents/{spa['document_id']}/versions", json={
-                        "title": spa["title"],
-                        "body": f"SPA version {v}. Indemnity discussions ongoing. Cap proposals: 25% (seller) vs 60% (Helena).",
-                        "note": f"Version {v} — negotiation markup",
-                    }, ok=(200, 201, 409))
+                    blob = spa_version_docx(v)
+                    api.call(
+                        who, "POST", f"/api/editor/documents/{spa['document_id']}/versions",
+                        data={"note": f"Version {v} — negotiation markup"},
+                        files={"file": (f"Share Purchase Agreement v{v}.docx", blob,
+                                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+                        ok=(200, 201, 409, 422, 403),
+                    )
                 state = api.call(who, "GET", f"/api/editor/documents/{spa['document_id']}/checkout")
                 if not (state and (state.get("checked_out") or state.get("checkout"))):
                     api.call(who, "POST", f"/api/editor/documents/{spa['document_id']}/checkout",
                              json={"note": "Marking up 7.2 and 7.5", "days": 3})
                     say("Priya checked out SPA")
+            # A read-only observer can open Acme as a reader (not on the matter team).
+            reader = ids.get("elena.petrov")
+            if reader and ACME_TITLE in matter_map:
+                api.call(ids["helena.voss"], "POST",
+                         f"/api/access/matters/{matter_map[ACME_TITLE]['matter_id']}/grants",
+                         json={"principal_type": "member", "principal_id": reader, "level": "read",
+                               "reason": "Secondment observer — read access for the Series B demo."},
+                         ok=(200, 201, 409))
             docs = listing.get("items") or []
             # Privacy changes must be by the author or matter manager (Helena).
             mgr = ids["helena.voss"]
@@ -970,10 +1160,12 @@ def main() -> None:
     seed_knowledge(api, ids, matter_map)
     seed_governance(api, ids, client_ids, matter_map, doc_index)
     plant_credentials(ids)
-    # plan-26 test accounts
+    # plan-26 test accounts (sign-in only — kept off practice teams)
     import subprocess
     subprocess.run([sys.executable, str(ROOT / "scripts" / "create_test_accounts.py"),
                     "--firm", settings.default_firm_id, "--password", DEV_PASSWORD], check=False)
+    _detach_test_accounts_from_practice_teams()
+    polish_existing_clone()
     write_gold()
     write_ids(matter_map, ids, client_ids)
 

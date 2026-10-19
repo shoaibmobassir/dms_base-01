@@ -32,6 +32,8 @@ def people_list(caller: str | None = Depends(resolve_member)) -> dict:
                            AND {ACL_CLAUSE}) AS current_matters
                 FROM members mb
                 WHERE mb.active
+                  AND NOT mb.is_service
+                  AND coalesce(mb.email, '') NOT ILIKE 'test.%%'
                 ORDER BY mb.is_lawyer DESC, mb.role, mb.name
                 """,
                 {"member_id": caller},
