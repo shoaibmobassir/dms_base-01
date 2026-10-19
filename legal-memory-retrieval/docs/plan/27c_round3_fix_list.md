@@ -28,16 +28,26 @@ area 1 **27/40**, area 2 **24/40**, area 3 **25/40** (round 2 was 22–26). No P
 | R3-3-12/28/29/30/31 | "workspace/explorer/access scope" wording replaced; Trash empty; no caps captions; no eyebrow |
 | R2 leftovers | new-matter dialog (essentials + More details, sticky footer, tick-list team), real status instead of red "Restricted", tab arrow keys, timeline/team dates, touch targets on coarse pointers, landmarks/labels/h2/reduced motion/boot error, document header two rows |
 
-## Still open (next round)
+## Fixed on 19 October (second pass)
 
-Area 1: R3-1-09 done; R3-1-12 (not-found designs), -13 (Ask eyebrows/ISO dates), -14 (search rows), -16 (Assistant empty), -17…-20.
-Area 2: R3-2-05/06 (document header controls, "Review changes" naming), -08, -10…-16, -18…-21 ("Walled" vs "Team only" needs access_mode in the API), P3s.
-Area 3: R3-3-07, -08, -11 (access requests confirm), -14…-27, -32…-41.
-Data for plan 28: see each findings file (generated titles, duplicates, test people on real teams, nina's address).
+| Id | What changed |
+|---|---|
+| R3-2-05/06/15/16 | Document page: check-out is a sentence under the title (yours or someone else's, Release beside it); Compare versions in More; details panel says "This version, being worked on · author · date · pages", no "Original file Stored"/"revision v7.0"/duplicate matter; places named by matter title on two lines; version rows show "What changed" and a ⋯ menu (restore, official, lock, delete) |
+| R3-2-08 | Access-needed page: no eyebrow, "You asked for read access on …", Withdraw (new server endpoint + test), way back to matters |
+| R3-2-10/11/12/13/14/18/20/21 | Folder lists say "Class"; Documents shows the matter filter and "Add to a matter" only for matters (library/projects/templates get their own action; hidden filter ignored); saved-search remove has Undo; ending a team member asks first, team table scrolls on a phone; Add documents files into the open folder and names it; tablet matters list hides Lead/Opened below lg; phone opens documents as text; "Team only" vs "Named people only" from the real access mode |
+| R3-2-22…31 | One not-found design everywhere; read-only reader line; closed banner full stop; note toasts; Esc clears matters selection; Related empty state teaches; People headers sentence case; panel tabs are tabs with arrow keys; Deadlines say missed once, "Done" not "Resolved" |
+| R3-1-12…20 | Not-found unified; Ask: no eyebrows, "Searched in" matter names, "In short"; search rows plain, phone tabs scroll; Assistant: four starters, UK spelling, no Sources 0, no New on a new conversation; pinned matters under Work; no keyboard hints on touch; short palette placeholder; Mark done has Undo |
+| R3-3-07/08/11/16/17/19/20/21/22/23/24/25/26/27/32/33/35/36/37/38/40/41 | "Open matters you can see"; workbench for a matter you can't open shows the access page; access requests confirm by name with words and date; calendar names matters; Settings dates formatted, index at the top, low recovery-code warning; audit actions in words; merge Cancel; Organization fields labelled, no firm id; walls tables fit a phone; roles read as words with a Change step; service accounts left out of People, attendees searchable; numbers in sans; read-only library copy; upload toast names the file; one New project button; Admin no-access page leads to Settings; Left in the tree goes to the folder; no server setting names; no caps badge |
+
+## Still open
+
+- R3-3-14 (owner row shows it is shared: needs a share count in the workspace list API), R3-3-15 is done (shared first).
+- The full round-3 re-score (three reviewers again on the dummy firm) has not been run after these fixes.
+- Data for plan 28 (unchanged): generated titles ("Deadline N", "Working notes — helena.voss"), duplicates, test people on real teams.
 
 ## Environment notes (18 Oct)
 
-- The backend suite on the shared database is flaky when other sessions' servers hold connections ("too many clients",
+- 19 Oct, quiet database: exactly the 7 known failures + 3 webhook errors (1544 passed). The suite on the shared database is flaky when other sessions' servers hold connections ("too many clients",
   pool closed) and when Postgres is restarted by another session. On a quiet database: 10 failed = the 7 known + 3
   retrieval pool tests that pass alone (103/103). Base commit 2f967ed fails the same way under the same load.
 - The dummy-firm server (:8041) needs the dummy worktree's object store and vault key (27a §5b); it was stopped twice by

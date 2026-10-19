@@ -642,7 +642,7 @@ function Contents({
             <SortHead label="No." sort="number" current={sortKey} dir={sortDir} onSort={onSort} className="hidden w-20 sm:table-cell" />
             <SortHead label="Name" sort="name" current={sortKey} dir={sortDir} onSort={onSort} />
             {showFolder && <SortHead label="Folder" sort="folder" current={sortKey} dir={sortDir} onSort={onSort} className="hidden w-40 lg:table-cell" />}
-            <SortHead label="Type" sort="type" current={sortKey} dir={sortDir} onSort={onSort} className="hidden w-36 md:table-cell" />
+            <SortHead label="Class" sort="type" current={sortKey} dir={sortDir} onSort={onSort} className="hidden w-36 md:table-cell" />
             <SortHead label="Modified" sort="modified" current={sortKey} dir={sortDir} onSort={onSort} className="hidden w-28 sm:table-cell" align="right" />
             <th className="w-12 py-2 pr-3"><span className="sr-only">Actions</span></th>
           </tr>

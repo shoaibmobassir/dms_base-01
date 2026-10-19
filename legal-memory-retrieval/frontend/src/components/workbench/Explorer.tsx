@@ -607,6 +607,14 @@ function DocumentRow({ ctx, doc, depth, showFolder, note }: { ctx: Ctx; doc: Wor
         onDoubleClick={(e) => open(e, false)}
         onKeyDown={(e) => {
           if (e.key === "Enter") { e.preventDefault(); ctx.onOpen({ documentId: doc.document_id, title: doc.title, toSide: e.altKey }); }
+          else if (e.key === "ArrowLeft") {
+            // To the folder this document is in: the nearest open folder above it that sits further left.
+            const rows = Array.from(document.querySelectorAll<HTMLElement>("[data-tree-row]"));
+            const here = e.currentTarget.getBoundingClientRect().left;
+            for (let i = rows.indexOf(e.currentTarget) - 1; i >= 0; i--) {
+              if (rows[i].getAttribute("aria-expanded") === "true" && rows[i].getBoundingClientRect().left < here) { e.preventDefault(); rows[i].focus(); break; }
+            }
+          }
           else if (e.key === " ") { e.preventDefault(); ctx.toggleSelected(doc, false); }
           else if (e.key === "F2" && ctx.actions.canEdit) { e.preventDefault(); ctx.actions.ask({ type: "rename", doc }); }
           else if ((e.key === "Delete" || e.key === "Backspace") && (doc.placement === "link" ? ctx.actions.canEdit : ctx.actions.canManage)) { e.preventDefault(); ctx.actions.trash([doc]); }

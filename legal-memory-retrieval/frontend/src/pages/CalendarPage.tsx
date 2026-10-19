@@ -269,10 +269,7 @@ function ListView({ rows, onOpen, onMissedOnly }: { rows: CalItem[]; onOpen: (it
           secondary: true,
           header: "Matter",
           render: (d) => d.matter_id ? (
-            <div>
-              <div className="font-mono-id text-xs text-muted-foreground">{d.matter_code}</div>
-              <div className="text-sm">{d.matter_title}</div>
-            </div>
+            <div className="text-sm" title={d.matter_code ? `Reference ${d.matter_code}` : undefined}>{d.matter_title ?? d.matter_code}</div>
           ) : <span className="text-sm text-muted-foreground">Personal</span>,
         },
         { key: "court", secondary: true, header: "Where", render: (d) => <span className="text-sm text-muted-foreground">{d.location || "—"}</span> },
