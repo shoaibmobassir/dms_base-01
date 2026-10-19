@@ -297,7 +297,7 @@ test("the document page shows the pages and comments without Edit; a comment is 
     // A document nobody has commented on opens on its details; the comments are one click away.
     await expect(page.getByTestId("document-view-pages")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("document-info")).toBeVisible();
-    await page.getByRole("button", { name: "Comments", exact: true }).click();
+    await page.getByRole("tab", { name: "Comments", exact: true }).click();
     await expect(page.getByTestId("editor-comments")).toBeVisible();
     const span = page.getByTestId("document-canvas").locator(".textLayer span", { hasText: "thirty" }).first();
     await expect(span).toBeAttached({ timeout: 30_000 });

@@ -396,10 +396,11 @@ export function TeamEditor({ matterId, team, canManage }: { matterId: string; te
     }), "Team updated");
   return (
     <div className="space-y-3" data-testid="team-editor">
-      <div className="overflow-hidden rounded-lg border border-border">
-        <table className="w-full text-sm">
+      {/* On a phone the table scrolls sideways inside its frame instead of running off the screen. */}
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full min-w-[34rem] text-sm">
           <thead className="bg-secondary/50 text-left text-xs font-medium text-muted-foreground">
-            <tr><th className="px-3 py-2">Person</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">From</th><th className="px-3 py-2">Until</th><th /></tr>
+            <tr><th className="px-3 py-2">Person</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">From</th><th className="px-3 py-2">Until</th><th><span className="sr-only">Actions</span></th></tr>
           </thead>
           <tbody>
             {team.map((t) => (
@@ -422,7 +423,16 @@ export function TeamEditor({ matterId, team, canManage }: { matterId: string; te
                 </td>
                 <td className="px-3 py-2">
                   {canManage ? <input type="date" className="rounded border border-border bg-background px-1" value={t.ended_at ?? ""}
-                    onChange={(e) => void save(t, { ended_at: e.target.value || null })} aria-label={`End of ${t.name}`} data-testid="team-ended" /> : t.ended_at ? formatDate(t.ended_at) : "—"}
+                    onChange={async (e) => {
+                      const day = e.target.value || null;
+                      // Ending someone's time on the matter takes their access away: say so and ask first.
+                      if (day && !(await confirm({
+                        title: `End ${t.name}'s time on this matter on ${formatDate(day)}?`,
+                        description: "From that day they cannot open the matter, unless they have access another way (a team or a grant).",
+                        confirmLabel: "End on that day",
+                      }))) return;
+                      void save(t, { ended_at: day });
+                    }} aria-label={`End of ${t.name}`} data-testid="team-ended" /> : t.ended_at ? formatDate(t.ended_at) : "—"}
                 </td>
                 <td className="px-3 py-2 text-right">
                   {canManage && t.role_on_matter.toLowerCase() !== "lead" && (

@@ -120,7 +120,7 @@ test("a document hands itself to the Assistant, attached and limited to its matt
   const docs = await request.get("/api/documents?limit=1", { headers: { "X-Member-Id": ME } });
   const doc = ((await docs.json()) as { items: { document_id: string; title: string }[] }).items[0];
   await page.goto(`/ui/documents/${doc.document_id}`);
-  await page.getByRole("button", { name: "Assistant" }).first().click();
+  await page.getByRole("tab", { name: "Assistant" }).first().click();
   await page.getByTestId("document-ai-task").first().click();
   await expect(page).toHaveURL(/\/ui\/chat/);
   await expect(page.getByTestId("composer-attachments")).toContainText(doc.title.slice(0, 20));
@@ -361,7 +361,7 @@ test("switching to another version keeps the page you are on", async ({ page, re
   test.skip(!id, "no document with two versions");
   await page.goto(`/ui/documents/${id}?page=2`);
   await page.getByTestId("document-view-text").click();
-  await page.getByRole("button", { name: "History" }).first().click();
+  await page.getByRole("tab", { name: "History" }).first().click();
   const before = page.url();
   // The commit log lists newest first; open an earlier version.
   await page.getByTestId("commit").nth(1).locator("button").first().click();
@@ -379,7 +379,7 @@ test("a question typed on the document page is sent to the Assistant with that d
     return route.fulfill({ contentType: "text/event-stream", body: `data: ${JSON.stringify({ type: "text_final", text: "Done." })}\n\ndata: [DONE]\n\n` });
   });
   await page.goto(`/ui/documents/${doc.document_id}`);
-  await page.getByRole("button", { name: "Assistant" }).first().click();
+  await page.getByRole("tab", { name: "Assistant" }).first().click();
   await page.getByTestId("document-ai-input").fill("Is the notice period reasonable?");
   await page.getByTestId("document-ai-send").click();
   await expect(page).toHaveURL(/\/ui\/chat/);

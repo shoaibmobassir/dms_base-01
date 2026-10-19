@@ -143,6 +143,8 @@ export async function uploadToMatter(
   opts: {
     signal?: AbortSignal; onProgress?: (done: number, total: number) => void; profile?: Record<string, unknown>; emailAccess?: 'inherit' | 'participants' | 'me'
     onSending?: (path: string, sent: number, total: number) => void
+    /** The folder the person was in when they chose Add documents. */
+    folderPrefix?: string
   } = {},
 ): Promise<UploadOutcome[]> {
   return uploadToWorkspace('matter', matterId, files, opts)

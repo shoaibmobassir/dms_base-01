@@ -46,7 +46,7 @@ export function ContainerBrowser({
   /** The person's level here; undefined while it loads (treated as read). */
   level?: Level;
   /** Matters add documents through their own upload dialog (profile fields); others upload straight in. */
-  onAdd?: () => void;
+  onAdd?: (folder: string | null) => void;
   /** What to say in an empty container the person can add to. */
   emptyHint?: string;
   /** More quiet links for the line under the list (e.g. download everything). */
@@ -91,7 +91,7 @@ export function ContainerBrowser({
   });
   // Added files appear in the list; the person stays where they are.
   const uploader = useWorkspaceUpload(kind, id, undefined, `browser-upload-input-${kind}`);
-  const upload = () => (onAdd ? onAdd() : uploader.pick(folder ?? ""));
+  const upload = () => (onAdd ? onAdd(folder ?? null) : uploader.pick(folder ?? ""));
 
   const query = useDebounced(filter.trim(), 200);
   const filtering = !!(query || tag);

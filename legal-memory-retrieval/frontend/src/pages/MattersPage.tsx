@@ -232,7 +232,7 @@ export function MattersPage() {
                     </div>
                   ),
                 },
-                { key: "lead", secondary: true, header: "Lead", render: (m) => <span className="text-sm">{m.lead_name || "—"}</span> },
+                { key: "lead", secondary: true, wide: true, header: "Lead", render: (m) => <span className="text-sm">{m.lead_name || "—"}</span> },
                 {
                   key: "next",
                   secondary: true,
@@ -259,7 +259,7 @@ export function MattersPage() {
                   render: (m) => <StatusLabel status={m.status || "Open"} />,
                 },
                 { key: "docs", secondary: true, header: "Documents", sortKey: "documents", align: "right", render: (m) => <span className="text-sm tabular-nums">{m.document_count ?? "—"}</span> },
-                { key: "opened", secondary: true, header: "Opened", sortKey: "opened", align: "right", render: (m) => <span className="whitespace-nowrap text-sm tabular-nums">{formatDate(m.opened_date)}</span> },
+                { key: "opened", secondary: true, wide: true, header: "Opened", sortKey: "opened", align: "right", render: (m) => <span className="whitespace-nowrap text-sm tabular-nums">{formatDate(m.opened_date)}</span> },
               ]}
             />
             <Pager page={page} total={d.total} pageSize={PAGE_SIZE} onPage={setPage} />

@@ -98,7 +98,7 @@ test("check a document out, check it in as the next version, and mark it officia
     await expect(mine.page.getByTestId("checkout-badge")).toHaveCount(0);
     await expect(mine.page.getByTestId("document-check-out")).toBeVisible();
 
-    await mine.page.getByRole("button", { name: "History", exact: true }).click();
+    await mine.page.getByRole("tab", { name: "History", exact: true }).click();
     const newest = mine.page.getByTestId("commit").first();
     await expect(newest).toHaveAttribute("data-version", "2");
     await expect(newest.getByTestId("commit-message")).toHaveText("Indemnity capped at fees");

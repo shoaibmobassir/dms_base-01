@@ -417,7 +417,7 @@ function WorkspaceFrame({
 
   const leftRail = (
     <>
-      <div className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5">
+      <div role="tablist" aria-label="Panel" onKeyDown={moveBetweenTabs} className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5">
         {hasOutline && (
           <RailTab active={railTab === "outline"} onClick={() => setLeftTab("outline")}>
             Outline
@@ -457,7 +457,7 @@ function WorkspaceFrame({
   const openThreads = dc.threads.filter((t) => t.status === "open").length;
   const rightRail = (
     <>
-      <div className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5">
+      <div role="tablist" aria-label="Panel" onKeyDown={moveBetweenTabs} className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5">
         <RailTab active={rightTab === "info"} onClick={() => setRightTab("info")}>
           Details
         </RailTab>
@@ -1528,6 +1528,19 @@ function GoToDialog({
   );
 }
 
+/** Left/Right, Home/End move between a panel's tabs (one Tab stop for the strip). */
+function moveBetweenTabs(e: React.KeyboardEvent<HTMLDivElement>) {
+  const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]"));
+  const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+  if (i < 0) return;
+  const to = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length
+    : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+  if (to < 0) return;
+  e.preventDefault();
+  tabs[to].focus();
+  tabs[to].click();
+}
+
 function RailTab({
   active,
   onClick,
@@ -1540,6 +1553,9 @@ function RailTab({
   return (
     <button
       type="button"
+      role="tab"
+      aria-selected={active}
+      tabIndex={active ? 0 : -1}
       onClick={onClick}
       className={cn(
         "rounded-md px-2.5 py-1 text-xs font-medium",

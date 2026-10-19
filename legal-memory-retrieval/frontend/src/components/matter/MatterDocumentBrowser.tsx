@@ -11,7 +11,7 @@ export function MatterDocumentBrowser({ matterId, title, level, onAdd, extra }: 
   matterId: string;
   title: string;
   level?: Level;
-  onAdd?: () => void;
+  onAdd?: (folder: string | null) => void;
   extra?: ReactNode;
 }) {
   return <ContainerBrowser kind="matter" id={matterId} label={title} level={level} onAdd={onAdd} extra={extra} />;

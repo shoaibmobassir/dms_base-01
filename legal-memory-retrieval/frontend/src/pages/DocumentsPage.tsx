@@ -115,7 +115,7 @@ export function DocumentsPage() {
     return next;
   }, { replace: true });
   const documents = useDocuments({
-    q, page, doc_type: docType || undefined, matter_id: matterId || undefined,
+    q, page, doc_type: docType || undefined, matter_id: (home === "matter" || home === "all") && matterId ? matterId : undefined,
     // Projects, libraries and templates exist only when that feature is on; otherwise this is the matters' documents.
     homes: surface.projects ? "all" : "matter", home_kind: surface.projects && home !== "all" ? home : undefined, checked_out: checkedOut,
     // Recently opened reads newest first unless a column was chosen.
@@ -159,11 +159,17 @@ export function DocumentsPage() {
         subtitle={surface.projects ? "Every document you can open. Matter files are shown first; “Lives in” switches to projects, libraries or the firm's templates." : "Every document you can open, across the matters you can see."}
         actions={
           <>
-            {can(myAccess.data, "content.edit") && (
+            {/* The way to add follows where you are looking: a matter, your library, or a project or the templates (opened there). */}
+            {can(myAccess.data, "content.edit") && (home === "matter" || home === "all") && (
               <Action onClick={() => setShowUpload(true)} icon="upload" testId="add-documents">
                 Add to a matter
               </Action>
             )}
+            {can(myAccess.data, "content.edit") && home === "library" && (
+              <Action to="/library" icon="upload">Upload to My library</Action>
+            )}
+            {home === "project" && <Action to="/projects" icon="folder_special">Open projects</Action>}
+            {home === "firm" && <Action to="/templates" icon="library_books">Open templates</Action>}
           </>
         }
       />
@@ -209,9 +215,11 @@ export function DocumentsPage() {
             </option>
           ))}
         </select>
-        <div className="sm:w-64">
-          <MatterPicker value={matterId || null} onChange={(m) => setMatterId(m?.matter_id ?? "")} allowNone noneLabel="All matters" testId="documents-matter" />
-        </div>
+        {(home === "matter" || home === "all") && (
+          <div className="sm:w-64">
+            <MatterPicker value={matterId || null} onChange={(m) => setMatterId(m?.matter_id ?? "")} allowNone noneLabel="All matters" testId="documents-matter" />
+          </div>
+        )}
         <select value={checkedOut ?? ""} onChange={(e) => setCheckedOut(e.target.value as "" | "mine" | "any")} aria-label="Check-out" data-testid="documents-checked-out" className={selectClass}>
           <option value="">Checked out or not</option>
           <option value="mine">Checked out to me</option>

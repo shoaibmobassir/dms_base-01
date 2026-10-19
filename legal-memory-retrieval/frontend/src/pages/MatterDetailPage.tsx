@@ -534,19 +534,22 @@ function DocumentsTab({ matter, level, adding, setAdding }: {
 }) {
   const canEdit = level !== "read";
   const { toast } = useApp();
+  // The folder open when Add documents was chosen: the files go there.
+  const [folder, setFolder] = useState<string | null>(null);
   return (
     <div className="space-y-4">
       {adding && (
         <UploadFlow
           matter={{ matter_id: matter.matter_id, matter_code: matter.matter_code, title: matter.title }}
-          onClose={() => setAdding(false)}
+          folder={folder}
+          onClose={() => { setAdding(false); setFolder(null); }}
         />
       )}
       <MatterDocumentBrowser
         matterId={matter.matter_id}
         title={matter.title}
         level={level}
-        onAdd={canEdit ? () => setAdding(true) : undefined}
+        onAdd={canEdit ? (f) => { setFolder(f); setAdding(true); } : undefined}
         extra={
           <button type="button" className="inline-flex items-center gap-1 font-medium text-wine hover:underline" data-testid="matter-documents-zip"
             onClick={() => { toast("Putting the zip together…"); void downloadZip(matter.matter_id).catch((err) => toast(firmError(err))); }}>

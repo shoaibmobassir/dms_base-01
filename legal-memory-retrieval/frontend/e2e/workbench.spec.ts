@@ -129,7 +129,7 @@ test("add a document to a project from its page; it is the same document in both
   const { ctx, page } = await as(browser, owner);
   try {
     await page.goto(`/ui/documents/${docId}`);
-    await page.getByRole("button", { name: "Details", exact: true }).click();
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
     await page.getByTestId("document-add-to-workspace").click();
     await page.getByTestId("target-project").click();
     await page.getByTestId("target-project-menu").getByRole("option", { name: new RegExp(project.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();

@@ -75,7 +75,8 @@ export function SavedSearches({ kind, current, onApply }: { kind: SavedSearch["k
     try {
       await deleteSearch(s.search_id);
       await refresh();
-      toast(`“${s.name}” removed`);
+      // Undo saves it again under the same name, with the same filters and sharing.
+      toast(`Saved search “${s.name}” removed`, { action: { label: "Undo", onClick: () => void saveSearch(s.name, kind, s.params, !!s.shared).then(refresh) } });
     } catch (err) {
       toast(firmError(err));
     }
