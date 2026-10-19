@@ -284,13 +284,19 @@ _OPEN_SEEDS = [
      "helena.voss", ["amina.elsayed"], "3200000", "USD", "SIAC", "Counsel for Evergreen"),
     ("Acme Technologies — employment handbook refresh", "Acme Technologies Private Limited", "Corporate", "TPL-ADVISORY",
      "priya.menon", ["arjun.nair", "fatima.hassan"], None, "INR", None, "Counsel for Acme"),
-    ("Restricted: Cascade internal investigation", "Cascade Utilities Ltd", "Disputes", "TPL-LITIGATION",
+    ("Cascade Utilities — internal investigation", "Cascade Utilities Ltd", "Disputes", "TPL-LITIGATION",
      "sofia.alvarez", ["owen.briggs", "meera.kapoor"], None, "INR", None, "Internal counsel",
      "restricted_a"),
-    ("Restricted: Blue Harbor insider trading inquiry", "Blue Harbor Bank N.V.", "Regulatory", "TPL-ADVISORY",
+    ("Blue Harbor Bank — insider trading inquiry", "Blue Harbor Bank N.V.", "Regulatory", "TPL-ADVISORY",
      "sofia.alvarez", ["owen.briggs", "rafael.okonkwo"], None, "EUR", None, "Internal counsel",
      "restricted_b"),
 ]
+
+# Stable titles for the two hide-existence matters (used by check / polish).
+RESTRICTED_MATTERS = (
+    "Cascade Utilities — internal investigation",
+    "Blue Harbor Bank — insider trading inquiry",
+)
 
 for i, row in enumerate(_OPEN_SEEDS):
     title, client, practice, template, lead, team, claim, currency, forum, our_role = row[:10]

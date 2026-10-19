@@ -32,6 +32,7 @@ def people_list(caller: str | None = Depends(resolve_member)) -> dict:
                            AND {ACL_CLAUSE}) AS current_matters
                 FROM members mb
                 WHERE mb.active AND NOT coalesce(mb.is_service, false)  -- programs (directory, practice sync) are not people
+                  AND coalesce(mb.email, '') NOT ILIKE 'test.%%'  -- plan-26 tour accounts (plan 28): sign in, but not in the directory
                 ORDER BY mb.is_lawyer DESC, mb.role, mb.name
                 """,
                 {"member_id": caller},
