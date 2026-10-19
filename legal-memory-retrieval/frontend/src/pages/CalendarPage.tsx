@@ -137,7 +137,8 @@ export function CalendarPage() {
             {/* People whose roles allow no new content (read-only) add nothing here either. */}
             {mayAdd && <Action icon="event" onClick={() => setCreating("event")} testId="calendar-new-event">New event</Action>}
             {mayAdd && <Action icon="gavel" onClick={() => setCreating("deadline")} testId="calendar-new-deadline">New court date</Action>}
-            <Action icon="rss_feed" onClick={() => setSubscribing(true)} testId="calendar-subscribe">Subscribe</Action>
+            {/* Subscribing is set up once from a computer; on a phone it only takes room above the dates. */}
+            <span className="hidden sm:contents"><Action icon="rss_feed" onClick={() => setSubscribing(true)} testId="calendar-subscribe">Subscribe</Action></span>
           </>
         }
       />
@@ -225,10 +226,10 @@ function ListView({ rows, onOpen, onMissedOnly }: { rows: CalItem[]; onOpen: (it
   return (
     <div className="space-y-3">
     {missed > 0 && (
-      <p className="flex items-center gap-1.5 text-sm font-medium text-destructive" data-testid="calendar-missed">
-        <Icon name="error" style={{ fontSize: 17 }} />
+      <p className="text-sm font-medium text-destructive" data-testid="calendar-missed">
+        <Icon name="error" className="mr-1 align-[-3px]" style={{ fontSize: 17 }} aria-hidden />
         {missed === 1 ? "1 deadline was missed and is still open." : `${missed} deadlines were missed and are still open.`} Mark each done, or move its date.
-        {onMissedOnly && <button type="button" className="font-semibold text-wine hover:underline" onClick={onMissedOnly}>Show only missed, including older</button>}
+        {onMissedOnly && <button type="button" className="mt-1 block font-semibold text-wine hover:underline sm:ml-1.5 sm:mt-0 sm:inline" onClick={onMissedOnly}>Show only missed, including older</button>}
       </p>
     )}
     <DataTable
@@ -243,8 +244,8 @@ function ListView({ rows, onOpen, onMissedOnly }: { rows: CalItem[]; onOpen: (it
           width: 160,
           render: (d) => (
             <div>
-              <div className={cn("flex items-center gap-1 text-sm tabular-nums", isOverdue(d) ? "text-destructive" : "text-foreground")}>
-                {isOverdue(d) && <Icon name="error" style={{ fontSize: 15 }} aria-hidden />}
+              <div className={cn("flex items-center gap-1 pl-0.5 text-sm tabular-nums", isOverdue(d) ? "text-destructive" : "text-foreground")}>
+                {isOverdue(d) && <Icon name="error" className="shrink-0" style={{ fontSize: 15 }} aria-hidden />}
                 {formatDate(dayOf(d))} {timeOf(d) && <span className="text-muted-foreground">{timeOf(d)}</span>}
               </div>
               <div className={cn("text-xs", isOverdue(d) ? "font-medium text-destructive" : "text-muted-foreground")}>
