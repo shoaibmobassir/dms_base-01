@@ -136,7 +136,8 @@ def _remember(query: str, scope: dict | None, member_id: str | None) -> None:
 def _load_saved(query: str, scope: dict | None, member_id: str | None) -> dict | None:
     try:
         with connect() as conn:
-            return ask_answers.load(conn, member_id, query, scope)
+            saved = ask_answers.load(conn, member_id, query, scope)
+            return None if _withheld(saved) else saved
     except Exception as exc:
         logger.warning("[ask] could not load saved answer: %s", type(exc).__name__)
         return None
@@ -233,7 +234,14 @@ def _limit(member_id: str | None) -> None:
     REQUEST_TOTAL.labels(endpoint="ask").inc()
 
 
+def _withheld(result: dict | None) -> bool:
+    """An answer held back because it could not be checked: asking again should check again, never replay it."""
+    return bool(result) and (result.get("reason") == "verifier_unavailable" or result.get("status") == "unverified")
+
+
 def _store(result: dict, query: str, scope: dict | None, member_id: str | None) -> str | None:
+    if _withheld(result):
+        return None
     try:
         with connect() as conn:
             return ask_answers.save(conn, member_id, query, scope, result)

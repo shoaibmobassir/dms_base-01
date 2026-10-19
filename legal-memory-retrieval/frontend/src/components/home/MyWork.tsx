@@ -22,7 +22,8 @@ export function MyWork() {
         {w.due.length > 0 && (
           <Card title={w.due.some((d) => d.overdue) ? "Your deadlines: missed and next two weeks" : "Due in the next two weeks"} icon="event">
             {(["missed", "next"] as const).map((group) => {
-              const all = w.due.filter((d) => (group === "missed") === !!d.overdue);
+              // Missed: only dates this person can act on (as the bell counts them); upcoming: everything on their matters.
+              const all = w.due.filter((d) => (group === "missed" ? !!d.overdue && d.can_act !== false : !d.overdue));
               const items = all.slice(0, 5);
               if (!items.length) return null;
               return (
@@ -35,7 +36,7 @@ export function MyWork() {
                   )}
                   {items.map((d) => (
                     <Link key={d.deadline_id} to={`/matters/${d.matter_id}?tab=deadlines`} className="flex items-baseline justify-between gap-3 py-1 text-sm hover:text-wine">
-                      <span className="truncate" title={`${d.title} · ${d.matter_title ?? d.matter_code}`}>{d.title} <span className="text-xs text-muted-foreground">{d.matter_title ?? d.matter_code}</span></span>
+                      <span className="truncate" title={`${kindTitle(d)} · ${d.matter_title ?? d.matter_code}`}>{kindTitle(d)} <span className="text-xs text-muted-foreground">{d.matter_title ?? d.matter_code}</span></span>
                       <span className={cn("whitespace-nowrap text-xs tabular-nums", d.overdue ? "text-destructive" : "text-muted-foreground")}>
                         {formatDate(d.due_date)}
                       </span>
@@ -107,4 +108,11 @@ function Card({ title, icon, children }: { title: string; icon: string; children
       <div className="divide-y divide-border/60">{children}</div>
     </div>
   );
+}
+
+/** What is due, kind first ("Filing: Reply to the tribunal"), as the bell and Updates say it. */
+function kindTitle(d: { kind?: string; title: string }) {
+  const kind = (d.kind ?? "").replace(/_/g, " ");
+  if (!kind || d.title.toLowerCase().includes(kind.toLowerCase())) return d.title;
+  return `${kind.charAt(0).toUpperCase()}${kind.slice(1)}: ${d.title}`;
 }

@@ -196,19 +196,10 @@ def waiting(conn, member_id: str | None) -> list[dict]:
         return conn.execute(sql, params).fetchone()["n"]
 
     work = firm_feed.my_work(conn, me)
-    # A missed date waits on whoever can act on it: its owner, or someone who may change the matter's dates.
-    levels: dict[str, str] = {}
-
-    def can_act(d: dict) -> bool:
-        if d["owner_member_id"] == me:
-            return True
-        if d["matter_id"] not in levels:
-            levels[d["matter_id"]] = access.matter_level(conn, me, d["matter_id"])
-        return levels[d["matter_id"]] in ("edit", "manage")
-
-    missed = [d for d in work["due"] if d["overdue"] and can_act(d)]
+    # A missed date waits on whoever can act on it (worked out once, in my_work).
+    missed = [d for d in work["due"] if d["overdue"] and d["can_act"]]
     add("missed", len(missed), "A court date or deadline was missed", "{n} court dates or deadlines were missed", "/updates",
-        [{"title": d["title"], "date": d["due_date"], "detail": d["matter_title"] or d["matter_code"],
+        [{"title": _deadline_title(d), "date": d["due_date"], "detail": d["matter_title"] or d["matter_code"],
           "link": f"/matters/{d['matter_id']}?tab=deadlines"} for d in missed])
     add("checkout_overdue", count("SELECT count(*) AS n FROM document_checkouts WHERE member_id = %s AND due_at < now()", (me,)),
         "A document you checked out is overdue: check it in or cancel the check-out", "{n} documents you checked out are overdue", "/documents?checked_out=mine")
@@ -233,6 +224,15 @@ def waiting(conn, member_id: str | None) -> list[dict]:
         add("disposal", count("SELECT count(*) AS n FROM dispositions WHERE status = 'proposed' AND proposed_by <> %s", (me,)),
             "A disposal is waiting for your approval", "{n} disposals are waiting for approval", "/admin?section=records")
     return out
+
+
+def _deadline_title(d: dict) -> str:
+    """What is due, in words: "Filing: Reply to the tribunal" (the kind first, unless the title already says it)."""
+    kind = (d.get("kind") or "").replace("_", " ").strip()
+    title = (d.get("title") or "").strip()
+    if not kind or kind.lower() in title.lower():
+        return title or kind.capitalize() or "Deadline"
+    return f"{kind.capitalize()}: {title}" if title else kind.capitalize()
 
 
 def summary(conn, member_id: str | None) -> dict:

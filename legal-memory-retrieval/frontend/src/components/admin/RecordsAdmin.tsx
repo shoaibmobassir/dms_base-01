@@ -209,12 +209,14 @@ function Holds() {
           ))}
         </ul>
       )}
-      <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => {
+      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
         e.preventDefault();
         void act(() => createHold(name.trim(), reason.trim(), matter ? [matter] : []), "Hold placed").then((ok) => { if (ok) { setName(""); setReason(""); setMatter(null); } });
       }}>
-        <Input className="h-9 w-56" placeholder="Name of the hold" aria-label="Name of the hold" maxLength={160} value={name} onChange={(e) => setName(e.target.value)} data-testid="records-hold-name" />
-        <Input className="h-9 w-64" placeholder="Why? (recorded)" aria-label="Reason for the hold" maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="records-hold-reason" />
+        <label className="space-y-1 text-xs font-medium"><span className="block">Name of the hold</span>
+          <Input className="h-9 w-56" placeholder="e.g. Cascade investigation" maxLength={160} value={name} onChange={(e) => setName(e.target.value)} data-testid="records-hold-name" /></label>
+        <label className="space-y-1 text-xs font-medium"><span className="block">Why (recorded)</span>
+          <Input className="h-9 w-64" maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="records-hold-reason" /></label>
         <div className="w-64"><MatterPicker value={matter} onChange={(m) => setMatter(m?.matter_id ?? null)} placeholder="A matter to hold" testId="records-hold-matter" /></div>
         <Button type="submit" size="sm" disabled={busy || name.trim().length < 2 || reason.trim().length < 3 || !matter} data-testid="records-hold-add">Place hold</Button>
       </form>

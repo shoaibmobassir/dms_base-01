@@ -320,6 +320,12 @@ export function DocumentsPage() {
                       <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} />
                       <Icon name="description" className="shrink-0 text-muted-foreground" style={{ fontSize: 16 }} />
                       {displayTitle(doc.title)}
+                      {/* On a phone the Lives in column is hidden: Risk's marker rides with the name there. */}
+                      {doc.oversight && (
+                        <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground md:hidden" title="Not shared with you: you see it because you are in Risk & compliance. Opening it is recorded.">
+                          <Icon name="policy" style={{ fontSize: 13 }} aria-hidden /> Risk view
+                        </span>
+                      )}
                       {doc.checked_out_by_name && (
                         <span className={`inline-flex items-center gap-0.5 text-xs ${doc.checkout_overdue ? "text-destructive" : "text-muted-foreground"}`}
                           title={`Checked out by ${doc.checked_out_by_name}${doc.checkout_overdue ? " (overdue)" : ""}`} data-testid="doc-checked-out">

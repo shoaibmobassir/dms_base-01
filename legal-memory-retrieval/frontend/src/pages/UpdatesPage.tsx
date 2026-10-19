@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/api/client";
-import { useFeed, markFeedSeen } from "@/api/feed";
+import { groupNews, useFeed, markFeedSeen } from "@/api/feed";
 import { firmError } from "@/api/firm";
 import { EmptyState, Icon, PageHeader, SectionLabel } from "@/components/common/primitives";
 import { NewsRow, WaitingRows } from "@/components/shell/AttentionList";
@@ -55,7 +55,7 @@ export function UpdatesPage() {
     void markFeedSeen().then(() => queryClient.invalidateQueries({ queryKey: [identityKey, "me-feed-summary"] }));
   }, [loaded, identityKey, queryClient]);
 
-  const news = feed.data?.news ?? [];
+  const news = groupNews(feed.data?.news ?? []);
   const waiting = feed.data?.waiting ?? [];
   const followed = (follows.data?.matters.length ?? 0) + (follows.data?.documents.length ?? 0);
 

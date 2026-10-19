@@ -16,6 +16,9 @@ const json = (method: string, body?: unknown): RequestInit => ({ method, body: b
  * What each role allows (plan 21, S11): one row per permission, one column per role. A permission is what a
  * person may do anywhere in the firm; it never opens a client's file by itself.
  */
+/** Roles that only programs hold. */
+export const PROGRAM_ROLES = new Set(["directory", "integration"]);
+
 export function RolesSection({ canEdit }: { canEdit: boolean }) {
   const { identityKey, toast } = useApp();
   const confirm = useConfirm();
@@ -63,7 +66,8 @@ export function RolesSection({ canEdit }: { canEdit: boolean }) {
   };
 
   if (roles.isPending || catalog.isPending) return <p className="text-sm text-muted-foreground">Loading roles…</p>;
-  const list = roles.data ?? [];
+  // Roles for programs (directory sync, integrations) are managed with their keys, not in this table for people.
+  const list = (roles.data ?? []).filter((r) => !PROGRAM_ROLES.has(r.role_key));
   const areas = [...new Set((catalog.data ?? []).map((p) => p.area))];
 
   return (
@@ -76,7 +80,7 @@ export function RolesSection({ canEdit }: { canEdit: boolean }) {
         <table className="w-full min-w-[900px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-border bg-secondary/50 text-left">
-              <th className="sticky left-0 z-10 bg-secondary px-3 py-2 font-medium">Permission</th>
+              <th className="sticky left-0 z-10 min-w-[16rem] bg-secondary px-3 py-2 font-medium">Permission</th>
               {list.map((r) => (
                 <th key={r.role_key} className="px-2 py-2 text-center align-bottom font-medium" title={r.description}>
                   <span className="block text-xs leading-tight">{r.name}</span>

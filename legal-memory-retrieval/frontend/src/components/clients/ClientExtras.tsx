@@ -208,7 +208,12 @@ export function MergeClientDialog({ client, onClose, onMerged }: { client: Clien
             number keeps finding it. Matter numbers do not change. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
-        {!plan ? <ClientChooser exclude={client.client_id} testId="merge-client" onChoose={(c) => void choose(c)} /> : (
+        {!plan ? (
+          <div className="space-y-3">
+            <ClientChooser exclude={client.client_id} testId="merge-client" onChoose={(c) => void choose(c)} />
+            <div className="flex justify-end"><Button size="sm" variant="ghost" onClick={onClose}>Cancel</Button></div>
+          </div>
+        ) : (
           <div className="space-y-3 text-sm">
             <p data-testid="merge-client-plan">
               Into <span className="font-semibold">{label(plan.into)}</span>: {moves.length ? moves.map(([k, n]) => `${n} ${MOVES[k] ?? k.replace(/_/g, " ")}`).join(", ") : "nothing to move"}

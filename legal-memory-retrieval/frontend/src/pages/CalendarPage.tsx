@@ -214,7 +214,7 @@ function Segmented<T extends string>({ value, onChange, options, labels, testId 
 function Badges({ it }: { it: CalItem }) {
   return (
     <>
-      {it.confirmed === false && <span className="ml-1.5 rounded bg-warning-soft px-1 text-xs font-semibold uppercase text-warning-ink" data-testid="badge-unconfirmed">unconfirmed</span>}
+      {it.confirmed === false && <span className="ml-1.5 rounded bg-warning-soft px-1 text-xs font-medium text-warning-ink" data-testid="badge-unconfirmed">Not yet confirmed</span>}
       {it.restricted && <Icon name="shield_lock" className="ml-1 align-middle text-muted-foreground" style={{ fontSize: 13 }} />}
     </>
   );

@@ -391,7 +391,7 @@ function LibraryWelcome({ canEdit, onUpload, onTemplate }: { canEdit: boolean; o
       <div className="font-medium text-foreground">Your own files</div>
       <ul className="space-y-1.5 text-xs text-muted-foreground">
         <li>Drafts, notes and research that do not belong to a matter yet.</li>
-        <li>You and the people you share a file with work on them. Risk &amp; compliance can read any library file; each look is recorded.</li>
+        <li>{canEdit ? "You and the people you share a file with work on them." : "Files colleagues share with you show here."} Risk &amp; compliance can read any library file; each look is recorded.</li>
         <li>They are never in firm search or Ask the Firm. File one into a matter when it is ready.</li>
       </ul>
       {canEdit && (

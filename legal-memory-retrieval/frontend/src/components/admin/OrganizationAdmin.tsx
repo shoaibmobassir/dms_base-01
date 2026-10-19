@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -19,13 +19,13 @@ import { Input } from "@/components/ui/input";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 
-const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString() : "never");
+const when = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : "never");
 
 function Fact({ label, children, testId }: { label: string; children: React.ReactNode; testId?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-border py-2 text-sm last:border-0" data-testid={testId}>
       <span className="shrink-0 whitespace-nowrap text-muted-foreground">{label}</span>
-      <span className="text-right text-ink">{children}</span>
+      <span className="min-w-0 break-words text-right text-ink [&_code]:break-all">{children}</span>
     </div>
   );
 }
@@ -102,14 +102,14 @@ export function OrganizationSection() {
           <Fact label="Directory provisioning">
             {o.directory.connected ? `Connected · last used ${when(o.directory.last_used_at)}` : "Not connected"}
           </Fact>
-          <Fact label="Directory address (SCIM)"><code className="font-mono text-xs">{o.directory.scim_url}</code></Fact>
+          <Fact label="Address for your staff directory to sync people"><code className="font-mono text-xs">{o.directory.scim_url}</code></Fact>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center" data-testid="organization-counts">
           {(
             [
               ["People", `${o.counts.active} of ${o.counts.people} active`],
               ["Signed in today", String(o.counts.signed_in_24h)],
-              ["Keys in use", o.counts.service_accounts ? `${o.counts.live_keys}, ${o.counts.service_accounts} for programs` : String(o.counts.live_keys)],
+              ["Keys in use", String(o.counts.live_keys)],
             ] as const
           ).map(([label, value]) => (
             <div key={label} className="rounded-lg border border-border bg-card px-2 py-3">

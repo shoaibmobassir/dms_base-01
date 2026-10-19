@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { markFeedSeen, useFeed, useFeedSummary } from "@/api/feed";
+import { groupNews, markFeedSeen, useFeed, useFeedSummary } from "@/api/feed";
 import { Icon } from "@/components/common/primitives";
 import { NewsRow, WaitingRows } from "@/components/shell/AttentionList";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -17,10 +17,11 @@ export function Notifications() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const summary = useFeedSummary();
-  const feed = useFeed(open);
+  // Loaded before it opens, so keyboard focus lands on the first item, not on "See all updates" while it loads.
+  const feed = useFeed(true);
   const count = (summary.data?.new ?? 0) + (summary.data?.waiting ?? 0);
   const waiting = feed.data?.waiting ?? [];
-  const fresh = (feed.data?.news ?? []).filter((n) => n.is_new);
+  const fresh = groupNews((feed.data?.news ?? []).filter((n) => n.is_new));
 
   const loaded = open && feed.isSuccess && !feed.isFetching;
   useEffect(() => {

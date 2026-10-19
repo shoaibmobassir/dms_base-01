@@ -140,8 +140,10 @@ export function CommandPalette({
   };
 
   const results = q.length >= 2 ? (search.data ?? []) : [];
+  // Live work first: an archived or closed matter only after the open ones, so Enter opens what you mean.
+  const rank = (r: SearchResult) => (/archiv|closed/i.test(r.status ?? "") ? 2 : /hold|pending/i.test(r.status ?? "") ? 1 : 0);
   const groups = (Object.keys(KIND) as SearchResult["kind"][])
-    .map((kind) => ({ kind, rows: results.filter((r) => r.kind === kind) }))
+    .map((kind) => ({ kind, rows: results.filter((r) => r.kind === kind).map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map((x) => x.r) }))
     .filter((g) => g.rows.length > 0);
 
   // Pages and actions are one list. Empty box: all of them, actions first. Typing: only those that match, first, so
@@ -237,7 +239,10 @@ export function CommandPalette({
               <CommandItem key={`${kind}-${r.id}`} value={`${kind}-${r.id}`} onSelect={() => go(`${KIND[kind].path}/${r.id}`)}>
                 <Icon name={KIND[kind].icon} className="mr-2 shrink-0 text-muted-foreground" style={{ fontSize: 18 }} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{r.title}</span>
+                  <span className="block truncate" title={r.title}>
+                    {r.title}
+                    {r.kind === "matter" && r.status && !/^open$/i.test(r.status) && <span className="ml-1.5 text-xs text-muted-foreground">· {r.status.toLowerCase()}</span>}
+                  </span>
                   {r.subtitle && <span className="block truncate text-xs text-muted-foreground sm:hidden">{r.subtitle}</span>}
                   {r.match_kind === "content" && r.snippet && <Snippet text={r.snippet} />}
                 </span>

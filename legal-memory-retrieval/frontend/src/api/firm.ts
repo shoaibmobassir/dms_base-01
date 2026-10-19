@@ -135,7 +135,7 @@ export const updatePerson = (id: string, body: PersonInput) => apiFetch(`/api/pe
 
 export type MyWork = {
   matters: { matter_id: string; matter_code: string; title: string; client_name: string | null; status: string; role_on_matter: string; next_due: string | null }[]
-  due: { deadline_id: string; matter_id: string; matter_code: string; matter_title?: string; title: string; kind: string; due_date: string; overdue: boolean }[]
+  due: { deadline_id: string; matter_id: string; matter_code: string; matter_title?: string; title: string; kind: string; due_date: string; overdue: boolean; can_act?: boolean }[]
   editing: { document_id: string; title: string; state: 'editing' | 'draft'; at: string }[]
   comments: { comment_id: string; document_id: string; title: string; body: string; author_name: string | null; created_at: string; why: 'reply' | 'on_your_document' }[]
   decisions: {

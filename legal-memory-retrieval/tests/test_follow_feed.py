@@ -177,11 +177,11 @@ def test_the_bell_and_updates_count_the_same_things(client, space):
     deadline = r.json()["id"]
     feed = client.get("/api/me/feed", headers=as_member(ann)).json()
     missed = {w["kind"]: w for w in feed["waiting"]}["missed"]
-    assert any(i["title"] == "Reply to the tribunal" and i["link"] == f"/matters/{mid}?tab=deadlines" for i in missed["items"])
+    assert any(i["title"] == "Filing: Reply to the tribunal" and i["link"] == f"/matters/{mid}?tab=deadlines" for i in missed["items"])
     summary = client.get("/api/me/feed/summary", headers=as_member(ann)).json()
     assert summary["waiting"] == sum(w["count"] for w in feed["waiting"])
     assert summary["new"] == sum(1 for n in feed["news"] if n["is_new"])
     assert all("tab=" not in w["link"] or w["link"].startswith("/matters/") for w in feed["waiting"])  # admin links use ?section=
     assert client.patch(f"/api/calendar/deadlines/{deadline}", headers=as_member(space["lead"]), json={"status": "done"}).status_code == 200
     after = {w["kind"]: w for w in client.get("/api/me/feed", headers=as_member(ann)).json()["waiting"]}
-    assert "missed" not in after or all(i["title"] != "Reply to the tribunal" for i in after["missed"]["items"])
+    assert "missed" not in after or all(i["title"] != "Filing: Reply to the tribunal" for i in after["missed"]["items"])

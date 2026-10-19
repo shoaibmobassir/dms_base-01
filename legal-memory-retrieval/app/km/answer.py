@@ -504,7 +504,8 @@ def _finish(
         )
     cited = {str(c).upper() for c in base.get("citations") or [] if isinstance(c, str)}
     cited |= {str(c.get("document_id") or c.get("doc_id") or "").upper() for c in base.get("span_citations") or []}
-    mark_cited(base.get("panel"), cited)
+    # A withheld answer cites nothing: its draft is not shown, so no document is "cited in the answer".
+    mark_cited(base.get("panel"), set() if base.get("abstained") else cited)
     g.timings["total_ms"] = round((time.perf_counter() - g.t0) * 1000, 1)
     return base
 

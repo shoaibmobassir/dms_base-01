@@ -32,7 +32,7 @@ import { Field } from "@/components/common/Field";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 import { ListsSection, SettingsSection } from "@/components/admin/FirmConfig";
-import { RolesSection } from "@/components/admin/RolesAdmin";
+import { RolesSection, PROGRAM_ROLES } from "@/components/admin/RolesAdmin";
 import { HandoverMatters } from "@/components/admin/HandoverMatters";
 import { RecordsSection } from "@/components/admin/RecordsAdmin";
 import { AuditSection } from "@/components/admin/AuditAdmin";
@@ -79,6 +79,8 @@ export function AdminPage() {
   const [params, setParams] = useSearchParams();
   const asked = params.get("section") as Section | null;
   const active = visible.find((s) => s.key === asked)?.key ?? visible[0]?.key ?? null;
+  // A link to a section this person's roles do not include: say so instead of quietly showing another one.
+  const refused = asked && !visible.some((s) => s.key === asked) ? SECTIONS.find((s) => s.key === asked)?.label ?? null : null;
   const current = SECTIONS.find((s) => s.key === active);
   const open = (key: Section) =>
     setParams((prev) => {
@@ -96,6 +98,11 @@ export function AdminPage() {
   return (
     <div className="space-y-8" data-testid="admin-page">
       <PageHeader compact title="Administration" subtitle="People, roles, teams, firm settings and who can see which matters. Every change is audited." />
+      {refused && (
+        <p className="rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm" data-testid="admin-section-refused">
+          “{refused}” is not part of your roles, so it is not shown. Here is what you can manage.
+        </p>
+      )}
       <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <nav aria-label="Administration" className="lg:sticky lg:top-4 lg:self-start">
           {/* On a phone or tablet the sections are one labelled choice, not a row that scrolls out of sight. */}
@@ -277,7 +284,7 @@ function OnboardPerson() {
         <Field label="Firm role">
           {(f) => (
             <select {...f} className="w-full rounded-md border border-border bg-background px-2 py-2 text-sm" value={role} onChange={(e) => setRole(e.target.value)}>
-              {(roles.data ?? []).map((r) => <option key={r.role_key} value={r.role_key}>{r.name}</option>)}
+              {(roles.data ?? []).filter((r) => !PROGRAM_ROLES.has(r.role_key)).map((r) => <option key={r.role_key} value={r.role_key}>{r.name}</option>)}
             </select>
           )}
         </Field>
@@ -322,13 +329,13 @@ function UsersSection({ canEdit }: { canEdit: boolean }) {
             render: (u) => (
               <div>
                 <Link to={`/people/${u.member_id}`} className="hover:text-wine">{u.name}</Link>{u.active === false && <span className="ml-2 rounded bg-secondary px-1.5 text-xs text-muted-foreground" data-testid="user-deactivated">Deactivated</span>}
-                <div className="text-xs text-muted-foreground">{u.role} · {u.matter_count} matters</div>
+                <div className="text-xs text-muted-foreground">{u.role} · {u.matter_count} {u.matter_count === 1 ? "matter" : "matters"}</div>
               </div>
             ),
           },
           { key: "office", secondary: true, header: "Office", render: (u) => <span className="text-muted-foreground">{u.office ?? "—"}</span> },
           { key: "teams", secondary: true, header: "Teams", render: (u) => <span className="text-xs text-muted-foreground">{u.teams.join(", ") || "—"}</span> },
-          { key: "roles", header: "Firm roles", render: (u) => <RoleChips user={u} roles={roles.data ?? []} canEdit={canEdit} /> },
+          { key: "roles", header: "Firm roles", render: (u) => <RoleChips user={u} roles={(roles.data ?? []).filter((r) => !PROGRAM_ROLES.has(r.role_key))} canEdit={canEdit} /> },
         ]}
       />
     </section>
@@ -449,7 +456,7 @@ function TeamsSection() {
             </div>
             {canGiveRoles && (
               <div className="mt-3">
-                <TeamRolesPicker teamId={t.team_id} roles={roles.data ?? []} current={t.granted_roles ?? []} fromDirectory={!!t.external_group_id} />
+                <TeamRolesPicker teamId={t.team_id} roles={(roles.data ?? []).filter((r) => !PROGRAM_ROLES.has(r.role_key))} current={t.granted_roles ?? []} fromDirectory={!!t.external_group_id} />
               </div>
             )}
             <ul className="mt-3 flex flex-wrap gap-1.5">
@@ -491,12 +498,12 @@ function WallsSection() {
     <table className="w-full text-sm" data-testid="admin-walls">
       <thead className="text-left text-xs text-muted-foreground">
         <tr>
-          <th className="py-2">Matter</th>
-          <th className="hidden md:table-cell">Client</th>
-          <th>Who can open it</th>
-          <th className="hidden text-right sm:table-cell">People</th>
-          <th className="hidden text-right sm:table-cell">Screened</th>
-          <th className="hidden text-right sm:table-cell">Requests</th>
+          <th className="py-2 pr-4">Matter</th>
+          <th className="hidden pr-4 md:table-cell">Client</th>
+          <th className="pr-4">Who can open it</th>
+          <th className="hidden pl-4 text-right sm:table-cell">People</th>
+          <th className="hidden pl-4 text-right sm:table-cell">Screened</th>
+          <th className="hidden pl-4 text-right sm:table-cell">Requests</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
@@ -514,9 +521,9 @@ function WallsSection() {
                 {[w.mode === "open" ? null : `${w.allowed} people`, w.screened ? `${w.screened} screened` : null, w.pending_requests ? `${w.pending_requests} asking` : null].filter(Boolean).join(" · ")}
               </span>
             </td>
-            <td className="hidden text-right tabular-nums sm:table-cell">{w.mode === "open" ? "All" : w.allowed}</td>
-            <td className="hidden text-right tabular-nums sm:table-cell">{w.screened}</td>
-            <td className="hidden text-right tabular-nums sm:table-cell">{w.pending_requests}</td>
+            <td className="hidden pl-4 text-right tabular-nums sm:table-cell">{w.mode === "open" ? "All" : w.allowed}</td>
+            <td className="hidden pl-4 text-right tabular-nums sm:table-cell">{w.screened}</td>
+            <td className="hidden pl-4 text-right tabular-nums sm:table-cell">{w.pending_requests}</td>
           </tr>
         ))}
       </tbody>

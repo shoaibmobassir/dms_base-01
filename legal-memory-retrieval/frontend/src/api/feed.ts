@@ -9,6 +9,8 @@ import { useApp } from "@/context/AppContext";
 export type NewsItem = {
   at: string | null; kind: "matter" | "document" | "comment"; what: string; text: string; detail?: string; link: string
   matter_number: string | null; matter_title: string | null; is_new: boolean
+  /** Set by groupNews: the same thing happened this many times that day. */
+  times?: number
 };
 export type WaitingItem = { title: string; detail: string | null; date?: string | null; link: string };
 export type Waiting = { kind: string; count: number; text: string; link: string; items?: WaitingItem[] };
@@ -40,4 +42,17 @@ export function useFeedSummary() {
 /** Mark the news as seen: the counts drop, the "new" dots on what is already shown stay for this visit. */
 export async function markFeedSeen() {
   await apiFetch("/api/me/feed/seen", { method: "POST" });
+}
+
+/** The same thing, by the same person, on the same day (four new versions in a row) is one line with a count. */
+export function groupNews(items: NewsItem[]): NewsItem[] {
+  const out: NewsItem[] = [];
+  for (const n of items) {
+    const prev = out[out.length - 1];
+    if (prev && prev.text === n.text && prev.link === n.link && (prev.at ?? "").slice(0, 10) === (n.at ?? "").slice(0, 10)) {
+      prev.times = (prev.times ?? 1) + 1;
+      prev.is_new = prev.is_new || n.is_new;
+    } else out.push({ ...n });
+  }
+  return out;
 }

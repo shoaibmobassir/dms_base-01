@@ -1,3 +1,4 @@
+import { NotFoundState } from "@/components/common/WayOn";
 import { DocumentProfilePanel } from "@/components/documents/DocumentProfile";
 import { useSurface } from "@/api/surface";
 import { IfFeature } from "@/components/common/IfFeature";
@@ -132,6 +133,7 @@ export function DocumentWorkspace({
   return (
     <QueryState
       query={doc}
+      notFound={<NotFoundState title="Document not found" what="This document" here="documents" />}
       loading={
         <div
           className="flex h-full items-center justify-center text-sm text-muted-foreground"
@@ -958,11 +960,11 @@ function Toolbar({
 
         {/* Keeping track of it, and what happens to it later. */}
         <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
-        <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
+        <OversightHides documentId={doc.document_id}><FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" /></OversightHides>
         {/* Who can see it, and whether it is a record, stay in view; the rest is one step away in More. */}
         {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
         {doc.matter_id && <DocumentRecordControl documentId={doc.document_id} record={doc.record} />}
-        <DocumentMoreMenu doc={doc} onCompare={canReview && surface.word_editor ? onReview : undefined} />
+        <OversightHides documentId={doc.document_id}><DocumentMoreMenu doc={doc} onCompare={canReview && surface.word_editor ? onReview : undefined} /></OversightHides>
         {/* Edit leads the row (order-first), so it is never the button that wraps out of sight. */}
         {!surface.word_editor ? null : <IfCanEdit documentId={doc.document_id}><span className="order-first inline-flex">{/word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
           // A Word file has one Edit: the Word editor (tables, footnotes, tracked changes). The text-only editor stays
@@ -1389,6 +1391,11 @@ function DocumentMoreMenu({ doc, onCompare }: { doc: DocumentDetail; onCompare?:
 }
 
 /** Edit buttons only for people who may change the document: a reader is never offered an edit that ends in "you can't". */
+/** Risk reading someone's private file under oversight: no starring or following it into their own lists. */
+function OversightHides({ documentId, children }: { documentId: string; children: ReactNode }) {
+  return useCheckout(documentId).data?.oversight ? null : <>{children}</>;
+}
+
 function IfCanEdit({ documentId, children }: { documentId: string; children: ReactNode }) {
   const status = useCheckout(documentId);
   const held = status.data?.checkout;

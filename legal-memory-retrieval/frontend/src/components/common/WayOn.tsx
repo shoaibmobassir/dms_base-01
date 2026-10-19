@@ -22,12 +22,14 @@ export function WayOn({ here }: { here?: "matters" | "documents" | "clients" | "
 }
 
 /** One "not found" for every record and address: same icon, words, spacing and way on. */
-export function NotFoundState({ title = "Not found", what, here }: { title?: string; what?: string; here?: "matters" | "documents" | "clients" | "people" }) {
+export function NotFoundState({ title = "Not found", what, here, description }: {
+  title?: string; what?: string; here?: "matters" | "documents" | "clients" | "people"; description?: string;
+}) {
   return (
     <div className="mx-auto w-full max-w-2xl px-6 py-16" data-testid="not-found-state">
       <h1 className="sr-only">{title}</h1>
       <EmptyState icon="search_off" title={title}
-        description={`${what ?? "It"} does not exist, or it is outside what you may see. The link may be old.`}
+        description={description ?? `${what ?? "It"} does not exist, or it is outside what you may see. The link may be old.`}
         action={<WayOn here={here} />} />
     </div>
   );

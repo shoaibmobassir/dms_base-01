@@ -38,7 +38,7 @@ export function WaitingRows({ waiting, compact, onNavigate }: { waiting: Waiting
             <Row menu={compact}><Link to={it.link} onClick={onNavigate} className={row} data-testid={`waiting-${w.kind}`}>
               <Icon name={w.kind === "missed" ? "event_busy" : "priority_high"} className={cn("mt-0.5", w.kind === "missed" ? "text-destructive" : "text-wine")} style={{ fontSize: 18 }} aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block truncate">{it.title}</span>
+                <span className="block truncate" title={it.title}>{it.title}</span>
                 {(it.date || it.detail) && (
                   <span className={cn("block truncate text-xs", w.kind === "missed" ? "text-destructive" : "text-muted-foreground")}>
                     {[it.date ? `${w.kind === "missed" ? "Missed on " : ""}${formatDate(it.date)}` : null, it.detail].filter(Boolean).join(" · ")}
@@ -72,7 +72,7 @@ export function NewsRow({ n, compact, onNavigate }: { n: NewsItem; compact?: boo
       className={cn("flex items-start gap-3 text-sm hover:bg-secondary/60", compact ? "rounded-md px-3 py-2" : "px-3 py-2.5")}>
       <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.is_new ? "bg-wine" : "bg-transparent")} aria-label={n.is_new ? "New" : undefined} />
       <span className="min-w-0 flex-1">
-        <span className={cn("block", compact && "truncate")}>{n.text}</span>
+        <span className={cn("block", compact && "truncate")} title={n.text}>{n.text}{n.times && n.times > 1 ? <span className="text-muted-foreground"> · {n.times} times</span> : null}</span>
         {n.detail && <span className={cn("block text-xs text-foreground/80", compact ? "truncate" : "line-clamp-2")}>“{n.detail}”</span>}
         <span className="block truncate text-xs text-muted-foreground">
           {[n.kind !== "matter" ? where : null, n.at ? formatDateTime(n.at) : null].filter(Boolean).join(" · ")}

@@ -92,7 +92,8 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         {data.tags.system.filter((t) => t.kind === "client" || (t.kind === "type" && !/^uploaded$/i.test(t.label))).map((t) => <Chip key={t.key}>{t.label}</Chip>)}
         {data.tags.user.map((t) => <Chip key={t} tone="accent">#{t}</Chip>)}
       </div>
-      {!oversight && <div className="flex flex-wrap gap-1.5 pt-1">
+      {/* Reading someone else's file (shared with you read-only, or as Risk): nothing to copy, place or tag. */}
+      {!oversight && !(home?.hidden && home.kind === "library" && data.my_level === "read") && <div className="flex flex-wrap gap-1.5 pt-1">
         {mineInLibrary && (
           <Button variant="outline" size="sm" onClick={() => setAsking("share")} data-testid="document-share">
             <Icon name="person_add" style={{ fontSize: 15 }} /> Share

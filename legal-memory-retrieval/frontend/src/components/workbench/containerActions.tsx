@@ -106,8 +106,9 @@ export function useContainerActions({
   };
   const removeFolder = (path: string) =>
     void guarded(async () => {
-      if (await confirm({ title: `Delete folder “${path}”?`, description: "Only empty folders can be deleted.", confirmLabel: "Delete folder", destructive: true }))
-        await deleteFolder(kind, id, path);
+      if (!(await confirm({ title: `Delete folder “${path}”?`, description: "Only empty folders can be deleted.", confirmLabel: "Delete folder", destructive: true }))) return;
+      await deleteFolder(kind, id, path);
+      toast(`Folder “${path}” deleted`);
     });
   const unlink = (doc: WorkspaceDocument) =>
     void guarded(async () => {
@@ -201,6 +202,7 @@ export function useContainerActions({
           const parent = asking?.type === "new-folder" ? asking.parent : "";
           await createFolder(kind, id, parent ? `${parent}/${name.replace(/\//g, "-")}` : name.replace(/\//g, "-"));
           await refresh();
+          toast(`Folder “${name}” made${parent ? ` in ${parent}` : ""}`);
         }}
       />
       <RenameOrMoveFolder kind={kind} id={id} path={asking?.type === "rename-folder" ? asking.path : null} onClose={close} onDone={() => void refresh()} />
@@ -299,7 +301,8 @@ export function useContainerActions({
         <TagsDialog documentId={docAsk.doc.document_id} open onOpenChange={(o) => !o && close()} onChanged={() => void refresh()} />
       )}
       {docAsk?.type === "share" && (
-        <LibraryShareDialog documentId={docAsk.doc.document_id} title={displayTitle(docAsk.doc.title)} open onOpenChange={(o) => !o && close()} />
+        <LibraryShareDialog documentId={docAsk.doc.document_id} title={displayTitle(docAsk.doc.title)} open
+          onOpenChange={(o) => { if (!o) { close(); void refresh(); } }} />
       )}
     </>
   );
