@@ -72,7 +72,7 @@ test("check a document out, check it in as the next version, and mark it officia
     // A colleague on the same matter sees who has it and cannot save over it.
     const other = await as(browser, s.colleague.member_id);
     await other.page.goto(`/ui/documents/${s.documentId}`);
-    await expect(other.page.getByTestId("checkout-badge")).toContainText("Checked out by");
+    await expect(other.page.getByTestId("checkout-badge")).toContainText("has it checked out");
     await expect(other.page.getByTestId("document-check-in")).toHaveCount(0);
     await expect(other.page.getByTestId("document-new-version")).toHaveCount(0);
     await expect(other.page.getByTestId("document-check-out")).toHaveCount(0);
@@ -102,9 +102,11 @@ test("check a document out, check it in as the next version, and mark it officia
     const newest = mine.page.getByTestId("commit").first();
     await expect(newest).toHaveAttribute("data-version", "2");
     await expect(newest.getByTestId("commit-message")).toHaveText("Indemnity capped at fees");
-    await newest.getByTestId("commit-official-toggle").click();
+    await newest.getByTestId("commit-more").click();
+    await mine.page.getByTestId("commit-official-toggle").click();
     await expect(newest.getByTestId("commit-official")).toBeVisible();
-    await newest.getByTestId("commit-lock-toggle").click();
+    await newest.getByTestId("commit-more").click();
+    await mine.page.getByTestId("commit-lock-toggle").click();
     await expect(newest.getByTestId("commit-locked")).toBeVisible();
     await mine.ctx.close();
   } finally {

@@ -18,6 +18,13 @@ export function versionText(v: { version_number?: number | null; version_label?:
   return v.version_number != null ? `v${v.version_number}` : v.version_label ?? "—";
 }
 
+/** A version's state in a lawyer's words ("developing" is the system's word for a draft being worked on). */
+export function versionStateText(state?: string | null): string | null {
+  if (!state) return null;
+  const words: Record<string, string> = { developing: "being worked on", draft: "draft", final: "final", official: "official", superseded: "replaced by a later version" };
+  return words[state.toLowerCase()] ?? state.toLowerCase();
+}
+
 /** A due date before today (the firm's day): open and missed. */
 export function isOverdue(iso?: string | null): boolean {
   return !!iso && iso.slice(0, 10) < todayISO();

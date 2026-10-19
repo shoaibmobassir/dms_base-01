@@ -42,22 +42,25 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
                 : p.kind === "project" ? "A project you are not in" : p.kind === "matter" ? "A matter you cannot open" : "A place you cannot open"}
             </li>
           ) : (
-            <li key={`${p.kind}:${p.id}`} className="flex items-center gap-1.5">
-              <Icon name={PLACE_ICON[p.kind]} className="text-muted-foreground" style={{ fontSize: 15 }} />
+            <li key={`${p.kind}:${p.id}`} className="flex items-start gap-1.5">
+              <Icon name={PLACE_ICON[p.kind]} className="mt-0.5 text-muted-foreground" style={{ fontSize: 15 }} />
+              <span className="min-w-0 flex-1">
               {p.kind === "library" && p.id !== me?.member_id ? (
                 // Someone else's library: it cannot be opened, only this document (shared with you).
-                <span className="min-w-0 truncate">{p.label}</span>
+                <span className="block break-words">{p.label}</span>
               ) : (
                 <Link
                   to={containerHref(p.kind, p.kind === "library" ? "me" : p.id!)}
-                  className="min-w-0 truncate text-wine hover:underline"
-                  title="Open in the workbench"
+                  className="block break-words text-wine hover:underline"
+                  title={`Open ${p.label}`}
                 >
                   {p.label}
                 </Link>
               )}
-              {p.folder ? <span className="truncate text-xs text-muted-foreground">/ {p.folder}</span> : null}
-              <span className="ml-auto shrink-0 text-xs text-muted-foreground">{p.home ? "lives here" : "also shown here"}</span>
+              <span className="block text-xs text-muted-foreground">
+                {[p.folder ? `in ${p.folder.split("/").join(" › ")}` : null, p.home ? "where it lives" : "also shown here"].filter(Boolean).join(" · ")}
+              </span>
+              </span>
               {!p.home && p.id && (
                 <button type="button" aria-label={`Stop showing it in ${p.label}`} title={`Stop showing it in ${p.label}`}
                   className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"

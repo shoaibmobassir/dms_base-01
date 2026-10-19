@@ -40,7 +40,7 @@ import { askAssistant, comparePrompt } from "@/lib/assistantRequest";
 import type { ViewerTarget } from "@/components/viewer/DocumentViewer";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { DocumentPlacesPanel } from "@/components/workbench/DocumentPlacesPanel";
-import { formatDate, formatDateTime, versionText } from "@/lib/format";
+import { formatDate, formatDateTime, versionStateText, versionText } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useWorkbenchHost } from "@/lib/workbenchHost";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -912,6 +912,7 @@ function Toolbar({
           )}
           {docType && <span className="truncate">{docType}</span>}
         </div>
+        {!doc.record?.is_record && <CheckOutControl documentId={doc.document_id} part="notice" />}
         <ReaderNote documentId={doc.document_id} matter={!!doc.matter_id} owner={doc.author_name} />
       </div>
 
@@ -953,18 +954,14 @@ function Toolbar({
           />
         )}
         {doc.matter_id && <ShareOutside documentId={doc.document_id} title={doc.title} sharedOutside={doc.shared_outside} />}
-        {canReview && surface.word_editor && (
-          <Button type="button" size="sm" variant="outline" onClick={onReview} data-testid="document-review-changes">
-            <Icon name="difference" style={{ fontSize: 16 }} /> Review changes
-          </Button>
-        )}
+
         {/* Keeping track of it, and what happens to it later. */}
         <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
         <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
         {/* Who can see it, and whether it is a record, stay in view; the rest is one step away in More. */}
         {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
         {doc.matter_id && <DocumentRecordControl documentId={doc.document_id} record={doc.record} />}
-        <DocumentMoreMenu doc={doc} />
+        <DocumentMoreMenu doc={doc} onCompare={canReview && surface.word_editor ? onReview : undefined} />
         {/* Edit leads the row (order-first), so it is never the button that wraps out of sight. */}
         {!surface.word_editor ? null : <IfCanEdit documentId={doc.document_id}><span className="order-first inline-flex">{/word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
           // A Word file has one Edit: the Word editor (tables, footnotes, tracked changes). The text-only editor stays
@@ -1336,7 +1333,7 @@ function ReaderNote({ documentId, matter, owner }: { documentId: string; matter:
 }
 
 /** The less used things you can do with a document: follow it, declare it a record, move it to the trash. */
-function DocumentMoreMenu({ doc }: { doc: DocumentDetail }) {
+function DocumentMoreMenu({ doc, onCompare }: { doc: DocumentDetail; onCompare?: () => void }) {
   const follow = useFollowToggle("document", doc.document_id, !!doc.following);
   const record = useRecordActions(doc.document_id, doc.matter_id ? doc.record : null);
   const canArchive = useCanArchive(doc.document_id, doc.matter_id);
@@ -1350,6 +1347,14 @@ function DocumentMoreMenu({ doc }: { doc: DocumentDetail }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
+          {onCompare && (
+            <DropdownMenuItem onSelect={onCompare} data-testid="document-review-changes">
+              <Icon name="difference" style={{ fontSize: 16 }} />
+              <span>Compare versions
+                <span className="block text-xs font-normal text-muted-foreground">What changed between this version and the one before</span>
+              </span>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => void follow()} data-testid="follow-document">
             <Icon name={doc.following ? "notifications_active" : "notifications"} style={{ fontSize: 16 }} />
             <span>{doc.following ? "Stop following this document" : "Follow this document"}
@@ -1430,43 +1435,24 @@ function InfoPanel({
       {doc.email && <EmailCard email={doc.email} currentId={doc.document_id} />}
       <ProfileInfo doc={doc} />
       <RelatedInfo documentId={doc.document_id} />
-      <div>
-        <SectionLabel>{unitLabel}s</SectionLabel>
-        <p className="mt-1">{unitTotal.toLocaleString()}</p>
-      </div>
       {openVersion && (
         <div>
-          <SectionLabel>Open version</SectionLabel>
+          <SectionLabel>This version</SectionLabel>
           <p className="mt-1">
-            {versionText(openVersion)}
-            {openVersion.version_status ? ` · ${openVersion.version_status}` : ""}
+            {versionText(openVersion).replace(/^v(\d+)$/, "Version $1")}
+            {versionStateText(openVersion.version_status) ? `, ${versionStateText(openVersion.version_status)}` : ""}
           </p>
-          {openVersion.author_name && (
-            <p className="text-xs text-muted-foreground">{openVersion.author_name}</p>
-          )}
-          {openVersion.created_at && (
-            <p className="text-xs text-muted-foreground">
-              {formatDateTime(openVersion.created_at)}
-            </p>
-          )}
-          {"change_summary" in openVersion && openVersion.change_summary && (
-            <p className="mt-2 text-xs text-muted-foreground">{openVersion.change_summary}</p>
+          <p className="text-xs text-muted-foreground">
+            {[openVersion.author_name, openVersion.created_at ? formatDateTime(openVersion.created_at) : null,
+              `${unitTotal.toLocaleString()} ${unitLabel.toLowerCase()}${unitTotal === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+          </p>
+          {"change_summary" in openVersion && openVersion.change_summary && !/^revision v?[\d.]+$/i.test(openVersion.change_summary) && (
+            <p className="mt-2 text-xs text-muted-foreground">What changed: {openVersion.change_summary}</p>
           )}
         </div>
       )}
-      <div>
-        <SectionLabel>Original file</SectionLabel>
-        <p className="mt-1 text-muted-foreground">
-          {doc.has_original ? "Stored" : "No original on file — reader only"}
-        </p>
-      </div>
-      {doc.matter_id && (
-        <div>
-          <SectionLabel>Matter</SectionLabel>
-          <Link to={`/matters/${doc.matter_id}`} className="mt-1 block text-wine hover:underline">
-            {doc.matter_info?.title ?? doc.matter_code}
-          </Link>
-        </div>
+      {!doc.has_original && (
+        <p className="text-xs text-muted-foreground">There is no original file for this document: you can read its text here, not download it.</p>
       )}
       <DocumentPlacesPanel documentId={doc.document_id} title={doc.title} />
     </div>

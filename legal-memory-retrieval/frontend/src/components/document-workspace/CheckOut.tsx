@@ -16,7 +16,11 @@ import { formatDate } from "@/lib/format";
  * You have it: "Check in" (the edited file becomes the next version) or give the check-out up.
  * Someone else has it: who and since when; those who manage the matter can release it, with a reason.
  */
-export function CheckOutControl({ documentId, onDownload }: { documentId: string; onDownload?: () => void }) {
+/**
+ * part="actions": check out, new version, or check in (yours). part="notice": someone else holds it — a sentence under the
+ * title with Release for those who may, instead of a chip among the buttons.
+ */
+export function CheckOutControl({ documentId, onDownload, part = "actions" }: { documentId: string; onDownload?: () => void; part?: "actions" | "notice" }) {
   const { toast } = useApp();
   const status = useCheckout(documentId);
   const queryClient = useQueryClient();
@@ -41,18 +45,33 @@ export function CheckOutControl({ documentId, onDownload }: { documentId: string
   };
   const held = s.checkout;
 
+  if (part === "notice" && held && s.mine) {
+    return (
+      <p className={`mt-1 flex items-center gap-1.5 text-xs ${held.overdue ? "text-destructive" : "text-muted-foreground"}`} data-testid="checkout-badge" title={held.note || undefined}>
+        <Icon name="lock" style={{ fontSize: 14 }} aria-hidden />
+        Checked out to you {held.overdue ? `and due back ${formatDate(held.due_at)}` : `until ${formatDate(held.due_at)}`}. Others can read it; check it in when you are done.
+      </p>
+    );
+  }
+  if (part === "notice") {
+    if (!held || s.mine) return null;
+    return (
+      <p className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs ${held.overdue ? "text-destructive" : "text-muted-foreground"}`} data-testid="checkout-badge" title={held.note || undefined}>
+        <Icon name="lock" style={{ fontSize: 14 }} aria-hidden />
+        {held.name} has it checked out {held.overdue ? `and it was due back ${formatDate(held.due_at)}` : `until ${formatDate(held.due_at)}`}. You can read it; changes wait until it is checked in.
+        {s.can_release && (
+          <button type="button" className="font-semibold text-wine hover:underline" disabled={busy} onClick={() => setReleasing(true)} data-testid="document-release-check-out">
+            Release…
+          </button>
+        )}
+        {releasing && <ReleaseDialog documentId={documentId} holder={held.name} onClose={() => setReleasing(false)} onDone={refresh} />}
+      </p>
+    );
+  }
+  if (held && !s.mine) return null;
+
   return (
     <>
-      {held && (
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs ${held.overdue ? "border-destructive/40 text-destructive" : "border-border text-muted-foreground"}`}
-          data-testid="checkout-badge"
-          title={held.note || undefined}
-        >
-          <Icon name="lock" style={{ fontSize: 14 }} />
-          {s.mine ? "Checked out to you" : `Checked out by ${held.name}`} · {held.overdue ? "due back" : "until"} {formatDate(held.due_at)}
-        </span>
-      )}
       {!held && s.can_check_out && (
         <Button
           type="button" size="sm" variant="outline" disabled={busy} data-testid="document-check-out"

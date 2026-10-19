@@ -1,3 +1,4 @@
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useCheckout } from "@/api/checkout";
 import { useAskReason } from "@/components/common/Confirm";
 import { useEffect, useState } from "react";
@@ -110,7 +111,7 @@ export function HistoryPanel({
             className="rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium line-through">{versionText(c)}</span>
-              <span className="rounded bg-secondary px-1.5 py-0.5 text-xs uppercase tracking-wide">Deleted</span>
+              <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">Deleted</span>
             </div>
             <p className="mt-1 text-xs">
               Content deleted{c.deleted_by_name ? ` by ${c.deleted_by_name}` : ""}{c.delete_reason ? ` — ${c.delete_reason}` : ""}. It cannot be
@@ -125,50 +126,64 @@ export function HistoryPanel({
                 {versionText(c)}
               </button>
               <span className="flex items-center gap-1.5">
-                <span className="rounded bg-secondary px-1.5 py-0.5 text-xs uppercase tracking-wide text-muted-foreground">
+                <span className="rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
                   {KIND[c.kind] ?? c.kind}
                 </span>
-                {c.is_official && <span className="rounded bg-wine-soft px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-wine" data-testid="commit-official">Official</span>}
+                {c.is_official && <span className="rounded bg-wine-soft px-1.5 py-0.5 text-xs font-semibold text-wine" data-testid="commit-official">Official</span>}
                 {c.locked_at && (
                   <Icon name="lock" className="text-muted-foreground" style={{ fontSize: 13 }} data-testid="commit-locked"
                     aria-label={`Locked${c.locked_by_name ? ` by ${c.locked_by_name}` : ""}`} />
                 )}
-                {c.is_current && <span className="text-xs font-semibold uppercase tracking-wide text-wine" data-testid="commit-current">Current</span>}
+                {c.is_current && <span className="text-xs font-semibold text-wine" data-testid="commit-current">Current</span>}
               </span>
             </div>
             {c.message && <p className="mt-1 line-clamp-3 text-xs" data-testid="commit-message">{c.message}</p>}
             <div className="mt-1 text-xs text-muted-foreground">
               {[c.author_name, formatDate(c.created_at), sizeChange(c.chars_delta)].filter(Boolean).join(" · ")}
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-1.5 flex items-center gap-1.5">
               {c.parent_version_id && (
-                <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => setChanges(c)} data-testid="commit-changes">
-                  Changes
+                <Button size="sm" variant="outline" className="h-8 px-2.5 text-xs" onClick={() => setChanges(c)} data-testid="commit-changes">
+                  What changed
                 </Button>
               )}
-              {!c.is_current && head && canEdit && (
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => setRestoring(c)} data-testid="commit-restore">
-                  Restore
-                </Button>
-              )}
-              {canEdit && (
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" data-testid="commit-official-toggle"
-                  title={c.is_official ? "No longer the official version" : "The version the matter relies on"}
-                  onClick={() => void mark(() => setOfficial(documentId, c.is_official ? null : c.version_id),
-                    c.is_official ? "No official version now" : `Version ${c.version_number} is the official version`)}>
-                  {c.is_official ? "Not official" : "Mark official"}
-                </Button>
-              )}
-              {canManage && (
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => void lock(c)} data-testid="commit-lock-toggle"
-                  title={c.locked_at ? "Allow this version to be deleted again" : "Keep this version exactly as it is"}>
-                  {c.locked_at ? "Unlock" : "Lock"}
-                </Button>
-              )}
-              {!c.is_current && canManage && !c.locked_at && (
-                <Button size="sm" variant="ghost" className="h-6 px-2 text-xs text-destructive" onClick={() => setPurging(c)} data-testid="commit-purge">
-                  Delete…
-                </Button>
+              {/* The rarer actions, one step away: restore, official, lock, delete. */}
+              {(canEdit || canManage) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="ghost" className="h-8 w-8 p-0" aria-label={`More for ${versionText(c)}`} data-testid="commit-more">
+                      <Icon name="more_horiz" style={{ fontSize: 18 }} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64">
+                    {!c.is_current && head && canEdit && (
+                      <DropdownMenuItem onSelect={() => setRestoring(c)} data-testid="commit-restore">
+                        <Icon name="history" style={{ fontSize: 16 }} /> Restore this version…
+                      </DropdownMenuItem>
+                    )}
+                    {canEdit && (
+                      <DropdownMenuItem data-testid="commit-official-toggle"
+                        onSelect={() => void mark(() => setOfficial(documentId, c.is_official ? null : c.version_id),
+                          c.is_official ? "No official version now" : `Version ${c.version_number} is the official version`)}>
+                        <Icon name="verified" style={{ fontSize: 16 }} />
+                        <span>{c.is_official ? "No longer the official version" : "Mark as the official version"}
+                          <span className="block text-xs font-normal text-muted-foreground">The version the matter relies on</span></span>
+                      </DropdownMenuItem>
+                    )}
+                    {canManage && (
+                      <DropdownMenuItem onSelect={() => void lock(c)} data-testid="commit-lock-toggle">
+                        <Icon name={c.locked_at ? "lock_open" : "lock"} style={{ fontSize: 16 }} />
+                        <span>{c.locked_at ? "Unlock" : "Lock this version"}
+                          <span className="block text-xs font-normal text-muted-foreground">{c.locked_at ? "It may be deleted again" : "Keep it exactly as it is"}</span></span>
+                      </DropdownMenuItem>
+                    )}
+                    {!c.is_current && canManage && !c.locked_at && (
+                      <DropdownMenuItem onSelect={() => setPurging(c)} className="text-destructive" data-testid="commit-purge">
+                        <Icon name="delete" style={{ fontSize: 16 }} /> Delete this version…
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
           </li>
