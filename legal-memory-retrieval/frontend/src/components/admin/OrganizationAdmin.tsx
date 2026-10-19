@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -23,7 +24,7 @@ const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleSt
 function Fact({ label, children, testId }: { label: string; children: React.ReactNode; testId?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-border py-2 text-sm last:border-0" data-testid={testId}>
-      <span className="text-muted-foreground">{label}</span>
+      <span className="shrink-0 whitespace-nowrap text-muted-foreground">{label}</span>
       <span className="text-right text-ink">{children}</span>
     </div>
   );
@@ -71,13 +72,15 @@ export function OrganizationSection() {
       <section className="space-y-3">
         <SectionLabel>The firm</SectionLabel>
         <form onSubmit={save} className="space-y-2" data-testid="organization-profile">
-          <Input aria-label="Firm name" value={name} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
-          <Input aria-label="What the firm does" placeholder="What the firm does" value={descriptor} onChange={(e) => setDescriptor(e.target.value)} disabled={!canEdit} />
-          <Input aria-label="Main office" placeholder="Main office" value={office} onChange={(e) => setOffice(e.target.value)} disabled={!canEdit} />
+          <label className="block space-y-1 text-sm"><span className="font-medium">Firm name</span>
+            <Input value={name} onChange={(e) => setName(e.target.value)} disabled={!canEdit} /></label>
+          <label className="block space-y-1 text-sm"><span className="font-medium">What the firm does</span>
+            <Input placeholder="e.g. International disputes and regulatory work" value={descriptor} onChange={(e) => setDescriptor(e.target.value)} disabled={!canEdit} /></label>
+          <label className="block space-y-1 text-sm"><span className="font-medium">Main office</span>
+            <Input value={office} onChange={(e) => setOffice(e.target.value)} disabled={!canEdit} /></label>
           {canEdit && <Button type="submit" size="sm" disabled={busy || name.trim().length < 2}>Save</Button>}
         </form>
         <div className="rounded-lg border border-border bg-card px-4 py-1">
-          <Fact label="Firm id">{o.firm.firm_id}</Fact>
           <Fact label="Short name (in addresses)">{o.firm.slug}</Fact>
           <Fact label="Sign-in domains" testId="organization-domains">{o.domains.length ? o.domains.join(", ") : "none yet"}</Fact>
           <Fact label="Status">{o.firm.status}</Fact>
@@ -106,7 +109,7 @@ export function OrganizationSection() {
             [
               ["People", `${o.counts.active} of ${o.counts.people} active`],
               ["Signed in today", String(o.counts.signed_in_24h)],
-              ["Live keys", `${o.counts.live_keys} (${o.counts.service_accounts} service)`],
+              ["Keys in use", o.counts.service_accounts ? `${o.counts.live_keys}, ${o.counts.service_accounts} for programs` : String(o.counts.live_keys)],
             ] as const
           ).map(([label, value]) => (
             <div key={label} className="rounded-lg border border-border bg-card px-2 py-3">
@@ -150,7 +153,7 @@ export function PersonSignInCard({ memberId }: { memberId: string }) {
           {p.password.set ? `Set ${when(p.password.set_at)}${locked ? " · locked for a few minutes" : ""}` : p.pending_link ? `Link sent, open until ${when(p.pending_link.expires_at)}` : "None"}
         </Fact>
         <Fact label="Authenticator">{p.authenticator.set_up ? `Set up ${when(p.authenticator.since)} · ${p.authenticator.recovery_codes_left} recovery codes left` : "Not set up"}</Fact>
-        <Fact label="Single sign-on">{p.sso.length ? p.sso.map((i) => `${new URL(i.issuer).host} (linked ${new Date(i.linked_at).toLocaleDateString()})`).join(", ") : "Not linked yet"}</Fact>
+        <Fact label="Single sign-on">{p.sso.length ? p.sso.map((i) => `${new URL(i.issuer).host} (linked ${formatDate(i.linked_at)})`).join(", ") : "Not linked yet"}</Fact>
         <Fact label="Last sign-in">{when(p.sessions.last_sign_in)}</Fact>
         <Fact label="Signed in now">{p.sessions.live} session{p.sessions.live === 1 ? "" : "s"}{p.sessions.addin ? ` (${p.sessions.addin} in Office)` : ""}</Fact>
         <Fact label="Keys">{p.keys.live}</Fact>

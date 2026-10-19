@@ -708,7 +708,7 @@ function DocRow({ kind, doc, showFolder, checked, onToggle, actions, onOpen, onO
           <input type="checkbox" checked={checked} onChange={onToggle} aria-label={`Select ${title}`} className="h-4 w-4 accent-[var(--wine)]" />
         </label>
       </td>
-      <td className="hidden whitespace-nowrap px-2 py-2 align-top font-mono-id text-xs text-muted-foreground sm:table-cell">
+      <td className="hidden whitespace-nowrap px-2 py-2 align-top text-xs tabular-nums text-muted-foreground sm:table-cell">
         {doc.doc_number != null ? `${doc.doc_number}${doc.version_number != null ? `.${doc.version_number}` : ""}` : "—"}
       </td>
       <td className="px-2 py-2">

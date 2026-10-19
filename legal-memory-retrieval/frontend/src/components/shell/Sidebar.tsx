@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useFeedSummary } from "@/api/feed";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -169,8 +170,9 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
       )}
 
       <div className="flex-1 overflow-y-auto px-3 pb-6 pt-2">
-        {navGroups.map((group) => (
-          <div key={group.label} className="mb-5">
+        {navGroups.map((group, gi) => (
+          <Fragment key={group.label}>
+          <div className="mb-5">
             {!collapsed && <div className="meta-label px-3 pb-1.5 text-xs">{group.label}</div>}
             <div className="space-y-0.5">
               {group.items.map((item) => (
@@ -178,10 +180,8 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
               ))}
             </div>
           </div>
-        ))}
-
-        {!collapsed && (
-          <>
+          {/* Pinned matters sit right under Work, where they are seen without scrolling. */}
+          {gi === 0 && !collapsed && (
             <ShortcutList
               label="Pinned matters"
               testId="sidebar-pinned"
@@ -189,9 +189,15 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
                 key: m.matter_id,
                 to: `/matters/${m.matter_id}`,
                 title: m.title,
-                icon: m.restricted ? "lock" : "push_pin",
+                icon: "push_pin",
               }))}
             />
+          )}
+          </Fragment>
+        ))}
+
+        {!collapsed && (
+          <>
             <ShortcutList
               label="Recent conversations"
               testId="sidebar-recent"
@@ -206,7 +212,7 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
             {(recent.data ?? []).length > 3 && (
               <Link
                 to="/chat?history=open"
-                className="-mt-4 mb-5 block rounded-md py-1.5 pl-3 text-[12px] font-medium text-wine hover:bg-secondary"
+                className="-mt-4 mb-5 block rounded-md py-1.5 pl-3 text-xs font-medium text-wine hover:bg-secondary"
                 data-testid="sidebar-all-conversations"
               >
                 All conversations

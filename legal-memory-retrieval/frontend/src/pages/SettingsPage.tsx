@@ -33,7 +33,16 @@ export function SettingsPage() {
     <div className="space-y-10">
       <PageHeader compact title="Settings" subtitle="Your profile and what you may do, how you sign in, your keys and mailboxes, and how you see the app." />
 
-      <section className="max-w-2xl">
+      {/* A long page: an index to jump to each part. */}
+      <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-4 text-sm" data-testid="settings-index">
+        {[["profile", "Profile"], ["access", "What you may do"], ["security", "Password and authenticator"], ["sessions", "Where you are signed in"],
+          ["keys", "Keys"], ["appearance", "Appearance"], ["firm", "Firm"], ["teams", "Teams"]].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="text-wine hover:underline"
+            onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{label}</a>
+        ))}
+      </nav>
+
+      <section className="max-w-2xl scroll-mt-8" id="profile">
         <SectionLabel>Profile</SectionLabel>
         {me && (
           <div className="flex items-center gap-4">
@@ -109,7 +118,7 @@ export function SettingsPage() {
         <p className="mt-2 text-xs text-muted-foreground">Saved in this browser.</p>
       </section>
 
-      <section className="max-w-2xl">
+      <section className="max-w-2xl scroll-mt-8" id="firm">
         <SectionLabel>Firm</SectionLabel>
         <Row label="Name" value={firm?.name} />
         <Row label="Practice" value={firm?.descriptor} />

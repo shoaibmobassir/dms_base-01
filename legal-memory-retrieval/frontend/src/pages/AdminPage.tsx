@@ -26,7 +26,7 @@ import { downloadFile } from "@/api/client";
 import { DataTable } from "@/components/common/DataTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EmptyState, MonoId, PageHeader, SectionLabel, StatusLabel, TableSkeleton } from "@/components/common/primitives";
+import { EmptyState, PageHeader, SectionLabel, TableSkeleton } from "@/components/common/primitives";
 import { useConfirm } from "@/components/common/Confirm";
 import { Field } from "@/components/common/Field";
 import { useApp } from "@/context/AppContext";
@@ -355,6 +355,24 @@ function RoleChips({ user, roles, canEdit }: { user: AdminUser; roles: FirmRole[
       queryClient.invalidateQueries({ queryKey: [identityKey, "admin-users"] }),
     );
   };
+  const [changing, setChanging] = useState(false);
+  const held = roles.filter((r) => user.roles.includes(r.role_key));
+  // Most of the time this column is read: the roles a person holds, as words. Changing them is a deliberate step.
+  if (!canEdit || !changing) {
+    return (
+      <div className="flex flex-wrap items-center gap-1" data-testid={`roles-of-${user.member_id}`}>
+        {held.length ? held.map((r) => (
+          <span key={r.role_key} title={r.description} className="rounded-full bg-secondary px-2 py-0.5 text-xs text-foreground">{r.name}</span>
+        )) : <span className="text-xs text-muted-foreground">No roles</span>}
+        {canEdit && (
+          <button type="button" onClick={() => setChanging(true)} className="ml-1 rounded px-1.5 py-0.5 text-xs font-semibold text-wine hover:bg-secondary"
+            data-testid={`roles-change-${user.member_id}`} aria-label={`Change ${user.name}'s roles`}>
+            Change…
+          </button>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap gap-1">
       {roles.map((r) => {
@@ -378,6 +396,7 @@ function RoleChips({ user, roles, canEdit }: { user: AdminUser; roles: FirmRole[
           </button>
         );
       })}
+      <button type="button" onClick={() => setChanging(false)} className="ml-1 rounded px-1.5 py-0.5 text-xs font-semibold text-wine hover:bg-secondary">Done</button>
     </div>
   );
 }
@@ -473,11 +492,11 @@ function WallsSection() {
       <thead className="text-left text-xs text-muted-foreground">
         <tr>
           <th className="py-2">Matter</th>
-          <th>Client</th>
-          <th>Visibility</th>
-          <th>Can open</th>
-          <th>Screened</th>
-          <th>Requests</th>
+          <th className="hidden md:table-cell">Client</th>
+          <th>Who can open it</th>
+          <th className="hidden text-right sm:table-cell">People</th>
+          <th className="hidden text-right sm:table-cell">Screened</th>
+          <th className="hidden text-right sm:table-cell">Requests</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
@@ -485,16 +504,19 @@ function WallsSection() {
           <tr key={w.matter_id}>
             <td className="py-2">
               <Link to={`/matters/${w.matter_id}`} className="hover:text-wine">{w.title}</Link>
-              <div><MonoId className="text-xs">{w.matter_code}</MonoId></div>
+              <div className="text-xs text-muted-foreground md:hidden">{w.client_name}</div>
             </td>
-            <td className="text-muted-foreground">{w.client_name}</td>
+            <td className="hidden text-muted-foreground md:table-cell">{w.client_name}</td>
             <td>
-              <StatusLabel status={w.mode === "restricted" ? "Restricted" : w.mode === "team" ? "Team" : "Open"} />
-              {w.hide_existence && <span className="ml-1 text-xs text-muted-foreground">hidden</span>}
+              <span className="text-sm">{w.mode === "restricted" ? "Named people only" : w.mode === "team" ? "The team" : "Everyone in the firm"}</span>
+              {w.hide_existence && <span className="block text-xs text-muted-foreground">Others cannot see it exists</span>}
+              <span className="block text-xs text-muted-foreground sm:hidden">
+                {[w.mode === "open" ? null : `${w.allowed} people`, w.screened ? `${w.screened} screened` : null, w.pending_requests ? `${w.pending_requests} asking` : null].filter(Boolean).join(" · ")}
+              </span>
             </td>
-            <td>{w.mode === "open" ? "All" : w.allowed}</td>
-            <td>{w.screened}</td>
-            <td>{w.pending_requests}</td>
+            <td className="hidden text-right tabular-nums sm:table-cell">{w.mode === "open" ? "All" : w.allowed}</td>
+            <td className="hidden text-right tabular-nums sm:table-cell">{w.screened}</td>
+            <td className="hidden text-right tabular-nums sm:table-cell">{w.pending_requests}</td>
           </tr>
         ))}
       </tbody>

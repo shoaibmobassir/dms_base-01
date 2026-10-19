@@ -94,14 +94,17 @@ export function ClientWalls() {
       </p>
       {items.length > 0 && (
         <table className="w-full text-sm" data-testid="client-walls-list">
-          <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-1.5">Client</th><th>Person</th><th>Reason</th><th>Since</th><th /></tr></thead>
+          <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-1.5">Client</th><th>Person</th><th className="hidden md:table-cell">Reason</th><th className="hidden sm:table-cell">Since</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody className="divide-y divide-border">
             {items.map((s) => (
               <tr key={`${s.client_id}:${s.member_id}`} data-testid="client-wall-row">
-                <td className="py-1.5">{s.client_number ? `${s.client_number} · ` : ""}{s.client_name}</td>
-                <td>{s.name}</td>
-                <td className="max-w-xs truncate text-muted-foreground">{s.reason}</td>
-                <td className="text-muted-foreground">{formatDate(s.created_at)}</td>
+                <td className="py-1.5 pr-2">{s.client_name}</td>
+                <td className="pr-2">{s.name}
+                  {/* On a phone the reason and date ride under the name instead of running off the screen. */}
+                  <span className="block text-xs text-muted-foreground md:hidden">{s.reason}<span className="sm:hidden"> · since {formatDate(s.created_at)}</span></span>
+                </td>
+                <td className="hidden max-w-xs truncate text-muted-foreground md:table-cell" title={s.reason}>{s.reason}</td>
+                <td className="hidden text-muted-foreground sm:table-cell">{formatDate(s.created_at)}</td>
                 <td className="text-right">
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => void liftOne(s.client_id, s.member_id, s.name)} data-testid="client-wall-lift">Lift</Button>
                 </td>
