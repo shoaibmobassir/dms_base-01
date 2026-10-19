@@ -79,10 +79,16 @@ def main() -> int:
               title ILIKE '%%(test copy)%%' OR title ILIKE '%%E2E-TMP%%' OR title ILIKE '%%UI-AUDIT%%'
               OR title ILIKE '%%lorem ipsum%%' OR title ~* '^share-[a-z0-9]+'
               OR title ~ '^Library note [0-9]+ —' OR title ~ '^Deadline [0-9]+:'
+              OR title ~* 'Working notes — [a-z]+\\.[a-z]+'
+              OR title ~* ' — [a-z]+\\.[a-z]+\\.docx$'
             )""", (settings.default_firm_id,)).fetchone()["n"]
         bad_deadlines = conn.execute("""
             SELECT count(*) AS n FROM court_deadlines
-            WHERE firm_id=%s AND title ~ '^Deadline [0-9]+:'
+            WHERE firm_id=%s AND (title ~ '^Deadline [0-9]+:' OR title ~ '^Deadline [0-9]+(\\s|$)')
+            """, (settings.default_firm_id,)).fetchone()["n"]
+        bad_meetings = conn.execute("""
+            SELECT count(*) AS n FROM calendar_events
+            WHERE firm_id=%s AND title ~ '^Meeting [0-9]+:'
             """, (settings.default_firm_id,)).fetchone()["n"]
         bad_matters = conn.execute("""
             SELECT count(*) AS n FROM matters WHERE firm_id=%s AND title ILIKE 'Restricted:%%'
@@ -101,11 +107,16 @@ def main() -> int:
              WHERE t.firm_id=%s AND t.kind IN ('practice','office')
                AND (m.is_service OR m.email ILIKE 'test.%%' OR m.email ILIKE 'svc.%%')
             """, (settings.default_firm_id,)).fetchone()["n"]
+        test_on_matters = conn.execute("""
+            SELECT count(*) AS n FROM matter_members mm
+              JOIN members m ON m.member_id = mm.member_id
+             WHERE mm.firm_id=%s
+               AND (m.email ILIKE 'test.%%' OR m.is_service OR m.email ILIKE 'svc.%%')
+            """, (settings.default_firm_id,)).fetchone()["n"]
         doc_date_span = conn.execute("""
             SELECT count(DISTINCT doc_date) AS n FROM documents
              WHERE firm_id=%s AND home_kind='matter' AND doc_date IS NOT NULL
             """, (settings.default_firm_id,)).fetchone()["n"]
-
     print("counts:", json.dumps(counts, indent=2))
     print("stages:", stages)
 
@@ -138,9 +149,13 @@ def main() -> int:
     else:
         ok("no leftover titles")
     if bad_deadlines:
-        fail(f"{bad_deadlines} deadlines still titled 'Deadline N:'")
+        fail(f"{bad_deadlines} deadlines still titled 'Deadline N'")
     else:
         ok("deadline titles look human")
+    if bad_meetings:
+        fail(f"{bad_meetings} meetings still titled 'Meeting N:'")
+    else:
+        ok("meeting titles look human")
     if bad_matters:
         fail(f"{bad_matters} matters still titled 'Restricted:…'")
     else:
@@ -153,6 +168,10 @@ def main() -> int:
         fail(f"{svc_on_teams} test/service accounts still on practice/office teams")
     else:
         ok("test/service accounts off practice teams")
+    if test_on_matters:
+        fail(f"{test_on_matters} test/service accounts still on matter teams")
+    else:
+        ok("test/service accounts off matter teams")
     if doc_date_span < 30:
         fail(f"document dates only span {doc_date_span} distinct days (want ≥30)")
     else:

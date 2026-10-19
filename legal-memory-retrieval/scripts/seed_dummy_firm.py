@@ -898,7 +898,7 @@ def plant_credentials(ids: dict[str, str]) -> None:
 
 
 def _detach_test_accounts_from_practice_teams() -> None:
-    """Plan-26 test people may sign in, but they must not sit on practice/office teams."""
+    """Plan-26 test people may sign in via grant; they must not sit on teams or matter rosters."""
     from app.config import settings
     from app.db.connection import connect
     from app.db.firm_context import use_firm
@@ -911,8 +911,14 @@ def _detach_test_accounts_from_practice_teams() -> None:
                AND (m.email ILIKE 'test.%%' OR m.is_service OR m.email ILIKE 'svc.%%')
                AND t.kind IN ('practice', 'office')
             """, (settings.default_firm_id, settings.default_firm_id))
+        conn.execute("""
+            DELETE FROM matter_members mm
+             USING members m
+             WHERE mm.member_id = m.member_id AND mm.firm_id = %s AND m.firm_id = %s
+               AND (m.email ILIKE 'test.%%' OR m.is_service OR m.email ILIKE 'svc.%%')
+            """, (settings.default_firm_id, settings.default_firm_id))
         conn.commit()
-    say("detached test/service accounts from practice and office teams")
+    say("detached test/service accounts from practice teams and matter rosters")
 
 
 def polish_existing_clone() -> None:
@@ -921,6 +927,7 @@ def polish_existing_clone() -> None:
     from app.db.connection import connect
     from app.db.firm_context import use_firm
     firm = settings.default_firm_id
+    local_to_name = {p[0]: p[1] for p in PEOPLE}
     with use_firm(firm), connect("system", fallback_firm=firm) as conn:
         conn.execute("SELECT set_config('app.firm_id', %s, true)", (firm,))
         # Rename Restricted: prefixes / short titles left from earlier seeds to canonical names.
@@ -938,17 +945,48 @@ def polish_existing_clone() -> None:
             UPDATE matters SET title = regexp_replace(title, '^Restricted:\\s*', '')
              WHERE firm_id = %s AND title ILIKE 'Restricted:%%'
             """, (firm,))
-        # Human deadline titles (drop "Deadline N:" prefix).
+        # Human deadline titles (drop "Deadline N:" / "Deadline N" prefixes).
         conn.execute("""
             UPDATE court_deadlines
                SET title = regexp_replace(title, '^Deadline\\s+\\d+:\\s*', '')
              WHERE firm_id = %s AND title ~ '^Deadline\\s+[0-9]+:'
             """, (firm,))
-        # Library notes that used local-part filenames.
+        conn.execute("""
+            UPDATE court_deadlines
+               SET title = regexp_replace(title, '^Deadline\\s+\\d+\\s*', '')
+             WHERE firm_id = %s AND title ~ '^Deadline\\s+[0-9]+(\\s|$)'
+            """, (firm,))
+        # Old "Meeting N: short" → "Team catch-up — short" (and rotate kinds by number).
+        conn.execute("""
+            UPDATE calendar_events
+               SET title = CASE (substring(title from '^Meeting\\s+([0-9]+)'))::int %% 5
+                 WHEN 0 THEN 'Team catch-up — ' || trim(substring(title from '^Meeting\\s+[0-9]+:\\s*(.*)'))
+                 WHEN 1 THEN 'Client call — ' || trim(substring(title from '^Meeting\\s+[0-9]+:\\s*(.*)'))
+                 WHEN 2 THEN 'Settlement conference — ' || trim(substring(title from '^Meeting\\s+[0-9]+:\\s*(.*)'))
+                 WHEN 3 THEN 'Strategy meeting — ' || trim(substring(title from '^Meeting\\s+[0-9]+:\\s*(.*)'))
+                 ELSE 'Counsel conference — ' || trim(substring(title from '^Meeting\\s+[0-9]+:\\s*(.*)'))
+               END
+             WHERE firm_id = %s AND title ~ '^Meeting\\s+[0-9]+:'
+            """, (firm,))
+        # Library notes that used local-part filenames → display names (no email locals).
+        for local, name in local_to_name.items():
+            conn.execute("""
+                UPDATE documents
+                   SET title = replace(title, %s, %s)
+                 WHERE firm_id = %s
+                   AND (title ILIKE 'Library note %%' OR title ILIKE 'Working notes — %%'
+                        OR title ILIKE 'Personal note %%')
+                   AND title ILIKE %s
+                """, (local, name, firm, f"%{local}%"))
         conn.execute("""
             UPDATE documents
-               SET title = regexp_replace(title, '^Library note \\d+ — ([^.]+)', 'Working notes — \\1')
+               SET title = regexp_replace(title, '^Library note \\d+ — ', 'Working notes — ')
              WHERE firm_id = %s AND title ~ '^Library note [0-9]+ —'
+            """, (firm,))
+        conn.execute("""
+            UPDATE documents
+               SET title = regexp_replace(title, '^Personal note ', 'Working notes — ')
+             WHERE firm_id = %s AND title ~ '^Personal note '
             """, (firm,))
         # Deduplicate meetings and notes from repeated seeds.
         conn.execute("""

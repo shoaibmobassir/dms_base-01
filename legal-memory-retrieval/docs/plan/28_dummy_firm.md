@@ -126,3 +126,4 @@ Exact `matter_id` / `client_id` values are in `var/dummy-firm-ids.json` after se
 | 2026-10-18 | Demo Pending title: `Acme Technologies — ESOP pool expansion (intake)` (`MTR-2026-10071`). SPA checkout by Priya; share links and short-lived link seeded. |
 | 2026-10-18 | UI tour + 24a API walk on `:8071`; pytest 12f/849p on clone; `create_test_accounts` wall-aware matter pick. |
 | 2026-10-19 | Polish pass: human deadline/meeting/library titles; no `Restricted:` prefixes; SPA OOXML tracked changes + Comments; Elena read grant on Acme; doc dates spread ~18 months; idempotent calendar/notes; test/svc off practice teams and out of People (`is_service` / `test.%` filter). |
+| 2026-10-19 | Second polish: rename leftover `Meeting N:` and `Working notes — local.part`; test accounts use grants only (removed from `matter_members`). |
