@@ -85,6 +85,13 @@ export function MattersPage() {
     setChosen(new Map());
   }, [q, status, mine]);
   useEffect(() => setPage(0), [params.get("sort"), params.get("dir")]);
+  // Esc clears the selection, as in the folder lists.
+  useEffect(() => {
+    if (!chosen.size) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[role=dialog]")) setChosen(new Map()); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [chosen.size]);
 
   return (
     <div className="space-y-8">

@@ -188,7 +188,7 @@ export function CommandPalette({
     // Server-side search: cmdk's own filtering is off so results aren't re-filtered locally.
     <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false} value={selected} onValueChange={setSelected}>
       <CommandInput
-        placeholder="Search matters, documents, clients, people… or type a page or action"
+        placeholder="Search, or type a page or action"
         value={input}
         onValueChange={setInput}
         data-testid="command-input"
@@ -278,7 +278,7 @@ export function CommandPalette({
           </>
         )}
       </CommandList>
-      <div className="flex items-center gap-4 border-t border-border px-3 py-2 text-xs text-muted-foreground" aria-hidden>
+      <div className="flex items-center gap-4 border-t border-border px-3 py-2 text-xs text-muted-foreground [@media(pointer:coarse)]:hidden" aria-hidden>
         <span>↵ open</span>
         <span>↑↓ move</span>
         <span>esc close</span>

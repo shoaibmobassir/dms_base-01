@@ -149,14 +149,13 @@ test("command palette searches the API", async ({ page, request }) => {
   await expect(page).toHaveURL(new RegExp(`/ui/matters/${m.matter_id}$`));
 });
 
-test("chat opens with suggestions from the member's open matters", async ({ page, request }) => {
+test("chat opens on four starting tasks (the firm's questions live in Ask the Firm)", async ({ page, request }) => {
   const { insider } = await wall(request);
   await viewAs(page, insider);
-  const suggestions = (await api<{ suggestions: string[] }>(request, "/api/chat/suggestions", insider)).suggestions;
 
   await page.goto("/ui/chat");
   await expect(page.getByTestId("chat-title")).toHaveText("New conversation");
-  if (suggestions.length) await expect(page.getByTestId("chat-suggestion").first()).toContainText(suggestions[0]);
+  await expect(page.getByTestId("chat-starter")).toHaveCount(4);
   await expect(page.getByTestId("chat-input")).toBeVisible();
 });
 

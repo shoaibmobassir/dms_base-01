@@ -398,7 +398,7 @@ export function TeamEditor({ matterId, team, canManage }: { matterId: string; te
     <div className="space-y-3" data-testid="team-editor">
       <div className="overflow-hidden rounded-lg border border-border">
         <table className="w-full text-sm">
-          <thead className="bg-secondary/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead className="bg-secondary/50 text-left text-xs font-medium text-muted-foreground">
             <tr><th className="px-3 py-2">Person</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">From</th><th className="px-3 py-2">Until</th><th /></tr>
           </thead>
           <tbody>

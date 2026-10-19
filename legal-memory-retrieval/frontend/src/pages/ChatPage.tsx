@@ -569,7 +569,7 @@ export function ChatPage() {
               <span className="hidden sm:inline">History</span>
             </button>
           )}
-          <button
+          {sessionId && <button
             type="button"
             onClick={newConversation}
             data-testid="chat-new"
@@ -579,7 +579,7 @@ export function ChatPage() {
           >
             <Plus className="h-4 w-4" />
             <span className="hidden md:inline">New</span>
-          </button>
+          </button>}
           <h1 className="ml-1 truncate font-display text-base font-normal text-ink" data-testid="chat-title">
             {active?.title?.trim() || (sessionId ? "Untitled conversation" : "New conversation")}
           </h1>
@@ -623,7 +623,8 @@ export function ChatPage() {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <button
+          {/* Nothing cited yet, nothing to show: the switch appears with the first source. */}
+          {(threadDocs.length > 0 || rightTab === "sources") && <button
             type="button"
             onClick={() => setRightTab(rightTab === "sources" ? null : "sources")}
             aria-pressed={rightTab === "sources"}
@@ -639,7 +640,7 @@ export function ChatPage() {
             <span className="rounded bg-wine-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-wine">
               {threadDocs.length}
             </span>
-          </button>
+          </button>}
         </div>
       </header>
 

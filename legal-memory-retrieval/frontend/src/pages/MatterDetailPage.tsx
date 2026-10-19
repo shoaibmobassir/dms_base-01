@@ -1,3 +1,4 @@
+import { can, useMyAccess } from "@/api/access";
 import { MatterNotes, downloadZip } from "@/components/matter/MatterNotes";
 import { MatterDocumentBrowser } from "@/components/matter/MatterDocumentBrowser";
 import { FollowButton } from "@/pages/UpdatesPage";
@@ -129,6 +130,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   const level = detail.my_level ?? "read";
   const able = detail.abilities;
   const canEdit = able ? able.edit : level === "edit" || level === "manage";
+  const mayEditContent = can(useMyAccess().data, "content.edit");
   const canManage = able ? able.manage : level === "manage";
   // Closing, reopening and archiving stay with the matter's managers while it is read-only.
   const canLifecycle = able ? able.lifecycle : canManage;
@@ -249,7 +251,9 @@ function MatterView({ detail }: { detail: MatterDetail }) {
           <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" data-testid="matter-access-line">
             <Icon name="visibility" style={{ fontSize: 16 }} />
             <span>
-              You can read this matter. To add or change documents, ask {lead ? lead.name : "the matter's lead"} to add you to the team.
+              {mayEditContent
+                ? `You can read this matter. To add or change documents, ask ${lead ? lead.name : "the matter's lead"} to add you to the team.`
+                : "You can read this matter. Your roles allow reading only, anywhere in the firm."}
             </span>
           </p>
         )}
@@ -259,7 +263,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-secondary/50 px-4 py-3 text-sm" data-testid="matter-closed-banner">
           <Icon name="task_alt" className="text-muted-foreground" />
           <span className="min-w-0 flex-1">
-            Closed{m.closed_date ? ` on ${formatDate(m.closed_date)}` : ""}.{m.outcome ? ` Outcome: ${m.outcome}` : ""}
+            Closed{m.closed_date ? ` on ${formatDate(m.closed_date)}` : ""}.{m.outcome ? ` Outcome: ${m.outcome.trim().replace(/[.]?$/, ".")}` : ""}
             {able?.read_only && <span data-testid="matter-read-only"> It is read-only until it is reopened.</span>}
           </span>
           {canLifecycle && (
@@ -613,7 +617,8 @@ function DeadlinesTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
     try {
       await apiFetch(`/api/calendar/deadlines/${encodeURIComponent(d.id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
       await queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("deadlines") || q.queryKey.includes("calendar") || q.queryKey.includes("my-work") });
-      toast(status === "done" ? `“${d.title}” marked done` : `“${d.title}” reopened`);
+      toast(status === "done" ? `“${d.title}” marked done` : `“${d.title}” reopened`,
+        status === "done" ? { action: { label: "Undo", onClick: () => void setStatus(d, "open") } } : undefined);
     } catch (err) {
       toast(firmError(err));
     } finally {
@@ -635,10 +640,14 @@ function DeadlinesTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
           rows={rows}
           getRowKey={(d) => d.id}
           columns={[
-            { key: "due", header: "Due", render: (d) => <span className="whitespace-nowrap tabular-nums">{formatDate(d.due)}</span> },
-            { key: "when", header: "", render: (d) => {
+            { key: "due", header: "Due", render: (d) => {
               const missed = d.status !== "done" && isOverdue(d.due);
-              return <span className={missed ? "font-medium text-destructive" : "text-xs text-muted-foreground"}>{missed ? `Missed, ${dueLabel(d.due)}` : dueLabel(d.due)}</span>;
+              return (
+                <div>
+                  <div className="whitespace-nowrap tabular-nums">{formatDate(d.due)}</div>
+                  <div className={missed ? "text-xs font-medium text-destructive" : "text-xs text-muted-foreground"}>{missed ? `missed, ${dueLabel(d.due)}` : dueLabel(d.due)}</div>
+                </div>
+              );
             } },
             { key: "title", header: "Deadline", render: (d) => d.title },
             { key: "owner", secondary: true, header: "Owner", render: (d) => d.owner_name || "—" },
@@ -647,9 +656,9 @@ function DeadlinesTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
               return (
                 <span className="inline-flex items-center justify-end gap-3">
                   {missed ? (
-                    <span className="inline-flex items-center gap-1 text-destructive"><Icon name="error" style={{ fontSize: 15 }} /> Missed</span>
+                    <span className="inline-flex items-center gap-1 text-destructive"><Icon name="error" style={{ fontSize: 15 }} aria-hidden /> Open, missed</span>
                   ) : (
-                    <StatusLabel status={d.status === "done" ? "Resolved" : "Open"} />
+                    <StatusLabel status={d.status === "done" ? "Done" : "Open"} />
                   )}
                   {canEdit && (
                     <button type="button" disabled={busyId === d.id} data-testid={d.status === "done" ? "deadline-reopen" : "deadline-done"}
@@ -725,7 +734,8 @@ function RelatedTab({ matterId, canEdit }: { matterId: string; canEdit: boolean 
           Link a matter
         </Action>
       )}
-      <QueryState query={related} isEmpty={(r) => r.length === 0} empty={<EmptyState icon="join_inner" title="No related matters in your scope" />}>
+      <QueryState query={related} isEmpty={(r) => r.length === 0} empty={<EmptyState icon="join_inner" title="No related matters yet"
+        description="Matters for the same client or with the same parties show here, and you can link others (for example an appeal and the case below)." />}>
         {(rows) => (
           <DataTable
             testId="matter-related"

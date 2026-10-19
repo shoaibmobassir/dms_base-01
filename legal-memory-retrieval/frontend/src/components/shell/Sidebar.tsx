@@ -217,7 +217,7 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
       </div>
 
       {!collapsed && onShortcuts && (
-        <div className="border-t border-border px-3 py-2">
+        <div className="border-t border-border px-3 py-2 [@media(pointer:coarse)]:hidden">
           <button
             type="button"
             onClick={(e) => {

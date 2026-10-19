@@ -1,11 +1,11 @@
 import { formatDate } from "@/lib/format";
 import { apiFetch } from "@/api/client";
-import { WayOn } from "@/components/common/WayOn";
+import { NotFoundState, WayOn } from "@/components/common/WayOn";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { requestAccess, useMatterAccessStatus } from "@/api/access";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PageHeader } from "@/components/common/primitives";
+import { PageHeader } from "@/components/common/primitives";
 import { useApp } from "@/context/AppContext";
 
 /** Shown instead of a matter the member cannot open. Hidden matters stay indistinguishable from missing ones. */
@@ -19,7 +19,7 @@ export function LockedMatter({ matterId }: { matterId: string }) {
 
   if (status.isPending) return <p className="text-sm text-muted-foreground">Checking access…</p>;
   if (status.isError || !status.data) {
-    return <EmptyState icon="search_off" title="Matter not found" description="It does not exist, or it is outside what you may see. The address may be old." action={<WayOn here="matters" />} />;
+    return <NotFoundState title="Matter not found" what="This matter" here="matters" />;
   }
   const s = status.data;
   const submit = async () => {

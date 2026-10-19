@@ -9,7 +9,7 @@ import { AskComposer } from "@/components/ai/AskComposer";
 import { DocumentPanelProvider, useDocumentPanel } from "@/components/ai/DocumentPanelDrawer";
 import { KmPanel } from "@/components/ai/KmPanel";
 import { MatterBrief } from "@/components/ai/MatterBrief";
-import { ErrorState, Eyebrow, Icon, SectionLabel } from "@/components/common/primitives";
+import { ErrorState, Icon, SectionLabel } from "@/components/common/primitives";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 
@@ -179,10 +179,9 @@ function AskView() {
     return (
       <div className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col justify-center px-6 py-8">
         <div className="mb-8 text-center">
-          <Eyebrow className="mb-4">Ask the Firm</Eyebrow>
           <h1 className="font-display text-5xl text-ink">What would you like to know?</h1>
           <p className="mt-4 text-muted-foreground">
-            Answers are drawn only from matters and documents you are authorised to access, and every claim links to its source.
+            Ask the Firm answers only from the matters and documents you can open, and every statement links to its source.
           </p>
         </div>
         <AskComposer large examples={ideas} scopeLabel={scope ?? undefined} scopeType={scopeType} />
@@ -224,9 +223,7 @@ function AskView() {
                 <Icon name="subdirectory_arrow_right" style={{ fontSize: 15 }} />
                 <span className="truncate">In reply to: {ask.result.follow_up_query}</span>
               </Link>
-            ) : (
-              <Eyebrow className="mb-3">Ask the Firm</Eyebrow>
-            )}
+            ) : null}
             <h1 className="max-w-2xl text-balance font-display text-2xl leading-tight text-ink sm:text-[32px]" data-testid="ask-question">
               {questionText || "…"}
             </h1>

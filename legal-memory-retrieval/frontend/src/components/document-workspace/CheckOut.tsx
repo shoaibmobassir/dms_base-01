@@ -47,8 +47,8 @@ export function CheckOutControl({ documentId, onDownload, part = "actions" }: { 
 
   if (part === "notice" && held && s.mine) {
     return (
-      <p className={`mt-1 flex items-center gap-1.5 text-xs ${held.overdue ? "text-destructive" : "text-muted-foreground"}`} data-testid="checkout-badge" title={held.note || undefined}>
-        <Icon name="lock" style={{ fontSize: 14 }} aria-hidden />
+      <p className={`mt-1 text-xs ${held.overdue ? "text-destructive" : "text-muted-foreground"}`} data-testid="checkout-badge" title={held.note || undefined}>
+        <Icon name="lock" className="mr-1 align-[-2px]" style={{ fontSize: 14 }} aria-hidden />
         Checked out to you {held.overdue ? `and due back ${formatDate(held.due_at)}` : `until ${formatDate(held.due_at)}`}. Others can read it; check it in when you are done.
       </p>
     );
@@ -56,11 +56,11 @@ export function CheckOutControl({ documentId, onDownload, part = "actions" }: { 
   if (part === "notice") {
     if (!held || s.mine) return null;
     return (
-      <p className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs ${held.overdue ? "text-destructive" : "text-muted-foreground"}`} data-testid="checkout-badge" title={held.note || undefined}>
-        <Icon name="lock" style={{ fontSize: 14 }} aria-hidden />
+      <p className={`mt-1 text-xs ${held.overdue ? "text-destructive" : "text-muted-foreground"}`} data-testid="checkout-badge" title={held.note || undefined}>
+        <Icon name="lock" className="mr-1 align-[-2px]" style={{ fontSize: 14 }} aria-hidden />
         {held.name} has it checked out {held.overdue ? `and it was due back ${formatDate(held.due_at)}` : `until ${formatDate(held.due_at)}`}. You can read it; changes wait until it is checked in.
         {s.can_release && (
-          <button type="button" className="font-semibold text-wine hover:underline" disabled={busy} onClick={() => setReleasing(true)} data-testid="document-release-check-out">
+          <button type="button" className="ml-2 font-semibold text-wine hover:underline" disabled={busy} onClick={() => setReleasing(true)} data-testid="document-release-check-out">
             Release…
           </button>
         )}

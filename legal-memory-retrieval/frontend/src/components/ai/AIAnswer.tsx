@@ -21,7 +21,7 @@ export type CitedSource = {
 };
 
 type AnswerPerson = { member_id: string; name: string; role?: string; office?: string; role_on_matter?: string };
-type ResolvedScope = { kind?: string; label?: string; method?: string };
+type ResolvedScope = { kind?: string; label?: string; method?: string; matters?: { matter_id: string; title: string }[] };
 
 function scopeMethodLabel(method?: string): string {
   if (!method) return "";
@@ -293,7 +293,7 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
     <div className="space-y-8" data-testid="ai-answer">
       {result.key_finding && (
         <div className="rounded-lg border border-wine/30 bg-wine-soft/40 p-5">
-          <div className="meta-label mb-1 text-wine">Key finding</div>
+          <div className="mb-1 text-sm font-semibold text-wine">In short</div>
           <p className="font-display text-xl leading-snug text-ink">{withCitationChips(String(result.key_finding), openDoc, spans)}</p>
         </div>
       )}
@@ -439,8 +439,10 @@ export function AnswerContext({ result, withPanel = false }: { result: AskResult
     <div className="space-y-8">
       {scope && scope.label && (
         <div data-testid="answer-scope">
-          <SectionLabel>Answered for</SectionLabel>
-          <p className="text-sm text-foreground">{scope.label}</p>
+          <SectionLabel>Searched in</SectionLabel>
+          <p className="text-sm text-foreground">
+            {scope.kind === "matter" && scope.matters?.length ? scope.matters.map((m) => m.title).join(", ") : scope.label}
+          </p>
           <p className="text-xs text-muted-foreground">{scopeMethodLabel(scope.method)}</p>
         </div>
       )}

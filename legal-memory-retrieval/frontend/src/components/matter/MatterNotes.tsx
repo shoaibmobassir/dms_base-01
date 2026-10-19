@@ -20,11 +20,12 @@ export function MatterNotes({ matterId, canEdit }: { matterId: string; canEdit: 
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const confirm = useConfirm();
-  const act = async (fn: () => Promise<unknown>) => {
+  const act = async (fn: () => Promise<unknown>, done?: string) => {
     setBusy(true);
     try {
       await fn();
       await queryClient.invalidateQueries({ queryKey: [identityKey, "matter", matterId, "notes"] });
+      if (done) toast(done);
     } catch (err) {
       toast(firmError(err));
     } finally {
@@ -35,7 +36,7 @@ export function MatterNotes({ matterId, canEdit }: { matterId: string; canEdit: 
   return (
     <div className="space-y-4" data-testid="matter-notes">
       {canEdit && (
-        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void act(() => apiFetch(base, json("POST", { text: text.trim() })).then(() => setText(""))); }}>
+        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void act(() => apiFetch(base, json("POST", { text: text.trim() })).then(() => setText("")), "Note added"); }}>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={5000} aria-label="A note for the team"
             placeholder="A note for whoever picks this matter up next" data-testid="matter-note-text"
             className="w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring" />
@@ -55,11 +56,11 @@ export function MatterNotes({ matterId, canEdit }: { matterId: string; canEdit: 
                 {n.can_change && (
                   <>
                     <button type="button" className="hover:underline" disabled={busy} data-testid="matter-note-pin"
-                      onClick={() => void act(() => apiFetch(`${base}/${encodeURIComponent(n.note_id)}`, json("PATCH", { pinned: !n.pinned })))}>
+                      onClick={() => void act(() => apiFetch(`${base}/${encodeURIComponent(n.note_id)}`, json("PATCH", { pinned: !n.pinned })), n.pinned ? "Note unpinned" : "Note pinned to the top")}>
                       {n.pinned ? "Unpin" : "Pin"}
                     </button>
                     <button type="button" className="hover:underline" disabled={busy} data-testid="matter-note-delete"
-                      onClick={async () => { if (await confirm({ title: "Delete this note?", description: "It is removed for everyone on the matter.", confirmLabel: "Delete note" })) void act(() => apiFetch(`${base}/${encodeURIComponent(n.note_id)}`, json("DELETE"))); }}>
+                      onClick={async () => { if (await confirm({ title: "Delete this note?", description: "It is removed for everyone on the matter.", confirmLabel: "Delete note" })) void act(() => apiFetch(`${base}/${encodeURIComponent(n.note_id)}`, json("DELETE")), "Note deleted"); }}>
                       Delete
                     </button>
                   </>
