@@ -699,7 +699,7 @@ function DocRow({ kind, doc, showFolder, checked, onToggle, actions, onOpen, onO
   const title = displayTitle(doc.title) || doc.title;
   const home = doc.placement === "link" ? homeLabel(doc) : null;
   const tags = doc.tags.user;
-  const hasMeta = !!(doc.checked_out_by || doc.private || doc.placement === "link" || tags.length);
+  const hasMeta = !!(doc.checked_out_by || doc.private || doc.placement === "link" || tags.length || doc.share_count);
   return (
     <tr className={cn("group cursor-pointer border-b border-border/60 transition-colors", checked ? "bg-wine-soft/40" : "hover:bg-secondary/60")}
       onClick={onOpen} data-testid="matter-browser-row" data-document-id={doc.document_id}>
@@ -730,6 +730,11 @@ function DocRow({ kind, doc, showFolder, checked, onToggle, actions, onOpen, onO
               </span>
             )}
             {doc.private && <span className="inline-flex items-center gap-0.5"><Icon name="visibility_lock" style={{ fontSize: 14 }} aria-hidden /> Private</span>}
+            {!!doc.share_count && (
+              <span className="inline-flex items-center gap-0.5" data-testid="row-shared">
+                <Icon name="group" style={{ fontSize: 14 }} aria-hidden /> Shared with {doc.share_count === 1 ? "1 person or team" : `${doc.share_count} people or teams`}
+              </span>
+            )}
             {doc.placement === "link" && (
               <span className="min-w-0 truncate" title="It is shown here too. One document, one history.">
                 {home ? `Lives in ${home}` : "Lives elsewhere"}

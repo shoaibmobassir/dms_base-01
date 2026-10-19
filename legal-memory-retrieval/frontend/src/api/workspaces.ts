@@ -61,6 +61,8 @@ export type WorkspaceDocument = {
   doc_number?: number | null
   status?: string | null
   checked_out_by?: string | null
+  /** Your own library file: how many people and teams you shared it with. */
+  share_count?: number | null
   checked_out_by_name?: string | null
   checkout_overdue?: boolean | null
   folder: string

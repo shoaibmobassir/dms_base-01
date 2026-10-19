@@ -79,7 +79,10 @@ def list_items(conn, actor: str | None, kind: str, cid: str, *, folder: str | No
                d.home_kind, d.home_id, d.matter_id, d.client_id, d.visible_to IS NOT NULL AND d.home_kind = 'matter' AS private,
                (SELECT dv.version_number FROM document_versions dv WHERE dv.version_id = d.current_version_id) AS version_number,
                d.doc_number, d.status, ck.member_id AS checked_out_by, ckm.name AS checked_out_by_name,
-               ck.due_at < now() AS checkout_overdue
+               ck.due_at < now() AS checkout_overdue,
+               -- how many people and teams the owner shared it with (shown to the owner only)
+               CASE WHEN d.home_kind = 'library' AND d.home_id = %(member_id)s
+                    THEN (SELECT count(*) FROM document_shares s WHERE s.document_id = d.document_id) END AS share_count
         FROM items i
         JOIN documents d ON d.document_id = i.document_id
         LEFT JOIN permissions p ON p.matter_id = d.matter_id
