@@ -201,6 +201,13 @@ content instead of an empty or test-looking archive.
 
 Findings use ids `R3-<1|2|3>-<nn>`; files `var/ui-tour/r3-<n>/findings.md`.
 
+**Round 4 (19 October, re-score):** same areas and people, after the round-3 fixes (27c) and the plan-28 data polish
+(human titles, test accounts on no matter team, Elena reads Acme by grant, SPA has real tracked changes and a Word
+comment). Start the server with `scripts/ui_tour/run_dummy_api.sh` (foreground; run it as a background task). Review
+agents cannot write report files: they return findings in their final reply and the lead saves them to
+`var/ui-tour/r4-<n>/findings.md`. Ids `R4-<1|2|3>-<nn>`. First verify each 27c item for the area is fixed (say which
+are not), then look for anything new.
+
 ---
 
 ## 6. Round log
