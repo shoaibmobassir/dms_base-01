@@ -50,7 +50,7 @@ export function ProjectsPage() {
         title="Projects"
         count={projects.data ? `${projects.data.total} ${projects.data.total === 1 ? "project" : "projects"}` : undefined}
         subtitle="Shared working folders for anything that is not a matter: due diligence, a pitch, research. Add people and documents; matter documents keep the matter's access."
-        actions={canStart ? (
+        actions={canStart && (projects.data?.total ?? 0) > 0 ? (
           <Button onClick={() => setCreating(true)} data-testid="new-project">
             <Icon name="add" style={{ fontSize: 18 }} /> New project
           </Button>
@@ -93,7 +93,7 @@ export function ProjectsPage() {
                   ? "Start a project for due diligence, a pitch, research or anything that is not a matter. Add people, upload files or bring in documents from your matters."
                   : "Projects you are added to appear here."
             }
-            action={canStart && !q && !archived && scope !== "shared" ? <Button onClick={() => setCreating(true)}>New project</Button> : undefined}
+            action={canStart && !q && !archived && scope !== "shared" ? <Button onClick={() => setCreating(true)} data-testid={(projects.data?.total ?? 0) > 0 ? undefined : "new-project"}>New project</Button> : undefined}
           />
         }
       >

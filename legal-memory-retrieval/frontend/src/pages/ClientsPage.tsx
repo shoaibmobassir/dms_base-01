@@ -65,7 +65,7 @@ export function ClientsPage() {
                 { key: "industry", header: "Industry", render: (c) => <span className="text-sm text-muted-foreground">{c.industry || "—"}</span> },
                 {
                   key: "matters",
-                  header: "Open matters",
+                  header: "Open matters you can see",
                   align: "right",
                   render: (c) => (
                     <span className="text-sm tabular-nums" title={`${c.total_matters ?? 0} matters in total that you can access`}>

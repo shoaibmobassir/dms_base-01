@@ -1,3 +1,4 @@
+import { LockedMatter } from "@/components/access/LockedMatter";
 import { useSurface } from "@/api/surface";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
@@ -236,9 +237,13 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
 
   if (deleted) return <Navigate to="/projects" replace />;
   if (info.missing) {
+    // A matter you are not on: the same page as the matter itself (ask for access), not a dead end.
+    if (kind === "matter" && id) return <div className="p-6"><LockedMatter matterId={id} /></div>;
     return (
       <div className="flex h-full items-center justify-center p-6">
-        <EmptyState icon="lock" title="Workspace not found" description="It does not exist, or you are not one of its people." action={<Button asChild variant="outline"><Link to="/projects">Your projects</Link></Button>} />
+        <EmptyState icon="lock" title={kind === "project" ? "Project not found" : "Not found"}
+          description={kind === "project" ? "It does not exist, or you are not one of its people. Its owner can add you." : "It does not exist, or you cannot open it."}
+          action={<Button asChild variant="outline"><Link to={kind === "project" ? "/projects" : "/"}>{kind === "project" ? "Your projects" : "Home"}</Link></Button>} />
       </div>
     );
   }

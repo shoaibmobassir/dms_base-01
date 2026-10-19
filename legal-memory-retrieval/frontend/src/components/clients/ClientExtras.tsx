@@ -217,6 +217,7 @@ export function MergeClientDialog({ client, onClose, onMerged }: { client: Clien
             <Input className="h-9" placeholder="Why are these the same client? (recorded)" aria-label="Reason for the merge" maxLength={1000} value={reason}
               onChange={(e) => setReason(e.target.value)} data-testid="merge-client-reason" />
             <div className="flex justify-end gap-2">
+              <Button size="sm" variant="ghost" disabled={busy} onClick={onClose}>Cancel</Button>
               <Button size="sm" variant="outline" disabled={busy} onClick={() => setPlan(null)}>Choose another</Button>
               <Button size="sm" variant="destructive" disabled={busy || reason.trim().length < 3} data-testid="merge-client-confirm"
                 onClick={() => void change(() => apiFetch(`/api/clients/${encodeURIComponent(client.client_id)}/merge`, json("POST", { into_client_id: plan.into.client_id, reason: reason.trim() })),

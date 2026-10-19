@@ -595,7 +595,7 @@ def access_status(conn, member_id: str | None, matter_id: str) -> dict[str, Any]
     )
     if info is None or (level == "none" and (info["hide_existence"] or _screened(conn, member_id, matter_id))):
         raise AccessError(404, "Matter not found or access denied")
-    pending = _one(conn, "SELECT request_id FROM access_requests WHERE matter_id = %s AND requester_id = %s AND status = 'pending'", (matter_id, member_id)) if member_id else None
+    pending = _one(conn, "SELECT request_id, level, created_at FROM access_requests WHERE matter_id = %s AND requester_id = %s AND status = 'pending'", (matter_id, member_id)) if member_id else None
     return {
         "matter_id": info["matter_id"],
         "matter_code": info["matter_code"],
@@ -605,7 +605,22 @@ def access_status(conn, member_id: str | None, matter_id: str) -> dict[str, Any]
         "can_manage_access": manages_access(conn, member_id, matter_id),
         "can_request": level in ("none", "read") and member_id is not None and pending is None,
         "pending_request_id": pending["request_id"] if pending else None,
+        "pending_request": {"level": pending["level"], "asked_at": pending["created_at"]} if pending else None,
     }
+
+
+def withdraw_request(conn, member_id: str | None, matter_id: str) -> dict[str, Any]:
+    """The requester takes back their own pending request (nobody else's)."""
+    if member_id is None:
+        raise AccessError(400, "Sign in first")
+    row = _one(conn, "UPDATE access_requests SET status = 'cancelled', decided_at = now(), decided_by = %s "
+                     "WHERE matter_id = %s AND requester_id = %s AND status = 'pending' RETURNING request_id",
+               (member_id, matter_id, member_id))
+    if row is None:
+        raise AccessError(404, "You have no request waiting on this matter")
+    conn.commit()
+    _audit(member_id, "access.request_withdrawn", matter_id, {"request_id": row["request_id"]})
+    return {"request_id": row["request_id"], "status": "cancelled"}
 
 
 def _screened(conn, member_id: str | None, matter_id: str) -> bool:

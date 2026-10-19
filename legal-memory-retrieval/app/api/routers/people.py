@@ -31,7 +31,7 @@ def people_list(caller: str | None = Depends(resolve_member)) -> dict:
                            AND lower(coalesce(m.status, 'open')) = 'open'
                            AND {ACL_CLAUSE}) AS current_matters
                 FROM members mb
-                WHERE mb.active
+                WHERE mb.active AND NOT coalesce(mb.is_service, false)  -- programs (directory, practice sync) are not people
                 ORDER BY mb.is_lawyer DESC, mb.role, mb.name
                 """,
                 {"member_id": caller},

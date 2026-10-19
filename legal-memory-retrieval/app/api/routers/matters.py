@@ -205,6 +205,7 @@ def matter_detail(
     params = {"matter_id": matter_id, "member_id": member_id}
     sql = f"""
         SELECT m.*, COALESCE(p.restricted, FALSE) AS restricted,
+               coalesce((SELECT ma.mode FROM matter_access ma WHERE ma.matter_id = m.matter_id), 'open') AS access_mode,
                p.classification, p.allowed_members AS acl_members,
                c.client_number,
                -- The conflict check on record and where it stands (a pending matter waits on it).

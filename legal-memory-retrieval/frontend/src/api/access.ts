@@ -68,6 +68,7 @@ export type MatterAccessStatus = {
   /** Who can see the matter is theirs to change (its managers, also once closed; Risk for any matter). */
   can_manage_access?: boolean
   pending_request_id: string | null
+  pending_request?: { level: "read" | "edit"; asked_at: string } | null
 }
 
 export type AdminUser = {

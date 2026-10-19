@@ -100,13 +100,15 @@ function Footer({ busy, error, onCancel, onSubmit, label, disabled, testId }: {
 }
 
 /** Pick the team by name: a filter box and ticks, instead of a list that needs Ctrl-click. */
-function TeamChooser({ people, value, onChange }: { people: { member_id: string; name: string; role?: string | null }[]; value: string[]; onChange: (ids: string[]) => void }) {
+export function TeamChooser({ people, value, onChange, label = "Team besides you", testId = "new-matter-team" }: {
+  people: { member_id: string; name: string; role?: string | null }[]; value: string[]; onChange: (ids: string[]) => void; label?: string; testId?: string;
+}) {
   const [q, setQ] = useState("");
   const shown = people.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 40);
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
-    <fieldset className="space-y-1.5" data-testid="new-matter-team">
-      <legend className="text-sm font-medium">Team besides you {value.length > 0 && <span className="font-normal text-muted-foreground">· {value.length} chosen</span>}</legend>
+    <fieldset className="space-y-1.5" data-testid={testId}>
+      <legend className="text-sm font-medium">{label} {value.length > 0 && <span className="font-normal text-muted-foreground">· {value.length} chosen</span>}</legend>
       <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a person" aria-label="Find a person for the team" />
       <ul className="max-h-36 overflow-y-auto rounded-md border border-border">
         {shown.map((p) => (

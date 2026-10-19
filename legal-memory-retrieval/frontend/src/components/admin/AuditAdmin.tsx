@@ -128,7 +128,7 @@ export function AuditSection() {
                 <tr key={e.seq} data-testid="audit-row" className={e.outcome === "denied" ? "text-destructive" : undefined}>
                   <td className="whitespace-nowrap py-1.5 pr-3 text-xs text-muted-foreground">{formatDateTime(e.occurred_at)}</td>
                   <td className="pr-3">{e.member_name ?? e.member_id ?? "Not signed in"}</td>
-                  <td className="pr-3"><span className="font-mono text-xs">{e.action}</span>{e.outcome !== "success" && <span className="ml-1 text-xs">({e.outcome === "denied" ? "refused" : "failed"})</span>}</td>
+                  <td className="pr-3"><span className="text-sm" title={e.action}>{actionWords(e.action)}</span>{e.outcome !== "success" && <span className="ml-1 text-xs">({e.outcome === "denied" ? "refused" : "failed"})</span>}</td>
                   <td className="max-w-xs truncate pr-3 text-muted-foreground">{e.document_title ?? e.object_id ?? ""}</td>
                   <td className="max-w-xs truncate text-muted-foreground">{e.matter_number ? `${e.matter_number} · ` : ""}{e.matter_title ?? ""}</td>
                 </tr>
@@ -162,4 +162,16 @@ export function AuditSection() {
       ))}
     </div>
   );
+}
+
+/** "auth.sign_in" → "Sign-in: sign in"; the code stays in the tooltip for whoever investigates. */
+const AREA: Record<string, string> = {
+  auth: "Sign-in", document: "Document", access: "Access", matter: "Matter", client: "Client", records: "Records", admin: "Administration",
+  share: "Sharing", workspace: "Workspace", project: "Project", calendar: "Calendar", keys: "Keys", mail: "Email", search: "Search", ask: "Ask the Firm",
+};
+function actionWords(code: string): string {
+  const [area, ...rest] = code.split(".");
+  const what = rest.join(" ").replace(/_/g, " ").trim();
+  const head = AREA[area] ?? area.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  return what ? `${head}: ${what}` : head;
 }

@@ -1,3 +1,4 @@
+import { TeamChooser } from "@/components/matter/MatterEditors";
 import { can, useMyAccess } from "@/api/access";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -573,18 +574,7 @@ export function CreateDialog({ kind, onClose, defaultMatter }: { kind: "event" |
                   <Field label="Ends" error={endsBeforeStart ? "Ends before it starts." : undefined}>{(f) => <input {...f} type="time" className={inputCls} value={end} onChange={(e) => setEnd(e.target.value)} />}</Field>
                 </div>
               )}
-              <fieldset className="space-y-1">
-                <legend className="text-xs font-medium text-muted-foreground">Attendees <span className="font-normal">(optional)</span></legend>
-                <div className="max-h-32 overflow-y-auto rounded-md border border-border p-1" data-testid="calendar-attendees">
-                  {(people.data ?? []).map((p) => (
-                    <label key={p.member_id} className="flex min-h-9 cursor-pointer items-center gap-2 rounded px-2 hover:bg-secondary">
-                      <input type="checkbox" className="h-4 w-4 accent-[var(--wine)]" checked={attendees.includes(p.member_id)}
-                        onChange={(e) => setAttendees((cur) => (e.target.checked ? [...cur, p.member_id] : cur.filter((x) => x !== p.member_id)))} />
-                      {p.name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <TeamChooser people={people.data ?? []} value={attendees} onChange={setAttendees} label="Who else is invited (optional)" testId="calendar-attendees" />
             </>
           )}
           <Field label={kind === "event" ? "Location" : "Court or forum"} hint="Optional.">

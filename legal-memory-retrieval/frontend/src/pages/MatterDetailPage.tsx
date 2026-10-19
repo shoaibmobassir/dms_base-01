@@ -231,9 +231,15 @@ function MatterView({ detail }: { detail: MatterDetail }) {
           )}
           <StatusLabel status={m.status || "Open"} />
           {m.restricted && (
-            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground" title="Only people on the matter, or given access to it, can open it" data-testid="matter-team-only">
-              <Icon name="lock" style={{ fontSize: 14 }} aria-hidden /> Team only
-            </span>
+            m.access_mode === "restricted" ? (
+              <span className="inline-flex items-center gap-1 text-sm text-muted-foreground" title="Only the people named on its Access tab can open it; even the matter's team needs to be named" data-testid="matter-team-only">
+                <Icon name="shield_lock" style={{ fontSize: 14 }} aria-hidden /> Named people only
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-sm text-muted-foreground" title="Only people on the matter, or given access to it, can open it" data-testid="matter-team-only">
+                <Icon name="lock" style={{ fontSize: 14 }} aria-hidden /> Team only
+              </span>
+            )
           )}
           <span className="text-sm text-muted-foreground">
             {[m.practice_area, m.court || m.jurisdiction].filter(Boolean).join(" · ")}

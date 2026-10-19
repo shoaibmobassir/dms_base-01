@@ -241,7 +241,7 @@ function Schedules() {
         <tbody className="divide-y divide-border">
           {items.map((s) => (
             <tr key={s.schedule_id} data-testid="records-schedule-row">
-              <td className="py-1.5">{s.name}{s.is_default && <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-xs uppercase tracking-wide text-muted-foreground">Default</span>}</td>
+              <td className="py-1.5">{s.name}{s.is_default && <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">Default</span>}</td>
               <td>
                 <input type="number" min={0} max={100} defaultValue={s.years} aria-label={`Years kept under ${s.name}`} disabled={busy} data-testid="records-schedule-years"
                   className="h-8 w-16 rounded-md border border-border bg-background px-2 text-sm"

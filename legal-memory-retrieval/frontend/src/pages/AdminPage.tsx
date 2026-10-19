@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { TemplatesSection } from "@/components/admin/TemplatesAdmin";
 import { FieldsSection } from "@/components/admin/ProfileFieldsAdmin";
 import { useState } from "react";
@@ -88,7 +89,9 @@ export function AdminPage() {
 
   if (me.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (!visible.length || !active) {
-    return <EmptyState icon="lock" title="Administration is limited to firm administrators and risk & compliance" />;
+    return <EmptyState icon="lock" title="Administration is for firm administrators and Risk & compliance"
+      description="Your roles do not include it. Your own settings — profile, sign-in, keys — are under Settings."
+      action={<div className="flex flex-wrap gap-2"><Button asChild><Link to="/settings">Open Settings</Link></Button><Button asChild variant="outline"><Link to="/">Home</Link></Button></div>} />;
   }
   return (
     <div className="space-y-8" data-testid="admin-page">
@@ -501,26 +504,38 @@ function WallsSection() {
 
 function RequestsSection() {
   const requests = useAccessRequests("to_decide");
+  const confirm = useConfirm();
   const { identityKey } = useApp();
   const queryClient = useQueryClient();
   const { busy, run } = useRun();
   if (requests.isPending) return <TableSkeleton />;
   if (!requests.data?.length) return <EmptyState icon="inbox" title="No pending access requests" />;
-  const decide = (id: string, approve: boolean) =>
-    void run(() => decideRequest(id, { approve }), approve ? "Access granted" : "Request declined").then(() =>
-      queryClient.invalidateQueries({ queryKey: [identityKey, "access-requests"] }),
-    );
+  const decide = async (r: { request_id: string; requester_name?: string | null; matter_title?: string | null; level: string }, approve: boolean) => {
+    const who = r.requester_name ?? "this person";
+    const ok = await confirm({
+      title: approve ? `Let ${who} ${r.level === "edit" ? "edit" : "read"} ${r.matter_title ?? "this matter"}?` : `Decline ${who}'s request?`,
+      description: approve ? "They can open the matter straight away. The decision is recorded with your name." : "They are told the request was declined. The decision is recorded with your name.",
+      confirmLabel: approve ? "Approve" : "Decline",
+      destructive: !approve,
+    });
+    if (!ok) return;
+    await run(() => decideRequest(r.request_id, { approve }), approve ? `${who} can now open ${r.matter_title ?? "the matter"}` : `${who}'s request declined`);
+    await queryClient.invalidateQueries({ queryKey: [identityKey, "access-requests"] });
+  };
   return (
     <ul className="divide-y divide-border rounded-lg border border-border" data-testid="admin-requests">
       {requests.data.map((r) => (
         <li key={r.request_id} className="flex flex-wrap items-center justify-between gap-3 p-3">
           <div>
             <div className="text-sm font-medium">{r.requester_name} → <Link to={`/matters/${r.matter_id}`} className="hover:text-wine">{r.matter_title}</Link></div>
-            <div className="text-xs text-muted-foreground">{r.level} · {r.reason}</div>
+            <div className="text-xs text-muted-foreground">
+              {r.level === "edit" ? "Wants to edit" : "Wants to read"}{r.created_at ? ` · asked ${formatDate(r.created_at)}` : ""}
+            </div>
+            {r.reason && <p className="mt-1 text-sm">“{r.reason}”</p>}
           </div>
           <div className="flex gap-2">
-            <Button size="sm" disabled={busy} onClick={() => decide(r.request_id, true)}>Approve</Button>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => decide(r.request_id, false)}>Decline</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide(r, true)}>Approve…</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide(r, false)}>Decline…</Button>
           </div>
         </li>
       ))}

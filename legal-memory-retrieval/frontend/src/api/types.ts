@@ -64,6 +64,8 @@ export type MatterDetail = {
     archived_at?: string | null
     /** Why documents cannot be filed here right now (pending, closed read-only), or null. */
     filing_block?: string | null
+    /** Who can open it: everyone in the firm, the matter's team, or named people only. */
+    access_mode?: 'open' | 'team' | 'restricted'
     profile?: Record<string, unknown>
   }
   team: TeamMember[]

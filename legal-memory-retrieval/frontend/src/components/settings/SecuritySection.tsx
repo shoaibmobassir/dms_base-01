@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -22,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/context/AppContext";
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "never");
+const when = (iso: string | null) => (iso ? formatDateTime(iso) : "never");
 
 /** The signed-in person's own security: password, authenticator, sessions and keys for their tools. */
 export function SecuritySection() {
@@ -94,7 +95,9 @@ function PasswordAndCode() {
             <span>
               Authenticator app:{" "}
               <strong>{mfa.data.authenticator ? `set up (${when(mfa.data.since)})` : "not set up"}</strong>
-              {mfa.data.authenticator && <span className="text-muted-foreground"> · {mfa.data.recovery_codes_left} recovery codes left</span>}
+              {mfa.data.authenticator && (mfa.data.recovery_codes_left > 2
+                ? <span className="text-muted-foreground"> · {mfa.data.recovery_codes_left} recovery codes left</span>
+                : <span className="text-destructive" data-testid="recovery-codes-low"> · {mfa.data.recovery_codes_left === 0 ? "no recovery codes left: make new ones, or a lost phone locks you out" : `only ${mfa.data.recovery_codes_left} recovery ${mfa.data.recovery_codes_left === 1 ? "code" : "codes"} left: make new ones`}</span>)}
             </span>
             {mfa.data.authenticator && (
               <Button size="sm" variant="outline" onClick={() => void renew()}>
