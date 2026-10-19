@@ -92,6 +92,8 @@ function useRecordTitle(section: string | undefined, id: string | undefined): st
         if (rec && typeof rec === "object" && rec.document_id === id && typeof rec.title === "string") return rec.title;
       }
     }
+    // The page asked for this record and was told it is not there: say so, rather than showing its raw id.
+    if (key && queryClient.getQueryCache().findAll({ predicate: (q) => q.queryKey.includes(id) && q.state.status === "error" }).length) return "Not found";
     return undefined;
   }, [queryClient, identityKey, key, id, section]);
   // Re-render when the page's query resolves.

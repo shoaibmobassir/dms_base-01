@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from "@/lib/format";
 import { useAskReason } from "@/components/common/Confirm";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -125,7 +126,7 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
         {a.compiled && (
           <p className="mt-3 text-xs text-muted-foreground" data-testid="access-summary">
             {a.mode === "open" ? "All lawyers" : `${a.compiled.allowed} people`} can open it
-            {a.compiled.denied ? ` · ${a.compiled.denied} screened` : ""} · last changed by {a.updated_by ?? "—"}
+            {a.compiled.denied ? ` · ${a.compiled.denied} screened` : ""}{a.updated_by_name ? ` · last changed by ${a.updated_by_name}` : ""}
           </p>
         )}
       </section>
@@ -138,17 +139,28 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
               <li key={r.request_id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                 <div>
                   <div className="text-sm font-medium">
-                    {r.requester_name} · {r.level}
+                    {r.requester_name} wants to {r.level === "edit" ? "edit" : "read"}
                   </div>
-                  <div className="text-xs text-muted-foreground">{r.reason}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {[r.created_at ? `Asked ${formatDate(r.created_at)}` : null, r.reason ? `“${r.reason}”` : null].filter(Boolean).join(" · ")}
+                  </div>
+                  {r.already_has && <div className="mt-1 text-xs text-muted-foreground" data-testid="request-already-has">They already have this access another way; approving changes nothing, so you can close it.</div>}
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: true }), "Access granted")}>
-                    Approve
-                  </Button>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: false }), "Request declined")}>
-                    Decline
-                  </Button>
+                  {r.already_has ? (
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: true, note: "Already had this access" }), `${r.requester_name}'s request closed`)}>
+                      Close the request
+                    </Button>
+                  ) : (
+                    <>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: true }), `${r.requester_name} can now ${r.level === "edit" ? "edit" : "read"} this matter`)}>
+                        Approve
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: false }), `${r.requester_name}'s request declined`)}>
+                        Decline
+                      </Button>
+                    </>
+                  )}
                 </div>
               </li>
             ))}
@@ -269,7 +281,7 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
           <ul className="space-y-1 text-xs text-muted-foreground" data-testid="access-history">
             {a.history.slice(0, 15).map((h, i) => (
               <li key={i}>
-                {new Date(h.occurred_at).toLocaleString()} · {h.member_id ?? "system"} · {h.action.replace("access.", "")}
+                {formatDateTime(h.occurred_at)} · {h.member_name ?? (h.member_id ? "Someone" : "The system")} · {ACCESS_ACTION[h.action] ?? h.action.replace("access.", "").replace(/_/g, " ")}
               </li>
             ))}
           </ul>
@@ -378,3 +390,13 @@ function OwnAccessDocuments({ matterId, busy, run }: { matterId: string; busy: b
     </div>
   );
 }
+
+/** Access history in words, not audit codes. */
+const ACCESS_ACTION: Record<string, string> = {
+  "access.mode": "changed who can open the matter", "access.grant": "gave access", "access.revoke": "took access away",
+  "access.screen": "screened someone", "access.unscreen": "lifted a screen", "access.request": "asked for access",
+  "access.request.decide": "decided an access request", "access.request_withdrawn": "withdrew an access request", "access.view_only": "changed downloads for readers",
+  "access.bulk": "changed access across several matters", "access.client_screen": "put up a client wall",
+  "access.documents_reset": "reset private documents to the matter's access", "access.handover": "handed the matter over",
+  "access.report": "downloaded the access report",
+};

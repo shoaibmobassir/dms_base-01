@@ -16,7 +16,7 @@ import { ApiError } from "@/api/client";
 import { LockedMatter } from "@/components/access/LockedMatter";
 import { MatterAccessTab } from "@/components/access/MatterAccessTab";
 import { useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   setPinned,
@@ -278,7 +278,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
       {pending && <PendingMatterBanner detail={detail} canManage={canManage} />}
       {archived && <ArchivedMatterBanner detail={detail} canManage={canLifecycle} />}
 
-      <div className="sticky top-0 z-10 -mx-6 border-b border-border bg-background/90 px-6 backdrop-blur lg:-mx-10 lg:px-10">
+      <div className="sticky top-0 z-10 -mx-6 border-b border-border bg-background px-6 lg:-mx-10 lg:px-10">
         {/* On a narrow screen the row scrolls; the fading edge says there is more. */}
         <div className="flex gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] md:[mask-image:none]" role="tablist" aria-label="Parts of this matter"
           onKeyDown={(e) => {
@@ -534,14 +534,15 @@ function DocumentsTab({ matter, level, adding, setAdding }: {
 }) {
   const canEdit = level !== "read";
   const { toast } = useApp();
-  // The folder open when Add documents was chosen: the files go there.
+  // The folder open when Add documents was chosen (from the list, or the folder in the address): the files go there.
   const [folder, setFolder] = useState<string | null>(null);
+  const openFolder = new URLSearchParams(useLocation().search).get("folder");
   return (
     <div className="space-y-4">
       {adding && (
         <UploadFlow
           matter={{ matter_id: matter.matter_id, matter_code: matter.matter_code, title: matter.title }}
-          folder={folder}
+          folder={folder ?? openFolder}
           onClose={() => { setAdding(false); setFolder(null); }}
         />
       )}
@@ -659,7 +660,7 @@ function DeadlinesTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
               return (
                 <span className="inline-flex items-center justify-end gap-3">
                   {missed ? (
-                    <span className="inline-flex items-center gap-1 text-destructive"><Icon name="error" style={{ fontSize: 15 }} aria-hidden /> Open, missed</span>
+                    <span className="inline-flex items-center gap-1 text-destructive"><Icon name="error" style={{ fontSize: 15 }} aria-hidden /> Open</span>
                   ) : (
                     <StatusLabel status={d.status === "done" ? "Done" : "Open"} />
                   )}
@@ -738,7 +739,7 @@ function RelatedTab({ matterId, canEdit }: { matterId: string; canEdit: boolean 
         </Action>
       )}
       <QueryState query={related} isEmpty={(r) => r.length === 0} empty={<EmptyState icon="join_inner" title="No related matters yet"
-        description="Matters for the same client or with the same parties show here, and you can link others (for example an appeal and the case below)." />}>
+        description="Link a matter that belongs with this one, for example an appeal and the case below, or two sides of one deal." />}>
         {(rows) => (
           <DataTable
             testId="matter-related"

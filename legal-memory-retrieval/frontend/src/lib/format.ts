@@ -18,6 +18,12 @@ export function versionText(v: { version_number?: number | null; version_label?:
   return v.version_number != null ? `v${v.version_number}` : v.version_label ?? "—";
 }
 
+/** A document's class for people: "Uploaded" is the default for a file nobody has classified yet, not a class. */
+export function classText(t?: string | null): string {
+  if (!t || /^uploaded$/i.test(t.trim())) return "Not classified yet";
+  return t;
+}
+
 /** A version's state in a lawyer's words ("developing" is the system's word for a draft being worked on). */
 export function versionStateText(state?: string | null): string | null {
   if (!state) return null;

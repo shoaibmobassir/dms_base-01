@@ -911,7 +911,7 @@ function Toolbar({
               <span className="truncate">{doc.matter_info?.title ?? doc.matter_code}</span>
             </Link>
           )}
-          {docType && <span className="truncate">{docType}</span>}
+          {docType && !/^uploaded$/i.test(docType) && <span className="truncate">{docType}</span>}
         </div>
         {!doc.record?.is_record && <CheckOutControl documentId={doc.document_id} part="notice" />}
         <ReaderNote documentId={doc.document_id} matter={!!doc.matter_id} owner={doc.author_name} />
@@ -927,10 +927,10 @@ function Toolbar({
       </button>
       </div>
 
-      {/* Its own row under the title; on a phone one row that scrolls sideways, so the document starts high on the screen. */}
-      <div className={cn("flex items-center gap-1.5 px-3 pb-2.5 max-sm:overflow-x-auto max-sm:[&>*]:shrink-0",
+      {/* Its own row under the title; it wraps on a phone, so nothing (not even More) is hidden off the edge. */}
+      <div className={cn("flex flex-wrap items-center gap-1.5 px-3 pb-2.5",
         // a narrow frame (the Word add-in pane) scrolls the row like a phone does
-        compact ? "overflow-x-auto [&>*]:shrink-0" : "sm:flex-wrap sm:pl-14")} data-testid="document-actions">
+        compact ? "flex-nowrap overflow-x-auto [&>*]:shrink-0" : "sm:pl-14")} data-testid="document-actions">
         {/* What people come to a document to do. */}
         {doc.has_original && doc.can_download !== false && (
           <Button
@@ -1335,6 +1335,9 @@ function ReaderNote({ documentId, matter, owner }: { documentId: string; matter:
 
 /** The less used things you can do with a document: follow it, declare it a record, move it to the trash. */
 function DocumentMoreMenu({ doc, onCompare }: { doc: DocumentDetail; onCompare?: () => void }) {
+  // Someone else holds the check-out: no trash or record now (the server refuses both until it is checked in).
+  const status = useCheckout(doc.document_id);
+  const heldByOther = !!status.data?.checkout && !status.data.mine;
   const follow = useFollowToggle("document", doc.document_id, !!doc.following);
   const record = useRecordActions(doc.document_id, doc.matter_id ? doc.record : null);
   const canArchive = useCanArchive(doc.document_id, doc.matter_id);
@@ -1362,7 +1365,7 @@ function DocumentMoreMenu({ doc, onCompare }: { doc: DocumentDetail; onCompare?:
               <span className="block text-xs font-normal text-muted-foreground">{doc.following ? "You are told what others do on it" : "Be told what others do on it, under Updates"}</span>
             </span>
           </DropdownMenuItem>
-          {record.canDeclare && (
+          {record.canDeclare && !heldByOther && (
             <DropdownMenuItem onSelect={() => void record.declare()} data-testid="document-declare-record">
               <Icon name="verified" style={{ fontSize: 16 }} />
               <span>Declare as a record…
@@ -1370,7 +1373,7 @@ function DocumentMoreMenu({ doc, onCompare }: { doc: DocumentDetail; onCompare?:
               </span>
             </DropdownMenuItem>
           )}
-          {canArchive && !doc.record?.is_record && (
+          {canArchive && !doc.record?.is_record && !heldByOther && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => setArchiving(true)} className="text-destructive" data-testid="document-archive">

@@ -58,7 +58,7 @@ export function CheckOutControl({ documentId, onDownload, part = "actions" }: { 
     return (
       <p className={`mt-1 text-xs ${held.overdue ? "text-destructive" : "text-muted-foreground"}`} data-testid="checkout-badge" title={held.note || undefined}>
         <Icon name="lock" className="mr-1 align-[-2px]" style={{ fontSize: 14 }} aria-hidden />
-        {held.name} has it checked out {held.overdue ? `and it was due back ${formatDate(held.due_at)}` : `until ${formatDate(held.due_at)}`}. You can read it; changes wait until it is checked in.
+        {held.name} has it checked out {held.overdue ? `and it was due back ${formatDate(held.due_at)}` : `until ${formatDate(held.due_at)}`}.{s.can_edit ? " You can read it; changes wait until it is checked in." : ""}
         {s.can_release && (
           <button type="button" className="ml-2 font-semibold text-wine hover:underline" disabled={busy} onClick={() => setReleasing(true)} data-testid="document-release-check-out">
             Release…

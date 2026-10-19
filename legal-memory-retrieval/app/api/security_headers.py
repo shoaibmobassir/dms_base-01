@@ -64,7 +64,7 @@ def csp_for(path: str) -> str:
             "default-src 'self'; "
             f"script-src 'self' https://appsforoffice.microsoft.com {_hashes_for('word-taskpane.html')}; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; "
+            "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; "
             "connect-src 'self'; object-src 'none'; base-uri 'self'; "
             f"frame-ancestors 'self' {OFFICE_FRAME_ANCESTORS}"
         )
@@ -82,7 +82,7 @@ def csp_for(path: str) -> str:
             "default-src 'self'; "
             f"script-src 'self' {_hashes_for('index.html')}; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; "
+            "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; "
             "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; "
             "frame-ancestors 'none'"
         )

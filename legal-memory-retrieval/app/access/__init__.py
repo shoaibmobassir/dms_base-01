@@ -429,14 +429,21 @@ def matter_access_summary(conn, actor: str | None, matter_id: str) -> dict[str, 
     history = _rows(
         conn,
         """
-        SELECT occurred_at, member_id, action, detail FROM audit_events
-        WHERE matter_id = %s AND action LIKE 'access.%%' ORDER BY seq DESC LIMIT 50
+        SELECT e.occurred_at, e.member_id, mb.name AS member_name, e.action, e.detail FROM audit_events e
+        LEFT JOIN members mb ON mb.member_id = e.member_id
+        WHERE e.matter_id = %s AND e.action LIKE 'access.%%' ORDER BY e.seq DESC LIMIT 50
         """,
         (matter_id,),
     )
+    # A request for access the person already has (granted another way meanwhile) is closed, not decided.
+    for r in requests:
+        held = matter_level(conn, r["requester_id"], matter_id, frozen_ok=True)
+        r["already_has"] = LEVELS.index(held) >= LEVELS.index(r["level"]) if held in LEVELS and r["level"] in LEVELS else False
+    updater = _one(conn, "SELECT name FROM members WHERE member_id = %s", (access["updated_by"],)) if access["updated_by"] else None
     return {
         "matter_id": matter_id,
         "mode": access["mode"],
+        "updated_by_name": updater["name"] if updater else None,
         "hide_existence": access["hide_existence"],
         "readers_view_only": access["readers_view_only"],
         "row_version": access["row_version"],

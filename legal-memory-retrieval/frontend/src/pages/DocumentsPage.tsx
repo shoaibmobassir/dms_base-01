@@ -272,7 +272,10 @@ export function DocumentsPage() {
       <QueryState
         query={documents}
         isEmpty={(d) => d.items.length === 0}
-        empty={<EmptyState title="No documents found" description="Nothing matches your search among the documents you can open." />}
+        empty={query.trim() || docType || matterId || checkedOut
+          ? <EmptyState title="No documents match" description="Nothing matches your search or filters among the documents you can open." />
+          : <EmptyState title={{ project: "No documents in your projects yet", library: "No library files yet", firm: "No firm templates yet", matter: "No documents in your matters yet", all: "No documents yet" }[home]}
+              description={{ project: "Documents added to a project you are in show here.", library: "Your own files, and files colleagues share with you, show here.", firm: "Templates the knowledge team publishes show here.", matter: "Documents filed to matters you can open show here.", all: "Documents you can open show here." }[home]} />}
       >
         {(d) => (
           <>

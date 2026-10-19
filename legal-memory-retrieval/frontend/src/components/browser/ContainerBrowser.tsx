@@ -20,7 +20,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { DocumentMenuItems, useContainerActions, type ContainerActions } from "@/components/workbench/containerActions";
 import { UploadToast } from "@/components/workbench/UploadToast";
 import { useWorkspaceUpload } from "@/components/workbench/useWorkspaceUpload";
-import { formatDate } from "@/lib/format";
+import { formatDate, classText } from "@/lib/format";
 import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
@@ -168,7 +168,7 @@ export function ContainerBrowser({
             setTag={setTag}
             actions={actions}
             canEdit={canEdit}
-            onUpload={canEdit && !onAdd ? upload : undefined}
+            onUpload={canEdit ? upload : undefined}
           />
           {selected.size > 0 && (
             <BulkBar count={selected.size} actions={actions} docs={[...selected.values()]} onClear={() => setSelected(new Map())} />
@@ -746,7 +746,7 @@ function DocRow({ kind, doc, showFolder, checked, onToggle, actions, onOpen, onO
         )}
       </td>
       {showFolder && <td className="hidden truncate px-2 py-2 align-top text-muted-foreground lg:table-cell" title={doc.folder || undefined}>{doc.folder ? doc.folder.split("/").join(" / ") : "Top level"}</td>}
-      <td className="hidden truncate px-2 py-2 align-top text-muted-foreground md:table-cell" title={doc.document_type ?? undefined}>{doc.document_type ?? "—"}</td>
+      <td className="hidden truncate px-2 py-2 align-top text-muted-foreground md:table-cell" title={classText(doc.document_type)}>{classText(doc.document_type)}</td>
       <td className="hidden whitespace-nowrap px-2 py-2 text-right align-top tabular-nums text-muted-foreground sm:table-cell">{formatDate(doc.updated_at ?? doc.doc_date)}</td>
       <td className="py-1 pr-2 text-right align-top" onClick={(e) => e.stopPropagation()}>
         <DropdownMenu>

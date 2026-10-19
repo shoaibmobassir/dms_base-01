@@ -245,7 +245,7 @@ export function ShareDocumentControl({ documentId, title, canShare, sharedOutsid
       )}
       {canShare && (
         <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="document-share">
-          <Icon name="ios_share" style={{ fontSize: 16 }} /> Share
+          <Icon name="ios_share" style={{ fontSize: 16 }} /> Share outside
         </Button>
       )}
       {open && <ShareDialog documents={[{ document_id: documentId, title }]} onClose={() => setOpen(false)} />}

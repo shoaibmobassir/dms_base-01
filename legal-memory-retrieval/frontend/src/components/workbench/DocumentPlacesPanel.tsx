@@ -89,7 +89,7 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         </p>
       )}
       <div className="flex flex-wrap gap-1">
-        {data.tags.system.filter((t) => t.kind === "client" || t.kind === "type").map((t) => <Chip key={t.key}>{t.label}</Chip>)}
+        {data.tags.system.filter((t) => t.kind === "client" || (t.kind === "type" && !/^uploaded$/i.test(t.label))).map((t) => <Chip key={t.key}>{t.label}</Chip>)}
         {data.tags.user.map((t) => <Chip key={t} tone="accent">#{t}</Chip>)}
       </div>
       {!oversight && <div className="flex flex-wrap gap-1.5 pt-1">
