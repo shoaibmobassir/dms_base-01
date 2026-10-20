@@ -52,11 +52,11 @@ class Meter:
         return self.llm(messages, json_mode)
 
 
-def bedrock_llm(model: str | None = None) -> Callable[[list[dict], bool], str]:
+def azure_llm(model: str | None = None) -> Callable[[list[dict], bool], str]:
     from app.config import settings
-    from app.llm.bedrock_client import chat_complete
+    from app.llm.azure_openai_client import chat_complete
 
-    chosen = model or settings.bedrock_model
+    chosen = model or settings.azure_openai_deployment
 
     def call(messages: list[dict], json_mode: bool = True) -> str:
         out = chat_complete(messages, model=chosen, temperature=0.0, max_tokens=8000, json_mode=json_mode, timeout=240.0)
@@ -481,7 +481,7 @@ ARCHITECTURES.update({"mapreduce_v2": mapreduce_v2, "hybrid_v2": hybrid_v2, "hyb
 #   B. the verifier sees 10 paragraphs per call and must give a decision and a reason per id
 #   C. editors may change only the candidate paragraphs; neighbours are shown read-only, and
 #      adding words to a clause is a span edit on that clause, never a new paragraph
-#   D. one retry of a model call on a server error (Bedrock 5xx)
+#   D. one retry of a model call on a server error (Azure 5xx)
 # ---------------------------------------------------------------------------
 
 VERIFY_V4 = """A literal substitution was applied to the paragraphs below. For EACH paragraph decide whether the INSTRUCTION

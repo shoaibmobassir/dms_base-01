@@ -32,7 +32,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / ".env")
 
-from evals.long_doc.editors import ARCHITECTURES, bedrock_llm  # noqa: E402
+from evals.long_doc.editors import ARCHITECTURES, azure_llm  # noqa: E402
 from evals.long_doc.generate import build_document, tasks_for  # noqa: E402
 
 OUT = ROOT / "evals"
@@ -92,7 +92,7 @@ def main() -> None:
     from app.config import settings
 
     settings.grounding_enabled = False  # editing is scored on the document, not on the chat prose
-    llm = bedrock_llm()
+    llm = azure_llm()
     jobs = []
     for pages in [int(s) for s in args.sizes.split(",")]:
         doc = build_document(pages, args.seed)
@@ -134,11 +134,11 @@ def main() -> None:
             "max_prompt_chars": max((r.get("peak_prompt_chars") or 0) for r in rs),
             "calls_total": sum(r.get("calls") or 0 for r in rs),
         }
-    report = {"at": time.strftime("%Y-%m-%d %H:%M"), "model": settings.bedrock_model, "summary": summary, "rows": rows}
+    report = {"at": time.strftime("%Y-%m-%d %H:%M"), "model": settings.azure_openai_deployment, "summary": summary, "rows": rows}
     (OUT / f"last_{args.tag}.json").write_text(json.dumps(report, indent=1))
 
     kinds = sorted({r["kind"] for r in rows})
-    lines = [f"# Long-document editing ({report['at']}, model {settings.bedrock_model})", "",
+    lines = [f"# Long-document editing ({report['at']}, model {settings.azure_openai_deployment})", "",
              "| Architecture | exact | recall | precision | unintended | errors | median s | max prompt chars | calls |",
              "|---|--:|--:|--:|--:|--:|--:|--:|--:|"]
     for arch, s in summary.items():

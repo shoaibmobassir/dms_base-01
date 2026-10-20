@@ -445,19 +445,16 @@ def test_the_headings_of_a_read_document_are_one_source():
     assert all(line in text for line in heads.text.split("\n"))  # every line is verbatim from the document
 
 
-def test_verifier_falls_back_to_azure_when_bedrock_refuses_its_key(monkeypatch):
-    """A rejected Bedrock key must not fail every statement as "not verified"."""
-    import httpx
-
+def test_verifier_runs_on_the_azure_deployment_named_in_settings(monkeypatch):
     from app.grounding import verifier_llm
-    from app.llm import azure_openai_client, bedrock_client
+    from app.llm import azure_openai_client
 
-    def refused(*a, **k):
-        raise httpx.HTTPStatusError("401", request=httpx.Request("POST", "http://x"),
-                                    response=httpx.Response(401))
+    seen = {}
 
-    monkeypatch.setattr(bedrock_client, "bedrock_configured", lambda: True)
-    monkeypatch.setattr(bedrock_client, "chat_complete", refused)
-    monkeypatch.setattr(azure_openai_client, "azure_configured", lambda: True)
-    monkeypatch.setattr(azure_openai_client, "chat_complete", lambda *a, **k: {"content": '{"ok": true}'})
-    assert verifier_llm("moonshotai.kimi-k2.5")([{"role": "user", "content": "x"}]) == '{"ok": true}'
+    def fake(messages, **kw):
+        seen.update(kw)
+        return {"content": '{"ok": true}'}
+
+    monkeypatch.setattr(azure_openai_client, "chat_complete", fake)
+    assert verifier_llm()([{"role": "user", "content": "x"}]) == '{"ok": true}'
+    assert seen["model"] == "DeepSeek-V4-Pro" and seen["json_mode"] is True

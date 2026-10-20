@@ -81,7 +81,7 @@ def chat_health() -> dict:
 def available_models() -> list[dict[str, Any]]:
     """Models the chat agent can actually call.
 
-    The agent picks the provider by configuration (Azure → Bedrock → Gemini → Groq), so only
+    The agent picks the provider by configuration (Azure → Gemini → Groq), so only
     the active provider's model is offered — a model id from another provider would
     be sent to the wrong API.
     """

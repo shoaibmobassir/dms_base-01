@@ -13,7 +13,6 @@ import httpx
 from app.auth.key_vault import get_key_vault
 from app.llm.azure_openai_client import achat_complete as azure_achat_complete
 from app.llm.azure_openai_client import azure_configured
-from app.llm.bedrock_client import achat_complete, bedrock_configured
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +34,7 @@ class LLMResponse:
 
 
 class ModelRouter:
-    """Dispatches completions across Azure, Bedrock, OpenAI, Anthropic, Gemini, Groq, and Ollama."""
+    """Dispatches completions across Azure, OpenAI, Anthropic, Gemini, Groq, and Ollama."""
 
     def __init__(self):
         self.vault = get_key_vault()
@@ -65,8 +64,6 @@ class ModelRouter:
         try:
             if active_provider in {"azure", "azure_openai", "azure-openai"}:
                 return await self._call_azure(messages, active_model, temperature, max_tokens, json_mode)
-            elif active_provider == "bedrock":
-                return await self._call_bedrock(messages, active_model, temperature, max_tokens, json_mode)
             elif active_provider == "anthropic":
                 return await self._call_anthropic(messages, active_model, temperature, max_tokens, json_mode, keys)
             elif active_provider == "openai":
@@ -104,33 +101,6 @@ class ModelRouter:
         return LLMResponse(
             content=str(result.get("content") or ""),
             provider="azure",
-            model=str(result.get("model") or model_name),
-            usage=result.get("usage") or {},
-            finish_reason=result.get("finish_reason"),
-        )
-
-    async def _call_bedrock(
-        self,
-        messages: List[LLMMessage],
-        model: Optional[str],
-        temperature: float,
-        max_tokens: int,
-        json_mode: bool,
-    ) -> LLMResponse:
-        if not bedrock_configured():
-            raise ValueError("AWS_BEARER_TOKEN_BEDROCK is not configured")
-
-        model_name = model or os.environ.get("BEDROCK_MODEL", "zai.glm-5")
-        result = await achat_complete(
-            [{"role": m.role, "content": m.content} for m in messages],
-            model=model_name,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            json_mode=json_mode,
-        )
-        return LLMResponse(
-            content=str(result.get("content") or ""),
-            provider="bedrock",
             model=str(result.get("model") or model_name),
             usage=result.get("usage") or {},
             finish_reason=result.get("finish_reason"),

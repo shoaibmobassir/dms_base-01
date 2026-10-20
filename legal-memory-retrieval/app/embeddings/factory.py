@@ -1,17 +1,13 @@
 """Embedder factory — keeps MiniLM as the production default.
 
-Set EMBEDDING_PROVIDER=bedrock only after schema + re-embed for the new dim.
+MiniLM 384-d is the only embedder; changing it needs a schema change and a re-embed.
 """
 
 from __future__ import annotations
 
-from typing import Union
-
-from app.config import settings
-from app.embeddings.bedrock import BedrockEmbedder
 from app.embeddings.minilm import MiniLMEmbedder
 
-EmbedderImpl = Union[MiniLMEmbedder, BedrockEmbedder]
+EmbedderImpl = MiniLMEmbedder
 
 _embedder: EmbedderImpl | None = None
 _minilm: MiniLMEmbedder | None = None
@@ -36,11 +32,7 @@ def get_embedder() -> EmbedderImpl:
     global _embedder
     if _embedder is not None:
         return _embedder
-    name = (settings.embedding_provider or "minilm").strip().lower()
-    if name == "bedrock":
-        _embedder = BedrockEmbedder()
-    else:
-        _embedder = get_minilm()
+    _embedder = get_minilm()
     return _embedder
 
 

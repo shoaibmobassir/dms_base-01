@@ -860,7 +860,7 @@ def _call_llm(
 ) -> dict[str, Any]:
     """
     Call the LLM with tool support.
-    Preference: Azure → Bedrock → Gemini → Groq → local stub.
+    Preference: Azure → Gemini → Groq → local stub.
     """
     if chat_configured():
         return _call_gateway(messages, tools, model)
@@ -879,7 +879,7 @@ def _call_gateway(
     tools: list[dict[str, Any]],
     model: str | None = None,
 ) -> dict[str, Any]:
-    """Call Azure OpenAI or Bedrock Mantle with OpenAI-compatible tool calling."""
+    """Call Azure OpenAI with OpenAI-compatible tool calling."""
     model_id = model or writer_model()
     # OpenAI-compatible backends need tool-calling linkage preserved across rounds.
     clean_messages: list[dict[str, Any]] = []

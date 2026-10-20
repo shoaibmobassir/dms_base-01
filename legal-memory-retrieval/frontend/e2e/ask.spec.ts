@@ -36,7 +36,7 @@ test("sidebar lists Ask the Firm and Assistant", async ({ page }) => {
 test("matter page asks with a structured matter scope", async ({ page, request }) => {
   const matter = await firstOpenMatter(request);
   await page.route("**/api/answers/stream", (route) =>
-    route.fulfill(sse({ answer: "Stubbed.", key_finding: "Stubbed.", abstained: false, provider: "bedrock", sources: [] })),
+    route.fulfill(sse({ answer: "Stubbed.", key_finding: "Stubbed.", abstained: false, provider: "azure", sources: [] })),
   );
   await page.goto(`/ui/matters/${matter.matter_id}`);
   await page.getByTestId("matter-ask").click();
@@ -54,7 +54,7 @@ test("answer renders evidence chips, people and not-found states", async ({ page
     route.fulfill(sse({
         status: "answered",
         abstained: false,
-        provider: "bedrock",
+        provider: "azure",
         key_finding: "The Long Stop Date is 31 March 2027 (DOC-E9058749C1).",
         answer: "The team:\n- Helena Voss — Partner, Lead (MEM-00001, MTR-2026-00901)\n- Priya Menon — Senior Associate (MTR-2026-00901)\n\nClosing is conditional (DOC-E9058749C1).",
         sources: [
@@ -122,7 +122,7 @@ test("answer renders evidence chips, people and not-found states", async ({ page
   await page.unroute("**/api/answers/stream");
   await page.route("**/api/answers/stream", (route) =>
     route.fulfill(sse({
-        status: "not_found", abstained: true, reason: "no_matching_matter", provider: "bedrock",
+        status: "not_found", abstained: true, reason: "no_matching_matter", provider: "azure",
         answer: "No matter in the records available to you matches. The closest is MTR-2026-00901.",
     })),
   );
@@ -156,7 +156,7 @@ test("KM panel lists matters, documents and people and hands off to the Assistan
   };
   await page.route("**/api/answers/stream", (route) =>
     route.fulfill(sse(
-      { status: "answered", abstained: false, provider: "bedrock", key_finding: "Closing is conditional.",
+      { status: "answered", abstained: false, provider: "azure", key_finding: "Closing is conditional.",
         answer: "Closing is conditional (DOC-E9058749C1).", panel },
       { panel },
     )),
@@ -225,7 +225,7 @@ test("verified answers cite exact spans and report removed statements", async ({
     route.fulfill(sse({
         status: "answered",
         abstained: false,
-        provider: "bedrock",
+        provider: "azure",
         key_finding: "The Board approved the transfer on 12 September 2026 [1].",
         answer: "The Board approved the transfer on 12 September 2026 [1]. The matter is open (MTR-2026-00901).",
         span_citations: [{
@@ -263,7 +263,7 @@ test("saved answer opens by id and does not POST the stream", async ({ page }) =
         answer: "Stored answer body.",
         key_finding: "Stored key finding.",
         abstained: false,
-        provider: "bedrock",
+        provider: "azure",
         status: "answered",
         saved: true,
         saved_id: answerId,
@@ -275,7 +275,7 @@ test("saved answer opens by id and does not POST the stream", async ({ page }) =
   });
   await page.route("**/api/answers/stream", (route) => {
     streamPosts += 1;
-    return route.fulfill(sse({ answer: "Should not stream.", key_finding: "no", abstained: false, provider: "bedrock", sources: [] }));
+    return route.fulfill(sse({ answer: "Should not stream.", key_finding: "no", abstained: false, provider: "azure", sources: [] }));
   });
   await page.goto(`/ui/ask/${answerId}`);
   await expect(page.getByTestId("ai-answer")).toBeVisible();

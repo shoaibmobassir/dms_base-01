@@ -635,7 +635,7 @@ def ask_the_firm_stream(
     if header is not None:
         payload = {"status": header.group(1), "key_finding": header.group(2).strip(), "answer": text[header.end():].strip()}
         parsed = _validate(payload, allowed)
-    elif text.strip() and provider in {"bedrock", "azure"}:
+    elif text.strip() and provider == "azure":
         parsed = _validate({"status": "answered", "key_finding": "", "answer": text.strip()}, allowed)
     yield {"type": "verifying"}
     result = _finish(g, parsed, provider, model, conn)

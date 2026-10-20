@@ -48,7 +48,7 @@ load_dotenv(ROOT / ".env")
 import httpx  # noqa: E402
 import psycopg  # noqa: E402
 
-from app.llm.bedrock_client import chat_complete  # noqa: E402
+from app.llm.azure_openai_client import chat_complete  # noqa: E402
 from evals.km_live_eval import contains  # noqa: E402
 
 GOLD = Path(__file__).with_name("grounding") / "gold.jsonl"

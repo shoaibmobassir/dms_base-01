@@ -47,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bench_questions import QUESTIONS  # noqa: E402
 
 from app.db.connection import connect  # noqa: E402
-from app.llm.bedrock_client import chat_complete  # noqa: E402
+from app.llm.azure_openai_client import chat_complete  # noqa: E402
 from app.research.citations import extract_citations  # noqa: E402
 from app.research.legal_systems import Forum  # noqa: E402
 from app.research.verify import verify_citations  # noqa: E402

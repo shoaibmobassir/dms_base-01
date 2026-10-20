@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 
 from app.answers.citations import extract_document_ids, filter_citations
-from app.llm import azure_openai_client, bedrock_client
+from app.llm import azure_openai_client
 
 SYSTEM = (
     "You are Ask the Firm — the institutional memory assistant for this law firm. "
@@ -172,11 +172,6 @@ def gemini_complete(api_key: str, model: str, query: str, hits: list[dict]) -> s
         response.raise_for_status()
         data = response.json()
     return data["candidates"][0]["content"]["parts"][0]["text"]
-
-
-def bedrock_complete(model: str, query: str, hits: list[dict]) -> str:
-    """Ask-the-Firm completion via Amazon Bedrock Mantle."""
-    return _provider_complete(bedrock_client.chat_complete, model, query, hits)
 
 
 def azure_complete(model: str, query: str, hits: list[dict]) -> str:

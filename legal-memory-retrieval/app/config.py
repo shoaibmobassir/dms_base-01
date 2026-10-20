@@ -149,12 +149,6 @@ class Settings(BaseSettings):
         "azureml://registries/azureml-deepseek/models/DeepSeek-V4-Flash/versions/2026-04-23"
     )
     azure_ai_project_endpoint: str = ""
-    # Amazon Bedrock (bearer token — set AWS_BEARER_TOKEN_BEDROCK)
-    aws_bearer_token_bedrock: str = ""
-    bedrock_region: str = "us-east-1"
-    # Embeddings often need a different Runtime region (Mantle chat stays on bedrock_region).
-    bedrock_embedding_region: str = "us-east-2"
-    bedrock_model: str = "zai.glm-5"
     # Claim-level grounding: every displayed sentence is checked against its cited text
     # by a model other than the answer generator (see app/grounding).
     grounding_enabled: bool = True
@@ -163,11 +157,7 @@ class Settings(BaseSettings):
     grounding_consensus_models: str = ""
     # Units per verifier call; larger answers are split into parallel calls (0 = one call).
     grounding_verify_batch: int = 6
-    bedrock_embedding_model: str = "amazon.titan-embed-text-v2:0"
-    # Titan v2 accepts 256/512/1024. Do NOT point production retrieval at Bedrock
-    # embeddings without a schema + full re-embed (corpus is MiniLM 384-d).
-    bedrock_embedding_dimensions: int = 1024
-    embedding_provider: str = "minilm"  # minilm | bedrock
+    embedding_provider: str = "minilm"
     redis_url: str = "redis://localhost:6380"
     cache_ttl_seconds: int = 300
 
@@ -215,7 +205,7 @@ class Settings(BaseSettings):
     chat_turn_deadline_seconds: float = 180.0
     chat_wrap_up_seconds: float = 60.0
     # Batch review (app/review/batch.py): one model call per document, many in parallel.
-    review_map_model: str = "moonshotai.kimi-k2.5"
+    review_map_model: str = "DeepSeek-V4-Flash"
     review_concurrency: int = 24
     review_max_documents: int = 500
     review_tool_timeout_seconds: float = 170.0
