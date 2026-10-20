@@ -158,7 +158,7 @@ class Settings(BaseSettings):
     # Claim-level grounding: every displayed sentence is checked against its cited text
     # by a model other than the answer generator (see app/grounding).
     grounding_enabled: bool = True
-    grounding_verifier_model: str = "moonshotai.kimi-k2.5"
+    grounding_verifier_model: str = "DeepSeek-V4-Pro"
     # Comma-separated extra verifiers; a sentence counts as supported only if all agree.
     grounding_consensus_models: str = ""
     # Units per verifier call; larger answers are split into parallel calls (0 = one call).
