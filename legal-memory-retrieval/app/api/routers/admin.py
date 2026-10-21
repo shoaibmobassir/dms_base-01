@@ -58,9 +58,9 @@ def roles(member_id: str | None = Depends(resolve_member)) -> dict:
             """
             SELECT r.role_key, r.name, r.description, r.is_system,
                    coalesce(array_agg(p.permission ORDER BY p.permission) FILTER (WHERE p.permission IS NOT NULL), '{}') AS permissions,
-                   (SELECT count(*) FROM member_roles mr WHERE mr.firm_id = r.firm_id AND mr.role_key = r.role_key) AS member_count
-            FROM firm_roles r LEFT JOIN role_permissions p USING (firm_id, role_key)
-            GROUP BY r.firm_id, r.role_key ORDER BY r.role_key
+                   (SELECT count(*) FROM member_roles mr WHERE mr.role_key = r.role_key) AS member_count
+            FROM firm_roles r LEFT JOIN role_permissions p USING (role_key)
+            GROUP BY r.role_key ORDER BY r.role_key
             """,
         )
     return {"items": rows}
@@ -149,82 +149,3 @@ def delete_team_member(team_id: str, target: str, member_id: str | None = Depend
 @router.get("/walls")
 def walls(member_id: str | None = Depends(resolve_member)) -> dict:
     return {"items": _run(access.walls_overview, member_id)}
-
-
-# ── Sign-in: the firm's own single sign-on provider (plan 25 S4) ─────────────
-
-class IdpSave(BaseModel):
-    issuer: str = Field(min_length=8, max_length=300)
-    client_id: str = Field(min_length=1, max_length=300)
-    client_secret: str | None = Field(default=None, max_length=1000)
-    scopes: str = Field(default="openid email profile", max_length=300)
-
-
-@router.get("/sign-in/provider")
-def get_sign_in_provider(member_id: str | None = Depends(resolve_member)) -> dict:
-    from app.auth import oidc
-
-    return {"provider": _run(oidc.get_firm_idp, member_id), "redirect_uri": oidc.redirect_uri()}
-
-
-@router.put("/sign-in/provider")
-def put_sign_in_provider(body: IdpSave, member_id: str | None = Depends(resolve_member)) -> dict:
-    from app.auth import oidc
-
-    return {"provider": _run(oidc.save_firm_idp, member_id, issuer=body.issuer, client_id=body.client_id,
-                             client_secret=body.client_secret, scopes=body.scopes)}
-
-
-@router.delete("/sign-in/provider", status_code=204)
-def delete_sign_in_provider(member_id: str | None = Depends(resolve_member)) -> None:
-    from app.auth import oidc
-
-    _run(oidc.remove_firm_idp, member_id)
-
-
-class TeamRoles(BaseModel):
-    roles: list[str] = Field(default_factory=list, max_length=20)
-
-
-@router.put("/teams/{team_id}/roles")
-def put_team_roles(team_id: str, body: TeamRoles, member_id: str | None = Depends(resolve_member)) -> dict:
-    """Which firm roles membership of this team gives (directory groups arrive as teams)."""
-    from app import scim
-
-    with connect() as conn:
-        try:
-            return scim.set_team_roles(conn, member_id, team_id, body.roles)
-        except scim.ScimError as exc:
-            raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
-        except access.AccessError as exc:
-            raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
-
-
-# ── The organization (plan 26) ───────────────────────────────────────────────
-
-class OrganizationProfile(BaseModel):
-    name: str = Field(min_length=2, max_length=120)
-    descriptor: str | None = Field(default=None, max_length=200)
-    office: str | None = Field(default=None, max_length=120)
-
-
-@router.get("/organization")
-def get_organization(member_id: str | None = Depends(resolve_member)) -> dict:
-    from app import organization
-
-    return _run(organization.get, member_id)
-
-
-@router.put("/organization")
-def put_organization(body: OrganizationProfile, member_id: str | None = Depends(resolve_member)) -> dict:
-    from app import organization
-
-    return _run(organization.update_profile, member_id, name=body.name, descriptor=body.descriptor, office=body.office)
-
-
-@router.get("/users/{target}/sign-in")
-def get_person_sign_in(target: str, member_id: str | None = Depends(resolve_member)) -> dict:
-    """How one person signs in (password, authenticator, single sign-on, sessions, keys): state, never a secret."""
-    from app import organization
-
-    return _run(organization.person_sign_in, member_id, target)

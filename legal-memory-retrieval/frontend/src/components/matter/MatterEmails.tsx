@@ -1,5 +1,3 @@
-import { IfFeature } from "@/components/common/IfFeature";
-import { MatterMailFolders } from "@/components/connectors/Mailboxes";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { people, useMatterEmails, useThread, who, type Conversation, type EmailInfo } from "@/api/mail";
@@ -21,9 +19,6 @@ export function MatterEmails({ matterId, canEdit, onAdd }: { matterId: string; c
   return (
     <div className="space-y-4" data-testid="matter-emails">
       {canEdit && <MatterFilingAddress matterId={matterId} />}
-      <IfFeature feature="mail_sync">
-        <MatterMailFolders matterId={matterId} canEdit={canEdit} />
-      </IfFeature>
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-56 flex-1">
           <SearchField value={query} onChange={setQuery} placeholder="Search this matter's email: subject, sender or text" testId="matter-emails-search" />

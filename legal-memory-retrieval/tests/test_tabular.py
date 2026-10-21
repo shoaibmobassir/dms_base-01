@@ -8,7 +8,6 @@ from __future__ import annotations
 import io
 import json
 import re
-import contextvars
 import threading
 import uuid
 from datetime import timedelta
@@ -99,8 +98,7 @@ def test_two_workers_never_fill_the_same_row_and_a_stopped_run_resumes(client, c
         conn.execute("UPDATE tab_reviews SET run_by = %s WHERE review_id = %s", (cast["outsider"], rid))
         conn.execute("UPDATE tab_cells SET status = 'pending' FROM tab_rows r WHERE r.row_id = tab_cells.row_id AND r.review_id = %s", (rid,))
         conn.commit()
-    # Each worker acts for the test's firm, as the runner's own pool does for a request (contextvars carry it).
-    threads = [threading.Thread(target=contextvars.copy_context().run, args=(runner.run_now, rid)) for _ in range(3)]
+    threads = [threading.Thread(target=runner.run_now, args=(rid,)) for _ in range(3)]
     for t in threads:
         t.start()
     for t in threads:

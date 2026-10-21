@@ -69,24 +69,6 @@ def my_access(member_id: str | None = Depends(resolve_member)) -> dict:
     return {"member_id": member_id, "roles": roles, "permissions": sorted(perms)}
 
 
-@router.get("/catalog")
-def permission_catalog(member_id: str | None = Depends(resolve_member)) -> dict:
-    """What each firm permission allows, in plain words: everyone may read it (it explains their own access)."""
-    from app.access import catalog
-
-    with connect() as conn:
-        roles = conn.execute("SELECT r.role_key, r.name, r.description, coalesce(array_agg(p.permission ORDER BY p.permission)"
-                             " FILTER (WHERE p.permission IS NOT NULL), '{}') AS permissions FROM firm_roles r"
-                             " LEFT JOIN role_permissions p USING (firm_id, role_key) GROUP BY r.firm_id, r.role_key ORDER BY r.name").fetchall()
-    return {"permissions": catalog.catalog(), "roles": [dict(r) for r in roles]}
-
-
-@router.get("/me/matters")
-def my_matters(member_id: str | None = Depends(resolve_member)) -> dict:
-    """The matters I am on, my level on each and why; how many are firm-wide; how many I am screened from."""
-    return _run(access.my_matters, member_id)
-
-
 @router.get("/matters/{matter_id}")
 def get_matter_access(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(access.matter_access_summary, member_id, matter_id)

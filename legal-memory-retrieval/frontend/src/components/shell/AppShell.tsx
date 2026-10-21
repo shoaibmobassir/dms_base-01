@@ -1,5 +1,5 @@
 import { onSurface, useSurface, type Feature } from "@/api/surface";
-import { useCallback, useEffect, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Toaster } from "@/components/ui/sonner";
@@ -12,13 +12,10 @@ import { InspectorProvider } from "@/components/common/Inspector";
 import { ErrorState, Icon } from "@/components/common/primitives";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/context/AppContext";
-import { Centered, SetPassword, SignIn } from "@/components/shell/SignIn";
 import { useLiveEvents } from "@/api/firm";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { boot } = useApp();
-  // An emailed link to set a password works before anyone is signed in.
-  if (window.location.pathname.replace(/\/+$/, "").endsWith("/set-password")) return <SetPassword />;
   if (boot.phase === "loading") return <Centered><p className="text-sm text-muted-foreground">Connecting to the firm…</p></Centered>;
   if (boot.phase === "error") return <BootError message={boot.message} />;
   if (boot.phase === "needs-key") return <SignIn error={boot.error} />;
@@ -229,6 +226,10 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+function Centered({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-dvh items-center justify-center bg-background px-6">{children}</div>;
+}
+
 function BootError({ message }: { message: string }) {
   const { retryBoot } = useApp();
   return (
@@ -240,3 +241,78 @@ function BootError({ message }: { message: string }) {
   );
 }
 
+function SignIn({ error }: { error?: string }) {
+  const { signIn, firm, authOptions } = useApp();
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!key.trim()) return;
+    setBusy(true);
+    await signIn(key.trim());
+    setBusy(false);
+  };
+
+  // Firm sign-in returns to the page the lawyer was trying to open.
+  const next = encodeURIComponent(window.location.pathname + window.location.search.replace(/[?&]signin=failed/, ""));
+
+  return (
+    <Centered>
+      <div className="w-full max-w-sm space-y-6" data-testid="sign-in">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-wine text-primary-foreground">
+              <span className="font-display text-lg leading-none">P</span>
+            </div>
+            <span className="font-display text-lg text-ink">Precentis</span>
+          </div>
+          <h1 className="mt-6 font-display text-3xl text-ink">Sign in</h1>
+          {firm?.name && <p className="mt-2 text-sm text-muted-foreground">{firm.name}</p>}
+        </div>
+
+        {error && (
+          <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+
+        {authOptions.oidc && (
+          <a
+            href={`/api/auth/login?next=${next}`}
+            data-testid="sign-in-oidc"
+            className="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            <Icon name="login" style={{ fontSize: 18 }} /> Sign in with your firm account
+          </a>
+        )}
+
+        {authOptions.apiKey && (
+          <form onSubmit={submit} className="space-y-3">
+            {authOptions.oidc && <div className="meta-label text-center">or, for development</div>}
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              placeholder="API key"
+              aria-label="API key"
+              className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-wine/40"
+            />
+            <button
+              type="submit"
+              disabled={busy || !key.trim()}
+              className="w-full rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold transition-colors hover:bg-secondary disabled:opacity-50"
+            >
+              {busy ? "Checking…" : "Sign in with API key"}
+            </button>
+          </form>
+        )}
+
+        {!authOptions.oidc && !authOptions.apiKey && (
+          <p className="text-sm text-muted-foreground">Sign-in is not configured on this server. Contact your administrator.</p>
+        )}
+      </div>
+    </Centered>
+  );
+}

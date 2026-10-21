@@ -110,7 +110,7 @@ def _approvers(conn, exclude: str | None) -> list[str]:
     """Who may approve lifting a screen that ``exclude`` asked for."""
     def holders(permission: str) -> list[str]:
         return [r["member_id"] for r in _rows(conn, """
-            SELECT DISTINCT mr.member_id FROM member_roles mr JOIN role_permissions rp USING (firm_id, role_key) JOIN members m ON m.member_id = mr.member_id
+            SELECT DISTINCT mr.member_id FROM member_roles mr JOIN role_permissions rp USING (role_key) JOIN members m ON m.member_id = mr.member_id
             WHERE rp.permission = %s AND m.active AND mr.member_id IS DISTINCT FROM %s""", (permission, exclude))]
     return holders("walls.manage") or holders("roles.manage")
 

@@ -74,8 +74,6 @@ function App() {
         <Route path="/search" element={<SearchPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminPage />} />
-        {/* The sign-in page itself shows whenever nobody is signed in; once signed in, /login means home. */}
-        <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       )}

@@ -90,10 +90,6 @@ export type Team = {
   name: string
   kind: 'practice' | 'office' | 'matter' | 'custom'
   description: string
-  /** The directory's id for a team that came from the firm's directory (SCIM); null for teams made here. */
-  external_group_id?: string | null
-  /** Firm roles that membership of the team gives. */
-  granted_roles?: string[]
   member_count: number
   members: { member_id: string; name: string; role: string; team_role: string }[]
 }
@@ -192,26 +188,3 @@ export const listOwnAccessDocs = (matterId: string) =>
   apiFetch<{ items: OwnAccessDoc[] }>(`/api/access/matters/${encodeURIComponent(matterId)}/document-access`).then((r) => r.items)
 export const resetDocumentAccess = (matterId: string, reason: string) =>
   apiFetch<{ reset: number }>(`/api/access/matters/${encodeURIComponent(matterId)}/document-access/reset`, { method: 'POST', body: JSON.stringify({ reason }) })
-
-// ── A person's own access (plan 26) ──────────────────────────────────────────
-
-export type MyMatter = {
-  matter_id: string
-  matter_code: string | null
-  matter_number: string | null
-  title: string
-  status: string
-  client_name: string
-  reason: string
-  level: 'none' | 'read' | 'edit' | 'manage'
-}
-
-export const useMyMatters = () =>
-  useScoped(['access-me-matters'], () =>
-    apiFetch<{ items: MyMatter[]; teams: string[]; firm_wide_matters: number; screened_from: number; can_edit_content: boolean }>('/api/access/me/matters'))
-
-export type PermissionInfo = { permission: string; area: string; label: string; help: string }
-export type RoleInfo = { role_key: string; name: string; description: string; permissions: string[] }
-
-export const useAccessCatalog = () =>
-  useScoped(['access-catalog'], () => apiFetch<{ permissions: PermissionInfo[]; roles: RoleInfo[] }>('/api/access/catalog'))

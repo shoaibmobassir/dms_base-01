@@ -14,7 +14,6 @@ import type { SearchResult } from "@/api/types";
 import { useDebounced } from "@/lib/use-debounced";
 import { useTheme } from "@/lib/theme";
 import { useApp } from "@/context/AppContext";
-import { can, useMyAccess } from "@/api/access";
 import { apiFetch } from "@/api/client";
 import { onSurface, useSurface, type Feature } from "@/api/surface";
 
@@ -74,7 +73,6 @@ export function CommandPalette({
   open: boolean;
   setOpen: (v: boolean | ((o: boolean) => boolean)) => void;
 }) {
-  const myAccess = useMyAccess();
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const surface = useSurface();
@@ -215,30 +213,26 @@ export function CommandPalette({
                 New Assistant conversation
               </CommandItem>
               )}
-              {can(myAccess.data, "content.edit") && (
               <CommandItem value="add documents upload matter" onSelect={() => go("/documents?add=1")} data-testid="command-add-documents">
                 <Icon name="upload_file" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 Add documents to a matter
               </CommandItem>
-              )}
               {surface.projects && (
               <CommandItem value="new project workspace" onSelect={() => go("/projects?new=1")} data-testid="command-new-project">
                 <Icon name="create_new_folder" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 New project
               </CommandItem>
               )}
-              {surface.projects && can(myAccess.data, "content.edit") && (
+              {surface.projects && (
               <CommandItem value="upload to my library personal files" onSelect={() => go("/work/library/me")}>
                 <Icon name="person_book" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 Upload to My library
               </CommandItem>
               )}
-              {can(myAccess.data, "matters.create") && (
               <CommandItem value="new matter" onSelect={() => go("/matters?new=1")}>
                 <Icon name="add" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 New matter
               </CommandItem>
-              )}
               <CommandItem
                 value="toggle theme dark light"
                 onSelect={() => {

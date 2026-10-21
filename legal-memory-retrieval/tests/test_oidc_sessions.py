@@ -86,17 +86,8 @@ def idp(monkeypatch, seeded):
         "oidc_redirect_uri": "http://testserver/api/auth/callback", "session_cookie_secure": False,
     }.items():
         monkeypatch.setattr(settings, name, value)
-    _forget_links()
     yield fake
     oidc._cache.clear()
-    _forget_links()
-
-
-def _forget_links() -> None:
-    """Sign-in now remembers the provider's account on first use (plan 25, A4); each test starts unlinked."""
-    with connect() as conn:
-        conn.execute("DELETE FROM member_identities WHERE issuer = %s", (ISSUER,))
-        conn.commit()
 
 
 def _sign_in(idp: FakeIdP, next_path: str = "/ui/matters") -> tuple[TestClient, str]:
@@ -233,11 +224,11 @@ def test_no_open_redirect(idp, target):
     assert location == "/ui/"
 
 
-def test_production_refuses_browser_api_keys_and_insecure_cookies():
+def test_production_requires_oidc_and_secure_cookies():
     from app.config import Settings
 
     problems = " ".join(Settings(allow_api_key_browser_login=True, session_cookie_secure=False).production_problems())
-    assert "ALLOW_API_KEY_BROWSER_LOGIN" in problems and "SESSION_COOKIE_SECURE" in problems
+    assert "OIDC_ISSUER" in problems and "ALLOW_API_KEY_BROWSER_LOGIN" in problems and "SESSION_COOKIE_SECURE" in problems
 
 
 def test_sign_in_audited(idp):

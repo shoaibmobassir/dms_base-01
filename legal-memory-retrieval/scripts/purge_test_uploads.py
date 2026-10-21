@@ -23,7 +23,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / ".env")
 
-from app.db.connection import system_connect as connect
+from app.db.connection import connect
 from app.ingest.purge import purge_documents, purge_upload_batches
 
 # File names written by tests/test_firmos_upload_batch.py and tests/test_structure_and_version_chunks.py.

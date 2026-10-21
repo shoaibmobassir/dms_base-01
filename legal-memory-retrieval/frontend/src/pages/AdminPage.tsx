@@ -38,26 +38,16 @@ import { AuditSection } from "@/components/admin/AuditAdmin";
 import { ArchiveImportSection } from "@/components/admin/ArchiveImport";
 import { BulkAccess, ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
 import { OpposingWalls } from "@/components/admin/OpposingWalls";
-import { KeysSection, SignInSection } from "@/components/admin/SignInAdmin";
-import { OrganizationSection, TeamRolesPicker } from "@/components/admin/OrganizationAdmin";
-import { OneTimeSecret } from "@/components/common/OneTimeSecret";
-import { sendPasswordLink, useOrganization } from "@/api/auth";
 import { PracticeSync, Webhooks } from "@/components/admin/IntegrationsAdmin";
-import { MailboxConsent } from "@/components/connectors/ConsentAdmin";
-import { SystemsAdmin } from "@/components/connectors/SystemsAdmin";
-import { IfFeature } from "@/components/common/IfFeature";
 
-type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations" | "signin" | "keys" | "organization";
+type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations";
 
-type Group = "Organization" | "People" | "Security" | "Governance" | "Configuration" | "Data" | "Integrations";
+type Group = "People" | "Security" | "Governance" | "Configuration" | "Data" | "Integrations";
 
 const SECTIONS: { key: Section; label: string; group: Group; hint: string; permission: string[] }[] = [
-  { key: "organization", label: "Organization", group: "Organization", hint: "The firm's name, how its people sign in, its directory, and what the service operator manages.", permission: ["settings.manage", "auth.manage", "users.manage"] },
   { key: "users", label: "Users & roles", group: "People", hint: "Who works here, what each person may do, and who is switched off.", permission: ["users.manage", "roles.manage", "walls.manage"] },
   { key: "roles", label: "Roles", group: "People", hint: "What each role allows across the firm. A role never opens a matter by itself.", permission: ["roles.manage", "users.manage"] },
   { key: "teams", label: "Teams", group: "People", hint: "Groups of people that can be given access together.", permission: ["teams.manage"] },
-  { key: "signin", label: "Sign-in", group: "Security", hint: "Single sign-on, passwords and authenticator codes, and helping someone who is locked out.", permission: ["auth.manage"] },
-  { key: "keys", label: "Keys", group: "Security", hint: "Every key for a program or tool, and service accounts for the directory and the practice system.", permission: ["apikeys.manage"] },
   { key: "walls", label: "Ethical walls", group: "Security", hint: "Client walls, opposing-team walls, hand-overs and access changes across many matters.", permission: ["walls.manage", "audit.read", "roles.manage"] },
   { key: "requests", label: "Access requests", group: "Security", hint: "People asking to see a matter they are not on.", permission: ["access_requests.decide", "walls.manage"] },
   { key: "records", label: "Records", group: "Governance", hint: "Retention by matter type, legal holds, and disposal approved by a second person.", permission: ["records.manage"] },
@@ -68,9 +58,9 @@ const SECTIONS: { key: Section; label: string; group: Group; hint: string; permi
   { key: "templates", label: "Templates", group: "Configuration", hint: "Matter templates: the folder tree and defaults a new matter starts with.", permission: ["settings.manage"] },
   { key: "import", label: "Import", group: "Data", hint: "Bring in clients, matters and people from a spreadsheet, and a document archive by folder.", permission: ["users.manage", "clients.create", "matters.create", "settings.manage"] },
   { key: "archive", label: "Trash", group: "Data", hint: "Documents moved to trash, and putting them back.", permission: ["users.manage"] },
-  { key: "integrations", label: "Integrations", group: "Integrations", hint: "Mailbox connections and the firm's approval, webhooks to other systems, and the practice-system link.", permission: ["integrations.manage"] },
+  { key: "integrations", label: "Integrations", group: "Integrations", hint: "Webhooks to other systems, and the practice-system link for clients and matters.", permission: ["integrations.manage"] },
 ];
-const GROUPS: Group[] = ["Organization", "People", "Security", "Governance", "Configuration", "Data", "Integrations"];
+const GROUPS: Group[] = ["People", "Security", "Governance", "Configuration", "Data", "Integrations"];
 
 /** Firm administration, grouped by what it is for. The open section is kept in the address (``?section=walls``). */
 export function AdminPage() {
@@ -142,12 +132,8 @@ export function AdminPage() {
       {active === "walls" && can(me.data, "walls.manage") && <OpposingWalls />}
       {active === "walls" && can(me.data, "walls.manage") && <HandoverMatters />}
       {active === "walls" && can(me.data, "walls.manage") && <BulkAccess />}
-      {active === "organization" && <OrganizationSection />}
-      {active === "signin" && <SignInSection />}
-      {active === "keys" && <KeysSection />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}
-      {active === "integrations" && <IfFeature feature="mail_sync"><MailboxConsent /><SystemsAdmin /></IfFeature>}
       {active === "integrations" && <Webhooks />}
       {active === "integrations" && <PracticeSync />}
       {active === "records" && <RecordsSection />}
@@ -196,34 +182,19 @@ function OnboardPerson() {
   const [office, setOffice] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("fee_earner");
-  const [sendLink, setSendLink] = useState(true);
-  const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const org = useOrganization(open);
-  const passwordsOn = !!org.data?.sign_in.password;
   if (!open) {
     return (
-      <div className="space-y-3">
-        {link && (
-          <OneTimeSecret title="Set-password link" value={link} onDone={() => setLink(null)}
-            note="This server cannot send email, so pass the link to them yourself. It works once, for 7 days." />
-        )}
-        <Button size="sm" onClick={() => setOpen(true)} data-testid="admin-onboard">
-          Add a person
-        </Button>
-      </div>
+      <Button size="sm" onClick={() => setOpen(true)} data-testid="admin-onboard">
+        Add a person
+      </Button>
     );
   }
   const submit = async () => {
     setError(null);
     const ok = await run(async () => {
       try {
-        const made = await createPerson({ name, role: title, office: office || undefined, email: email || undefined, roles: [role] });
-        if (passwordsOn && sendLink && email) {
-          // A link to set their first password (emailed; shown here only when this server cannot send mail).
-          const sent = await sendPasswordLink(made.member_id);
-          if (sent.link) setLink(sent.link);
-        }
+        await createPerson({ name, role: title, office: office || undefined, email: email || undefined, roles: [role] });
       } catch (err) {
         setError(firmError(err));
         throw err;
@@ -253,12 +224,6 @@ function OnboardPerson() {
           )}
         </Field>
       </div>
-      {passwordsOn && (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={sendLink} onChange={(e) => setSendLink(e.target.checked)} disabled={!email} data-testid="onboard-send-link" />
-          Send them a link to set their password{email ? "" : " (needs an email)"}
-        </label>
-      )}
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button size="sm" disabled={busy || !name.trim()} onClick={() => void submit()} data-testid="onboard-save">Add</Button>
@@ -345,9 +310,6 @@ function RoleChips({ user, roles, canEdit }: { user: AdminUser; roles: FirmRole[
 
 function TeamsSection() {
   const teams = useTeams();
-  const roles = useFirmRoles();
-  const myAccess = useMyAccess();
-  const canGiveRoles = can(myAccess.data, "roles.manage");
   const people = usePeople();
   const { identityKey } = useApp();
   const queryClient = useQueryClient();
@@ -375,10 +337,7 @@ function TeamsSection() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="font-semibold text-ink">{t.name}</div>
-                <div className="text-xs text-muted-foreground">
-                  {t.kind} · {t.member_count} members
-                  {t.external_group_id && <span className="ml-2 rounded bg-secondary px-1.5" data-testid="team-from-directory">From directory</span>}
-                </div>
+                <div className="text-xs text-muted-foreground">{t.kind} · {t.member_count} members</div>
               </div>
               {t.kind === "custom" && (
                 <Button size="sm" variant="ghost" disabled={busy} onClick={async () => {
@@ -389,11 +348,6 @@ function TeamsSection() {
                 </Button>
               )}
             </div>
-            {canGiveRoles && (
-              <div className="mt-3">
-                <TeamRolesPicker teamId={t.team_id} roles={roles.data ?? []} current={t.granted_roles ?? []} fromDirectory={!!t.external_group_id} />
-              </div>
-            )}
             <ul className="mt-3 flex flex-wrap gap-1.5">
               {t.members.map((m) => (
                 <li key={m.member_id} className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs">

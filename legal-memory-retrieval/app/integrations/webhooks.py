@@ -319,18 +319,13 @@ def fan_out(limit: int = 500) -> int:
     """Read the audit trail from where the last pass stopped and queue a delivery for each endpoint that wants
     each entry. Safe to run from several servers at once: one holds the cursor, the others skip the pass."""
     with connect() as conn:
-        cursor = conn.execute("SELECT firm_id, last_seq FROM webhook_cursor WHERE only_row AND firm_id = current_firm_id()"
-                              " FOR UPDATE SKIP LOCKED").fetchone()
+        cursor = conn.execute("SELECT last_seq FROM webhook_cursor WHERE only_row FOR UPDATE SKIP LOCKED").fetchone()
         if cursor is None:
             conn.rollback()
             return 0
-        # Firm-filtered as well as row-level-security filtered: run with a login that sees every firm, an endpoint
-        # must still only hear of its own firm's events.
-        endpoints = conn.execute("SELECT endpoint_id, events, include_detail FROM webhook_endpoints WHERE firm_id = %s",
-                                 (cursor["firm_id"],)).fetchall()
+        endpoints = conn.execute("SELECT endpoint_id, events, include_detail FROM webhook_endpoints").fetchall()
         rows = conn.execute("""SELECT seq, occurred_at, member_id, action, outcome, object_type, object_id, matter_id, detail
-                               FROM audit_events WHERE firm_id = %s AND seq > %s ORDER BY seq LIMIT %s""",
-                            (cursor["firm_id"], cursor["last_seq"], limit)).fetchall()
+                               FROM audit_events WHERE seq > %s ORDER BY seq LIMIT %s""", (cursor["last_seq"], limit)).fetchall()
         queued = 0
         for row in rows:
             if row["outcome"] != "success" or not announced(row["action"]) or row["action"].startswith("integration."):
@@ -344,7 +339,7 @@ def fan_out(limit: int = 500) -> int:
                                     ON CONFLICT (endpoint_id, audit_seq) DO NOTHING""", (e["endpoint_id"], row["seq"], row["action"], json.dumps(payload, default=str)))
                     queued += 1
         if rows:
-            conn.execute("UPDATE webhook_cursor SET last_seq = %s WHERE only_row AND firm_id = %s", (rows[-1]["seq"], cursor["firm_id"]))
+            conn.execute("UPDATE webhook_cursor SET last_seq = %s WHERE only_row", (rows[-1]["seq"],))
         conn.commit()
         return queued
 
@@ -404,15 +399,7 @@ def tidy() -> int:
 
 
 def run_once() -> tuple[int, int]:
-    """One pass for the firm being acted for. Endpoints, deliveries and the cursor are the firm's own, so an
-    endpoint only ever hears of its own firm's events."""
     return fan_out(), deliver_due()
-
-
-def run_all_firms() -> None:
-    from app.db.firm_context import for_each_firm
-
-    for_each_firm(run_once)
 
 
 _stop = threading.Event()
@@ -424,12 +411,10 @@ def _loop() -> None:
     passes = 0
     while not _stop.is_set():
         try:
-            run_all_firms()
+            run_once()
             passes += 1
             if passes % 720 == 1:      # on starting, then about once an hour
-                from app.db.firm_context import for_each_firm
-
-                for_each_firm(tidy)
+                tidy()
         except Exception:  # noqa: BLE001 - a failed pass is retried on the next tick
             log.exception("webhook pass failed")
         _stop.wait(INTERVAL_SECONDS)

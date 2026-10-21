@@ -86,12 +86,4 @@ async def post_inbound(request: Request, x_inbound_secret: str | None = Header(d
     raw = await request.body()
     if len(raw) > limit:
         raise HTTPException(status_code=413, detail=f"Messages are limited to {settings.max_upload_file_mb} MB")
-    # The filing address names the matter and so the firm; a message for no known address waits in the
-    # default firm's held mail.
-    from starlette.concurrency import run_in_threadpool
-
-    from app.auth import public_firm
-    from app.db.firm_context import set_firm
-
-    set_firm(await run_in_threadpool(public_firm.firm_for_filing_tokens, inbound.tokens_in(to)) or settings.default_firm_id)
     return _run(inbound.receive, raw, to, sender)

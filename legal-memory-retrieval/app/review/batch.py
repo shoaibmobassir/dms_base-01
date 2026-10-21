@@ -21,8 +21,7 @@ import hashlib
 import json
 import logging
 import time
-from concurrent.futures import as_completed
-from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Callable
 
 from app.api.acl import ACL_CLAUSE, doc_acl, doc_read

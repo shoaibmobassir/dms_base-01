@@ -13,7 +13,7 @@ import random
 import re
 import time
 import uuid
-from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
 from typing import Any, Generator
 

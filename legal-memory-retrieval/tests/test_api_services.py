@@ -6,7 +6,7 @@ HEADERS = {"X-Member-Id": "MEM-00001"}
 
 
 def test_people_list() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/people", headers=HEADERS)
     assert resp.status_code == 200
     body = resp.json()
@@ -15,7 +15,7 @@ def test_people_list() -> None:
 
 
 def test_matters_acl() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/matters?limit=5", headers=HEADERS)
     assert resp.status_code == 200
     body = resp.json()
@@ -25,7 +25,7 @@ def test_matters_acl() -> None:
 
 
 def test_home_stats() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/home/stats", headers=HEADERS)
     assert resp.status_code == 200
     body = resp.json()
@@ -34,7 +34,7 @@ def test_home_stats() -> None:
 
 
 def test_documents_list() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/documents?limit=5", headers=HEADERS)
     assert resp.status_code == 200
     body = resp.json()
@@ -43,7 +43,7 @@ def test_documents_list() -> None:
 
 
 def test_document_detail_route() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/documents/DOC-00001", headers=HEADERS)
     assert resp.status_code == 200
     body = resp.json()
@@ -52,7 +52,7 @@ def test_document_detail_route() -> None:
 
 
 def test_clients_list() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/clients?limit=5", headers=HEADERS)
     assert resp.status_code == 200
     assert resp.json()["service"] == "clients"
@@ -60,46 +60,46 @@ def test_clients_list() -> None:
 
 def test_projects_are_workspaces() -> None:
     # The legacy matter-bound projects router is gone; /api/projects lists the caller's workspaces (plan 22).
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     r = client.get("/api/projects?limit=5", headers=HEADERS)
     assert r.status_code == 200 and "items" in r.json()
 
 
 def test_teams_list() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/teams", headers=HEADERS)
     assert resp.status_code == 200
     assert resp.json()["service"] == "teams"
 
 
 def test_knowledge_arguments() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/knowledge/arguments?limit=5", headers=HEADERS)
     assert resp.status_code == 200
     assert resp.json()["service"] == "knowledge"
 
 
 def test_legacy_activity_unmounted_by_default() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     assert client.get("/api/activity?limit=5", headers=HEADERS).status_code == 404
 
 
 def test_tasks_list() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/tasks?limit=5", headers=HEADERS)
     assert resp.status_code == 200
     assert resp.json()["service"] == "tasks"
 
 
 def test_search() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.get("/api/search?q=indemnity&limit=5", headers=HEADERS)
     assert resp.status_code == 200
     assert resp.json()["service"] == "search"
 
 
 def test_answers_abstains_on_empty_query() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.post(
         "/api/answers",
         json={"query": "   ", "k": 5},
@@ -112,7 +112,7 @@ def test_answers_abstains_on_empty_query() -> None:
 
 
 def test_answers_returns_dms_fields() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.post(
         "/api/answers",
         json={"query": "What indemnity cap clauses do we negotiate in M&A?", "k": 5},
@@ -129,7 +129,7 @@ def test_answers_returns_dms_fields() -> None:
 
 
 def test_retrieval_returns_hits_envelope() -> None:
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     resp = client.post(
         "/api/retrieval",
         json={"query": "indemnity cap M&A", "k": 5},

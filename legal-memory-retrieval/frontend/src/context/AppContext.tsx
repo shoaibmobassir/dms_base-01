@@ -14,7 +14,6 @@ import type { FirmProfile, Person } from '@/api/types'
 
 const PERSONA_KEY = 'precentis.persona'
 const API_KEY = 'precentis.apiKey'
-const RETURN_PAGES = ['/ui/word-signin.html', '/ui/addin/connect.html']
 
 function readStore(store: 'local' | 'session', key: string): string | null {
   try {
@@ -40,15 +39,7 @@ type BootState =
   | { phase: 'needs-key'; error?: string }  // signed out: offer firm sign-in and/or a dev API key
   | { phase: 'ready' }
 
-export type AuthOptions = {
-  oidc: boolean
-  apiKey: boolean
-  password: boolean
-  mfaRequired: boolean
-  firmSlug: string | null
-  /** Sign-in is on but the firm is not known until an email is typed (several firms on this server). */
-  anyFirmSignIn: boolean
-}
+export type AuthOptions = { oidc: boolean; apiKey: boolean }
 
 type AppContextValue = {
   boot: BootState
@@ -64,8 +55,6 @@ type AppContextValue = {
   identityKey: string | null
   setPersona: (memberId: string) => void
   signIn: (apiKey: string) => Promise<void>
-  /** After a password sign-in has set the session cookie: load the person and open the app. */
-  adoptSession: () => Promise<void>
   signOut: () => void
   retryBoot: () => void
   /** A short message; ``action`` adds one button (e.g. "Open copy"). */
@@ -79,7 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [boot, setBoot] = useState<BootState>({ phase: 'loading' })
   const [firm, setFirm] = useState<FirmProfile | null>(null)
   const [authEnabled, setAuthEnabled] = useState(false)
-  const [authOptions, setAuthOptions] = useState<AuthOptions>({ oidc: false, apiKey: false, password: false, mfaRequired: false, firmSlug: null, anyFirmSignIn: false })
+  const [authOptions, setAuthOptions] = useState<AuthOptions>({ oidc: false, apiKey: false })
   const [personas, setPersonas] = useState<Person[]>([])
   const [me, setMe] = useState<Person | null>(null)
   const [identityKey, setIdentityKey] = useState<string | null>(null)
@@ -119,26 +108,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setBoot({ phase: 'loading' })
     void (async () => {
       try {
-        // A firm can be named in the address (?firm=northgate) when several share this server.
-        const firmSlug = new URLSearchParams(window.location.search).get('firm')
-        const suffix = firmSlug ? `?firm=${encodeURIComponent(firmSlug)}` : ''
         const [config, firmProfile] = await Promise.all([
-          apiFetch<{ auth_enabled: boolean; oidc_enabled: boolean; api_key_login: boolean; password_enabled?: boolean; mfa_required?: boolean; known?: boolean; deployment_sso?: boolean }>(
-            `/api/auth/config${suffix}`,
-          ),
-          apiFetch<FirmProfile>(`/api/system/firm${suffix}`),
+          apiFetch<{ auth_enabled: boolean; oidc_enabled: boolean; api_key_login: boolean }>('/api/auth/config'),
+          apiFetch<FirmProfile>('/api/system/firm'),
         ])
         if (cancelled) return
         setFirm(firmProfile)
         setAuthEnabled(config.auth_enabled)
-        setAuthOptions({
-          oidc: config.oidc_enabled || !!config.deployment_sso,
-          apiKey: config.api_key_login,
-          password: !!config.password_enabled,
-          mfaRequired: !!config.mfa_required,
-          firmSlug,
-          anyFirmSignIn: config.auth_enabled && config.known === false,
-        })
+        setAuthOptions({ oidc: config.oidc_enabled, apiKey: config.api_key_login })
 
         if (config.auth_enabled) {
           // 1. An existing firm sign-in session (HttpOnly cookie).
@@ -183,22 +160,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [attempt, adoptIdentity, signIn])
 
-  // Pages outside the SPA that send someone here to sign in and want them back afterwards. Exact paths only,
-  // so ?return= cannot send anyone elsewhere.
-  useEffect(() => {
-    if (boot.phase !== 'ready') return
-    const back = new URLSearchParams(window.location.search).get('return')
-    if (back && RETURN_PAGES.includes(back)) window.location.replace(back)
-  }, [boot.phase])
-
-  const adoptSession = useCallback(async () => {
-    const session = await apiFetch<{ person: Person }>('/api/auth/session')
-    setIdentity({ apiKey: null, memberId: null })
-    setMe(session.person)
-    setIdentityKey(`session:${session.person.member_id}`)
-    setBoot({ phase: 'ready' })
-  }, [])
-
   const setPersona = useCallback(
     (memberId: string) => {
       const persona = personas.find((p) => p.member_id === memberId)
@@ -224,13 +185,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(() => {
-    // Revoke the server session (no-op for API-key mode), then forget local state and land on the sign-in page.
+    // Revoke the server session (no-op for API-key mode), then forget local state.
     void apiFetch('/api/auth/logout', { method: 'POST' })
       .catch(() => undefined)
-      .finally(() => {
-        window.history.replaceState(null, '', '/ui/login')
-        endSession()
-      })
+      .finally(() => endSession())
   }, [endSession])
 
   // A 401 after sign-in means the session expired or was revoked by an administrator.
@@ -255,11 +213,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPersona,
       signIn,
       signOut,
-      adoptSession,
       retryBoot,
       toast,
     }),
-    [boot, authOptions, firm, authEnabled, me, personas, identityKey, setPersona, signIn, signOut, adoptSession, retryBoot, toast],
+    [boot, authOptions, firm, authEnabled, me, personas, identityKey, setPersona, signIn, signOut, retryBoot, toast],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

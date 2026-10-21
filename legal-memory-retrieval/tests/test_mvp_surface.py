@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from app.api.surface import FEATURE_SERVICES, WORD_EDITOR_ONLY, register_routers, surface
 from app.config import Settings
 
-FLAGS = ("ask", "assistant", "ai_review", "research", "word_editor", "projects", "knowledge", "mail_sync", "mcp")
+FLAGS = ("ask", "assistant", "ai_review", "research", "word_editor", "projects", "knowledge", "mail_sync")
 MVP = dict.fromkeys((f"feature_{f}" for f in FLAGS), False) | {"feature_ask": True}
 
 
@@ -29,7 +29,7 @@ def test_settings_default_to_the_mvp_surface(monkeypatch):
     s = Settings(_env_file=None)
     assert surface(s) == {
         "ask": True, "assistant": False, "ai_review": False, "research": False, "word_editor": False,
-        "projects": False, "knowledge": False, "mail_sync": False, "mcp": False, "workbench": True,
+        "projects": False, "knowledge": False, "mail_sync": False, "workbench": True,
     }
 
 
@@ -94,7 +94,7 @@ def test_disabled_routes_answer_404_over_http():
 
     app = FastAPI()
     register_routers(app, Settings(**MVP))
-    http = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    http = TestClient(app)
     for path in ("/api/chat/health", "/api/tabular/health", "/api/reviews/health", "/api/caselaw/health",
                  "/api/drafting/health", "/api/playbooks/health", "/api/projects/health", "/api/knowledge/health"):
         assert http.get(path).status_code == 404, path

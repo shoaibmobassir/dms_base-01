@@ -153,7 +153,7 @@ def test_generated_docx_has_text_for_viewer(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "object_store_root", str(tmp_path))
 
     made = generate_docx("Viewer probe", [{"heading": "Terms", "content": "Payment within fifteen days."}], owner_member_id="MEM-00001")
-    client = TestClient(app, headers={"X-Member-Id": "MEM-00011"})
+    client = TestClient(app)
     ok = client.get(f"/api/documents/{made['document_id']}/text", headers={"X-Member-Id": "MEM-00001"})
     assert ok.status_code == 200
     assert "fifteen days" in ok.json()["text"]

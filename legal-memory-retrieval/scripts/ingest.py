@@ -15,7 +15,7 @@ load_dotenv(ROOT / ".env.example")
 
 from app.config import settings
 from app.db.chunking import chunk_text
-from app.db.connection import system_connect as connect
+from app.db.connection import connect
 
 
 def load_json(path: Path):

@@ -16,7 +16,6 @@ import { Action, EmptyState, Icon, MonoId, PageHeader, SearchField } from "@/com
 import { Pager, QueryState } from "@/components/common/QueryState";
 import { MatterPicker } from "@/components/common/MatterPicker";
 import { UploadFlow } from "@/components/documents/UploadFlow";
-import { can, useMyAccess } from "@/api/access";
 import { RecentUploads } from "@/components/documents/RecentUploads";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -60,7 +59,6 @@ function assistantLink(docs: DocumentItem[]) {
 }
 
 export function DocumentsPage() {
-  const myAccess = useMyAccess();
   const navigate = useNavigate();
   const surface = useSurface();
   // A search handed over from the search page (/documents?q=…) starts in the box.
@@ -162,11 +160,9 @@ export function DocumentsPage() {
               <Action to="/projects" icon="folder_special" testId="documents-projects">Projects</Action>
               <Action to="/work/library/me" icon="person_book" testId="documents-library">My library</Action>
             </IfFeature>
-            {can(myAccess.data, "content.edit") && (
-              <Action onClick={() => setShowUpload(true)} icon="upload" testId="add-documents">
-                Add to a matter
-              </Action>
-            )}
+            <Action onClick={() => setShowUpload(true)} icon="upload" testId="add-documents">
+              Add to a matter
+            </Action>
           </>
         }
       />
@@ -348,7 +344,7 @@ export function DocumentsPage() {
         )}
       </QueryState>
       <RecentUploads />
-      {showUpload && can(myAccess.data, "content.edit") && <UploadFlow onClose={() => setShowUpload(false)} />}
+      {showUpload && <UploadFlow onClose={() => setShowUpload(false)} />}
       {detailing && (
         <BulkProfileDialog documentIds={[...chosen.keys()]} onClose={(changed) => {
           setDetailing(false);

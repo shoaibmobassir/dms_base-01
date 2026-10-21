@@ -36,10 +36,6 @@ class Settings(BaseSettings):
     oidc_client_secret: str = ""
     oidc_redirect_uri: str = ""  # https://<host>/api/auth/callback
     oidc_scopes: str = "openid email profile"
-    oidc_tenant_id: str = ""  # Microsoft Entra: refuse sign-ins whose `tid` is not the firm's tenant
-    # Encrypts people's own model-provider keys at rest, and signs exports. Development defaults; production refuses them.
-    user_api_keys_encryption_secret: str = "firmos-dev-master-encryption-secret-32b-minimum-secure"
-    download_signing_secret: str = "firmos-tamper-evident-export-signing-secret-2026"
     # Browser sessions: absolute lifetime and idle timeout.
     session_ttl_hours: int = 12
     session_idle_minutes: int = 60
@@ -84,20 +80,6 @@ class Settings(BaseSettings):
     feature_knowledge: bool = False    # arguments knowledge base page
     feature_mcp: bool = False          # /api/mcp: search and fetch for a person's own AI client, under their access
     feature_mail_sync: bool = False    # mailbox folder sync (plan 21 M5); filing addresses need only the two below
-    # Mailboxes through a self-hosted Nango (plan 25 B): it holds the OAuth tokens and calls Graph / Gmail for us.
-    nango_url: str = ""                       # e.g. http://127.0.0.1:3003 (how this server reaches Nango)
-    nango_public_url: str = ""                # how people's browsers reach the same Nango server (Connect UI calls it)
-    nango_secret_key: str = ""                # the Nango environment's secret key
-    nango_webhook_secret: str = ""            # Nango → Environment settings → Webhooks → signing key
-    nango_microsoft_integration: str = "microsoft"   # the integration id set up in Nango for Microsoft Graph
-    # Set when that integration uses Nango's tenant-specific Microsoft provider (needed for a single-tenant Entra app):
-    # the firm's tenant id is filled in for the person, so the Connect UI does not ask for it.
-    nango_microsoft_tenant: str = ""
-    nango_google_integration: str = "google-mail"    # the integration id set up in Nango for Gmail
-    microsoft_client_id: str = ""             # the firm's Entra app (the same one Nango uses), for admin consent
-    microsoft_consent_redirect_uri: str = ""  # https://<host>/api/connectors/microsoft/consent/callback
-    mail_sync_interval_seconds: int = 300
-    mail_sync_batch: int = 50                 # messages fetched per folder per round
     # Filing by email (plan 21 S13b): each matter gets an address at this domain, and the firm's mail server hands
     # received messages to POST /api/mail/inbound with this secret. Both empty: the feature is off.
     mail_inbound_domain: str = ""
@@ -108,23 +90,6 @@ class Settings(BaseSettings):
     firm_setting_defaults: str = ""
 
     database_url: str = "postgresql://legal:legal@localhost:55432/legal_memory"
-    # Two further logins, so row-level security can bind the request path (plan 25 S2). Unset, both fall back
-    # to DATABASE_URL, which is fine for development and means no row-level security is applied.
-    #   app_database_url:  the role requests run as: no BYPASSRLS, sees one firm's rows at a time.
-    #   auth_database_url: the role that looks up a credential before the firm is known (sessions, keys,
-    #                      sign-in); it is granted only the sign-in tables.
-    app_database_url: str = ""
-    auth_database_url: str = ""
-    # Outgoing email for sign-in links (invites, password resets). Unset: the link is logged, and an
-    # administrator's invite also returns it so it can be passed on by hand.
-    smtp_host: str = ""
-    smtp_port: int = 587
-    smtp_user: str = ""
-    smtp_password: str = ""
-    smtp_from: str = "Precentis <no-reply@localhost>"
-    public_base_url: str = "http://localhost:8000"
-    # The firm scripts act for when they do not name one (seeding, re-indexing a single-firm install).
-    default_firm_id: str = "FIRM-00001"
     corpus_dir: str = "../dummy-firm/data"
     embedding_dim: int = 384
     index_version: str = "corpus-v2-frozen"
@@ -237,8 +202,7 @@ class Settings(BaseSettings):
 
     @property
     def oidc_enabled(self) -> bool:
-        # The return address falls back to PUBLIC_BASE_URL/api/auth/callback (app/auth/oidc.redirect_uri).
-        return bool(self.oidc_issuer and self.oidc_client_id)
+        return bool(self.oidc_issuer and self.oidc_client_id and self.oidc_redirect_uri)
 
     @property
     def ingest_root_list(self) -> list[Path]:
@@ -258,36 +222,20 @@ class Settings(BaseSettings):
             problems.append("CORS_ORIGINS must list explicit origins, not '*'")
         if self.sources_token_encryption_secret == Settings.model_fields["sources_token_encryption_secret"].default:
             problems.append("SOURCES_TOKEN_ENCRYPTION_SECRET is the development default")
-        for name in ("user_api_keys_encryption_secret", "download_signing_secret"):
-            value = getattr(self, name)
-            # Empty counts as unset: an empty secret would derive a key from nothing.
-            if not value.strip() or value == Settings.model_fields[name].default or len(value.strip()) < 32:
-                problems.append(f"{name.upper()} is unset, too short (under 32 characters) or the development default")
-        if not self.auth_enabled and self.dev_auth_any_host:
-            problems.append("DEV_AUTH_ANY_HOST must be false (it lets any address act as anyone)")
         if self.object_store_backend == "s3" and self.object_store_secret_key == "minioadmin":
             problems.append("OBJECT_STORE_SECRET_KEY is the development default")
         if not self.ingest_allowed_roots.strip():
             problems.append("INGEST_ALLOWED_ROOTS must be set explicitly")
         if "legal:legal@" in self.database_url:
             problems.append("DATABASE_URL uses the development credentials")
-        if not self.public_base_url.startswith("https://") or "localhost" in self.public_base_url:
-            problems.append("PUBLIC_BASE_URL must be the site's public https address (sign-in links, the SSO return"
-                            " address and the sign-in origin check depend on it)")
-        if not self.app_database_url or not self.auth_database_url:
-            problems.append("APP_DATABASE_URL and AUTH_DATABASE_URL must be set (requests must run under row-level security;"
-                            " see scripts/provision_roles.py)")
-        if self.oidc_issuer and not self.oidc_issuer.startswith("https://"):
-            problems.append("OIDC_ISSUER must be an https address")
-        # A deployment-wide provider is optional: each firm can bring its own (Admin -> Sign-in) or use passwords.
+        if not self.oidc_enabled:
+            problems.append("OIDC_ISSUER / OIDC_CLIENT_ID / OIDC_REDIRECT_URI must be set (firm sign-in)")
         if self.allow_api_key_browser_login:
             problems.append("ALLOW_API_KEY_BROWSER_LOGIN must be false (API keys are for service callers)")
         if not self.session_cookie_secure:
             problems.append("SESSION_COOKIE_SECURE must be true")
         if self.ingest_mode != "queue":
             problems.append("INGEST_MODE must be 'queue' (parsing and embedding off the API process)")
-        if self.feature_mail_sync and self.nango_url and not self.nango_webhook_secret:
-            problems.append("NANGO_WEBHOOK_SECRET must be set when mailbox sync uses Nango")
         if self.malware_scanner == "off":
             problems.append("MALWARE_SCANNER is off (uploads would be ingested unscanned)")
         return problems

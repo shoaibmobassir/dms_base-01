@@ -74,7 +74,7 @@ python evals/retrieval_eval.py                # benchmark against 445 questions
 ```
 
 Auth: `AUTH_ENABLED=false` (dev) trusts `X-Member-Id` header.
-Set `AUTH_ENABLED=true` + issue keys with `python scripts/issue_keys.py --member MEM-… --scope full|read|mcp --days N --label "…"` for production (plan 25: keys have a scope and an end).
+Set `AUTH_ENABLED=true` + issue keys with `python scripts/issue_keys.py` for production.
 
 <!-- code-review-graph MCP tools -->
 ## MCP Tools: code-review-graph

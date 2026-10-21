@@ -28,7 +28,6 @@ from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from app.config import settings
-from app.db.firm_context import get_firm, use_firm
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +51,7 @@ async def init_pool(*, worker: bool = False) -> None:
     if id(loop) in _pools:
         return
     pool = AsyncConnectionPool(
-        conninfo=settings.app_database_url or settings.database_url,
+        conninfo=settings.database_url,
         min_size=1 if worker else settings.db_pool_min_size,
         max_size=WORKER_POOL_MAX if worker else settings.db_pool_max_size,
         max_idle=settings.db_pool_max_idle,
@@ -90,11 +89,6 @@ async def acquire():
         await init_pool()
         entry = _pools[id(loop)]
     async with entry[1].connection() as conn:
-        # The request path: acts for the current firm, never for a previous user of this pooled connection.
-        # Set on every checkout and committed at once: set_config is transactional, and a later rollback must not
-        # restore an earlier firm. (No reset on return: a cancelled loop could leave the pool waiting on it.)
-        await conn.execute("SELECT set_config('app.firm_id', %s, false)", (get_firm() or "",))
-        await conn.commit()
         yield conn
 
 

@@ -23,7 +23,7 @@ load_dotenv(ROOT / ".env.example")
 
 from psycopg.rows import dict_row
 
-from app.db.connection import system_connect as connect
+from app.db.connection import connect
 from app.documents import content_sha256
 
 # Fallback showcase IDs; seed script also picks accessible matters for MEM-00001

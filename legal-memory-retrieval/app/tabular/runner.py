@@ -17,7 +17,7 @@ import socket
 import threading
 import time
 import uuid
-from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
 from app.api.acl import doc_read

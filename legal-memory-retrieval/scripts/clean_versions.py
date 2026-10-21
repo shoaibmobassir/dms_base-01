@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 
 load_dotenv(ROOT / ".env")
 
-from app.db.connection import system_connect as connect
+from app.db.connection import connect
 from app.documents.clean_versions import clean_versions
 
 

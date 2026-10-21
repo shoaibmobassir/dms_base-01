@@ -16,7 +16,6 @@ import threading
 
 from app.config import settings
 from app.db.connection import connect
-from app.db.firm_context import use_firm
 from app.ingest.upload_batch import process_upload_batch
 
 log = logging.getLogger("ingest-worker")
@@ -32,7 +31,7 @@ WHERE batch_id = (
     FOR UPDATE SKIP LOCKED
     LIMIT 1
 )
-RETURNING batch_id, created_by, firm_id
+RETURNING batch_id, created_by
 """
 
 
@@ -46,26 +45,22 @@ def enqueue(batch_id: str) -> None:
 
 
 def run_once() -> str | None:
-    """Claim and process one batch. Returns its id, or None if the queue is empty.
-
-    The queue spans firms, so the claim uses the owner login; the batch itself is then processed as its own
-    firm (row-level security applies to everything the pipeline reads and writes)."""
-    with connect("system") as conn:
+    """Claim and process one batch. Returns its id, or None if the queue is empty."""
+    with connect() as conn:
         row = conn.execute(CLAIM_SQL, {"stale": settings.ingest_stale_minutes}).fetchone()
         conn.commit()
     if row is None:
         return None
     batch_id = row["batch_id"]
-    log.info("processing batch %s (%s)", batch_id, row["firm_id"])
-    with use_firm(row["firm_id"]):
-        try:
-            result = process_upload_batch(batch_id, created_by=row["created_by"])
-            log.info("batch %s: %s (indexed %s, failed %s)", batch_id, result["status"], result["indexed"], result["failed"])
-        except Exception:  # noqa: BLE001 — never kill the worker; mark and move on
-            log.exception("batch %s crashed", batch_id)
-            with connect() as conn:
-                conn.execute("UPDATE upload_batches SET status = 'failed', updated_at = now() WHERE batch_id = %s", (batch_id,))
-                conn.commit()
+    log.info("processing batch %s", batch_id)
+    try:
+        result = process_upload_batch(batch_id, created_by=row["created_by"])
+        log.info("batch %s: %s (indexed %s, failed %s)", batch_id, result["status"], result["indexed"], result["failed"])
+    except Exception:  # noqa: BLE001 — never kill the worker; mark and move on
+        log.exception("batch %s crashed", batch_id)
+        with connect() as conn:
+            conn.execute("UPDATE upload_batches SET status = 'failed', updated_at = now() WHERE batch_id = %s", (batch_id,))
+            conn.commit()
     return batch_id
 
 

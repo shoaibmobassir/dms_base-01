@@ -138,18 +138,14 @@ def test_a_new_client_gets_the_next_number_in_the_firms_format(client, cast, mad
     name = f"Numbering Test {uuid.uuid4().hex[:8]} Pvt Ltd"
     check = _check(client, cast, made, [name])
     assert check["decision"] == "clear"
-    with connect() as conn:
-        before = conn.execute("SELECT coalesce(max(value), 0) AS n FROM firm_counters WHERE name = 'client'").fetchone()["n"]
     r = client.post("/api/clients", json={"name": name, "check_id": check["check_id"]}, headers=as_member(cast["partner"]))
     assert r.status_code == 201, r.text
     made["clients"].append(r.json()["client_id"])
     with connect() as conn:
         row = conn.execute("SELECT client_seq, client_number FROM clients WHERE client_id = %s", (r.json()["client_id"],)).fetchone()
     assert r.json()["client_number"] == row["client_number"] == f"C{row['client_seq']:06d}"
-    # The running number is the firm's own and follows on without a gap; the internal key (CLI-nnnnn) is a
-    # database-wide sequence, so it need not match.
-    assert row["client_seq"] == before + 1
-    assert r.json()["client_id"].startswith("CLI-")
+    # The internal key carries the same running number (CLI-00903 is client 903), whatever the display format.
+    assert r.json()["client_id"] == f"CLI-{row['client_seq']:05d}"
 
 
 # ── a matter is Pending until a conflict check clears it ─────────────────────

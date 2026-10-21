@@ -290,21 +290,15 @@ def test_system_probes_stay_public(client, auth_on):
 
 
 def test_handoff_ticket_is_for_the_caller(client, seeded):
-    from app.auth import handoff
+    from app.auth.handoff import get_auth_handoff_service
 
-    # Whatever the body names, the ticket is for the person asking (plan 25, A7: tickets live in the database).
     ticket = client.post(
         "/api/word/handoff/ticket", json={"member_id": "MEM-00002"}, headers=as_member("MEM-00001")
     ).json()["ticket"]
-    session = handoff.exchange_ticket(ticket)
-    assert session["member_id"] == "MEM-00001"
-    from app.auth import sessions
-
-    sessions.revoke(session["token"])
+    assert get_auth_handoff_service().exchange_ticket(ticket)["member_id"] == "MEM-00001"
 
 
-def test_production_guard_flags_unsafe_settings(monkeypatch):
-    monkeypatch.delenv("USER_API_KEYS_ENCRYPTION_SECRET", raising=False)
+def test_production_guard_flags_unsafe_settings():
     from app.config import Settings
 
     problems = Settings(env="production", auth_enabled=False, cors_origins="*").production_problems()
@@ -312,12 +306,7 @@ def test_production_guard_flags_unsafe_settings(monkeypatch):
     for needle in ("AUTH_ENABLED", "CORS_ORIGINS", "SOURCES_TOKEN_ENCRYPTION_SECRET", "INGEST_ALLOWED_ROOTS", "DATABASE_URL"):
         assert needle in text
 
-    assert "USER_API_KEYS_ENCRYPTION_SECRET" in text
-    monkeypatch.setenv("USER_API_KEYS_ENCRYPTION_SECRET", "y" * 40)
     safe = Settings(
-        app_database_url="postgresql://precentis_app:x@db/legal_memory",
-        public_base_url="https://dms.example",
-        auth_database_url="postgresql://precentis_auth:x@db/legal_memory",
         env="production",
         auth_enabled=True,
         cors_origins="https://dms.example",
@@ -331,8 +320,6 @@ def test_production_guard_flags_unsafe_settings(monkeypatch):
         oidc_redirect_uri="https://dms.example/api/auth/callback",
         allow_api_key_browser_login=False,
         session_cookie_secure=True,
-        user_api_keys_encryption_secret="y" * 40,
-        download_signing_secret="z" * 40,
     )
     assert safe.production_problems() == []
 
@@ -378,5 +365,5 @@ def test_wall_pins(client, walls: list[Wall]):
             conn.commit()
 
 
-def test_pins_require_identity(anonymous, seeded):
-    assert anonymous.get("/api/matters/pinned").status_code == 401
+def test_pins_require_identity(client, seeded):
+    assert client.get("/api/matters/pinned").status_code == 401

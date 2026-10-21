@@ -26,7 +26,7 @@ import json
 import logging
 import re
 import time
-from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Callable
 

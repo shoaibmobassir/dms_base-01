@@ -27,8 +27,7 @@ import io
 import re
 import logging
 import secrets
-from app.storage.tenant import current_tenant
-from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -515,7 +514,7 @@ def _store_version_file(doc: dict, version_number: int, filename: str, data: byt
     from app.config import settings
     from app.storage.object_store import build_storage_key, get_object_store
 
-    key = build_storage_key(tenant_id=current_tenant(), client_id=doc.get("client_id") or "unknown",
+    key = build_storage_key(tenant_id=settings.tenant_id, client_id=doc.get("client_id") or "unknown",
                             matter_id=doc["matter_id"], document_id=doc["document_id"],
                             version_number=version_number, filename=filename)
     return get_object_store().put(key, data, content_type=mime)
@@ -529,7 +528,7 @@ def _store_source_file(doc: dict, version_number: int, filename: str, data: byte
     from app.config import settings
     from app.storage.object_store import build_storage_key, get_object_store
 
-    key = build_storage_key(tenant_id=current_tenant(), client_id=doc.get("client_id") or "unknown",
+    key = build_storage_key(tenant_id=settings.tenant_id, client_id=doc.get("client_id") or "unknown",
                             matter_id=doc["matter_id"], document_id=doc["document_id"],
                             version_number=version_number, filename=filename)
     return get_object_store().put(key.rsplit("/", 1)[0] + "/uploaded." + key.rsplit(".", 1)[-1], data, content_type=mime)
@@ -968,7 +967,7 @@ def _docx_draft_key(document_id: str, member_id: str) -> str:
     from app.config import settings
     from app.storage.object_store import sanitize_segment
 
-    return f"{sanitize_segment(current_tenant())}/drafts/{sanitize_segment(document_id)}/{sanitize_segment(member_id)}.docx"
+    return f"{sanitize_segment(settings.tenant_id)}/drafts/{sanitize_segment(document_id)}/{sanitize_segment(member_id)}.docx"
 
 
 def save_docx_draft(conn, document_id: str, member_id: str | None, base_version_id: str, data: bytes,

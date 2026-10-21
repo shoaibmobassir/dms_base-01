@@ -25,30 +25,9 @@ from app.observability import redaction  # noqa: E402
 
 redaction.install()
 
-_problems = settings.production_problems()
-if settings.env == "production" and _problems:
+if settings.env == "production" and (_problems := settings.production_problems()):
     raise RuntimeError("Refusing to start with unsafe production settings:\n  - " + "\n  - ".join(_problems))
-if _problems and settings.auth_enabled:
-    # Sign-in is on, so this server is meant for real people, yet ENV is not "production": say what is unsafe.
-    logger.warning("This server would refuse to start with ENV=production:\n  - %s", "\n  - ".join(_problems))
 
-
-
-def _warn_if_several_firms_without_rls() -> None:
-    """Without the request login (APP_DATABASE_URL) nothing keeps firms apart: such a server is for one firm."""
-    if settings.app_database_url:
-        return
-    try:
-        from app.db.connection import connect
-
-        with connect("system") as conn:
-            n = conn.execute("SELECT count(*) AS n FROM firms WHERE status = 'active'").fetchone()["n"]
-    except Exception:  # noqa: BLE001 - before migrations, or no database yet
-        return
-    if n > 1:
-        logger.error("%d firms share this database but APP_DATABASE_URL is not set: row-level security is not applied "
-                     "and every firm can see every other. Run scripts/provision_roles.py and set APP_DATABASE_URL and "
-                     "AUTH_DATABASE_URL.", n)
 
 
 @asynccontextmanager
@@ -67,7 +46,6 @@ async def lifespan(_app: FastAPI):
         warmup.start_background()
     else:
         warmup.skip()
-    _warn_if_several_firms_without_rls()
     if settings.env != "test":
         from app.access import refresher as acl_refresher
 
@@ -75,9 +53,6 @@ async def lifespan(_app: FastAPI):
         from app.integrations import webhooks
 
         webhooks.start()  # tells other systems what the audit trail records
-        from app.connectors import mailboxes
-
-        mailboxes.start()  # files what lands in linked mail folders (only with FEATURE_MAIL_SYNC and Nango set up)
     yield
     await close_pool()
     loop_workers.shutdown()

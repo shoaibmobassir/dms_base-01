@@ -18,7 +18,7 @@ load_dotenv(ROOT / ".env.example")
 from psycopg.rows import dict_row
 
 from app.answers.generate import answer_question
-from app.db.connection import system_connect as connect
+from app.db.connection import connect
 from app.retrieval.engine import retrieve
 
 MEMBER = "MEM-00001"

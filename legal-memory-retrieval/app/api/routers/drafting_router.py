@@ -4,9 +4,7 @@ Clean-room independent implementation.
 """
 
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Response
-
-from app.auth.deps import resolve_member
+from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel
 
 from app.drafting.clause_diff_service import get_clause_diff_service
@@ -38,7 +36,7 @@ async def health():
 @router.post("/redline-clause")
 async def redline_clause(
     req: RedlineClauseRequest,
-    x_member_id: Optional[str] = Depends(resolve_member),
+    x_member_id: Optional[str] = Header(None),
 ):
     """Analyzes a clause against firm standards, rating risk and suggesting protective counter-wording."""
     svc = get_clause_diff_service()

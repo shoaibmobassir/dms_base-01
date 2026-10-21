@@ -28,3 +28,6 @@ docs/
 .cache/
 *.pt
 *.bin
+
+# Local Microsoft Entra credentials (never commit)
+microsoft_details.txt

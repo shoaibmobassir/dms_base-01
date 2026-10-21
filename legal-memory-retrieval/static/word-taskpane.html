@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Precentis — Word</title>
+  <title>FirmOS — Microsoft Word Assistant</title>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -137,19 +137,12 @@
 <body>
   <div class="header">
     <div class="logo">
-      <span>⚖️ Precentis</span>
+      <span>⚖️ FirmOS</span>
       <span class="badge">Word Add-in</span>
     </div>
-    <span id="authStatus" style="font-size: 11px; color: var(--text-muted);" data-testid="pane-auth">Not signed in</span>
+    <span id="authStatus" style="font-size: 11px; color: #10B981;">● Connected</span>
   </div>
 
-  <div id="signedOut" class="panel active" style="display:block">
-    <p style="font-size: 12px; color: var(--text-muted);">Sign in once with your Precentis account; Word then works as you, with exactly what you may open.</p>
-    <button class="btn btn-primary" data-action="signIn">Sign in</button>
-    <div id="signInError" style="color: var(--danger); font-size: 12px; margin-top: 8px;"></div>
-  </div>
-
-  <div id="signedIn" style="display:none">
   <div class="tab-bar">
     <button class="tab-btn active" data-action="switchTab" data-arg="analyze">Selection</button>
     <button class="tab-btn" data-action="switchTab" data-arg="draft">Draft Clause</button>
@@ -192,108 +185,9 @@
     <button class="btn btn-primary" data-action="searchFirmMemory">Search Memory</button>
     <div id="searchResults" style="margin-top: 12px;"></div>
   </div>
-  <div style="margin-top: 16px;"><button class="btn btn-secondary" data-action="signOut">Sign out of Word</button></div>
-  </div>
 
   <script>
     let proposedTextToInsert = "";
-
-    // ── Signing in ─────────────────────────────────────────────────────────────
-    // The pane is framed inside Office, where the browser's Precentis cookie is not sent. It opens a dialog on
-    // this server (word-signin.html), which holds the browser session, gets a one-time ticket and passes it
-    // back; the pane trades the ticket for a session token of its own and sends it on every request. The token
-    // lives in this pane's session storage only, and ends with the session (or "Sign out of Word").
-    const TOKEN_KEY = 'precentis.word.token';
-    let token = null;
-    try { token = sessionStorage.getItem(TOKEN_KEY); } catch (e) { token = null; }
-
-    function setSignedIn(on, who) {
-      document.getElementById('signedIn').style.display = on ? 'block' : 'none';
-      document.getElementById('signedOut').style.display = on ? 'none' : 'block';
-      const status = document.getElementById('authStatus');
-      status.textContent = on ? '● ' + (who || 'Signed in') : 'Not signed in';
-      status.style.color = on ? '#10B981' : 'var(--text-muted)';
-    }
-
-    function forget() {
-      token = null;
-      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* storage blocked */ }
-      setSignedIn(false);
-    }
-
-    async function api(path, options) {
-      const headers = Object.assign({ 'Content-Type': 'application/json' }, (options && options.headers) || {});
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      const res = await fetch(path, Object.assign({}, options, { headers, credentials: 'omit' }));
-      if (res.status === 401) {
-        forget();
-        throw new Error('Your Word session has ended; sign in again.');
-      }
-      if (!res.ok) {
-        let detail = 'HTTP ' + res.status;
-        try { detail = (await res.json()).detail || detail; } catch (e) { /* not JSON */ }
-        throw new Error(detail);
-      }
-      return res.json();
-    }
-
-    async function exchange(ticket) {
-      const res = await fetch('/api/auth/handoff/exchange', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
-        body: JSON.stringify({ ticket }),
-      });
-      if (!res.ok) throw new Error('Sign-in did not complete (' + res.status + ')');
-      const data = await res.json();
-      token = data.token;
-      try { sessionStorage.setItem(TOKEN_KEY, token); } catch (e) { /* kept in memory only */ }
-      await whoAmI();
-    }
-
-    async function whoAmI() {
-      try {
-        const me = await api('/api/addin/me', { method: 'GET' });
-        setSignedIn(true, me.name);
-      } catch (e) {
-        setSignedIn(false);
-      }
-    }
-
-    function signIn() {
-      const error = document.getElementById('signInError');
-      error.textContent = '';
-      const url = window.location.origin + '/ui/word-signin.html';
-      if (!(window.Office && Office.context && Office.context.ui)) {
-        error.textContent = 'Open this pane from Word to sign in.';
-        return;
-      }
-      Office.context.ui.displayDialogAsync(url, { height: 60, width: 30, displayInIframe: false }, (result) => {
-        if (result.status !== Office.AsyncResultStatus.Succeeded) {
-          error.textContent = 'Could not open the sign-in window: ' + (result.error && result.error.message);
-          return;
-        }
-        const dialog = result.value;
-        dialog.addEventHandler(Office.EventType.DialogMessageReceived, async (arg) => {
-          dialog.close();
-          try {
-            const { ticket } = JSON.parse(arg.message);
-            await exchange(ticket);
-          } catch (e) {
-            error.textContent = e.message;
-          }
-        });
-      });
-    }
-
-    async function signOut() {
-      // End the pane's session on the server too, not only here.
-      if (token) {
-        try { await fetch('/api/auth/addin/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, credentials: 'omit' }); }
-        catch (e) { /* signed out locally either way */ }
-      }
-      forget();
-    }
-
-    if (token) whoAmI(); else setSignedIn(false);
 
     function switchTab(name, button) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -328,10 +222,12 @@
       content.textContent = "Analyzing against firm precedents...";
 
       try {
-        const data = await api('/api/word/analyze-selection', {
+        const res = await fetch('/api/word/analyze-selection', {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ selection_text: text, action: action })
         });
+        const data = await res.json();
         if (action === 'redline') {
           proposedTextToInsert = data.proposed_text || "";
           content.textContent = `[Risk: ${data.risk_severity.toUpperCase()}]\n\nRationale:\n${data.rationale}\n\nProposed Counter-Language:\n${data.proposed_text}`;
@@ -340,7 +236,7 @@
           content.textContent = data.analysis;
         }
       } catch (err) {
-        content.textContent = "Error: " + err.message;
+        content.textContent = "Error communicating with FirmOS: " + err.message;
       }
     }
 
@@ -367,10 +263,12 @@
       content.textContent = "Drafting clause using firm knowledge...";
 
       try {
-        const data = await api('/api/word/draft-clause', {
+        const res = await fetch('/api/word/draft-clause', {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ instruction: instruction, clause_type: "General" })
         });
+        const data = await res.json();
         proposedTextToInsert = data.clause_text;
         content.textContent = data.clause_text;
       } catch (err) {
@@ -397,10 +295,12 @@
       if (!q.trim()) return;
       resBox.replaceChildren(statusLine('Searching...', '#9CA3AF'));
       try {
-        const data = await api('/api/word/search', {
+        const res = await fetch('/api/retrieval', {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query: q, k: 3 })
         });
+        const data = await res.json();
         const cards = (data.hits || []).map(h => {
           const card = document.createElement('div');
           card.className = 'card';
@@ -424,7 +324,7 @@
     // pane runs under a Content-Security-Policy without 'unsafe-inline' scripts.
     const ACTIONS = {
       switchTab, readSelectionAndAnalyze, insertProposedText,
-      draftNewClause, insertDraftedClause, searchFirmMemory, signIn, signOut,
+      draftNewClause, insertDraftedClause, searchFirmMemory,
     };
     document.addEventListener('click', (e) => {
       const el = e.target.closest('[data-action]');

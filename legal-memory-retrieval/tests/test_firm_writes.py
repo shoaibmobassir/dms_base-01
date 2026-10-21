@@ -218,10 +218,7 @@ def test_only_intake_roles_run_checks(client, cast, cleanup):
 def test_hits_on_walled_matters_are_redacted_for_the_requester(client, cast, cleanup):
     walled = _rows("""SELECT m.matter_id, m.opposing_party FROM matters m JOIN permissions p USING (matter_id)
                       WHERE p.restricted AND m.opposing_party ILIKE 'Vector Green%%'""")
-    if walled:
-        with connect() as conn:
-            visible = access.can_see_matter(conn, cast["partner"], walled[0]["matter_id"])
-    if not walled or visible:
+    if not walled or access.can_see_matter(connect().__enter__(), cast["partner"], walled[0]["matter_id"]):
         pytest.skip("needs a walled matter the partner cannot see")
     r = _check(client, cast["partner"], ["Vector Green Sunshine"], cleanup)
     assert r.status_code == 201, r.text

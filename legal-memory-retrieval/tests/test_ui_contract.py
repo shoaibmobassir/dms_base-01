@@ -62,8 +62,8 @@ def test_boot_endpoints(client, seeded):
     assert me["member_id"] == "MEM-00016"
 
 
-def test_me_requires_identity(anonymous, seeded):
-    assert anonymous.get("/api/people/me").status_code == 401
+def test_me_requires_identity(client, seeded):
+    assert client.get("/api/people/me").status_code == 401
 
 
 def test_home_stats(client, seeded):

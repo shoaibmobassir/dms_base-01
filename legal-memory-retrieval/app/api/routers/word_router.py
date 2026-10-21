@@ -4,20 +4,22 @@ Clean-room independent implementation.
 """
 
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
-from app.auth import handoff
 from app.auth.deps import resolve_member
+from app.auth.handoff import get_auth_handoff_service
 from app.db.connection import connect
 from app.drafting.clause_diff_service import get_clause_diff_service
 from app.llm.model_router import LLMMessage, get_model_router
 from app.retrieval.engine import retrieve
 
 router = APIRouter(tags=["Word Add-in"])
-# The one route that cannot ask for an identity: it is how the task pane gets one. Mounted without the guard
-# (see app/api/surface.py); the one-time ticket is the credential.
-public_router = APIRouter(tags=["Word Add-in"])
+
+
+class CreateTicketRequest(BaseModel):
+    member_id: str
+    email: Optional[str] = None
 
 
 class ExchangeTicketRequest(BaseModel):
@@ -46,44 +48,34 @@ async def health():
 
 
 @router.post("/handoff/ticket")
-async def create_handoff_ticket(request: Request, caller_id: str = Depends(resolve_member)):
-    """A one-time ticket for the signed-in caller (never someone named in the body). Same as /api/auth/handoff/ticket."""
-    from app.api.routers.auth_router import browser_only
+async def create_handoff_ticket(
+    req: CreateTicketRequest,
+    caller_id: Optional[str] = Depends(resolve_member),
+):
+    """Generates a short-lived one-time ticket from the web application.
 
-    browser_only(request)
-    ticket, expires = handoff.create_ticket(caller_id)
-    return {"ticket": ticket, "expires_at": expires.isoformat(), "expires_in_seconds": handoff.TICKET_TTL_SECONDS}
-
-
-@public_router.post("/handoff/exchange")
-async def exchange_handoff_ticket(req: ExchangeTicketRequest, request: Request):
-    """Spend a ticket for an add-in session. Same as /api/auth/handoff/exchange, kept for older panes."""
-    from app.api.routers.auth_router import ExchangeBody, handoff_exchange
-
-    return handoff_exchange(ExchangeBody(ticket=req.ticket), request)
+    The ticket is always for the caller; a body member_id is honoured only in
+    dev mode with no identity header (otherwise anyone could mint tickets for anyone).
+    """
+    svc = get_auth_handoff_service()
+    ticket = svc.create_ticket(member_id=caller_id or req.member_id, email=req.email)
+    return {"ticket": ticket, "expires_in_seconds": svc.ttl}
 
 
-class SearchRequest(BaseModel):
-    query: str
-    k: int = 3
-
-
-@router.post("/search")
-async def search_for_word(req: SearchRequest, member_id: Optional[str] = Depends(resolve_member)):
-    """The pane's "Firm memory" search: the firm's documents the person may read (the add-in session reaches the
-    add-in routes only, so the pane searches here rather than through /api/retrieval)."""
-    if not req.query.strip():
-        raise HTTPException(status_code=400, detail="Type something to search for")
-    with connect() as conn:
-        hits, _ = retrieve(conn, query=req.query[:300], member_id=member_id, k=max(1, min(req.k, 10)))
-    return {"hits": [{"document_id": h.get("document_id") or h.get("doc_id"), "title": h.get("title"),
-                      "snippet": h.get("snippet") or (h.get("text") or "")[:300]} for h in hits]}
+@router.post("/handoff/exchange")
+async def exchange_handoff_ticket(req: ExchangeTicketRequest):
+    """Exchanges a one-time ticket for active session credentials in Word."""
+    svc = get_auth_handoff_service()
+    session = svc.exchange_ticket(req.ticket)
+    if not session:
+        raise HTTPException(status_code=401, detail="Invalid or expired handoff ticket")
+    return session
 
 
 @router.post("/analyze-selection")
 async def analyze_word_selection(
     req: AnalyzeSelectionRequest,
-    x_member_id: Optional[str] = Depends(resolve_member),
+    x_member_id: Optional[str] = Header(None),
 ):
     """Analyzes text currently selected by the lawyer in Microsoft Word."""
     if not req.selection_text.strip():
@@ -143,7 +135,7 @@ async def analyze_word_selection(
 @router.post("/draft-clause")
 async def draft_clause_for_word(
     req: DraftClauseRequest,
-    x_member_id: Optional[str] = Depends(resolve_member),
+    x_member_id: Optional[str] = Header(None),
 ):
     """Drafts a ready-to-insert contract clause based on lawyer instruction and firm precedents."""
     with connect() as conn:

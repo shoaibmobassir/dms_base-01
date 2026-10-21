@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 load_dotenv(ROOT / ".env")
 load_dotenv(ROOT / ".env.example")
 
-from app.db.connection import system_connect as connect
+from app.db.connection import connect
 
 SQL = """
 -- Version-scoped hierarchical chunk metadata

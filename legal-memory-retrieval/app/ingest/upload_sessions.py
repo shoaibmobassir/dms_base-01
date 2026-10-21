@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import Any
 
 from app.config import settings
-from app.storage.tenant import current_tenant
 from app.db.connection import connect
 from app.ingest.upload_policy import ALLOWED, UploadRejected
 from app.storage.object_store import get_object_store
@@ -37,7 +36,7 @@ class SessionError(Exception):
 
 
 def _key(session_id: str, part_no: int) -> str:
-    return f"staging/{current_tenant()}/{session_id}/{part_no:06d}"
+    return f"staging/{settings.tenant_id}/{session_id}/{part_no:06d}"
 
 
 def _parts_wanted(size: int, part_size: int) -> int:

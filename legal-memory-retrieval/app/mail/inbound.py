@@ -97,18 +97,12 @@ def new_address(conn, member_id: str | None, matter_id: str) -> dict[str, Any]:
 
 # ── a message arrives ────────────────────────────────────────────────────────
 
-def tokens_in(recipients: list[str]) -> list[str]:
-    """The filing tokens in those of the addresses that are ours."""
-    ours = [r for r in recipients if domain() and r.lower().endswith("@" + domain())]
-    return [m.group(1).lower() for r in ours for m in [_TOKEN_IN_ADDRESS.search(r)] if m]
-
-
 def _matter_for(conn, recipients: list[str]) -> tuple[str | None, str]:
     """(matter_id, reason): the matter one of these addresses belongs to."""
     ours = [r for r in recipients if domain() and r.lower().endswith("@" + domain())]
     if not ours:
         return None, "no_address"
-    tokens = tokens_in(recipients)
+    tokens = [m.group(1).lower() for r in ours for m in [_TOKEN_IN_ADDRESS.search(r)] if m]
     if not tokens:
         return None, "unknown_address"
     row = conn.execute("SELECT matter_id FROM matters WHERE filing_token = ANY(%s) ORDER BY matter_id LIMIT 1", (tokens,)).fetchone()

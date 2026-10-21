@@ -14,10 +14,6 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?i)((?:api[_-]?key|secret|password|passwd|token|client_secret|code_verifier|id_token|access_token|refresh_token|session)['\"]?\s*[:=]\s*['\"]?)[^\s'\",&]+"), r"\1[REDACTED]"),
     (re.compile(r"([a-z][a-z0-9+.-]*://[^:/\s@]+:)[^@\s/]+@"), r"\1[REDACTED]@"),
     (re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"), "[REDACTED-JWT]"),
-    # Precentis's own credentials: keys for programs, Word sign-in tickets, the step between password and code.
-    (re.compile(r"\bprc_[A-Za-z0-9_-]{16,}"), "prc_[REDACTED]"),
-    (re.compile(r"\bTKT-[A-Za-z0-9_-]{16,}"), "TKT-[REDACTED]"),
-    (re.compile(r"(?i)(challenge['\"]?\s*[:=]\s*['\"]?)[^\s'\",&]+"), r"\1[REDACTED]"),
 ]
 
 

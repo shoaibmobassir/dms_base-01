@@ -31,43 +31,22 @@ def _sha(value: str) -> str:
 class Session:
     member_id: str
     csrf_hash: str
-    kind: str = "browser"  # "browser" (cookie and CSRF token) or "addin" (bearer token from an Office add-in)
 
 
-def issue(member_id: str, *, subject: str | None, ip: str | None, user_agent: str | None, amr: str = "sso",
-          kind: str = "browser", hours: int | None = None) -> tuple[str, str]:
-    """Start a session and return its (token, csrf token). Only their hashes are stored. ``amr`` says how the
-    person signed in: sso, pwd (password alone), pwd+otp (password and authenticator code) or ticket (an add-in's
-    one-time ticket). ``kind`` is browser (a cookie) or addin (a bearer token that reaches the add-in routes only)."""
+def create(response: Response, member_id: str, *, subject: str | None, ip: str | None, user_agent: str | None) -> None:
     token = secrets.token_urlsafe(32)
     csrf = secrets.token_urlsafe(32)
     now = datetime.now(UTC)
-    with connect("auth") as conn:
+    with connect() as conn:
         conn.execute(
             """
-            INSERT INTO auth_sessions (session_hash, member_id, csrf_hash, idp_subject, expires_at, ip, user_agent, firm_id, amr, kind)
-            SELECT %s, member_id, %s, %s, %s, %s, %s, firm_id, %s, %s FROM members WHERE member_id = %s
+            INSERT INTO auth_sessions (session_hash, member_id, csrf_hash, idp_subject, expires_at, ip, user_agent)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             """,
-            (_sha(token), _sha(csrf), subject, now + timedelta(hours=hours or settings.session_ttl_hours),
-             ip, (user_agent or "")[:300], amr, kind, member_id),
+            (_sha(token), member_id, _sha(csrf), subject, now + timedelta(hours=settings.session_ttl_hours),
+             ip, (user_agent or "")[:300]),
         )
         conn.commit()
-    return token, csrf
-
-
-def create_token(member_id: str, *, kind: str, hours: int, ip: str | None = None, user_agent: str | None = None) -> tuple[str, datetime]:
-    """A session carried as a bearer token rather than a cookie (an Office add-in). Returns the token once."""
-    token, _csrf = issue(member_id, subject=None, ip=ip, user_agent=user_agent, amr="ticket", kind=kind, hours=hours)
-    return token, datetime.now(UTC) + timedelta(hours=hours)
-
-
-def create(response: Response, member_id: str, *, subject: str | None, ip: str | None, user_agent: str | None,
-           amr: str = "sso") -> None:
-    token, csrf = issue(member_id, subject=subject, ip=ip, user_agent=user_agent, amr=amr)
-    set_cookies(response, token, csrf)
-
-
-def set_cookies(response: Response, token: str, csrf: str) -> None:
     max_age = settings.session_ttl_hours * 3600
     secure = settings.session_cookie_secure
     # Lax (not Strict): the IdP redirect back to /api/auth/callback is a cross-site
@@ -81,23 +60,21 @@ def load(token: str | None) -> Session | None:
     if not token:
         return None
     now = datetime.now(UTC)
-    with connect("auth") as conn:
-        # Idle time is the firm's choice (Admin -> Sign-in), else the deployment's SESSION_IDLE_MINUTES.
+    with connect() as conn:
         row = conn.execute(
             """
-            SELECT s.member_id, s.csrf_hash, s.last_seen_at, s.kind FROM auth_sessions s
-            LEFT JOIN firm_settings fs ON fs.firm_id = s.firm_id AND fs.key = 'session.idle_minutes'
-            WHERE s.session_hash = %s AND s.revoked_at IS NULL AND s.expires_at > %s
-              AND s.last_seen_at > %s - make_interval(mins => coalesce((fs.value #>> '{}')::int, %s))
+            SELECT member_id, csrf_hash, last_seen_at FROM auth_sessions
+            WHERE session_hash = %s AND revoked_at IS NULL AND expires_at > %s
+              AND last_seen_at > %s
             """,
-            (_sha(token), now, now, settings.session_idle_minutes),
+            (_sha(token), now, now - timedelta(minutes=settings.session_idle_minutes)),
         ).fetchone()
         if row is None:
             return None
         if now - row["last_seen_at"] > _TOUCH_EVERY:
             conn.execute("UPDATE auth_sessions SET last_seen_at = %s WHERE session_hash = %s", (now, _sha(token)))
             conn.commit()
-    return Session(member_id=row["member_id"], csrf_hash=row["csrf_hash"], kind=row["kind"])
+    return Session(member_id=row["member_id"], csrf_hash=row["csrf_hash"])
 
 
 def csrf_ok(session: Session, header_value: str | None) -> bool:
@@ -107,7 +84,7 @@ def csrf_ok(session: Session, header_value: str | None) -> bool:
 def revoke(token: str | None) -> str | None:
     if not token:
         return None
-    with connect("auth") as conn:
+    with connect() as conn:
         row = conn.execute(
             "UPDATE auth_sessions SET revoked_at = now() WHERE session_hash = %s AND revoked_at IS NULL RETURNING member_id",
             (_sha(token),),
@@ -116,17 +93,8 @@ def revoke(token: str | None) -> str | None:
     return row["member_id"] if row else None
 
 
-def revoke_others(member_id: str, keep_token: str | None) -> int:
-    """End every session of a person except the one in use (after they change their password)."""
-    with connect("auth") as conn:
-        n = conn.execute("UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND revoked_at IS NULL"
-                         " AND session_hash IS DISTINCT FROM %s", (member_id, _sha(keep_token) if keep_token else None)).rowcount
-        conn.commit()
-    return n
-
-
 def revoke_all(member_id: str) -> int:
-    with connect("auth") as conn:
+    with connect() as conn:
         n = conn.execute(
             "UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND revoked_at IS NULL", (member_id,)
         ).rowcount
@@ -137,28 +105,3 @@ def revoke_all(member_id: str) -> int:
 def clear_cookies(response: Response) -> None:
     response.delete_cookie(SESSION_COOKIE, path="/")
     response.delete_cookie(CSRF_COOKIE, path="/")
-
-
-def list_for(member_id: str) -> list[dict]:
-    """A person's live sessions, newest first, for the screen that lets them (or an administrator) end one."""
-    with connect("auth") as conn:
-        rows = conn.execute(
-            """SELECT left(session_hash, 12) AS session_ref, amr, kind, created_at, last_seen_at, expires_at, ip, user_agent
-               FROM auth_sessions WHERE member_id = %s AND revoked_at IS NULL AND expires_at > now()
-               ORDER BY last_seen_at DESC""", (member_id,)).fetchall()
-    return [dict(r) for r in rows]
-
-
-def revoke_ref(member_id: str, session_ref: str) -> bool:
-    """End one of a person's sessions, named by the start of its hash (the token itself is never shown)."""
-    if not session_ref or len(session_ref) < 12:
-        return False
-    with connect("auth") as conn:
-        n = conn.execute("UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND left(session_hash, 12) = %s"
-                         " AND revoked_at IS NULL", (member_id, session_ref[:12])).rowcount
-        conn.commit()
-    return n > 0
-
-
-def hash_of(token: str | None) -> str | None:
-    return _sha(token) if token else None

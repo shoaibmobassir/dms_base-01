@@ -118,20 +118,18 @@ def test_chain_verifies(client, seeded):
 
 
 def test_append_only():
-    """The owner's own triggers refuse a change; the request login is not even allowed to try."""
-    for scope in ("system", "firm"):
-        with connect(scope) as conn:
-            for sql in ("UPDATE audit_events SET action = 'x'", "DELETE FROM audit_events", "TRUNCATE audit_events"):
-                with pytest.raises((psycopg.errors.RaiseException, psycopg.errors.InsufficientPrivilege)):
-                    conn.execute(sql)
-                conn.rollback()
+    with connect() as conn:
+        for sql in ("UPDATE audit_events SET action = 'x'", "DELETE FROM audit_events", "TRUNCATE audit_events"):
+            with pytest.raises(psycopg.errors.RaiseException):
+                conn.execute(sql)
+            conn.rollback()
 
 
 def test_tampering_is_detected():
     """Even with triggers disabled (owner-level access), an edit breaks the chain.
     Done inside a transaction that is rolled back, so the real stream is untouched."""
     audit.record("test.tamper_probe", member_id="MEM-00001", detail={"n": 1})
-    with connect("system") as conn:
+    with connect() as conn:
         conn.execute("ALTER TABLE audit_events DISABLE TRIGGER trg_audit_no_update")
         seq = conn.execute("SELECT max(seq) AS s FROM audit_events WHERE action = 'test.tamper_probe'").fetchone()["s"]
         conn.execute("UPDATE audit_events SET member_id = 'MEM-00002' WHERE seq = %s", (seq,))

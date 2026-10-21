@@ -41,16 +41,8 @@ def record(
     detail: dict[str, Any] | None = None,
 ) -> None:
     payload = {k: _clip(v) for k, v in (detail or {}).items()}
-    from app.auth.principal import current_key
-
-    if (key_id := current_key()) and "via_key" not in payload:
-        payload["via_key"] = key_id  # done with a key: the record says which, and so on whose behalf
-    from app.db.firm_context import get_firm
-
     try:
-        # An event with no firm yet (a refused key, a request that named nobody) is the system's: the request login
-        # could not write it (no firm to match), so the sign-in login does, and it lands under FIRM-SYSTEM.
-        with connect("firm" if get_firm() else "auth") as conn:
+        with connect() as conn:
             conn.execute(
                 """
                 INSERT INTO audit_events
@@ -77,46 +69,41 @@ def matter_of_document(document_id: str) -> str | None:
         return None
 
 
-def has_permission(member_id: str | None, permission: str) -> bool:
-    """Whether the member's roles grant ``permission``. No member means no: the stream never answers an
-    anonymous caller, whatever the server's sign-in mode."""
+def is_admin(member_id: str | None) -> bool:
     if not member_id:
         return False
-    from app import access
-
     with connect() as conn:
-        perms = access.member_permissions(conn, member_id)
-    return access.ALL in perms or permission in perms
+        row = conn.execute("SELECT is_admin FROM members WHERE member_id = %s", (member_id,)).fetchone()
+    return bool(row and row["is_admin"])
 
 
-def verify_chain(conn=None, firm_id: str | None = None) -> dict[str, Any]:
-    """Recompute every hash in SQL (same expression as the insert trigger) and report the first row whose
-    hash or link to its predecessor is wrong. Each firm has its own chain; the sequence number is shared by
-    all firms, so it is only required to increase. Run as a request, the database shows this firm's rows only;
-    ``firm_id`` narrows a cross-firm (system) check to one firm."""
+def verify_chain(conn=None) -> dict[str, Any]:
+    """Recompute every hash in SQL (same expression as the insert trigger) and report the
+    first row whose hash, link to its predecessor, or sequence number is wrong."""
     sql = """
         WITH c AS (
             SELECT seq, hash, prev_hash,
-                   lag(hash) OVER (PARTITION BY firm_id ORDER BY seq) AS expected_prev,
+                   lag(hash) OVER (ORDER BY seq) AS expected_prev,
+                   row_number() OVER (ORDER BY seq) AS rn,
                    encode(sha256(convert_to(
-                       COALESCE(lag(hash) OVER (PARTITION BY firm_id ORDER BY seq), '') || '|' || seq || '|' ||
+                       COALESCE(lag(hash) OVER (ORDER BY seq), '') || '|' || seq || '|' ||
                        to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') || '|' ||
                        COALESCE(member_id, '') || '|' || action || '|' || outcome || '|' ||
                        COALESCE(object_type, '') || '|' || COALESCE(object_id, '') || '|' ||
                        COALESCE(matter_id, '') || '|' || detail::text, 'UTF8')), 'hex') AS expected_hash
             FROM audit_events
-            WHERE %(firm)s::text IS NULL OR firm_id = %(firm)s
         )
         SELECT
             (SELECT count(*) FROM c) AS events,
             (SELECT min(seq) FROM c
               WHERE hash <> expected_hash
-                 OR prev_hash IS DISTINCT FROM expected_prev) AS first_broken_seq
+                 OR prev_hash IS DISTINCT FROM expected_prev
+                 OR seq <> rn) AS first_broken_seq
     """
     if conn is None:
         with connect() as own:
-            return verify_chain(own, firm_id)
+            return verify_chain(own)
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(sql, {"firm": firm_id})
+        cur.execute(sql)
         row = cur.fetchone()
     return {"events": row["events"], "intact": row["first_broken_seq"] is None, "first_broken_seq": row["first_broken_seq"]}

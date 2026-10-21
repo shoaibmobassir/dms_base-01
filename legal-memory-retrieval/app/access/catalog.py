@@ -28,10 +28,6 @@ PERMISSIONS: tuple[tuple[str, str, str, str], ...] = (
     ("teams.manage", "Administration", "Manage teams", ""),
     ("settings.manage", "Administration", "Change firm settings", "Settings, pick-lists, profile fields and matter templates."),
     ("integrations.manage", "Administration", "Manage integrations", "Connections to mail, storage and other systems."),
-    ("auth.manage", "Administration", "Manage sign-in", "How people sign in: single sign-on, passwords, and whether an authenticator code is required."),
-    ("apikeys.manage", "Administration", "Manage keys for programs", "Issue, rotate and revoke the keys other systems and people's tools use."),
-    ("scim.manage", "Administration", "Provision people and groups from the directory",
-     "For the directory's service account, not a person: it adds, changes and deactivates people and keeps groups in step."),
     ("integrations.sync", "Administration", "Bring clients and matters in from a practice system",
      "For a service account, not a person. A key whose holder has this and cannot change content works on the sync routes only."),
     ("kb.curate", "Knowledge", "Curate the knowledge base", ""),
@@ -39,34 +35,7 @@ PERMISSIONS: tuple[tuple[str, str, str, str], ...] = (
 )
 KEYS = {p[0] for p in PERMISSIONS}
 # Roles the product relies on: they can be changed but not deleted.
-SYSTEM_ROLES = ("firm_admin", "risk_compliance", "records_manager", "knowledge_manager", "partner", "fee_earner", "paralegal", "staff", "read_only", "integration",
-                "directory")
-
-
-# What each system role allows when a firm is made (plan 25 S2d). A firm can change these afterwards.
-DEFAULT_ROLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
-    "firm_admin": ("Firm administrator", "Users, teams, roles, settings and integrations. No content access by role.",
-                   ("audit.read", "clients.create", "content.edit", "documents.release_checkout", "integrations.manage", "km.publish",
-                    "matters.create", "matters.delete", "roles.manage", "settings.manage", "teams.manage", "users.manage",
-                    "auth.manage", "apikeys.manage")),
-    "risk_compliance": ("Risk & compliance", "Ethical walls, screens, access requests and the audit log.",
-                        ("access_requests.decide", "audit.read", "clients.create", "conflicts.decide", "content.edit", "matters.create",
-                         "matters.delete", "records.manage", "walls.manage")),
-    "records_manager": ("Records manager", "Closed files, retention, legal holds and disposal.",
-                        ("audit.read", "clients.create", "content.edit", "documents.release_checkout", "matters.create", "matters.delete",
-                         "records.manage")),
-    "knowledge_manager": ("Knowledge manager", "Curates arguments, precedents and taxonomies.", ("content.edit", "kb.curate", "km.publish")),
-    "partner": ("Partner", "Opens matters and manages the matters they lead.", ("clients.create", "content.edit", "km.publish", "matters.create")),
-    "fee_earner": ("Fee earner", "Works on matters they can access.", ("content.edit",)),
-    "paralegal": ("Paralegal", "Works on matters they can access.", ("content.edit",)),
-    "staff": ("Staff", "Support staff; works on matters they can access.", ("content.edit",)),
-    "read_only": ("Read-only", "Can open what they are given access to; cannot add or change anything.", ()),
-    "integration": ("Integration (service account)", "For another system's key, not a person: brings clients and matters in. Opens no documents.",
-                    ("clients.create", "integrations.sync", "matters.create")),
-    "directory": ("Directory provisioning (service account)",
-                  "For the firm directory's key, not a person: creates, updates and deactivates people and groups. Opens no documents.",
-                  ("scim.manage",)),
-}
+SYSTEM_ROLES = ("firm_admin", "risk_compliance", "records_manager", "knowledge_manager", "partner", "fee_earner", "paralegal", "staff", "read_only", "integration")
 
 
 def catalog() -> list[dict[str, str]]:
@@ -94,7 +63,7 @@ def set_role_permissions(conn, actor: str | None, role_key: str, permissions: li
     for p in wanted:
         conn.execute("INSERT INTO role_permissions (role_key, permission) VALUES (%s, %s) ON CONFLICT DO NOTHING", (role_key, p))
     keepers = conn.execute(
-        """SELECT count(DISTINCT mr.member_id) AS n FROM member_roles mr JOIN role_permissions rp USING (firm_id, role_key)
+        """SELECT count(DISTINCT mr.member_id) AS n FROM member_roles mr JOIN role_permissions rp USING (role_key)
            JOIN members m ON m.member_id = mr.member_id WHERE rp.permission = 'roles.manage' AND m.active""").fetchone()["n"]
     if keepers == 0:
         conn.rollback()
