@@ -16,6 +16,7 @@ export function SearchPicker({
   label,
   placeholder,
   emptyLabel = "Choose",
+  noOptionsText = "Nothing matches.",
   allowNone,
   noneLabel = "None",
   testId,
@@ -30,6 +31,8 @@ export function SearchPicker({
   label?: string;
   placeholder: string;
   emptyLabel?: string;
+  /** Said inside the open list when it has nothing to offer. */
+  noOptionsText?: string;
   allowNone?: boolean;
   noneLabel?: string;
   testId: string;
@@ -113,7 +116,7 @@ export function SearchPicker({
               </li>
             )}
             {isPending && <li className="px-2 py-1.5 text-xs text-muted-foreground">Searching…</li>}
-            {!isPending && options.length === 0 && <li className="px-2 py-1.5 text-xs text-muted-foreground">Nothing matches.</li>}
+            {!isPending && options.length === 0 && <li className="px-2 py-1.5 text-xs text-muted-foreground">{debounced ? "Nothing matches." : noOptionsText}</li>}
             {options.map((o) => (
               <li key={o.id}>
                 <button

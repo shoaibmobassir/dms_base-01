@@ -124,7 +124,7 @@ function MatterDetail({ card }: { card: MatterCard }) {
                     <span className="block truncate text-sm font-medium text-foreground group-hover:text-wine">
                       {p.name}
                       {p.role_on_matter?.toLowerCase() === "lead" && (
-                        <span className="ml-1.5 rounded bg-wine px-1 py-px align-middle text-xs font-semibold uppercase text-primary-foreground">Lead</span>
+                        <span className="ml-1.5 rounded bg-wine-fill px-1 py-px align-middle text-xs font-semibold uppercase text-primary-foreground">Lead</span>
                       )}
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">{[p.role, p.office].filter(Boolean).join(" · ")}</span>

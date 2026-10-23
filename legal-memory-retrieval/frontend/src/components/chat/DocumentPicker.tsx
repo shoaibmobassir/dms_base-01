@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/api/client";
 import type { DocumentItem, Paged } from "@/api/types";
 import { Check, FileText, Search } from "lucide-react";
+import { formatDate } from "@/lib/format";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 export function DocumentPicker({
@@ -63,9 +64,9 @@ export function DocumentPicker({
               >
                 <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] text-ink">{d.title}</span>
-                  <span className="block truncate font-mono text-xs text-muted-foreground">
-                    {d.document_id} · {d.matter_code ?? d.matter_id ?? ""}
+                  <span className="block truncate text-[13px] text-ink" title={d.title}>{d.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {[d.matter_title ?? d.matter_code ?? d.matter_id, d.doc_date ? formatDate(d.doc_date) : null].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 {isOn && <Check className="mt-0.5 h-3.5 w-3.5 text-success-ink" />}

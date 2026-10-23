@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useProjectList, workspaceHref, type ProjectScope, type ProjectSummary } from "@/api/workspaces";
+import { can, useMyAccess } from "@/api/access";
+import { containerHref, useProjectList, type ProjectScope, type ProjectSummary } from "@/api/workspaces";
 import { Pager, QueryState } from "@/components/common/QueryState";
 import { Chip, EmptyState, Icon, PageHeader, SearchField } from "@/components/common/primitives";
 import { NewProjectDialog } from "@/components/workbench/ProjectDialogs";
@@ -38,6 +39,9 @@ export function ProjectsPage() {
   const page = Number(params.get("page") ?? 0) || 0;
   const [creating, setCreating] = useState(params.get("new") === "1");
   const projects = useProjectList({ q: query, archived, scope, sort, page });
+  // Starting a project adds content: people whose roles allow none read the projects they are added to.
+  const access = useMyAccess();
+  const canStart = can(access.data, "content.edit");
 
   return (
     <div className="space-y-6">
@@ -46,15 +50,15 @@ export function ProjectsPage() {
         title="Projects"
         count={projects.data ? `${projects.data.total} ${projects.data.total === 1 ? "project" : "projects"}` : undefined}
         subtitle="Shared working folders for anything that is not a matter: due diligence, a pitch, research. Add people and documents; matter documents keep the matter's access."
-        actions={
+        actions={canStart && (projects.data?.total ?? 0) > 0 ? (
           <Button onClick={() => setCreating(true)} data-testid="new-project">
             <Icon name="add" style={{ fontSize: 18 }} /> New project
           </Button>
-        }
+        ) : undefined}
       />
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-[240px] flex-1">
-          <SearchField value={q} onChange={setQ} placeholder="Find a project" testId="projects-search" />
+          <SearchField value={q} onChange={setQ} placeholder="Find a project" testId="projects-search" label="Find a project" />
         </div>
         <Segmented
           label="Whose"
@@ -81,13 +85,15 @@ export function ProjectsPage() {
         empty={
           <EmptyState
             icon="folder_special"
-            title={q ? "No projects match" : archived ? "No archived projects" : scope === "shared" ? "Nobody has added you to a project yet" : "No projects yet"}
+            title={q ? "No projects match" : archived ? "No archived projects" : scope === "shared" || !canStart ? "Nobody has added you to a project yet" : "No projects yet"}
             description={
               q || archived || scope === "shared"
                 ? undefined
-                : "Start a project for due diligence, a pitch, research or anything that is not a matter. Add people, upload files or bring in documents from your matters."
+                : canStart
+                  ? "Start a project for due diligence, a pitch, research or anything that is not a matter. Add people, upload files or bring in documents from your matters."
+                  : "Projects you are added to appear here."
             }
-            action={!q && !archived && scope !== "shared" ? <Button onClick={() => setCreating(true)}>New project</Button> : undefined}
+            action={canStart && !q && !archived && scope !== "shared" ? <Button onClick={() => setCreating(true)} data-testid={(projects.data?.total ?? 0) > 0 ? undefined : "new-project"}>New project</Button> : undefined}
           />
         }
       >
@@ -105,7 +111,7 @@ export function ProjectsPage() {
           </>
         )}
       </QueryState>
-      <NewProjectDialog open={creating} onOpenChange={(o) => { setCreating(o); if (!o && params.get("new")) set("new", null); }} />
+      <NewProjectDialog open={creating && canStart} onOpenChange={(o) => { setCreating(o); if (!o && params.get("new")) set("new", null); }} />
     </div>
   );
 }
@@ -135,7 +141,7 @@ function ProjectRow({ p }: { p: ProjectSummary }) {
   return (
     <li>
       <Link
-        to={workspaceHref("project", p.project_id)}
+        to={containerHref("project", p.project_id)}
         className="group flex items-start gap-4 px-2 py-4 transition-colors hover:bg-secondary/60"
         data-testid="project-row"
       >

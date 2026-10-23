@@ -190,6 +190,8 @@ def _event_fields(conn, member_id: str | None, data: dict, partial: bool, matter
 def create_event(conn, member_id: str | None, data: dict) -> dict:
     if member_id is None:
         raise FirmError(400, "Sign in to add events")
+    if not access.may_edit_content(conn, member_id):
+        raise FirmError(403, "Your roles do not allow adding anything, so you cannot add events")
     matter_id = data.get("matter_id") or None
     if matter_id:
         require_level(conn, member_id, matter_id, "edit")

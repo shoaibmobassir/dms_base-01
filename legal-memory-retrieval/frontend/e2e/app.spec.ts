@@ -88,14 +88,14 @@ test("ethical wall: a restricted matter is hidden from outsiders and visible to 
   await page.getByTestId("matters-search").fill(matter.matter_code);
   await expect(page.getByText("No matters found")).toBeVisible();
   await page.goto(`/ui/matters/${matter.matter_id}`);
-  await expect(page.getByText("outside your access scope")).toBeVisible();
+  await expect(page.getByText("outside what you may see")).toBeVisible();
 
   // Switch persona through the UI: the same page re-queries as the new member
   // (no reload — addInitScript would re-apply the outsider on navigation).
   await page.getByTestId("user-menu").click();
   await page.getByTestId(`persona-${insider}`).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(matter.title);
-  await expect(page.getByText("Restricted").first()).toBeVisible();
+  await expect(page.getByTestId("matter-team-only")).toBeVisible();
 });
 
 test("matter detail tabs render API data", async ({ page, request }) => {
@@ -149,14 +149,13 @@ test("command palette searches the API", async ({ page, request }) => {
   await expect(page).toHaveURL(new RegExp(`/ui/matters/${m.matter_id}$`));
 });
 
-test("chat opens with suggestions from the member's open matters", async ({ page, request }) => {
+test("chat opens on four starting tasks (the firm's questions live in Ask the Firm)", async ({ page, request }) => {
   const { insider } = await wall(request);
   await viewAs(page, insider);
-  const suggestions = (await api<{ suggestions: string[] }>(request, "/api/chat/suggestions", insider)).suggestions;
 
   await page.goto("/ui/chat");
   await expect(page.getByTestId("chat-title")).toHaveText("New conversation");
-  if (suggestions.length) await expect(page.getByTestId("chat-suggestion").first()).toContainText(suggestions[0]);
+  await expect(page.getByTestId("chat-starter")).toHaveCount(4);
   await expect(page.getByTestId("chat-input")).toBeVisible();
 });
 

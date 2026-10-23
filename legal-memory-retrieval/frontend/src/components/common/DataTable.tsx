@@ -10,6 +10,8 @@ export type DataTableColumn<T> = {
   width?: string | number;
   /** Hidden below the tablet breakpoint to keep phone tables readable. */
   secondary?: boolean;
+  /** Only on wide screens (lg and up): for columns that crowd a tablet. */
+  wide?: boolean;
   /** The name the server sorts this column by; the header becomes a sort button. */
   sortKey?: string;
 };
@@ -53,6 +55,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
           <tr className="border-b border-border">
             {selection && getRowKey && (
               <th className="w-10 py-3 pr-2 text-left">
+                <label className="-my-2 -ml-2 flex h-8 w-8 cursor-pointer items-center justify-center">
                 <input
                   type="checkbox"
                   aria-label="Select all rows on this page"
@@ -68,6 +71,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
                   }}
                   className="h-4 w-4 accent-[var(--wine)]"
                 />
+                </label>
               </th>
             )}
             {columns.map((c, ci) => (
@@ -78,7 +82,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
                   // Only the last column sits flush with the table edge.
                   c.align === "right" && "text-right",
                   ci === columns.length - 1 && "pr-0",
-                  c.secondary && "hidden md:table-cell",
+                  c.secondary && (c.wide ? "hidden lg:table-cell" : "hidden md:table-cell"),
                 )}
                 style={c.width ? { width: c.width } : undefined}
                 aria-sort={c.sortKey && sort?.key === c.sortKey ? (sort?.dir === "asc" ? "ascending" : "descending") : undefined}
@@ -87,7 +91,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
                   <button
                     type="button"
                     onClick={() => onSort({ key: c.sortKey!, dir: sort?.key === c.sortKey && sort?.dir === "asc" ? "desc" : "asc" })}
-                    className={cn("inline-flex items-center gap-1 hover:text-foreground", sort?.key === c.sortKey && "text-foreground")}
+                    className={cn("-my-1 inline-flex min-h-8 items-center gap-1 hover:text-foreground", sort?.key === c.sortKey && "text-foreground")}
                     data-testid={`sort-${c.sortKey}`}
                   >
                     {c.header}
@@ -129,6 +133,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
               >
                 {selection && getRowKey && (
                   <td className="w-10 py-4 pr-2 align-top" onClick={(e) => e.stopPropagation()}>
+                    <label className="-my-2 -ml-2 flex h-8 w-8 cursor-pointer items-center justify-center">
                     <input
                       type="checkbox"
                       aria-label={`Select ${selection.label(row)}`}
@@ -142,6 +147,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
                       }}
                       className="h-4 w-4 accent-[var(--wine)]"
                     />
+                    </label>
                   </td>
                 )}
                 {columns.map((c, ci) => (
@@ -151,7 +157,7 @@ export function DataTable<T extends object = Record<string, unknown>>({
                       "py-4 pr-6 align-top",
                       c.align === "right" && "text-right text-muted-foreground",
                       ci === columns.length - 1 && "pr-0",
-                      c.secondary && "hidden md:table-cell",
+                      c.secondary && (c.wide ? "hidden lg:table-cell" : "hidden md:table-cell"),
                     )}
                   >
                     {(() => {

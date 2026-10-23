@@ -131,6 +131,10 @@ def add_comment(conn, document_id: str, member_id: str | None, *, body: str, ver
     _require(conn, member_id, doc, "read")
     if member_id is None:
         raise EditError(400, "Sign in to comment")
+    from app import access
+
+    if access.document_access(conn, member_id, doc["document_id"]).get("privileged"):
+        raise EditError(403, "You read this private file only as Risk & compliance, so you cannot comment on it")
     body = (body or "").strip()
     if not body:
         raise EditError(422, "Write a comment")

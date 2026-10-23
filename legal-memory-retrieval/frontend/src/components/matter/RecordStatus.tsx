@@ -1,3 +1,4 @@
+import { useAskReason, useConfirm } from "@/components/common/Confirm";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { firmError } from "@/api/firm";
@@ -49,12 +50,13 @@ export function ExportMatterItem({ matterId, children }: { matterId: string; chi
   return <>{children(run, busy)}</>;
 }
 
-/** On a document: whether it is a record, and declaring it one (plan 21, S14). */
-export function DocumentRecordControl({ documentId, record }: { documentId: string; record?: DocumentRecord | null }) {
+/** The record actions of a document, for a menu: declaring it a record and undoing that (plan 21, S14). */
+export function useRecordActions(documentId: string, record?: DocumentRecord | null) {
+  const confirm = useConfirm();
+  const askReason = useAskReason();
   const { toast } = useApp();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
-  if (!record) return null;
   const act = async (fn: () => Promise<unknown>, done: string) => {
     setBusy(true);
     try {
@@ -67,10 +69,21 @@ export function DocumentRecordControl({ documentId, record }: { documentId: stri
       setBusy(false);
     }
   };
-  const undeclare = () => {
-    const why = window.prompt("Stop keeping this document as a record? Say why (recorded).");
-    if (why && why.trim().length >= 3) void act(() => undeclareRecord(documentId, why.trim()), "No longer a record: it can be changed again");
+  const undeclare = async () => {
+    const why = await askReason({ title: "Stop keeping this document as a record?", description: "It can be changed again afterwards. The reason is recorded.", confirmLabel: "Undeclare", destructive: false });
+    if (why) void act(() => undeclareRecord(documentId, why), "No longer a record: it can be changed again");
   };
+  const declare = async () => {
+    if (await confirm({ title: "Declare this document a record?", description: "It will be kept exactly as it is: no new versions, and it cannot be moved to the trash.", confirmLabel: "Declare record", destructive: false }))
+      void act(() => declareRecord(documentId, ""), "Declared a record");
+  };
+  return { declare, undeclare, busy, canDeclare: !!record?.can_declare, canUndeclare: !!record?.can_undeclare };
+}
+
+/** On a document: whether it is a record (and under a hold). The actions are in the document's More menu. */
+export function DocumentRecordControl({ documentId, record }: { documentId: string; record?: DocumentRecord | null }) {
+  const { undeclare, busy, canUndeclare } = useRecordActions(documentId, record);
+  if (!record) return null;
   return (
     <>
       {record.is_record && (
@@ -84,15 +97,8 @@ export function DocumentRecordControl({ documentId, record }: { documentId: stri
           <Icon name="gavel" style={{ fontSize: 14 }} /> Legal hold
         </span>
       )}
-      {record.can_declare && (
-        <Button type="button" size="sm" variant="outline" disabled={busy} data-testid="document-declare-record"
-          title="Keep this document exactly as it is from now on: no new versions, no archive"
-          onClick={() => { if (window.confirm("Declare this document a record? It will be kept exactly as it is: no new versions, and it cannot be archived.")) void act(() => declareRecord(documentId, ""), "Declared a record"); }}>
-          <Icon name="verified" style={{ fontSize: 16 }} /> Declare record
-        </Button>
-      )}
-      {record.can_undeclare && (
-        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={undeclare} data-testid="document-undeclare-record">Undeclare</Button>
+      {canUndeclare && (
+        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void undeclare()} data-testid="document-undeclare-record">Undeclare</Button>
       )}
     </>
   );

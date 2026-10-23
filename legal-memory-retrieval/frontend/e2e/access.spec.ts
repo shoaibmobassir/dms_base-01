@@ -69,7 +69,7 @@ test("lead limits a matter to the team; an outsider requests and gets access", a
     await expect(outsiderPage.getByTestId("locked-matter")).toBeVisible();
     await outsiderPage.getByTestId("access-request-reason").fill("Covering the hearing next week");
     await outsiderPage.getByTestId("access-request-submit").click();
-    await expect(outsiderPage.getByTestId("locked-matter")).toContainText("waiting for a decision");
+    await expect(outsiderPage.getByTestId("locked-matter")).toContainText("The matter's managers decide");
 
     await leadPage.reload();
     await leadPage.getByTestId("matter-tab-access").click();

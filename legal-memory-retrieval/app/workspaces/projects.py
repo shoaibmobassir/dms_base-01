@@ -56,7 +56,10 @@ def _event(conn, topic: str, project_id: str, actor: str | None, payload: dict |
 
 @guard
 def create_project(conn, actor: str | None, data: dict) -> dict:
-    """Anyone may create a project; the creator owns it."""
+    """Anyone whose roles allow adding content may create a project; the creator owns it.
+    A read-only person may not (owner's decision, plan 27 Q1): they read what they are given."""
+    if not access.may_edit_content(conn, actor):
+        raise FirmError(403, "Your roles do not allow adding content, so you cannot start a project")
     title = _title(data.get("title"))
     description = _description(data.get("description"))
     matter_id = _linked_matter(conn, actor, data.get("matter_id"))

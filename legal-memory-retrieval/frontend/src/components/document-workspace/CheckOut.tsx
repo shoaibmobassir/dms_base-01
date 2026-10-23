@@ -16,7 +16,11 @@ import { formatDate } from "@/lib/format";
  * You have it: "Check in" (the edited file becomes the next version) or give the check-out up.
  * Someone else has it: who and since when; those who manage the matter can release it, with a reason.
  */
-export function CheckOutControl({ documentId, onDownload }: { documentId: string; onDownload?: () => void }) {
+/**
+ * part="actions": check out, new version, or check in (yours). part="notice": someone else holds it — a sentence under the
+ * title with Release for those who may, instead of a chip among the buttons.
+ */
+export function CheckOutControl({ documentId, onDownload, part = "actions" }: { documentId: string; onDownload?: () => void; part?: "actions" | "notice" }) {
   const { toast } = useApp();
   const status = useCheckout(documentId);
   const queryClient = useQueryClient();
@@ -41,18 +45,33 @@ export function CheckOutControl({ documentId, onDownload }: { documentId: string
   };
   const held = s.checkout;
 
+  if (part === "notice" && held && s.mine) {
+    return (
+      <p className={`mt-1 text-xs ${held.overdue ? "text-destructive" : "text-muted-foreground"}`} data-testid="checkout-badge" title={held.note || undefined}>
+        <Icon name="lock" className="mr-1 align-[-2px]" style={{ fontSize: 14 }} aria-hidden />
+        Checked out to you {held.overdue ? `and due back ${formatDate(held.due_at)}` : `until ${formatDate(held.due_at)}`}. Others can read it; check it in when you are done.
+      </p>
+    );
+  }
+  if (part === "notice") {
+    if (!held || s.mine) return null;
+    return (
+      <p className={`mt-1 text-xs ${held.overdue ? "text-destructive" : "text-muted-foreground"}`} data-testid="checkout-badge" title={held.note || undefined}>
+        <Icon name="lock" className="mr-1 align-[-2px]" style={{ fontSize: 14 }} aria-hidden />
+        {held.name} has it checked out {held.overdue ? `and it was due back ${formatDate(held.due_at)}` : `until ${formatDate(held.due_at)}`}.{s.can_edit ? " You can read it; changes wait until it is checked in." : ""}
+        {s.can_release && (
+          <button type="button" className="ml-2 font-semibold text-wine hover:underline" disabled={busy} onClick={() => setReleasing(true)} data-testid="document-release-check-out">
+            Release…
+          </button>
+        )}
+        {releasing && <ReleaseDialog documentId={documentId} holder={held.name} onClose={() => setReleasing(false)} onDone={refresh} />}
+      </p>
+    );
+  }
+  if (held && !s.mine) return null;
+
   return (
     <>
-      {held && (
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs ${held.overdue ? "border-destructive/40 text-destructive" : "border-border text-muted-foreground"}`}
-          data-testid="checkout-badge"
-          title={held.note || undefined}
-        >
-          <Icon name="lock" style={{ fontSize: 14 }} />
-          {s.mine ? "Checked out to you" : `Checked out by ${held.name}`} · {held.overdue ? "due back" : "until"} {formatDate(held.due_at)}
-        </span>
-      )}
       {!held && s.can_check_out && (
         <Button
           type="button" size="sm" variant="outline" disabled={busy} data-testid="document-check-out"
@@ -101,6 +120,8 @@ function SendVersionDialog({ documentId, status, onClose, onDone }: { documentId
   const checkedOut = status.mine;
   const problem = file ? (isZip(file) ? "Choose the document itself, not a zip." : fileProblem(file)) : null;
   const ready = !!file && !problem && (!status.note_required || note.trim().length > 0);
+  // Say why the button waits, in words, next to it.
+  const waiting = busy || ready ? null : !file ? "Choose the edited file first." : problem ? null : "Say what changed to continue.";
 
   const submit = async () => {
     if (!file) return;
@@ -136,8 +157,9 @@ function SendVersionDialog({ documentId, status, onClose, onDone }: { documentId
         </button>
         {problem && <p className="text-sm text-destructive">{problem}</p>}
         <label className="block text-sm">
-          <span className="mb-1 block font-medium">What changed?{status.note_required ? "" : " (optional)"}</span>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000}
+          <span className="mb-1 block font-medium">What changed?{status.note_required ? " (required by the firm)" : " (optional)"}</span>
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} aria-required={status.note_required || undefined}
+            placeholder={status.note_required ? "A few words, for the next person to read" : undefined}
             className="w-full resize-y rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
             data-testid="send-version-note" />
         </label>
@@ -148,7 +170,8 @@ function SendVersionDialog({ documentId, status, onClose, onDone }: { documentId
           </label>
         )}
         {error && <p className="text-sm text-destructive" role="alert" data-testid="send-version-error">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-2">
+          {waiting && <span className="mr-auto text-xs text-muted-foreground" data-testid="send-version-waiting">{waiting}</span>}
           <Button variant="outline" size="sm" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button size="sm" onClick={() => void submit()} disabled={busy || !ready} data-testid="send-version-submit">
             {busy ? "Saving…" : checkedOut ? "Check in" : "Save version"}

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -24,7 +25,7 @@ import { useApp } from "@/context/AppContext";
 import { SettingsSection } from "@/components/admin/FirmConfig";
 import { useAdminUsers } from "@/api/access";
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "never");
+const when = (iso: string | null) => (iso ? formatDateTime(iso) : "never");
 
 /** How the firm's people sign in: its own single sign-on provider, the policy settings, and per-person help. */
 export function SignInSection() {

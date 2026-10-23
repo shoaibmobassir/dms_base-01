@@ -127,7 +127,7 @@ test("Documents lists project and library files with where they live, and filter
     const table = page.getByTestId("documents-table");
     await expect(table).toContainText(word, { timeout: 30_000 });
     await expect(table).toContainText("My library");
-    await page.getByTestId("documents-home").getByRole("radio", { name: "Matters" }).click();
+    await page.getByTestId("documents-home").selectOption("matter");
     await expect(page.getByTestId("documents-table")).toHaveCount(0);
     expect(doc).toBeTruthy();
   } finally {

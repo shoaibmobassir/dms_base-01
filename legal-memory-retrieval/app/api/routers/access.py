@@ -303,6 +303,12 @@ def post_request(matter_id: str, body: RequestCreate, member_id: str | None = De
     return _run(access.request_access, member_id, matter_id, body.level, body.reason)
 
 
+@router.delete("/matters/{matter_id}/requests/mine")
+def delete_my_request(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Withdraw your own pending request for this matter."""
+    return _run(access.withdraw_request, member_id, matter_id)
+
+
 @router.get("/requests")
 def get_requests(
     scope: Literal["mine", "to_decide"] = Query(default="to_decide"),

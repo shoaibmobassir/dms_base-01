@@ -53,7 +53,7 @@ test("a document opens on its details, and the matter's documents browse by fold
   await expect(page.getByTestId("document-actions")).toBeVisible();
   await expect(page.getByTestId("document-reader-bar")).toBeVisible();
   await expect(page.getByTestId("document-info")).toBeVisible(); // Details is the panel a document opens on
-  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page.getByRole("tab", { name: "History", exact: true }).click();
   await expect(page.getByTestId("document-info")).toHaveCount(0);
 
   await page.goto(`/ui/matters/${s.matterId}?tab=documents`);

@@ -206,6 +206,13 @@ def test_access_request_flow(client, cast, restore):
     assert req.status_code == 201, req.text
     dup = client.post(f"/api/access/matters/{cast['matter_id']}/requests", json={"reason": "again"}, headers=outsider)
     assert dup.status_code == 409
+    mine = client.get(f"/api/access/matters/{cast['matter_id']}/status", headers=outsider).json()["pending_request"]
+    assert mine["level"] == "read" and mine["asked_at"]
+    # The requester can take it back, and ask again; nobody else can withdraw it.
+    assert client.delete(f"/api/access/matters/{cast['matter_id']}/requests/mine", headers=lead).status_code == 404
+    assert client.delete(f"/api/access/matters/{cast['matter_id']}/requests/mine", headers=outsider).status_code == 200
+    req = client.post(f"/api/access/matters/{cast['matter_id']}/requests", json={"reason": "Covering the hearing next week"}, headers=outsider)
+    assert req.status_code == 201, req.text
 
     queue = client.get("/api/access/requests", params={"scope": "to_decide"}, headers=lead).json()["items"]
     assert any(r["request_id"] == req.json()["request_id"] for r in queue)

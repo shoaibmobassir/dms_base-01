@@ -11,7 +11,7 @@ import { Field, fieldControl } from "@/components/common/Field";
 import { SectionLabel } from "@/components/common/primitives";
 import { ProfileCard, ProfileForm, tidyProfile, type ProfileValues } from "@/components/profile/ProfileFields";
 import { useApp } from "@/context/AppContext";
-import { formatDate } from "@/lib/format";
+import { formatDate, classText } from "@/lib/format";
 
 /** What an uploader can say about the files they are adding: applied to every document of the batch. */
 export type UploadProfile = { document_type?: string; status?: string; doc_date?: string; profile?: Record<string, unknown> };
@@ -73,7 +73,7 @@ export function DocumentProfilePanel({ doc, canEdit = true }: { doc: DocumentDet
         <p className="mt-1 font-medium">{doc.title}</p>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">Class</dt>
-          <dd data-testid="document-class">{doc.document_type}</dd>
+          <dd data-testid="document-class">{classText(doc.document_type)}</dd>
           <dt className="text-muted-foreground">Status</dt>
           <dd data-testid="document-status">{doc.status || "—"}</dd>
           <dt className="text-muted-foreground">Dated</dt>

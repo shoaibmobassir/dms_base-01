@@ -94,7 +94,7 @@ export function AssistantMessage({
     <div className="group/message w-full" data-testid="assistant-message">
       <div className="flex gap-3">
         <span
-          className="mt-0.5 hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-wine font-display text-sm leading-none text-primary-foreground sm:flex"
+          className="mt-0.5 hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-wine-fill font-display text-sm leading-none text-primary-foreground sm:flex"
           aria-hidden="true"
         >
           P

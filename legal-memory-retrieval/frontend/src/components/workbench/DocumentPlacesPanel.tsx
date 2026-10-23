@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { copyDocument, linkDocument, moveHome, unlinkDocument, useDocumentPlaces, workspaceHref, type Place } from "@/api/workspaces";
+import { useCheckout } from "@/api/checkout";
+import { copyDocument, linkDocument, moveHome, unlinkDocument, useDocumentPlaces, containerHref, type Place } from "@/api/workspaces";
 import { useConfirm } from "@/components/common/Confirm";
 import { firmError } from "@/api/firm";
 import { Chip, Icon, SectionLabel } from "@/components/common/primitives";
@@ -14,6 +15,8 @@ const PLACE_ICON: Record<Place["kind"], string> = { matter: "gavel", project: "f
 /** Where a document lives (its home) and the other workspaces it is shown in, its tags, and how to add it elsewhere. */
 export function DocumentPlacesPanel({ documentId, title }: { documentId: string; title: string }) {
   const places = useDocumentPlaces(documentId);
+  // Read only through Risk & compliance's oversight: nothing may be copied, shown elsewhere or tagged.
+  const oversight = !!useCheckout(documentId).data?.oversight;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast, me } = useApp();
@@ -33,25 +36,31 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         {data.places.map((p, i) =>
           p.hidden ? (
             <li key={`hidden-${i}`} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Icon name="lock" style={{ fontSize: 14 }} /> A workspace you cannot open
+              <Icon name="lock" style={{ fontSize: 14 }} />
+              {p.kind === "library"
+                ? `${p.owner_name ? `${p.owner_name}'s library` : "Someone's library"} · ${oversight ? "private: you read it as Risk & compliance" : "shared with you"}`
+                : p.kind === "project" ? "A project you are not in" : p.kind === "matter" ? "A matter you cannot open" : "A place you cannot open"}
             </li>
           ) : (
-            <li key={`${p.kind}:${p.id}`} className="flex items-center gap-1.5">
-              <Icon name={PLACE_ICON[p.kind]} className="text-muted-foreground" style={{ fontSize: 15 }} />
+            <li key={`${p.kind}:${p.id}`} className="flex items-start gap-1.5">
+              <Icon name={PLACE_ICON[p.kind]} className="mt-0.5 text-muted-foreground" style={{ fontSize: 15 }} />
+              <span className="min-w-0 flex-1">
               {p.kind === "library" && p.id !== me?.member_id ? (
                 // Someone else's library: it cannot be opened, only this document (shared with you).
-                <span className="min-w-0 truncate">{p.label}</span>
+                <span className="block break-words">{p.label}</span>
               ) : (
                 <Link
-                  to={`${workspaceHref(p.kind, p.kind === "library" ? "me" : p.id!)}?doc=${encodeURIComponent(documentId)}`}
-                  className="min-w-0 truncate text-wine hover:underline"
-                  title="Open in the workbench"
+                  to={containerHref(p.kind, p.kind === "library" ? "me" : p.id!)}
+                  className="block break-words text-wine hover:underline"
+                  title={`Open ${p.label}`}
                 >
                   {p.label}
                 </Link>
               )}
-              {p.folder ? <span className="truncate text-xs text-muted-foreground">/ {p.folder}</span> : null}
-              <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{p.home ? "lives here" : "also shown here"}</span>
+              <span className="block text-xs text-muted-foreground">
+                {[p.folder ? `in ${p.folder.split("/").join(" › ")}` : null, p.home ? "where it lives" : "also shown here"].filter(Boolean).join(" · ")}
+              </span>
+              </span>
               {!p.home && p.id && (
                 <button type="button" aria-label={`Stop showing it in ${p.label}`} title={`Stop showing it in ${p.label}`}
                   className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -80,10 +89,11 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         </p>
       )}
       <div className="flex flex-wrap gap-1">
-        {data.tags.system.filter((t) => t.kind === "client" || t.kind === "type").map((t) => <Chip key={t.key}>{t.label}</Chip>)}
+        {data.tags.system.filter((t) => t.kind === "client" || (t.kind === "type" && !/^uploaded$/i.test(t.label))).map((t) => <Chip key={t.key}>{t.label}</Chip>)}
         {data.tags.user.map((t) => <Chip key={t} tone="accent">#{t}</Chip>)}
       </div>
-      <div className="flex flex-wrap gap-1.5 pt-1">
+      {/* Reading someone else's file (shared with you read-only, or as Risk): nothing to copy, place or tag. */}
+      {!oversight && !(home?.hidden && home.kind === "library" && data.my_level === "read") && <div className="flex flex-wrap gap-1.5 pt-1">
         {mineInLibrary && (
           <Button variant="outline" size="sm" onClick={() => setAsking("share")} data-testid="document-share">
             <Icon name="person_add" style={{ fontSize: 15 }} /> Share
@@ -103,12 +113,12 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         <Button variant="ghost" size="sm" onClick={() => setAsking("tags")}>
           <Icon name="sell" style={{ fontSize: 15 }} /> Tags
         </Button>
-      </div>
+      </div>}
 
       <TargetDialog
         open={asking === "link"}
         onOpenChange={(o) => !o && setAsking(null)}
-        title="Show in another workspace"
+        title="Show it in another matter, project or library"
         description="Nothing is copied: the document shows in both places and stays one document with one history. People there see it only if they can already read it where it lives."
         confirm="Add"
         kinds={["project", "matter", "library"]}

@@ -32,16 +32,25 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-10">
-      <PageHeader compact title="Settings" subtitle="Your identity, the firm, and how this deployment is configured." />
+      <PageHeader compact title="Settings" subtitle="Your profile and what you may do, how you sign in, your keys and mailboxes, and how you see the app." />
 
-      <section className="max-w-2xl">
+      {/* A long page: an index to jump to each part. */}
+      <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-4 text-sm" data-testid="settings-index">
+        {[["profile", "Profile"], ["access", "What you may do"], ["security", "Password and authenticator"], ["sessions", "Where you are signed in"],
+          ["keys", "Keys"], ["appearance", "Appearance"], ["firm", "Firm"], ["teams", "Teams"]].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="text-wine hover:underline"
+            onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{label}</a>
+        ))}
+      </nav>
+
+      <section className="max-w-2xl scroll-mt-8" id="profile">
         <SectionLabel>Profile</SectionLabel>
         {me && (
           <div className="flex items-center gap-4">
             <PersonAvatar person={{ name: me.name, initials: initials(me.name) }} size={56} />
             <div>
               <div className="font-display text-2xl text-ink">{me.name}</div>
-              <div className="text-sm text-muted-foreground">{[me.role, me.office, me.member_id].filter(Boolean).join(" · ")}</div>
+              <div className="text-sm text-muted-foreground">{[me.role, me.office].filter(Boolean).join(" · ")}</div>
             </div>
           </div>
         )}
@@ -111,7 +120,7 @@ export function SettingsPage() {
         <p className="mt-2 text-xs text-muted-foreground">Saved in this browser.</p>
       </section>
 
-      <section className="max-w-2xl">
+      <section className="max-w-2xl scroll-mt-8" id="firm">
         <SectionLabel>Firm</SectionLabel>
         <Row label="Name" value={firm?.name} />
         <Row label="Practice" value={firm?.descriptor} />
@@ -138,12 +147,13 @@ export function SettingsPage() {
       </section>
 
       {isAdmin && (
-      <section className="max-w-2xl" data-testid="settings-system">
-        <SectionLabel>System</SectionLabel>
+      <details className="max-w-2xl" data-testid="settings-system">
+        <summary className="cursor-pointer text-sm font-semibold text-muted-foreground hover:text-foreground">For your administrator: how this service is set up</summary>
+        <div className="mt-3">
         <QueryState query={info}>
           {(i) => (
             <>
-              <Row label="Authentication" value={i.auth_enabled ? "API keys required" : "Development mode (member header trusted)"} />
+              <Row label="Sign-in" value={i.auth_enabled ? "Required for everyone" : "Development mode: the person is taken from a header, no sign-in"} />
               <Row label="Retrieval engine" value={i.retrieval_engine} />
               <Row label="Index version" value={i.index_version} />
               <Row label="Embeddings" value={i.embedding_version} />
@@ -157,7 +167,8 @@ export function SettingsPage() {
             </>
           )}
         </QueryState>
-      </section>
+        </div>
+      </details>
       )}
     </div>
   );

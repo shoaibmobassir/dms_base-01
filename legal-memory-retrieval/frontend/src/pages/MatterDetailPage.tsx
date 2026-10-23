@@ -1,9 +1,11 @@
+import { can, useMyAccess } from "@/api/access";
 import { MatterNotes, downloadZip } from "@/components/matter/MatterNotes";
 import { MatterDocumentBrowser } from "@/components/matter/MatterDocumentBrowser";
 import { FollowButton } from "@/pages/UpdatesPage";
 import { ExportMatterItem, MatterRecordBanner } from "@/components/matter/RecordStatus";
 import { MatterEmails } from "@/components/matter/MatterEmails";
 import { MatterTemplateDialog } from "@/components/matter/MatterTemplate";
+import { apiFetch } from "@/api/client";
 import { firmError, updateMatter } from "@/api/firm";
 import { useFirmWrite } from "@/components/matter/MatterEditors";
 import { ProfileCard, ProfileDialog } from "@/components/profile/ProfileFields";
@@ -14,7 +16,7 @@ import { ApiError } from "@/api/client";
 import { LockedMatter } from "@/components/access/LockedMatter";
 import { MatterAccessTab } from "@/components/access/MatterAccessTab";
 import { useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   setPinned,
@@ -29,7 +31,7 @@ import {
 import type { MatterDetail } from "@/api/types";
 import { DataTable } from "@/components/common/DataTable";
 import { useStartConversation } from "@/components/chat/useStartConversation";
-import { dueLabel, formatDate } from "@/lib/format";
+import { dueLabel, formatDate, isOverdue } from "@/lib/format";
 import { ClientLink } from "@/components/common/EntityLink";
 import { Action, EmptyState, Icon, MonoId, PageHeader, SectionLabel, StatusLabel, DetailSkeleton } from "@/components/common/primitives";
 import { QueryState } from "@/components/common/QueryState";
@@ -38,8 +40,8 @@ import { CreateDialog } from "@/pages/CalendarPage";
 import { useConfirm } from "@/components/common/Confirm";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
-import { useProjectList, workspaceHref } from "@/api/workspaces";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { containerHref, useProjectList, type Level } from "@/api/workspaces";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   ArgumentDialog,
   CloseMatterDialog,
@@ -91,19 +93,19 @@ function PinAction({ matterId }: { matterId: string }) {
   };
   return (
     <button type="button" onClick={busy ? undefined : () => void toggle()} data-testid="matter-pin" aria-pressed={isPinned}
-      title={isPinned ? "Unpin from the sidebar" : "Pin to the sidebar"}
-      className={cn("inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-2 text-sm hover:bg-secondary", isPinned ? "bg-wine-soft text-wine" : "bg-card")}>
-      <Icon name="push_pin" style={{ fontSize: 18 }} /> {isPinned ? "Unpin" : "Pin"}
+      title={isPinned ? "Unpin from the sidebar" : "Pin to the sidebar"} aria-label={isPinned ? "Unpin this matter from the sidebar" : "Pin this matter to the sidebar"}
+      className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border px-2.5 py-2 text-sm hover:bg-secondary", isPinned ? "bg-wine-soft text-wine" : "bg-card")}>
+      <Icon name="push_pin" style={{ fontSize: 18 }} /> <span className="hidden 2xl:inline">{isPinned ? "Unpin" : "Pin"}</span>
     </button>
   );
 }
 
-function AssistantAction({ matterId }: { matterId: string }) {
+function AssistantMenuItem({ matterId }: { matterId: string }) {
   const { start } = useStartConversation();
   return (
-    <Action onClick={() => start(matterId)} icon="edit_note" testId="matter-assistant">
-      Draft with the Assistant
-    </Action>
+    <DropdownMenuItem onSelect={() => start(matterId)} data-testid="matter-assistant">
+      <Icon name="edit_note" style={{ fontSize: 16 }} /> Draft with the Assistant
+    </DropdownMenuItem>
   );
 }
 
@@ -128,6 +130,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   const level = detail.my_level ?? "read";
   const able = detail.abilities;
   const canEdit = able ? able.edit : level === "edit" || level === "manage";
+  const mayEditContent = can(useMyAccess().data, "content.edit");
   const canManage = able ? able.manage : level === "manage";
   // Closing, reopening and archiving stay with the matter's managers while it is read-only.
   const canLifecycle = able ? able.lifecycle : canManage;
@@ -138,6 +141,12 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   const [closing, setClosing] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [templating, setTemplating] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const addDocuments = () => {
+    setTab("Documents");
+    setAdding(true);
+  };
+  const lead = team.find((t) => /lead/i.test(t.role_on_matter) && t.active !== false);
   const closed = m.status === "Closed";
   const pending = m.status === "Pending";
   const archived = m.status === "Archived";
@@ -145,65 +154,75 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Matter"
+        compact
         title={m.title}
         subtitle={m.client_name ? <ClientLink id={m.client_id} name={m.client_name} /> : undefined}
         actions={
           <>
-            <Action to={`/work/matter/${encodeURIComponent(m.matter_id)}`} primary icon="folder_copy" testId="matter-workbench">
-              Open workspace
-            </Action>
+            {canEdit && !m.filing_block && (
+              <Action onClick={addDocuments} primary icon="upload" testId="matter-add-documents">
+                Add documents
+              </Action>
+            )}
             <IfFeature feature="ask">
-              <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} icon="manage_search" testId="matter-ask">
+              {/* On a phone Ask is in the bottom bar; the header keeps one row. */}
+              <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask"
+                className={canEdit ? "max-sm:hidden" : undefined}>
                 Ask about this matter
               </Action>
             </IfFeature>
-            <IfFeature feature="assistant">
-              <AssistantAction matterId={m.matter_id} />
-            </IfFeature>
-            <FollowButton type="matter" id={m.matter_id} following={!!m.following} />
+            <FollowButton type="matter" id={m.matter_id} following={!!m.following} iconOnly />
             <PinAction matterId={m.matter_id} />
-            {(canManage || canDelete || canLifecycle) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" aria-label="More actions" data-testid="matter-more"
-                    className="inline-flex items-center rounded-md border border-border bg-card px-2 py-2 hover:bg-secondary">
-                    <Icon name="more_horiz" style={{ fontSize: 18 }} />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  {canManage && (
-                    <DropdownMenuItem onSelect={() => setEditing(true)} data-testid="matter-edit">
-                      <Icon name="edit" style={{ fontSize: 16 }} /> Edit details
-                    </DropdownMenuItem>
-                  )}
-                  {canLifecycle && (
-                    <ExportMatterItem matterId={m.matter_id}>
-                      {(run, exporting) => (
-                        <DropdownMenuItem onSelect={run} disabled={exporting} data-testid="matter-export">
-                          <Icon name="folder_zip" style={{ fontSize: 16 }} /> Export the client file
-                        </DropdownMenuItem>
-                      )}
-                    </ExportMatterItem>
-                  )}
-                  {canDelete && (
-                    <DropdownMenuItem onSelect={() => setDeleting(true)} data-testid="matter-delete">
-                      <Icon name="delete" style={{ fontSize: 16 }} /> Delete matter
-                    </DropdownMenuItem>
-                  )}
-                  {canManage && !closed && !archived && (
-                    <DropdownMenuItem onSelect={() => setTemplating(true)} data-testid="matter-template">
-                      <Icon name="create_new_folder" style={{ fontSize: 16 }} /> Folders from a template
-                    </DropdownMenuItem>
-                  )}
-                  {canManage && !closed && !pending && !archived && (
-                    <DropdownMenuItem onSelect={() => setClosing(true)} data-testid="matter-close">
-                      <Icon name="task_alt" style={{ fontSize: 16 }} /> Close matter
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="More actions" data-testid="matter-more"
+                  className="inline-flex h-9 items-center rounded-md border border-border bg-card px-2 hover:bg-secondary">
+                  <Icon name="more_horiz" style={{ fontSize: 18 }} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuItem asChild data-testid="matter-workbench">
+                  <Link to={`/work/matter/${encodeURIComponent(m.matter_id)}`}>
+                    <Icon name="tab" style={{ fontSize: 16 }} /> Open documents in tabs
+                  </Link>
+                </DropdownMenuItem>
+                {canEdit && (
+                  <IfFeature feature="assistant">
+                    <AssistantMenuItem matterId={m.matter_id} />
+                  </IfFeature>
+                )}
+                {(canManage || canDelete || canLifecycle) && <DropdownMenuSeparator />}
+                {canManage && (
+                  <DropdownMenuItem onSelect={() => setEditing(true)} data-testid="matter-edit">
+                    <Icon name="edit" style={{ fontSize: 16 }} /> Edit details
+                  </DropdownMenuItem>
+                )}
+                {canLifecycle && (
+                  <ExportMatterItem matterId={m.matter_id}>
+                    {(run, exporting) => (
+                      <DropdownMenuItem onSelect={run} disabled={exporting} data-testid="matter-export">
+                        <Icon name="folder_zip" style={{ fontSize: 16 }} /> Export the client file
+                      </DropdownMenuItem>
+                    )}
+                  </ExportMatterItem>
+                )}
+                {canManage && !closed && !archived && (
+                  <DropdownMenuItem onSelect={() => setTemplating(true)} data-testid="matter-template">
+                    <Icon name="create_new_folder" style={{ fontSize: 16 }} /> Folders from a template
+                  </DropdownMenuItem>
+                )}
+                {canManage && !closed && !pending && !archived && (
+                  <DropdownMenuItem onSelect={() => setClosing(true)} data-testid="matter-close">
+                    <Icon name="task_alt" style={{ fontSize: 16 }} /> Close matter
+                  </DropdownMenuItem>
+                )}
+                {canDelete && (
+                  <DropdownMenuItem onSelect={() => setDeleting(true)} className="text-destructive" data-testid="matter-delete">
+                    <Icon name="delete" style={{ fontSize: 16 }} /> Delete matter
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         }
       >
@@ -213,18 +232,38 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             <MonoId className="text-sm" data-testid="matter-reference">{m.matter_number ? `Ref ${m.matter_code}` : m.matter_code}</MonoId>
           )}
           <StatusLabel status={m.status || "Open"} />
-          {m.restricted && <StatusLabel status="Restricted" />}
+          {m.restricted && (
+            m.access_mode === "restricted" ? (
+              <span className="inline-flex items-center gap-1 text-sm text-muted-foreground" title="Only the people named on its Access tab can open it; even the matter's team needs to be named" data-testid="matter-team-only">
+                <Icon name="shield_lock" style={{ fontSize: 14 }} aria-hidden /> Named people only
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-sm text-muted-foreground" title="Only people on the matter, or given access to it, can open it" data-testid="matter-team-only">
+                <Icon name="lock" style={{ fontSize: 14 }} aria-hidden /> Team only
+              </span>
+            )
+          )}
           <span className="text-sm text-muted-foreground">
             {[m.practice_area, m.court || m.jurisdiction].filter(Boolean).join(" · ")}
           </span>
         </div>
+        {!canEdit && !closed && !archived && (
+          <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" data-testid="matter-access-line">
+            <Icon name="visibility" style={{ fontSize: 16 }} />
+            <span>
+              {mayEditContent
+                ? `You can read this matter. To add or change documents, ask ${lead ? lead.name : "the matter's lead"} to add you to the team.`
+                : "You can read this matter. Your roles allow reading only, anywhere in the firm."}
+            </span>
+          </p>
+        )}
       </PageHeader>
 
       {closed && (
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-secondary/50 px-4 py-3 text-sm" data-testid="matter-closed-banner">
           <Icon name="task_alt" className="text-muted-foreground" />
           <span className="min-w-0 flex-1">
-            Closed{m.closed_date ? ` on ${formatDate(m.closed_date)}` : ""}.{m.outcome ? ` Outcome: ${m.outcome}` : ""}
+            Closed{m.closed_date ? ` on ${formatDate(m.closed_date)}` : ""}.{m.outcome ? ` Outcome: ${m.outcome.trim().replace(/[.]?$/, ".")}` : ""}
             {able?.read_only && <span data-testid="matter-read-only"> It is read-only until it is reopened.</span>}
           </span>
           {canLifecycle && (
@@ -239,14 +278,28 @@ function MatterView({ detail }: { detail: MatterDetail }) {
       {pending && <PendingMatterBanner detail={detail} canManage={canManage} />}
       {archived && <ArchivedMatterBanner detail={detail} canManage={canLifecycle} />}
 
-      <div className="sticky top-0 z-10 -mx-6 border-b border-border bg-background/90 px-6 backdrop-blur lg:-mx-10 lg:px-10">
-        <div className="flex gap-1 overflow-x-auto" role="tablist">
+      <div className="sticky top-0 z-10 -mx-6 border-b border-border bg-background px-6 lg:-mx-10 lg:px-10">
+        {/* On a narrow screen the row scrolls; the fading edge says there is more. */}
+        <div className="flex gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_85%,transparent)] md:[mask-image:none]" role="tablist" aria-label="Parts of this matter"
+          onKeyDown={(e) => {
+            // One Tab stop for the strip; arrows, Home and End move between the parts.
+            const i = tabs.indexOf(tab);
+            const to = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length
+              : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+            if (to < 0) return;
+            e.preventDefault();
+            setTab(tabs[to]);
+            requestAnimationFrame(() => document.getElementById(`matter-tab-${tabs[to].toLowerCase()}`)?.focus());
+          }}>
           {tabs.map((t) => (
             <button
               key={t}
+              id={`matter-tab-${t.toLowerCase()}`}
               type="button"
               role="tab"
               aria-selected={tab === t}
+              aria-controls="matter-tabpanel"
+              tabIndex={tab === t ? 0 : -1}
               onClick={() => setTab(t)}
               data-testid={`matter-tab-${t.toLowerCase()}`}
               className={cn(
@@ -261,9 +314,12 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         </div>
       </div>
 
-      <div className="animate-fade">
+      <div className="animate-fade" role="tabpanel" id="matter-tabpanel" aria-labelledby={`matter-tab-${tab.toLowerCase()}`}>
         {tab === "Overview" && <Overview detail={detail} onTab={setTab} />}
-        {tab === "Documents" && <DocumentsTab matter={m} canEdit={canEdit} />}
+        {tab === "Documents" && m.filing_block && canEdit && !pending && (
+          <p className="mb-3 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="matter-filing-block">{m.filing_block}</p>
+        )}
+        {tab === "Documents" && <DocumentsTab matter={m} level={m.filing_block ? "read" : canManage ? "manage" : canEdit ? "edit" : "read"} adding={adding} setAdding={setAdding} />}
         {tab === "Email" && <MatterEmails matterId={m.matter_id} canEdit={canEdit} onAdd={() => setTab("Documents")} />}
         {tab === "Timeline" && <TimelineTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Deadlines" && <DeadlinesTab matterId={m.matter_id} canEdit={canEdit} />}
@@ -311,12 +367,15 @@ function MatterDetailsCard({ detail, canManage }: { detail: MatterDetail; canMan
 
 function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => void }) {
   const { matter: m, team } = detail;
+  // People whose time on the matter has ended are not its team; the People tab lists them as former members.
+  const current = team.filter((t) => t.active !== false);
+  const former = team.length - current.length;
   const canManage = detail.my_level === "manage";
   const docs = useDocuments({ matter_id: m.matter_id, limit: 1 });
   const upcoming = useDeadlines({ status: "open", matter_id: m.matter_id });
   const openDeadlines = upcoming.data ?? [];
   return (
-    <div className="grid gap-10 lg:grid-cols-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-3">
       <div className="space-y-10 lg:col-span-2">
         <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm" data-testid="matter-glance">
           <button type="button" onClick={() => onTab("Documents")} className="hover:text-wine">
@@ -325,24 +384,34 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
           </button>
           <button type="button" onClick={() => onTab("Deadlines")} className="hover:text-wine">
             <span className="font-display text-2xl text-ink">{upcoming.data ? openDeadlines.length : "·"}</span>{" "}
-            <span className="text-muted-foreground">open {openDeadlines.length === 1 ? "deadline" : "deadlines"}</span>
+            <span className="text-muted-foreground">
+              open {openDeadlines.length === 1 ? "deadline" : "deadlines"}
+              {openDeadlines.some((d) => isOverdue(d.due)) && <span className="text-destructive"> ({openDeadlines.filter((d) => isOverdue(d.due)).length} missed)</span>}
+            </span>
           </button>
         </div>
 
         {openDeadlines.length > 0 && (
-          <section>
+          <section data-testid="matter-coming-up">
             <SectionLabel right={<button type="button" onClick={() => onTab("Deadlines")} className="text-xs font-semibold text-wine hover:underline">All deadlines</button>}>
-              Coming up
+              Deadlines
             </SectionLabel>
             <ul className="divide-y divide-border border-y border-border">
-              {openDeadlines.slice(0, 3).map((d) => (
-                <li key={d.id} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
-                  <span className="min-w-0 truncate">{d.title}</span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {formatDate(d.due)} <span className="text-wine">{dueLabel(d.due)}</span>
-                  </span>
-                </li>
-              ))}
+              {[...openDeadlines.filter((d) => isOverdue(d.due)), ...openDeadlines.filter((d) => !isOverdue(d.due))].slice(0, 4).map((d) => {
+                const missed = isOverdue(d.due);
+                return (
+                  <li key={d.id} className="flex items-baseline justify-between gap-4 py-2.5 text-sm">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      {missed && <Icon name="error" className="shrink-0 text-destructive" style={{ fontSize: 16 }} aria-label="Missed" />}
+                      <span className="truncate">{d.title}</span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end tabular-nums text-muted-foreground sm:flex-row sm:gap-1">
+                      <span>{formatDate(d.due)}</span>
+                      <span className={missed ? "font-medium text-destructive" : "text-muted-foreground"}>{missed ? `missed, ${dueLabel(d.due)}` : dueLabel(d.due)}</span>
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}
@@ -394,8 +463,8 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
             Team
           </SectionLabel>
           <div className="divide-y divide-border border-y border-border">
-            {team.length === 0 && <p className="py-3 text-sm text-muted-foreground">No team recorded.</p>}
-            {[...team]
+            {current.length === 0 && <p className="py-3 text-sm text-muted-foreground">No team recorded.</p>}
+            {[...current]
               .sort((a, b) => Number(b.role_on_matter?.toLowerCase() === "lead") - Number(a.role_on_matter?.toLowerCase() === "lead"))
               .map((tm) => (
                 <div key={tm.member_id} className="py-2.5 text-sm" data-testid="matter-team-member">
@@ -409,6 +478,11 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
                 </div>
               ))}
           </div>
+          {former > 0 && (
+            <button type="button" onClick={() => onTab("People")} className="mt-1.5 text-xs text-muted-foreground hover:text-wine hover:underline">
+              {former === 1 ? "1 former member" : `${former} former members`}
+            </button>
+          )}
         </section>
         <IfFeature feature="projects">
           <MatterProjects matterId={m.matter_id} />
@@ -433,7 +507,7 @@ function MatterProjects({ matterId }: { matterId: string }) {
         <ul className="divide-y divide-border border-y border-border">
           {items.map((p) => (
             <li key={p.project_id} className="py-2.5 text-sm">
-              <Link to={workspaceHref("project", p.project_id)} className="flex items-center gap-2 font-medium hover:text-wine">
+              <Link to={containerHref("project", p.project_id)} className="flex items-center gap-2 font-medium hover:text-wine">
                 <Icon name="folder_special" className="shrink-0 text-muted-foreground" style={{ fontSize: 16 }} />
                 <span className="truncate">{p.title}</span>
               </Link>
@@ -455,32 +529,35 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function DocumentsTab({ matter, canEdit }: { matter: MatterDetail["matter"]; canEdit: boolean }) {
+function DocumentsTab({ matter, level, adding, setAdding }: {
+  matter: MatterDetail["matter"]; level: Level; adding: boolean; setAdding: (v: boolean) => void;
+}) {
+  const canEdit = level !== "read";
   const { toast } = useApp();
-  const [adding, setAdding] = useState(false);
+  // The folder open when Add documents was chosen (from the list, or the folder in the address): the files go there.
+  const [folder, setFolder] = useState<string | null>(null);
+  const openFolder = new URLSearchParams(useLocation().search).get("folder");
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {canEdit && (
-          <Action onClick={() => setAdding(true)} icon="upload" testId="matter-add-documents">
-            Add documents
-          </Action>
-        )}
-        <Action to={`/work/matter/${encodeURIComponent(matter.matter_id)}`} icon="folder_copy" testId="matter-docs-workspace">
-          Work with folders in the workspace
-        </Action>
-        <Action icon="folder_zip" testId="matter-documents-zip"
-          onClick={() => { toast("Putting the zip together…"); void downloadZip(matter.matter_id).catch((err) => toast(firmError(err))); }}>
-          Download all as a zip
-        </Action>
-      </div>
       {adding && (
         <UploadFlow
           matter={{ matter_id: matter.matter_id, matter_code: matter.matter_code, title: matter.title }}
-          onClose={() => setAdding(false)}
+          folder={folder ?? openFolder}
+          onClose={() => { setAdding(false); setFolder(null); }}
         />
       )}
-      <MatterDocumentBrowser matterId={matter.matter_id} />
+      <MatterDocumentBrowser
+        matterId={matter.matter_id}
+        title={matter.title}
+        level={level}
+        onAdd={canEdit ? (f) => { setFolder(f); setAdding(true); } : undefined}
+        extra={
+          <button type="button" className="inline-flex items-center gap-1 font-medium text-wine hover:underline" data-testid="matter-documents-zip"
+            onClick={() => { toast("Putting the zip together…"); void downloadZip(matter.matter_id).catch((err) => toast(firmError(err))); }}>
+            <Icon name="folder_zip" style={{ fontSize: 15 }} /> Download all as a zip
+          </button>
+        }
+      />
     </div>
   );
 }
@@ -507,7 +584,7 @@ function TimelineTab({ matterId, canEdit }: { matterId: string; canEdit: boolean
               <li key={e.event_id ?? `${e.doc_id}-${e.date}`} className="group relative" data-testid={e.source === "entry" ? "timeline-entry" : undefined}>
                 <span className={cn("absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 bg-background",
                   e.source === "entry" ? "border-warning/60" : "border-wine")} />
-                <div className="font-mono-id text-xs text-wine">{e.date || "undated"}</div>
+                <div className="text-xs font-semibold text-wine">{e.date ? formatDate(e.date) : "Undated"}</div>
                 {e.doc_id ? (
                   <Link to={`/documents/${e.doc_id}`} className="mt-0.5 block text-base text-foreground hover:text-wine">{e.event}</Link>
                 ) : (
@@ -536,6 +613,22 @@ function TimelineTab({ matterId, canEdit }: { matterId: string; canEdit: boolean
 function DeadlinesTab({ matterId, canEdit }: { matterId: string; canEdit: boolean }) {
   const deadlines = useDeadlines({ status: "all", matter_id: matterId });
   const [adding, setAdding] = useState(false);
+  const queryClient = useQueryClient();
+  const { toast } = useApp();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const setStatus = async (d: { id: string; title: string }, status: "open" | "done") => {
+    setBusyId(d.id);
+    try {
+      await apiFetch(`/api/calendar/deadlines/${encodeURIComponent(d.id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+      await queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("deadlines") || q.queryKey.includes("calendar") || q.queryKey.includes("my-work") });
+      toast(status === "done" ? `“${d.title}” marked done` : `“${d.title}” reopened`,
+        status === "done" ? { action: { label: "Undo", onClick: () => void setStatus(d, "open") } } : undefined);
+    } catch (err) {
+      toast(firmError(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
   return (
     <div className="space-y-4">
       {canEdit && (
@@ -544,17 +637,43 @@ function DeadlinesTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
         </Action>
       )}
       {adding && <CreateDialog kind="deadline" defaultMatter={matterId} onClose={() => setAdding(false)} />}
-    <QueryState query={deadlines} isEmpty={(d) => d.length === 0} empty={<EmptyState icon="event" title="No deadlines on this matter" />}>
+    <QueryState query={deadlines} isEmpty={(d) => d.length === 0} empty={<EmptyState icon="event" title="No deadlines on this matter" description={canEdit ? "Add the court dates and filing deadlines the team must keep." : undefined} />}>
       {(rows) => (
         <DataTable
+          testId="matter-deadlines"
           rows={rows}
           getRowKey={(d) => d.id}
           columns={[
-            { key: "due", header: "Due", render: (d) => <span className="font-mono-id text-sm">{d.due}</span> },
-            { key: "when", header: "", render: (d) => <span className="text-xs text-muted-foreground">{dueLabel(d.due)}</span> },
+            { key: "due", header: "Due", render: (d) => {
+              const missed = d.status !== "done" && isOverdue(d.due);
+              return (
+                <div>
+                  <div className="whitespace-nowrap tabular-nums">{formatDate(d.due)}</div>
+                  <div className={missed ? "text-xs font-medium text-destructive" : "text-xs text-muted-foreground"}>{missed ? `missed, ${dueLabel(d.due)}` : dueLabel(d.due)}</div>
+                </div>
+              );
+            } },
             { key: "title", header: "Deadline", render: (d) => d.title },
-            { key: "owner", header: "Owner", render: (d) => d.owner_name || "—" },
-            { key: "status", header: "Status", align: "right", render: (d) => <StatusLabel status={d.status === "done" ? "Resolved" : "Open"} /> },
+            { key: "owner", secondary: true, header: "Owner", render: (d) => d.owner_name || "—" },
+            { key: "status", header: "Status", align: "right", render: (d) => {
+              const missed = d.status !== "done" && isOverdue(d.due);
+              return (
+                <span className="inline-flex items-center justify-end gap-3">
+                  {missed ? (
+                    <span className="inline-flex items-center gap-1 text-destructive"><Icon name="error" style={{ fontSize: 15 }} aria-hidden /> Open</span>
+                  ) : (
+                    <StatusLabel status={d.status === "done" ? "Done" : "Open"} />
+                  )}
+                  {canEdit && (
+                    <button type="button" disabled={busyId === d.id} data-testid={d.status === "done" ? "deadline-reopen" : "deadline-done"}
+                      onClick={(e) => { e.stopPropagation(); void setStatus(d, d.status === "done" ? "open" : "done"); }}
+                      className="rounded px-2 py-1 text-xs font-medium text-wine hover:bg-secondary disabled:opacity-50">
+                      {d.status === "done" ? "Reopen" : "Mark done"}
+                    </button>
+                  )}
+                </span>
+              );
+            } },
           ]}
         />
       )}
@@ -584,7 +703,7 @@ function ArgumentsTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
             {rows.map((a) => (
               <div key={a.argument_id} className="group border-b border-border py-4">
                 <div className="text-base text-foreground">{a.issue}</div>
-                {a.position && <div className="mt-0.5 text-xs uppercase tracking-wide text-wine">{a.position}</div>}
+                {a.position && <div className="mt-0.5 text-xs text-wine">Position: {a.position}</div>}
                 <p className="mt-1 text-sm text-muted-foreground">{a.argument}</p>
                 {a.outcome && <p className="mt-1 text-xs text-muted-foreground">Outcome: {a.outcome}</p>}
                 {canEdit && (
@@ -619,7 +738,8 @@ function RelatedTab({ matterId, canEdit }: { matterId: string; canEdit: boolean 
           Link a matter
         </Action>
       )}
-      <QueryState query={related} isEmpty={(r) => r.length === 0} empty={<EmptyState icon="join_inner" title="No related matters in your scope" />}>
+      <QueryState query={related} isEmpty={(r) => r.length === 0} empty={<EmptyState icon="join_inner" title="No related matters yet"
+        description="Link a matter that belongs with this one, for example an appeal and the case below, or two sides of one deal." />}>
         {(rows) => (
           <DataTable
             testId="matter-related"

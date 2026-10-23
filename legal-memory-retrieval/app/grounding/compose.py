@@ -72,6 +72,8 @@ class Grounded:
             "supported": sum(1 for c in claims if c.support == SUPPORTED),
             "partial": sum(1 for c in claims if c.support == PARTIAL),
             "contradicted": sum(1 for c in claims if c.support == CONTRADICTED),
+            # No verdict at all (the checker could not be reached): unchecked, which is not the same as unsupported.
+            "unverified": sum(1 for c in claims if c.reason == "not verified"),
             "removed": len(self.removed),
             "removed_statements": self.removed,
         }

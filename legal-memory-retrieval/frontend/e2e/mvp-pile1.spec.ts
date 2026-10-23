@@ -179,8 +179,9 @@ test("an opposing-team wall keeps two sides out of each other's matters until it
     const across = await request.put(`/api/matters/${matterA.matter_id}/team/${otherAssociate}`, { headers: { "X-Member-Id": partner }, data: { role: "Associate" } });
     expect(across.status()).toBe(409);
 
-    risk.page.on("dialog", (d) => void d.accept("The arbitration settled"));
     await card.getByTestId("wall-end").click();
+    await risk.page.getByTestId("reason-input").fill("The arbitration settled");
+    await risk.page.getByTestId("confirm-accept").click();
     await expect(risk.page.getByTestId("wall-card").filter({ hasText: name })).toHaveCount(0);
     expect(await sees(colleague, matterB.matter_id)).toBe(200);
     await risk.page.getByTestId("walls-show-ended").check();

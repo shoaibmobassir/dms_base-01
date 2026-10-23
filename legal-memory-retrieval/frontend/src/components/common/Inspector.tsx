@@ -74,7 +74,7 @@ function Header({
     <div className="sticky top-0 z-10 border-b border-border bg-card px-6 pb-4 pt-6">
       <div className="flex items-start justify-between">
         <div className="eyebrow text-wine">{type}</div>
-        <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground" data-testid="inspector-close">
+        <button type="button" onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground" data-testid="inspector-close">
           <Icon name="close" style={{ fontSize: 18 }} />
         </button>
       </div>
@@ -123,7 +123,7 @@ function MatterPeek({ id, onClose }: { id: string; onClose: () => void }) {
             <Row label="Practice">{m.practice_area}</Row>
             {m.court && <Row label="Forum">{m.court}</Row>}
             <Row label="Status">
-              <StatusLabel status={m.restricted ? "Restricted" : m.status || "Open"} />
+              <StatusLabel status={m.status || "Open"} />
             </Row>
             {team.length > 0 && (
               <>
@@ -176,7 +176,7 @@ function PersonPeek({ id, onClose }: { id: string; onClose: () => void }) {
             {p.practice_areas.length > 0 && <Row label="Practices">{p.practice_areas.join(" · ")}</Row>}
             {p.specializations.length > 0 && <Row label="Focus">{p.specializations.join(" · ")}</Row>}
             {p.joined_year && <Row label="Joined">{p.joined_year}</Row>}
-            <Row label="Matters">{matters.length} in your scope</Row>
+            <Row label="Matters">{matters.length} you can open</Row>
           </div>
         </div>
       )}
@@ -194,11 +194,11 @@ function ClientPeek({ id, onClose }: { id: string; onClose: () => void }) {
           <div className="px-6 py-4">
             {c.industry && <Row label="Industry">{c.industry}</Row>}
             {c.headquarters && <Row label="HQ">{c.headquarters}</Row>}
-            <Row label="Matters">{c.matters.length} in your scope</Row>
+            <Row label="Matters">{c.matters.length} you can open</Row>
             {c.notes.length > 0 && (
               <>
                 <Hairline className="my-3" />
-                <SectionLabel>Client memory</SectionLabel>
+                <SectionLabel>Notes on the client</SectionLabel>
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   {c.notes.slice(0, 3).map((n) => (
                     <li key={n.note_id}>{n.text}</li>

@@ -36,7 +36,7 @@ export function AskComposer({
 
   return (
     <div className={cn("animate-rise", large && "mx-auto max-w-3xl")} data-testid="ask-composer">
-      <div className="rounded-xl border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02)] transition-all focus-within:border-wine/50 focus-within:ring-1 focus-within:ring-wine/20">
+      <div className="rounded-xl border border-border bg-card shadow-[0_1px_0_rgba(0,0,0,0.02)] transition-all focus-within:border-wine/60 focus-within:ring-2 focus-within:ring-wine/30">
         <div className="flex items-start gap-3 px-5 pt-5">
           <Icon name="menu_book" className="mt-1 text-wine" />
           <textarea
@@ -55,20 +55,20 @@ export function AskComposer({
             className="w-full resize-none bg-transparent font-display text-xl leading-snug text-ink placeholder:font-sans placeholder:text-lg placeholder:font-normal placeholder:text-muted-foreground focus:outline-none"
           />
         </div>
-        <div className="flex items-center justify-between px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
           {scopeLabel ? (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-wine-soft px-2.5 py-1 text-xs font-semibold text-wine">
               <Icon name="target" style={{ fontSize: 15 }} /> {scopeLabel}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground">Searches everything you have access to</span>
+            <span className="text-xs text-muted-foreground">{followUpOf ? "A follow-up is searched the same way as the answer above" : "Searches everything you have access to"}</span>
           )}
           <button
             type="button"
             onClick={() => submit()}
             disabled={!q.trim()}
             data-testid="ask-submit"
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
+            className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.98] disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100"
           >
             {followUpOf ? "Ask follow-up" : "Ask the Firm"} <Icon name="arrow_forward" style={{ fontSize: 16 }} />
           </button>

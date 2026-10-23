@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/format";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -22,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/context/AppContext";
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "never");
+const when = (iso: string | null) => (iso ? formatDateTime(iso) : "never");
 
 /** The signed-in person's own security: password, authenticator, sessions and keys for their tools. */
 export function SecuritySection() {
@@ -94,7 +95,9 @@ function PasswordAndCode() {
             <span>
               Authenticator app:{" "}
               <strong>{mfa.data.authenticator ? `set up (${when(mfa.data.since)})` : "not set up"}</strong>
-              {mfa.data.authenticator && <span className="text-muted-foreground"> · {mfa.data.recovery_codes_left} recovery codes left</span>}
+              {mfa.data.authenticator && (mfa.data.recovery_codes_left > 2
+                ? <span className="text-muted-foreground"> · {mfa.data.recovery_codes_left} recovery codes left</span>
+                : <span className="text-destructive" data-testid="recovery-codes-low"> · {mfa.data.recovery_codes_left === 0 ? "no recovery codes left: make new ones, or a lost phone locks you out" : `only ${mfa.data.recovery_codes_left} recovery ${mfa.data.recovery_codes_left === 1 ? "code" : "codes"} left: make new ones`}</span>)}
             </span>
             {mfa.data.authenticator && (
               <Button size="sm" variant="outline" onClick={() => void renew()}>
@@ -135,14 +138,39 @@ function Sessions() {
   const queryClient = useQueryClient();
   const { identityKey, toast } = useApp();
   const confirm = useConfirm();
+  const [all, setAll] = useState(false);
+  // Newest first; this browser is always shown; older sign-ins fold away behind one line.
+  const ordered = [...(sessions.data ?? [])].sort((a, b) => Number(b.current) - Number(a.current) || (a.last_seen_at < b.last_seen_at ? 1 : -1));
+  const others = ordered.filter((s) => !s.current);
+  const shown = all ? ordered : ordered.slice(0, 5);
+  const hidden = ordered.length - shown.length;
   return (
     <section className="max-w-2xl" id="sessions">
-      <SectionLabel>Where you are signed in</SectionLabel>
+      <SectionLabel>Where you are signed in{sessions.data ? ` (${sessions.data.length})` : ""}</SectionLabel>
       {sessions.isPending ? (
         <TableSkeleton rows={2} />
       ) : sessions.isError ? null : (
+        <>
+        {others.length > 0 && (
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+            <span>{others.length} other {others.length === 1 ? "sign-in" : "sign-ins"} besides this browser.</span>
+            <Button size="sm" variant="outline" data-testid="sessions-sign-out-others"
+              onClick={async () => {
+                if (!(await confirm({ title: `Sign out ${others.length} other ${others.length === 1 ? "session" : "sessions"}?`, description: "This browser stays signed in. Everywhere else you will have to sign in again.", confirmLabel: "Sign them out" }))) return;
+                try {
+                  for (const o of others) await endMySession(o.session_ref);
+                  await queryClient.invalidateQueries({ queryKey: [identityKey, "auth-sessions"] });
+                  toast("Signed out everywhere else");
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : "Could not end those sessions");
+                }
+              }}>
+              Sign out everywhere else
+            </Button>
+          </div>
+        )}
         <ul className="divide-y divide-border rounded-md border border-border" data-testid="my-sessions">
-          {sessions.data.map((s) => (
+          {shown.map((s) => (
             <li key={s.session_ref} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
               <div>
                 <div>
@@ -173,6 +201,10 @@ function Sessions() {
             </li>
           ))}
         </ul>
+        {hidden > 0 && (
+          <button type="button" onClick={() => setAll(true)} className="mt-2 text-sm font-medium text-wine hover:underline">Show {hidden} older {hidden === 1 ? "sign-in" : "sign-ins"}</button>
+        )}
+        </>
       )}
     </section>
   );

@@ -46,13 +46,14 @@ export type MatterAccess = {
   readers_view_only?: boolean
   row_version: number
   updated_by: string | null
+  updated_by_name?: string | null
   updated_at: string
   grants: MatterGrant[]
   screens: MatterScreen[]
   team: { member_id: string; name: string; role: string; role_on_matter: string | null }[]
   compiled: { restricted: boolean; allowed: number; denied: number; compiled_at: string } | null
-  pending_requests: AccessRequest[]
-  history: { occurred_at: string; member_id: string | null; action: string; detail: Record<string, unknown> }[]
+  pending_requests: (AccessRequest & { already_has?: boolean })[]
+  history: { occurred_at: string; member_id: string | null; member_name?: string | null; action: string; detail: Record<string, unknown> }[]
   can_manage_screens: boolean
   /** The firm's rule: lifting a screen takes a second person. */
   two_person_removal?: boolean
@@ -68,6 +69,7 @@ export type MatterAccessStatus = {
   /** Who can see the matter is theirs to change (its managers, also once closed; Risk for any matter). */
   can_manage_access?: boolean
   pending_request_id: string | null
+  pending_request?: { level: "read" | "edit"; asked_at: string } | null
 }
 
 export type AdminUser = {

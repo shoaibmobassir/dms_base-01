@@ -1,7 +1,8 @@
+import { NotFoundState } from "@/components/common/WayOn";
 import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "@/api/client";
-import { EmptyState, ErrorState, TableSkeleton } from "@/components/common/primitives";
+import { ErrorState, TableSkeleton } from "@/components/common/primitives";
 
 /**
  * Renders loading / error / not-found / empty states for a query, then `children`.
@@ -30,11 +31,7 @@ export function QueryState<T>({
       return (
         <>
           {notFound ?? (
-            <EmptyState
-              icon="lock"
-              title="Not found"
-              description="This record does not exist or is outside your access scope."
-            />
+            <NotFoundState what="This record" />
           )}
         </>
       );

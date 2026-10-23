@@ -33,6 +33,7 @@ import type { MatterArgument, MatterDetail, TeamMember, TimelineEvent } from "@/
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Icon } from "@/components/common/primitives";
+import { formatDate } from "@/lib/format";
 import { ClientPicker } from "@/components/common/ClientPicker";
 import { PersonPicker } from "@/components/common/PersonPicker";
 import { useConfirm } from "@/components/common/Confirm";
@@ -90,11 +91,38 @@ function Footer({ busy, error, onCancel, onSubmit, label, disabled, testId }: {
   return (
     <>
       {error && <p className="text-sm text-destructive" data-testid="form-error">{error}</p>}
-      <div className="flex justify-end gap-2 pt-1">
+      <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-2 border-t border-border bg-card px-6 py-3">
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button disabled={busy || disabled} onClick={onSubmit} data-testid={testId}>{busy ? "Saving…" : label}</Button>
       </div>
     </>
+  );
+}
+
+/** Pick the team by name: a filter box and ticks, instead of a list that needs Ctrl-click. */
+export function TeamChooser({ people, value, onChange, label = "Team besides you", testId = "new-matter-team" }: {
+  people: { member_id: string; name: string; role?: string | null }[]; value: string[]; onChange: (ids: string[]) => void; label?: string; testId?: string;
+}) {
+  const [q, setQ] = useState("");
+  const shown = people.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 40);
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  return (
+    <fieldset className="space-y-1.5" data-testid={testId}>
+      <legend className="text-sm font-medium">{label} {value.length > 0 && <span className="font-normal text-muted-foreground">· {value.length} chosen</span>}</legend>
+      <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a person" aria-label="Find a person for the team" />
+      <ul className="max-h-36 overflow-y-auto rounded-md border border-border">
+        {shown.map((p) => (
+          <li key={p.member_id}>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-secondary/60">
+              <input type="checkbox" checked={value.includes(p.member_id)} onChange={() => toggle(p.member_id)} />
+              <span className="min-w-0 flex-1 truncate">{p.name}</span>
+              {p.role && <span className="shrink-0 text-xs text-muted-foreground">{p.role}</span>}
+            </label>
+          </li>
+        ))}
+        {shown.length === 0 && <li className="px-3 py-2 text-xs text-muted-foreground">Nobody by that name.</li>}
+      </ul>
+    </fieldset>
   );
 }
 
@@ -134,28 +162,19 @@ export function NewMatterDialog({ open, onClose, onCreated, defaultClientId }: {
   };
 
   return (
-    <Shell open={open} onClose={onClose} title="Open a matter" testId="new-matter-dialog"
-      description="You lead it unless you name another lead. New clients go through intake and a conflict check first.">
-      <Field label="Title">{(f) => <input {...f} className={inputCls} value={form.title} onChange={(e) => set({ title: e.target.value })} data-testid="new-matter-title" />}</Field>
+    <Shell open={open} onClose={onClose} title="New matter" testId="new-matter-dialog"
+      description="You lead it unless you name another lead. A client that is new to the firm goes through intake first: Risk checks it for conflicts before work starts.">
+      <Field label="Title (required)">{(f) => <input {...f} required className={inputCls} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Acme — Series B financing" data-testid="new-matter-title" />}</Field>
       <ClientPicker value={form.client_id || null} onChange={(id) => set({ client_id: id ?? "" })} testId="new-matter-client" />
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Practice area">{(f) => <input {...f} list="new-matter-practice-list" className={inputCls} value={form.practice_area} onChange={(e) => set({ practice_area: e.target.value })} data-testid="new-matter-practice" />}</Field>
-        <Field label="Office">{(f) => <input {...f} className={inputCls} value={form.office ?? ""} onChange={(e) => set({ office: e.target.value })} />}</Field>
-        <Field label="Opposing party">{(f) => <input {...f} className={inputCls} value={form.opposing_party ?? ""} onChange={(e) => set({ opposing_party: e.target.value })} />}</Field>
-        <Field label="Forum or court">{(f) => <input {...f} list="new-matter-court-list" className={inputCls} value={form.court ?? ""} onChange={(e) => set({ court: e.target.value })} />}</Field>
-        <Field label="Matter type">{(f) => <input {...f} list="new-matter-type-list" className={inputCls} value={form.matter_type ?? ""} onChange={(e) => set({ matter_type: e.target.value })} data-testid="new-matter-type" />}</Field>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label="Practice area (required)">{(f) => <input {...f} required list="new-matter-practice-list" className={inputCls} value={form.practice_area} onChange={(e) => set({ practice_area: e.target.value })} placeholder="Pick or type" data-testid="new-matter-practice" />}</Field>
+        <Field label="Matter type" hint="Sets the starting folders.">{(f) => <input {...f} list="new-matter-type-list" className={inputCls} value={form.matter_type ?? ""} onChange={(e) => set({ matter_type: e.target.value })} placeholder="Pick or type" data-testid="new-matter-type" />}</Field>
       </div>
       {/* The firm's own lists suggest values; typing something else is still allowed. */}
       <datalist id="new-matter-practice-list">{options("practice_area").map((o) => <option key={o.value_key} value={o.label} />)}</datalist>
       <datalist id="new-matter-court-list">{options("court").map((o) => <option key={o.value_key} value={o.label} />)}</datalist>
       <datalist id="new-matter-type-list">{options("matter_type").map((o) => <option key={o.value_key} value={o.label} />)}</datalist>
-      {hasRequired && !more && <ProfileForm fields={fields.data ?? []} values={profile} onChange={setProfile} applies={form.matter_type} requiredOnly />}
-      {more && <ProfileForm fields={fields.data ?? []} values={profile} onChange={setProfile} applies={form.matter_type} />}
-      <button type="button" className="text-xs font-semibold text-wine hover:underline" onClick={() => setMore((v) => !v)} data-testid="new-matter-more">
-        {more ? "Fewer details" : "More details (case number, parties, references…)"}
-      </button>
-      <TemplatePicker matterType={form.matter_type} value={templateId} onChange={setTemplateId} optional={optionalFolders} onOptional={setOptionalFolders} />
-      <Field label="Key facts" hint="One per line.">{(f) => <textarea {...f} className={`${inputCls} min-h-20`} value={facts} onChange={(e) => setFacts(e.target.value)} />}</Field>
+      <datalist id="new-matter-office-list">{[...new Set((people.data ?? []).map((p) => p.office).filter(Boolean))].map((o) => <option key={o} value={o as string} />)}</datalist>
       <Field label="Who can see it">
         {(f) => (
           <select {...f} className={inputCls} value={form.access_mode} onChange={(e) => set({ access_mode: e.target.value as MatterInput["access_mode"] })} data-testid="new-matter-access">
@@ -165,16 +184,22 @@ export function NewMatterDialog({ open, onClose, onCreated, defaultClientId }: {
           </select>
         )}
       </Field>
-      <Field label="Team (besides the lead)" hint="Hold Ctrl or ⌘ to choose several.">
-        {(f) => (
-          <select {...f} multiple className={`${inputCls} h-28`} value={team} onChange={(e) => setTeam([...e.target.selectedOptions].map((o) => o.value))} data-testid="new-matter-team">
-            {(people.data ?? []).filter((p) => p.member_id !== me?.member_id).map((p) => (
-              <option key={p.member_id} value={p.member_id}>{p.name}, {p.role}</option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <Footer busy={busy} error={error} onCancel={onClose} onSubmit={() => void submit()} label="Open matter"
+      <TeamChooser people={(people.data ?? []).filter((p) => p.member_id !== me?.member_id)} value={team} onChange={setTeam} />
+      {hasRequired && !more && <ProfileForm fields={fields.data ?? []} values={profile} onChange={setProfile} applies={form.matter_type} requiredOnly />}
+      <details className="rounded-md border border-border" open={more} onToggle={(e) => setMore((e.target as HTMLDetailsElement).open)}>
+        <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-wine" data-testid="new-matter-more">More details: office, other side, forum, folders, facts</summary>
+        <div className="space-y-3 border-t border-border p-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Office">{(f) => <input {...f} list="new-matter-office-list" className={inputCls} value={form.office ?? ""} onChange={(e) => set({ office: e.target.value })} />}</Field>
+            <Field label="Opposing party">{(f) => <input {...f} className={inputCls} value={form.opposing_party ?? ""} onChange={(e) => set({ opposing_party: e.target.value })} />}</Field>
+            <Field label="Forum or court">{(f) => <input {...f} list="new-matter-court-list" className={inputCls} value={form.court ?? ""} onChange={(e) => set({ court: e.target.value })} />}</Field>
+          </div>
+          <TemplatePicker matterType={form.matter_type} value={templateId} onChange={setTemplateId} optional={optionalFolders} onOptional={setOptionalFolders} />
+          <Field label="Key facts" hint="One per line.">{(f) => <textarea {...f} className={`${inputCls} min-h-20`} value={facts} onChange={(e) => setFacts(e.target.value)} />}</Field>
+          {more && <ProfileForm fields={fields.data ?? []} values={profile} onChange={setProfile} applies={form.matter_type} />}
+        </div>
+      </details>
+      <Footer busy={busy} error={error} onCancel={onClose} onSubmit={() => void submit()} label="Create matter"
         disabled={!form.title.trim() || !form.practice_area.trim() || !form.client_id} testId="new-matter-submit" />
     </Shell>
   );
@@ -371,10 +396,11 @@ export function TeamEditor({ matterId, team, canManage }: { matterId: string; te
     }), "Team updated");
   return (
     <div className="space-y-3" data-testid="team-editor">
-      <div className="overflow-hidden rounded-lg border border-border">
-        <table className="w-full text-sm">
-          <thead className="bg-secondary/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-            <tr><th className="px-3 py-2">Person</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">From</th><th className="px-3 py-2">Until</th><th /></tr>
+      {/* On a phone the table scrolls sideways inside its frame instead of running off the screen. */}
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full min-w-[34rem] text-sm">
+          <thead className="bg-secondary/50 text-left text-xs font-medium text-muted-foreground">
+            <tr><th className="px-3 py-2">Person</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">From</th><th className="px-3 py-2">Until</th><th><span className="sr-only">Actions</span></th></tr>
           </thead>
           <tbody>
             {team.map((t) => (
@@ -393,11 +419,20 @@ export function TeamEditor({ matterId, team, canManage }: { matterId: string; te
                 </td>
                 <td className="px-3 py-2">
                   {canManage ? <input type="date" className="rounded border border-border bg-background px-1" value={t.started_at ?? ""}
-                    onChange={(e) => void save(t, { started_at: e.target.value || null })} aria-label={`Start of ${t.name}`} /> : t.started_at ?? "—"}
+                    onChange={(e) => void save(t, { started_at: e.target.value || null })} aria-label={`Start of ${t.name}`} /> : t.started_at ? formatDate(t.started_at) : "—"}
                 </td>
                 <td className="px-3 py-2">
                   {canManage ? <input type="date" className="rounded border border-border bg-background px-1" value={t.ended_at ?? ""}
-                    onChange={(e) => void save(t, { ended_at: e.target.value || null })} aria-label={`End of ${t.name}`} data-testid="team-ended" /> : t.ended_at ?? "—"}
+                    onChange={async (e) => {
+                      const day = e.target.value || null;
+                      // Ending someone's time on the matter takes their access away: say so and ask first.
+                      if (day && !(await confirm({
+                        title: `End ${t.name}'s time on this matter on ${formatDate(day)}?`,
+                        description: "From that day they cannot open the matter, unless they have access another way (a team or a grant).",
+                        confirmLabel: "End on that day",
+                      }))) return;
+                      void save(t, { ended_at: day });
+                    }} aria-label={`End of ${t.name}`} data-testid="team-ended" /> : t.ended_at ? formatDate(t.ended_at) : "—"}
                 </td>
                 <td className="px-3 py-2 text-right">
                   {canManage && t.role_on_matter.toLowerCase() !== "lead" && (

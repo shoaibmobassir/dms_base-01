@@ -143,6 +143,9 @@ export type UseAskArgs = {
   onSaved?: (savedId: string, result: AskResult) => void
 }
 
+/** Answers written in this tab: reopening one by its id right after is not "a saved answer". */
+const writtenHere = new Set<string>()
+
 /**
  * Open by answer id (no model), or run a new question once and hand the saved id back.
  */
@@ -164,6 +167,7 @@ export function useAskStream({ answerId = null, query = null, scope = null, foll
     const applyEvent = (event: AskEvent) => {
       if (event.type === 'final') {
         const id = typeof event.result?.saved_id === 'string' ? event.result.saved_id : null
+        if (id && !event.saved && !event.result?.saved) writtenHere.add(id)
         if (id) onSaved?.(id, event.result)
       }
       setState((prev) => {
@@ -197,7 +201,8 @@ export function useAskStream({ answerId = null, query = null, scope = null, foll
         const saved = await getSavedAskById(answerId, controller.signal)
         if (controller.signal.aborted) return
         if (saved) {
-          setState(savedToState(saved))
+          const state = savedToState(saved)
+          setState(writtenHere.has(answerId) ? { ...state, fromCache: false } : state)
           return
         }
         setState({
@@ -235,21 +240,7 @@ export function useAskStream({ answerId = null, query = null, scope = null, foll
         return
       }
 
-      if (!refresh && !answerId && !followUpOf) {
-        try {
-          const saved = await getSavedAsk(askQuery, scopeArg, controller.signal)
-          if (controller.signal.aborted) return
-          if (saved) {
-            setState(savedToState(saved))
-            const id = typeof saved.saved_id === 'string' ? saved.saved_id : null
-            if (id) onSaved?.(id, saved)
-            return
-          }
-        } catch {
-          // Fall through to streaming.
-        }
-      }
-
+      // A question asked before is answered from the saved copy by the stream itself (no separate lookup, no 404).
       await streamAsk(
         { query: askQuery, scope: scopeArg, refresh, followUpOf },
         applyEvent,

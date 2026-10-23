@@ -53,6 +53,9 @@ export function useScopedQuery<T>(
     // A document can change under an open tab (the Assistant or a colleague saves a version): coming back to the tab
     // shows the current text.
     refetchOnWindowFocus: key[0] === 'document' ? 'always' : undefined,
+    // A matter or document the person cannot open (404) is not asked for again by every part of the page that
+    // mounts after the first answer: "not found" shows at once.
+    retryOnMount: key[0] === 'matter' || key[0] === 'document' ? false : undefined,
   })
 }
 

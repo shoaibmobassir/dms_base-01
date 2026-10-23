@@ -26,6 +26,10 @@ const CalendarPage = lazy(() => import("@/pages/CalendarPage").then((m) => ({ de
 const ArgumentsPage = lazy(() => import("@/pages/ArgumentsPage").then((m) => ({ default: m.ArgumentsPage })));
 const FullEditorPage = lazy(() => import("@/pages/FullEditorPage").then((m) => ({ default: m.FullEditorPage })));
 const ProjectsPage = lazy(() => import("@/pages/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
+const ProjectPage = lazy(() => import("@/pages/ProjectPage").then((m) => ({ default: m.ProjectPage })));
+const LibraryPage = lazy(() => import("@/pages/LibraryPage").then((m) => ({ default: m.LibraryPage })));
+const TemplatesPage = lazy(() => import("@/pages/TemplatesPage").then((m) => ({ default: m.TemplatesPage })));
+const NotFoundPage = lazy(() => import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const WorkbenchPage = lazy(() => import("@/pages/WorkbenchPage").then((m) => ({ default: m.WorkbenchPage })));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
@@ -54,8 +58,10 @@ function App() {
         <Route path="/matters" element={<MattersPage />} />
         <Route path="/matters/:id" element={<MatterDetailPage />} />
         {surface.projects && <Route path="/projects" element={<ProjectsPage />} />}
+        {surface.projects && <Route path="/projects/:id" element={<ProjectPage />} />}
         <Route path="/work/:kind/:id" element={<WorkbenchPage />} />
-        {surface.projects && <Route path="/library" element={<Navigate to="/work/library/me" replace />} />}
+        {surface.projects && <Route path="/library" element={<LibraryPage />} />}
+        {surface.projects && <Route path="/templates" element={<TemplatesPage />} />}
         <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/documents/:id" element={<DocumentDetailPage />} />
         <Route path="/documents/:id/history" element={<DocumentHistoryRedirect />} />
@@ -76,7 +82,14 @@ function App() {
         <Route path="/admin" element={<AdminPage />} />
         {/* The sign-in page itself shows whenever nobody is signed in; once signed in, /login means home. */}
         <Route path="/login" element={<Navigate to="/" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Old links to a screen this build switches off land on Home; any other unknown address says so. */}
+        {[
+          ...(surface.ask ? [] : ["/ask/*"]),
+          ...(surface.assistant ? [] : ["/chat/*", "/assistant"]),
+          ...(surface.projects ? [] : ["/projects/*", "/library", "/templates"]),
+          ...(surface.knowledge ? [] : ["/arguments"]),
+        ].map((path) => <Route key={path} path={path} element={<Navigate to="/" replace />} />)}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       )}
       </Suspense>

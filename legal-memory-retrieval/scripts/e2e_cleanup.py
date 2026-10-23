@@ -11,7 +11,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.config import settings  # noqa: E402
 from app.db.connection import connect  # noqa: E402
+from app.db.firm_context import use_firm  # noqa: E402
 
 PREFIX = "E2E-TMP"
 SAMPLES = ("E2E editor sample", "E2E privacy sample", "E2E review sample")
@@ -136,4 +138,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # The specs run in the default firm; with several firms on the database the ACL triggers need that firm's context.
+    with use_firm(settings.default_firm_id):
+        sys.exit(main())

@@ -93,8 +93,8 @@ test("a webhook endpoint is added, tested, and told when a matter opens", async 
     await page.getByTestId("webhook-endpoint").filter({ hasText: name }).getByTestId("webhook-log").click();
     await expect(page.getByTestId("webhook-delivery").filter({ hasText: "matter.create" }).first()).toContainText("Delivered (200)");
 
-    page.on("dialog", (d) => void d.accept());
     await page.getByTestId("webhook-endpoint").filter({ hasText: name }).getByTestId("webhook-delete").click();
+    await page.getByTestId("confirm-accept").click();
     await expect(page.getByTestId("webhook-endpoint").filter({ hasText: name })).toHaveCount(0);
     endpointId = null;
     await ctx.close();

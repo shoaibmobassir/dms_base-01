@@ -22,7 +22,7 @@ function size(bytes: number) {
  * Adds documents to the firm. The matter is always chosen by the person (or fixed by the
  * page they came from): a document is never filed into a matter by default.
  */
-export function UploadFlow({ onClose, matter: fixed }: { onClose: () => void; matter?: MatterOption | null }) {
+export function UploadFlow({ onClose, matter: fixed, folder }: { onClose: () => void; matter?: MatterOption | null; folder?: string | null }) {
   const [mode, setMode] = useState<"files" | "text">("files");
   const [matter, setMatter] = useState<MatterOption | null>(fixed ?? null);
 
@@ -36,7 +36,8 @@ export function UploadFlow({ onClose, matter: fixed }: { onClose: () => void; ma
 
         {fixed ? (
           <p className="text-sm">
-            Filing to <span className="font-medium">{fixed.matter_code}</span> · {fixed.title}
+            Filing to <span className="font-medium">{fixed.title}</span>
+            {folder ? <> › <span className="font-medium">{folder.split("/").join(" › ")}</span></> : <span className="text-muted-foreground"> (top level; the matter's folder rules may sort them)</span>}
           </p>
         ) : (
           <MatterPicker value={matter?.matter_id ?? null} onChange={setMatter} label="Matter (required)" status="Open" testId="upload-matter" />
@@ -63,13 +64,13 @@ export function UploadFlow({ onClose, matter: fixed }: { onClose: () => void; ma
           ))}
         </div>
 
-        {mode === "files" ? <FilesTab matter={matter} onClose={onClose} /> : <TextTab matter={matter} onClose={onClose} />}
+        {mode === "files" ? <FilesTab matter={matter} folder={fixed ? folder ?? undefined : undefined} onClose={onClose} /> : <TextTab matter={matter} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: () => void }) {
+function FilesTab({ matter, folder, onClose }: { matter: MatterOption | null; folder?: string; onClose: () => void }) {
   const { toast } = useApp();
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
@@ -110,6 +111,7 @@ function FilesTab({ matter, onClose }: { matter: MatterOption | null; onClose: (
     try {
       const result = await uploadToMatter(matter.matter_id, valid, {
         signal: abort.current.signal,
+        folderPrefix: folder,
         onProgress: (done, total) => { setSending(null); setProgress([done, total]); },
         onSending: (path, sent, total) => setSending(`Sending ${path.split("/").pop()}: ${Math.floor((sent / total) * 100)}%`),
         profile: said,

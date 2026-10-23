@@ -55,8 +55,11 @@ export function useWorkspaceUpload(kind: WorkspaceKind, id: string, onDone?: (do
         }
         await refresh();
         const uploaded = stored - failures.length - duplicates;
+        const where = folder ? ` to ${folder.split("/").pop()}` : "";
+        const firstName = (files.find((f) => !failures.some((x) => x.startsWith(f.name)))?.name) ?? "";
         const parts = [
-          uploaded > 0 ? `${uploaded} uploaded` : null,
+          // Name the file when there is one, so the person knows which went in and where.
+          uploaded === 1 && firstName ? `“${firstName}” uploaded${where}` : uploaded > 0 ? `${uploaded} files uploaded${where}` : null,
           links.length ? `${links.length} added from where ${links.length === 1 ? "it lives" : "they live"}` : null,
           duplicates ? `${duplicates} already here` : null,
         ].filter(Boolean);

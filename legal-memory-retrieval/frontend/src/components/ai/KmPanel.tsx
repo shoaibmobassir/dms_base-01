@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import { IfFeature } from "@/components/common/IfFeature";
 import { Link } from "react-router-dom";
 import type { KmPanel as KmPanelData } from "@/api/types";
@@ -49,7 +50,6 @@ export function KmPanel({
             {panel.matters.map((m) => (
               <li key={m.matter_id} data-testid="km-matter">
                 <Link to={`/matters/${m.matter_id}`} className="group block">
-                  <span className="block font-mono text-xs text-muted-foreground">{m.matter_code}</span>
                   <span className="block text-sm leading-snug group-hover:text-wine">{m.title}</span>
                   <span className="block text-xs text-muted-foreground">
                     {[m.client_name, m.status, m.lead && `Lead: ${m.lead}`].filter(Boolean).join(" · ")}
@@ -57,7 +57,7 @@ export function KmPanel({
                 </Link>
                 <span
                   className={cn(
-                    "mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide",
+                    "mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-medium",
                     m.relation === "asked" ? "bg-wine-soft text-wine" : "bg-secondary text-muted-foreground",
                   )}
                   title={m.why}
@@ -80,7 +80,7 @@ export function KmPanel({
                     <span>{d.title || d.document_id}</span>
                   </span>
                   <span className="block text-xs text-muted-foreground">
-                    {[d.document_type, d.doc_date, d.matter_code, d.page_number && `p. ${d.page_number}`].filter(Boolean).join(" · ")}
+                    {[d.document_type && !/^uploaded$/i.test(d.document_type) ? d.document_type : null, d.doc_date ? formatDate(d.doc_date) : null, d.page_number && `p. ${d.page_number}`].filter(Boolean).join(" · ")}
                   </span>
                   <span className="block text-xs text-muted-foreground">{d.why}</span>
                 </button>

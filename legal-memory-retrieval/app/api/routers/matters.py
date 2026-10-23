@@ -205,6 +205,7 @@ def matter_detail(
     params = {"matter_id": matter_id, "member_id": member_id}
     sql = f"""
         SELECT m.*, COALESCE(p.restricted, FALSE) AS restricted,
+               coalesce((SELECT ma.mode FROM matter_access ma WHERE ma.matter_id = m.matter_id), 'open') AS access_mode,
                p.classification, p.allowed_members AS acl_members,
                c.client_number,
                -- The conflict check on record and where it stands (a pending matter waits on it).
@@ -267,6 +268,10 @@ def matter_detail(
         from app import feed
 
         matter["following"] = feed.is_following(conn, member_id, "matter", matter_id)
+        from app.firm.matters import filing_block
+
+        # Why nothing can be filed here right now (pending intake, closed and read-only), so the page does not offer it.
+        matter["filing_block"] = filing_block(conn, matter_id)
     return {"service": SERVICE, "matter": matter, "team": team, "documents": docs, "my_level": my_level, "abilities": able,
             "profile_sections": profile}
 

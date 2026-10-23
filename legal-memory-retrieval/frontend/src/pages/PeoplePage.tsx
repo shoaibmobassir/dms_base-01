@@ -84,7 +84,7 @@ export function PeoplePage() {
                 { key: "practice", secondary: true, header: "Practice", render: (p) => <span className="text-sm text-muted-foreground">{p.practice_areas.join(", ") || "—"}</span> },
                 {
                   key: "current",
-                  header: "Open matters",
+                  header: "Open matters you can see",
                   align: "right",
                   render: (p) => <span className="text-sm tabular-nums">{p.current_matters ?? "—"}</span>,
                 },

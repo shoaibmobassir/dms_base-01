@@ -9,7 +9,7 @@ import { AskComposer } from "@/components/ai/AskComposer";
 import { DocumentPanelProvider, useDocumentPanel } from "@/components/ai/DocumentPanelDrawer";
 import { KmPanel } from "@/components/ai/KmPanel";
 import { MatterBrief } from "@/components/ai/MatterBrief";
-import { ErrorState, Eyebrow, Icon, SectionLabel } from "@/components/common/primitives";
+import { ErrorState, Icon, SectionLabel } from "@/components/common/primitives";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,7 @@ function RecentQuestions({
   onPick: (item: AskHistoryItem) => void;
   limit?: number;
 }) {
-  const { identityKey } = useApp();
+  const { identityKey, toast } = useApp();
   const queryClient = useQueryClient();
   const key = [identityKey, "ask-history"];
   const [confirmClear, setConfirmClear] = useState(false);
@@ -54,12 +54,12 @@ function RecentQuestions({
         <SectionLabel>Recent questions</SectionLabel>
         {confirmClear ? (
           <span className="flex items-center gap-2 text-xs">
-            <span className="text-muted-foreground">Delete all?</span>
+            <span className="text-muted-foreground">Delete all {history.data?.items.length} saved answers? This cannot be undone.</span>
             <button
               type="button"
               onClick={() => {
                 setConfirmClear(false);
-                void deleteAskHistory().then(refresh);
+                void deleteAskHistory().then(refresh).then(() => toast("All saved answers deleted"));
               }}
               className="font-semibold text-destructive hover:underline"
               data-testid="ask-history-clear-confirm"
@@ -105,10 +105,10 @@ function RecentQuestions({
                 type="button"
                 aria-label={`Remove “${h.query}” from recent questions`}
                 title="Remove"
-                onClick={() => void deleteAskHistory(h.id).then(refresh)}
-                className="mr-1 mt-1.5 rounded p-1 text-muted-foreground/70 hover:bg-background hover:text-foreground"
+                onClick={() => void deleteAskHistory(h.id).then(refresh).then(() => toast("Removed from recent questions"))}
+                className="mr-1 mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
               >
-                <Icon name="close" style={{ fontSize: 14 }} />
+                <Icon name="close" style={{ fontSize: 16 }} />
               </button>
             </li>
           );
@@ -179,10 +179,9 @@ function AskView() {
     return (
       <div className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col justify-center px-6 py-8">
         <div className="mb-8 text-center">
-          <Eyebrow className="mb-4">Ask the Firm</Eyebrow>
           <h1 className="font-display text-5xl text-ink">What would you like to know?</h1>
           <p className="mt-4 text-muted-foreground">
-            Answers are drawn only from matters and documents you are authorised to access, and every claim links to its source.
+            Ask the Firm answers only from the matters and documents you can open, and every statement links to its source.
           </p>
         </div>
         <AskComposer large examples={ideas} scopeLabel={scope ?? undefined} scopeType={scopeType} />
@@ -224,9 +223,7 @@ function AskView() {
                 <Icon name="subdirectory_arrow_right" style={{ fontSize: 15 }} />
                 <span className="truncate">In reply to: {ask.result.follow_up_query}</span>
               </Link>
-            ) : (
-              <Eyebrow className="mb-3">Ask the Firm</Eyebrow>
-            )}
+            ) : null}
             <h1 className="max-w-2xl text-balance font-display text-2xl leading-tight text-ink sm:text-[32px]" data-testid="ask-question">
               {questionText || "…"}
             </h1>
@@ -238,7 +235,8 @@ function AskView() {
           {ask.phase === "error" && (
             <ErrorState
               title="The answer could not be produced"
-              description={ask.error ?? "Unknown error"}
+              description="The firm's search did not finish. Your question is kept above: try again now, or in a few minutes."
+              details={ask.error && ask.error !== "Unknown error" ? ask.error : undefined}
               onRetry={() => setRunKey((k) => k + 1)}
             />
           )}
@@ -246,18 +244,18 @@ function AskView() {
             <div>
               {ask.fromCache && (
                 <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span data-testid="ask-from-cache">Saved answer — not re-run against the model.</span>
+                  <span data-testid="ask-from-cache">This is a saved answer: the firm's records were not searched again.</span>
                   <button
                     type="button"
                     className="font-medium text-wine hover:underline"
                     data-testid="ask-refresh"
                     onClick={() => setRunKey((k) => k + 1)}
                   >
-                    Refresh
+                    Ask again
                   </button>
                 </div>
               )}
-              <AIAnswer result={ask.result} />
+              <AIAnswer result={ask.result} onRetry={() => setRunKey((k) => k + 1)} />
               {!ask.result.abstained && (
                 <div className="mt-6">
                   <AnswerActions result={ask.result} question={questionText} />

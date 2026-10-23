@@ -1,5 +1,7 @@
+import { TeamChooser } from "@/components/matter/MatterEditors";
+import { can, useMyAccess } from "@/api/access";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/api/client";
 import { firmError } from "@/api/firm";
@@ -14,7 +16,7 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApp } from "@/context/AppContext";
-import { dueLabel, formatDate } from "@/lib/format";
+import { dueLabel, formatDate, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // Mirrors app/firm/calendar.py (plan 17, P3).
@@ -63,7 +65,8 @@ function isoDay(d: Date) {
 }
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const dayOf = (it: CalItem) => (it.all_day ? it.start.slice(0, 10) : isoDay(new Date(it.start)));
-const isOverdue = (it: CalItem) => it.source === "deadline" && it.status === "open" && dueLabel(it.start).endsWith("ago");
+// Missed: an open court date or deadline whose day (the firm's day) has passed. "Yesterday" is missed too.
+const isOverdue = (it: CalItem) => it.source === "deadline" && it.status === "open" && dayOf(it) < todayISO();
 const timeOf = (it: CalItem) => (it.all_day ? "" : new Date(it.start).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }));
 
 function tone(it: CalItem) {
@@ -78,17 +81,25 @@ export function CalendarPage() {
   const { identityKey } = useApp();
   const isMd = useMediaQuery("(min-width: 768px)");
   const [view, setView] = useState<View>("list");
-  const [scope, setScope] = useState<Scope>("firm");
+  // A lawyer's own dates first; the team, a matter or the whole firm are one click away.
+  const [scope, setScope] = useState<Scope>("mine");
   const [matterId, setMatterId] = useState("");
   const [status, setStatus] = useState<(typeof STATUS)[number]>("open");
   const [cursor, setCursor] = useState(() => new Date());
   const [open, setOpen] = useState<CalItem | null>(null);
   const [creating, setCreating] = useState<"event" | "deadline" | null>(null);
   const [subscribing, setSubscribing] = useState(false);
+  const myAccess = useMyAccess();
+  const mayAdd = can(myAccess.data, "content.edit");
 
+  // ?missed=1: only the missed dates, all of them.
+  const [params, setParams] = useSearchParams();
+  const missedOnly = params.get("missed") === "1" && view === "list";
   // The range the view needs: a wide window for the list, the visible grid otherwise.
   const range = useMemo(() => {
     const today = new Date();
+    // Missed only: as far back as the server allows (400 days), up to yesterday. The ordinary list: two months back.
+    if (view === "list" && missedOnly) return { from: isoDay(addDays(today, -399)), to: isoDay(today) };
     if (view === "list") return { from: isoDay(addDays(today, -60)), to: isoDay(addDays(today, 330)) };
     if (view === "week") {
       const monday = addDays(cursor, -((cursor.getDay() + 6) % 7));
@@ -97,7 +108,7 @@ export function CalendarPage() {
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
     const start = addDays(first, -((first.getDay() + 6) % 7));
     return { from: isoDay(start), to: isoDay(addDays(start, 41)) };
-  }, [view, cursor]);
+  }, [view, cursor, missedOnly]);
 
   const enabled = Boolean(identityKey) && (scope !== "matter" || Boolean(matterId));
   const cal = useQuery({
@@ -108,8 +119,8 @@ export function CalendarPage() {
     enabled,
   });
   const rows = useMemo(
-    () => (cal.data ?? []).filter((it) => status === "all" || it.status === status),
-    [cal.data, status],
+    () => (cal.data ?? []).filter((it) => (missedOnly ? isOverdue(it) : status === "all" || it.status === status)),
+    [cal.data, status, missedOnly],
   );
   const query = { ...cal, data: cal.data ? rows : undefined } as typeof cal;
   const unconfirmed = rows.filter((r) => r.confirmed === false).length;
@@ -119,13 +130,15 @@ export function CalendarPage() {
       <PageHeader
         compact
         title="Calendar"
-        count={cal.data ? `${rows.length} ${rows.length === 1 ? "item" : "items"}` : undefined}
+        count={cal.data ? `${rows.length} ${rows.length === 1 ? "item" : "items"} · ${{ mine: "yours", team: "your team's", matter: "one matter", firm: "the whole firm" }[scope]}${status === "all" ? "" : ` · ${status}`}` : undefined}
         subtitle="Court dates, deadlines and meetings across the matters you can access."
         actions={
           <>
-            <Action icon="event" onClick={() => setCreating("event")} testId="calendar-new-event">New event</Action>
-            <Action icon="gavel" onClick={() => setCreating("deadline")} testId="calendar-new-deadline">New court date</Action>
-            <Action icon="rss_feed" onClick={() => setSubscribing(true)} testId="calendar-subscribe">Subscribe</Action>
+            {/* People whose roles allow no new content (read-only) add nothing here either. */}
+            {mayAdd && <Action icon="event" onClick={() => setCreating("event")} testId="calendar-new-event">New event</Action>}
+            {mayAdd && <Action icon="gavel" onClick={() => setCreating("deadline")} testId="calendar-new-deadline">New court date</Action>}
+            {/* Subscribing is set up once from a computer; on a phone it only takes room above the dates. */}
+            <span className="hidden sm:contents"><Action icon="rss_feed" onClick={() => setSubscribing(true)} testId="calendar-subscribe">Subscribe</Action></span>
           </>
         }
       />
@@ -155,13 +168,19 @@ export function CalendarPage() {
         )}
       </div>
 
+      {missedOnly && (
+        <p className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm" data-testid="calendar-missed-only">
+          Showing only missed court dates and deadlines.
+          <button type="button" className="font-semibold text-wine hover:underline" onClick={() => setParams((p) => { p.delete("missed"); return p; })}>Show everything</button>
+        </p>
+      )}
       {scope === "matter" && !matterId ? (
         <EmptyState icon="gavel" title="Choose a matter" />
       ) : (
         <QueryState query={query} isEmpty={(r) => r.length === 0 && view === "list"}
-          empty={<EmptyState icon="event" title="Nothing here" description="Nothing matches this view within your access scope." />}>
+          empty={<EmptyState icon="event" title={missedOnly ? "Nothing missed" : "Nothing here"} description={missedOnly ? "Every past court date and deadline you can see is done." : "Nothing in this view on the matters you can open."} />}>
           {(items) =>
-            view === "list" ? <ListView rows={items} onOpen={setOpen} /> :
+            view === "list" ? <ListView rows={items} onOpen={setOpen} onMissedOnly={missedOnly ? undefined : () => setParams((p) => { p.set("missed", "1"); return p; })} /> :
             view === "week" ? <WeekView rows={items} cursor={cursor} setCursor={setCursor} onOpen={setOpen} /> :
             isMd
               ? <MonthGrid rows={items} cursor={cursor} setCursor={setCursor} onOpen={setOpen} />
@@ -196,14 +215,23 @@ function Segmented<T extends string>({ value, onChange, options, labels, testId 
 function Badges({ it }: { it: CalItem }) {
   return (
     <>
-      {it.confirmed === false && <span className="ml-1.5 rounded bg-warning-soft px-1 text-xs font-semibold uppercase text-warning-ink" data-testid="badge-unconfirmed">unconfirmed</span>}
+      {it.confirmed === false && <span className="ml-1.5 rounded bg-warning-soft px-1 text-xs font-medium text-warning-ink" data-testid="badge-unconfirmed">Not yet confirmed</span>}
       {it.restricted && <Icon name="shield_lock" className="ml-1 align-middle text-muted-foreground" style={{ fontSize: 13 }} />}
     </>
   );
 }
 
-function ListView({ rows, onOpen }: { rows: CalItem[]; onOpen: (it: CalItem) => void }) {
+function ListView({ rows, onOpen, onMissedOnly }: { rows: CalItem[]; onOpen: (it: CalItem) => void; onMissedOnly?: () => void }) {
+  const missed = rows.filter(isOverdue).length;
   return (
+    <div className="space-y-3">
+    {missed > 0 && (
+      <p className="text-sm font-medium text-destructive" data-testid="calendar-missed">
+        <Icon name="error" className="mr-1 align-[-3px]" style={{ fontSize: 17 }} aria-hidden />
+        {missed === 1 ? "1 deadline was missed and is still open." : `${missed} deadlines were missed and are still open.`} Mark each done, or move its date.
+        {onMissedOnly && <button type="button" className="mt-1 block font-semibold text-wine hover:underline sm:ml-1.5 sm:mt-0 sm:inline" onClick={onMissedOnly}>Show only missed, including older</button>}
+      </p>
+    )}
     <DataTable
       testId="deadlines-table"
       rows={rows}
@@ -216,10 +244,13 @@ function ListView({ rows, onOpen }: { rows: CalItem[]; onOpen: (it: CalItem) => 
           width: 160,
           render: (d) => (
             <div>
-              <div className={cn("text-sm tabular-nums", isOverdue(d) ? "text-destructive" : "text-foreground")}>
+              <div className={cn("flex items-center gap-1 pl-0.5 text-sm tabular-nums", isOverdue(d) ? "text-destructive" : "text-foreground")}>
+                {isOverdue(d) && <Icon name="error" className="shrink-0" style={{ fontSize: 15 }} aria-hidden />}
                 {formatDate(dayOf(d))} {timeOf(d) && <span className="text-muted-foreground">{timeOf(d)}</span>}
               </div>
-              <div className="text-xs text-muted-foreground">{dueLabel(dayOf(d))}</div>
+              <div className={cn("text-xs", isOverdue(d) ? "font-medium text-destructive" : "text-muted-foreground")}>
+                {isOverdue(d) ? `Missed, ${dueLabel(dayOf(d))}` : dueLabel(dayOf(d))}
+              </div>
             </div>
           ),
         },
@@ -229,6 +260,7 @@ function ListView({ rows, onOpen }: { rows: CalItem[]; onOpen: (it: CalItem) => 
           render: (d) => (
             <div>
               <div className="text-foreground">{d.title}<Badges it={d} /></div>
+              {d.matter_id && <div className="truncate text-xs text-muted-foreground md:hidden">{d.matter_title}</div>}
               <div className="text-xs capitalize text-muted-foreground">{d.kind.replace(/_/g, " ")}{d.source === "event" ? " · event" : ""}</div>
             </div>
           ),
@@ -238,10 +270,7 @@ function ListView({ rows, onOpen }: { rows: CalItem[]; onOpen: (it: CalItem) => 
           secondary: true,
           header: "Matter",
           render: (d) => d.matter_id ? (
-            <div>
-              <div className="font-mono-id text-xs text-muted-foreground">{d.matter_code}</div>
-              <div className="text-sm">{d.matter_title}</div>
-            </div>
+            <div className="text-sm" title={d.matter_code ? `Reference ${d.matter_code}` : undefined}>{d.matter_title ?? d.matter_code}</div>
           ) : <span className="text-sm text-muted-foreground">Personal</span>,
         },
         { key: "court", secondary: true, header: "Where", render: (d) => <span className="text-sm text-muted-foreground">{d.location || "—"}</span> },
@@ -249,6 +278,7 @@ function ListView({ rows, onOpen }: { rows: CalItem[]; onOpen: (it: CalItem) => 
         { key: "status", header: "Status", align: "right", render: (d) => <StatusLabel status={d.status === "done" ? "Resolved" : "Open"} /> },
       ]}
     />
+    </div>
   );
 }
 
@@ -269,10 +299,16 @@ function Nav({ label, onPrev, onNext, onToday }: { label: string; onPrev: () => 
 
 function Chip({ it, onOpen }: { it: CalItem; onOpen: (it: CalItem) => void }) {
   return (
-    <button type="button" onClick={() => onOpen(it)} title={`${it.title}${it.matter_code ? ` · ${it.matter_code}` : ""}`}
-      className={cn("block w-full truncate rounded px-1.5 py-0.5 text-left text-xs", tone(it))} data-testid="calendar-chip">
-      {timeOf(it) && <span className="mr-1 tabular-nums">{timeOf(it)}</span>}
-      {it.confirmed === false && "⚠ "}{it.title}
+    <button type="button" onClick={() => onOpen(it)}
+      title={`${isOverdue(it) ? "Missed: " : ""}${it.title}${it.matter_title ? ` · ${it.matter_title}` : it.matter_code ? ` · ${it.matter_code}` : ""}`}
+      aria-label={`${isOverdue(it) ? "Missed. " : ""}${it.confirmed === false ? "Unconfirmed. " : ""}${it.title}${it.matter_title ? `, ${it.matter_title}` : ""}`}
+      className={cn("flex w-full items-start gap-1 rounded px-1.5 py-1 text-left text-xs", tone(it))} data-testid="calendar-chip">
+      {isOverdue(it) && <Icon name="error" className="mt-px shrink-0" style={{ fontSize: 13 }} aria-hidden />}
+      {it.confirmed === false && <Icon name="help" className="mt-px shrink-0" style={{ fontSize: 13 }} aria-hidden />}
+      <span className="line-clamp-2 min-w-0">
+        {timeOf(it) && <span className="mr-1 tabular-nums">{timeOf(it)}</span>}
+        {it.title}
+      </span>
     </button>
   );
 }
@@ -415,6 +451,11 @@ function ItemDialog({ item, onClose }: { item: CalItem; onClose: () => void }) {
             </button>
           )}
           {item.notes && <p className="whitespace-pre-wrap text-muted-foreground">{item.notes}</p>}
+          {isOverdue(item) && (
+            <p className="flex items-center gap-1.5 font-medium text-destructive" data-testid="item-missed">
+              <Icon name="error" style={{ fontSize: 16 }} /> Missed: this was due {dueLabel(dayOf(item))}. Mark it done if it was kept, or move its date.
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             {item.owner_name ? `Owner: ${item.owner_name}. ` : ""}
             {item.confirmed === true && item.confirmed_by ? `Confirmed by ${item.confirmed_by}.` : ""}
@@ -437,8 +478,9 @@ function ItemDialog({ item, onClose }: { item: CalItem; onClose: () => void }) {
                     Move
                   </Button>
                   <Button size="sm" variant="outline" disabled={busy}
+                    title={item.status === "done" ? "Put it back on the list of open dates" : "It leaves the open deadlines of the matter"}
                     onClick={() => void run(() => apiFetch(base, json("PATCH", { status: item.status === "done" ? "open" : "done" })),
-                      item.status === "done" ? "Reopened" : "Marked done").then((ok) => ok && onClose())}>
+                      item.status === "done" ? `“${item.title}” reopened` : `“${item.title}” marked done`).then((ok) => ok && onClose())}>
                     {item.status === "done" ? "Reopen" : "Mark done"}
                   </Button>
                 </>
@@ -446,8 +488,12 @@ function ItemDialog({ item, onClose }: { item: CalItem; onClose: () => void }) {
               {!isDeadline && (
                 <Button size="sm" variant="outline" className="text-destructive" disabled={busy}
                   onClick={async () => {
-                    if (await confirm({ title: "Delete this event?", description: "Attendees will no longer see it.", confirmLabel: "Delete event" }))
-                      void run(() => apiFetch(base, json("DELETE")), "Event deleted").then((ok) => ok && onClose());
+                    if (await confirm({
+                      title: `Delete “${item.title}”?`,
+                      description: `${formatDate(dayOf(item))}${item.attendees && item.attendees.length ? ". The other people on it will no longer see it" : ""}. This cannot be undone.`,
+                      confirmLabel: "Delete event",
+                    }))
+                      void run(() => apiFetch(base, json("DELETE")), `“${item.title}” deleted`).then((ok) => ok && onClose());
                   }}>
                   Delete
                 </Button>
@@ -473,6 +519,8 @@ export function CreateDialog({ kind, onClose, defaultMatter }: { kind: "event" |
   const [type, setType] = useState(kind === "event" ? "meeting" : "filing");
   const [location, setLocation] = useState("");
   const [attendees, setAttendees] = useState<string[]>([]);
+  const endsBeforeStart = kind === "event" && !allDay && end <= start;
+  const inThePast = day < isoDay(new Date());
   const submit = async () => {
     const ok = kind === "event"
       ? await run(() => apiFetch("/api/calendar/events", json("POST", {
@@ -511,7 +559,9 @@ export function CreateDialog({ kind, onClose, defaultMatter }: { kind: "event" |
                 </select>
               )}
             </Field>
-            <Field label="Date">{(f) => <input {...f} type="date" className={inputCls} value={day} onChange={(e) => setDay(e.target.value)} data-testid="calendar-create-date" />}</Field>
+            <Field label="Date" hint={inThePast ? (kind === "deadline" ? "This date has already passed: it will show as missed." : "This date has passed.") : undefined}>
+              {(f) => <input {...f} type="date" className={inputCls} value={day} onChange={(e) => setDay(e.target.value)} data-testid="calendar-create-date" />}
+            </Field>
           </div>
           {kind === "event" && (
             <>
@@ -519,16 +569,10 @@ export function CreateDialog({ kind, onClose, defaultMatter }: { kind: "event" |
               {!allDay && (
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Starts">{(f) => <input {...f} type="time" className={inputCls} value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
-                  <Field label="Ends">{(f) => <input {...f} type="time" className={inputCls} value={end} onChange={(e) => setEnd(e.target.value)} />}</Field>
+                  <Field label="Ends" error={endsBeforeStart ? "Ends before it starts." : undefined}>{(f) => <input {...f} type="time" className={inputCls} value={end} onChange={(e) => setEnd(e.target.value)} />}</Field>
                 </div>
               )}
-              <Field label="Attendees" hint="Hold Ctrl or ⌘ to choose several.">
-                {(f) => (
-                  <select {...f} multiple className={`${inputCls} h-24`} value={attendees} onChange={(e) => setAttendees([...e.target.selectedOptions].map((o) => o.value))}>
-                    {(people.data ?? []).map((p) => <option key={p.member_id} value={p.member_id}>{p.name}</option>)}
-                  </select>
-                )}
-              </Field>
+              <TeamChooser people={people.data ?? []} value={attendees} onChange={setAttendees} label="Who else is invited (optional)" testId="calendar-attendees" />
             </>
           )}
           <Field label={kind === "event" ? "Location" : "Court or forum"} hint="Optional.">
@@ -537,7 +581,9 @@ export function CreateDialog({ kind, onClose, defaultMatter }: { kind: "event" |
           {error && <p className="text-destructive" data-testid="form-error">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
-            <Button disabled={busy || !title.trim() || (kind === "deadline" && !matterId)} onClick={() => void submit()} data-testid="calendar-create-save">Add</Button>
+            <Button disabled={busy || !title.trim() || endsBeforeStart || (kind === "deadline" && !matterId)} onClick={() => void submit()} data-testid="calendar-create-save">
+              {kind === "event" ? "Add event" : "Add court date"}
+            </Button>
           </div>
         </div>
       </DialogContent>

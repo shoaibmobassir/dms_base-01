@@ -28,6 +28,7 @@ module.exports = {
         ink: "var(--ink)",
         wine: {
           DEFAULT: "var(--wine)",
+          fill: "var(--wine-fill)",
           soft: "var(--wine-soft)",
         },
         background: "var(--background)",
@@ -63,6 +64,7 @@ module.exports = {
         highlight: "var(--highlight)",
         success: { DEFAULT: "var(--success)", soft: "var(--success-soft)", ink: "var(--success-ink)" },
         warning: { DEFAULT: "var(--warning)", soft: "var(--warning-soft)", ink: "var(--warning-ink)" },
+        folder: "var(--folder)",
         info: { DEFAULT: "var(--info)", soft: "var(--info-soft)" },
         border: "var(--border)",
         input: "var(--input)",

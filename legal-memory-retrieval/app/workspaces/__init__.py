@@ -67,7 +67,7 @@ def require_document(conn, actor: str | None, document_id: str, needed: str, via
 def container_label(conn, kind: str, container_id: str) -> str:
     if kind == "matter":
         row = one(conn, "SELECT matter_code, title FROM matters WHERE matter_id = %s", (container_id,))
-        return f"{row['matter_code']} — {row['title']}" if row else container_id
+        return row["title"] if row else container_id  # people know a matter by its name; the number is on its page
     if kind == "project":
         row = one(conn, "SELECT title FROM projects WHERE project_id = %s", (container_id,))
         return row["title"] if row else container_id

@@ -78,7 +78,7 @@ test("a saved email is filed once, with its attachment, and reads as a conversat
 
     await page.getByTestId("email-message").first().getByTestId("email-open").click();
     await expect(page).toHaveURL(new RegExp(`/documents/${first.document_id}`));
-    await page.getByRole("button", { name: "Details", exact: true }).click();
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
     const card = page.getByTestId("email-card");
     await expect(card).toContainText("Priya Rao <priya@acme.example>");
     await expect(card.getByTestId("email-card-thread")).toHaveCount(1);

@@ -131,6 +131,9 @@ DECLARE
     ];
 BEGIN
     FOREACH t IN ARRAY tenant_tables LOOP
+        IF to_regclass(format('public.%I', t)) IS NULL THEN
+            CONTINUE;
+        END IF;
         EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON %I (firm_id)', 'idx_' || t || '_firm', t);
     END LOOP;
 END $$;
@@ -197,5 +200,10 @@ DROP INDEX IF EXISTS uq_retention_schedules_default;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_retention_schedules_default ON retention_schedules (firm_id, is_default) WHERE is_default;
 DROP INDEX IF EXISTS uq_retention_schedules_name;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_retention_schedules_name ON retention_schedules (firm_id, lower(name));
-ALTER TABLE docs_files DROP CONSTRAINT IF EXISTS docs_files_filename_key;
-CREATE UNIQUE INDEX IF NOT EXISTS docs_files_filename_uq ON docs_files (firm_id, filename);
+DO $$
+BEGIN
+    IF to_regclass('public.docs_files') IS NOT NULL THEN
+        ALTER TABLE docs_files DROP CONSTRAINT IF EXISTS docs_files_filename_key;
+        CREATE UNIQUE INDEX IF NOT EXISTS docs_files_filename_uq ON docs_files (firm_id, filename);
+    END IF;
+END $$;

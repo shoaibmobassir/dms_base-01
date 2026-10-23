@@ -65,7 +65,7 @@ test("a document's details are set at upload and edited on its page", async ({ p
       { document_type: "Pleading", status: "Draft", doc_date: "2026-03-14", profile: { court_filing_ref: `DIARY ${s.stamp}` } }, "Pleadings/Ours");
     await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), s.partner);
     await page.goto(`/ui/documents/${doc}`);
-    await page.getByRole("button", { name: "Details", exact: true }).click();
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
     const panel = page.getByTestId("document-profile");
     await expect(panel.getByTestId("document-class")).toHaveText("Pleading");
     await expect(panel.getByTestId("document-status")).toHaveText("Draft");

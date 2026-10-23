@@ -95,7 +95,7 @@ export function SearchPage() {
 
       {q.length >= 2 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
-          <div className="-mb-px flex flex-wrap gap-1" role="tablist" aria-label="Kind of result">
+          <div className="-mb-px flex gap-1 max-sm:w-full max-sm:overflow-x-auto max-sm:[&>*]:shrink-0 sm:flex-wrap" role="tablist" aria-label="Kind of result">
             <TabButton active={tab === "all"} onClick={() => set({ kind: "all" })} testId="search-tab-all">
               All {!loading && <Count n={total} capped={false} />}
             </TabButton>
@@ -224,9 +224,9 @@ function ResultList({ rows, onOpen }: { rows: SearchResult[]; onOpen: (to: strin
                 {r.snippet && r.match_kind === "content" && <Highlighted text={r.snippet} />}
                 <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                   {r.subtitle && <span>{r.kind === "email" ? `From ${r.subtitle}` : r.subtitle}</span>}
-                  {r.meta && <span className={r.kind === "document" || r.kind === "email" ? "font-mono-id" : undefined}>{r.meta}</span>}
+                  {r.meta && <span>{r.meta}</span>}
                   {r.kind === "email" && r.code && <span>{formatDate(r.code)}</span>}
-                  {r.status && <span className="uppercase tracking-wide">{r.status}</span>}
+                  {r.status && <span>{r.status}</span>}
                 </div>
               </div>
             </div>

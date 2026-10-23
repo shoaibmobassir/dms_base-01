@@ -29,6 +29,9 @@ export function authHeaders(): Record<string, string> {
 /** Fired when the API says the caller is no longer signed in (session expired or revoked). */
 export const UNAUTHORIZED_EVENT = 'precentis:unauthorized'
 
+/** Fired after any successful change, so what counts things for the person (bell, Updates, Home) refreshes. */
+export const CHANGED_EVENT = 'precentis:changed'
+
 export class ApiError extends Error {
   status: number
   body: string
@@ -63,6 +66,9 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
   if (!res.ok) {
     if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
     throw new ApiError(res.status, await res.text())
+  }
+  if ((options.method ?? 'GET').toUpperCase() !== 'GET' && !path.startsWith('/api/me/feed/seen')) {
+    window.dispatchEvent(new Event(CHANGED_EVENT))
   }
   if (res.status === 204) return undefined as T
   const text = await res.text()

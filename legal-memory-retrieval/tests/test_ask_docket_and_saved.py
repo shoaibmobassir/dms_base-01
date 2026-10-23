@@ -200,3 +200,24 @@ def test_saved_answer_dropped_when_acl_lost(client, walls, seeded):
         })
     res = client.get(f"/api/answers/saved?q={question}", headers=as_member(w.outsider))
     assert res.status_code == 404
+
+
+def test_an_answer_withheld_because_it_could_not_be_checked_is_never_replayed(client, seeded, monkeypatch):
+    """Owner decision: unchecked answers are withheld. Asking again must check again, not show the old refusal."""
+    question = f"Withheld answer replay test {uuid.uuid4()}"
+    withheld = {"answer": "", "key_finding": "", "status": "unverified", "reason": "verifier_unavailable", "abstained": True,
+                "provider": "records", "citations": [], "span_citations": [], "sources": [], "people": [], "hits": []}
+    with connect() as conn:
+        ask_answers.save(conn, "MEM-00001", question, None, withheld)
+    calls = {"n": 0}
+
+    def _fresh(*_a, **_k):
+        calls["n"] += 1
+        return {"answer": "Checked again.", "key_finding": "", "status": "answered", "abstained": False, "citations": [],
+                "span_citations": [], "sources": [], "people": [], "hits": []}
+
+    monkeypatch.setattr("app.api.routers.answers.ask_the_firm", _fresh)  # the name the router calls
+    res = client.post("/api/answers", json={"query": question}, headers=as_member("MEM-00001"))
+    assert calls["n"] == 1, "a withheld answer must not be replayed as a saved answer"
+    assert res.status_code == 200, res.text
+    assert res.json().get("saved") is not True

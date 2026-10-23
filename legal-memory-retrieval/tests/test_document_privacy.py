@@ -176,8 +176,9 @@ def test_auditor_reads_are_audited(client, cast, doc):
     assert client.get(f"/api/documents/{doc}/text", headers=as_member(cast["auditor"])).status_code == 200
     assert client.get(f"/api/editor/documents/{doc}", headers=as_member(cast["auditor"])).status_code == 200
     after = _rows("SELECT count(*) AS n FROM audit_events WHERE action = 'document.privileged_read' AND object_id = %s", (doc,))[0]["n"]
-    assert after >= before + 2
-    # ...but they only read: no editing, no changing who sees it.
+    assert after == before + 1                     # opening it makes several requests: one look, one audit entry
+    # ...but they only read: no editing, no changing who sees it, no comments on someone's private file.
+    assert client.post(f"/api/editor/documents/{doc}/comments", json={"body": "noted"}, headers=as_member(cast["auditor"])).status_code == 403
     assert client.post(f"/api/editor/documents/{doc}/lock", headers=as_member(cast["auditor"])).status_code == 403
     assert _privacy(client, doc, cast["auditor"], "matter").status_code == 403
     # The owner's own reads are not "privileged".
@@ -368,8 +369,17 @@ def test_an_archived_document_is_reachable_by_nobody_until_restored(client, cast
     assert client.get("/api/documents/archived", headers=as_member(cast["lead"])).status_code == 403
     listed = client.get("/api/documents/archived", headers=as_member(ADMIN)).json()["items"]
     assert any(d["document_id"] == doc and d["archive_reason"] == "Filed in error" for d in listed)
-    assert client.post(f"/api/documents/{doc}/restore", headers=as_member(cast["lead"])).status_code == 403
+    # Someone who did not archive it cannot restore it; the person who did can undo their own step.
+    assert client.post(f"/api/documents/{doc}/restore", headers=as_member(cast["author"])).status_code == 403
+    assert client.post(f"/api/documents/{doc}/restore", headers=as_member(cast["stranger"])).status_code in (403, 404)
+    assert client.post(f"/api/documents/{doc}/restore", headers=as_member(cast["lead"])).status_code == 200
+    for who in ("author", "lead", "stranger"):
+        assert _all(_reach(client, cast, doc, cast[who])), who
+
+    # Archived again, an administrator restores it as before.
+    assert client.post(f"/api/documents/{doc}/archive", json={"reason": "Filed in error again"}, headers=as_member(cast["lead"])).status_code == 200
     assert client.post(f"/api/documents/{doc}/restore", headers=as_member(ADMIN)).status_code == 200
+    assert client.post(f"/api/documents/{doc}/restore", headers=as_member(cast["lead"])).status_code == 403  # nothing of theirs to undo
 
     for who in ("author", "lead", "stranger"):
         assert _all(_reach(client, cast, doc, cast[who])), who

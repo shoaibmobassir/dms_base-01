@@ -2,7 +2,8 @@
 
 Archiving compiles an empty visibility list (migration 20261003d), so the document disappears from
 lists, search and retrieval for everyone. People with manage access to the document archive it;
-only a firm administrator (``users.manage``) sees the archive and restores from it.
+a firm administrator (``users.manage``) sees the archive and restores from it, and the person who archived a
+document can put it back (an undo for their own step).
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ class ArchiveError(Exception):
 
 
 def _doc(conn, document_id: str) -> dict:
-    row = conn.execute("SELECT document_id, matter_id, title, current_version_id, archived_at FROM documents WHERE document_id = %s",
+    row = conn.execute("SELECT document_id, matter_id, title, current_version_id, archived_at, archived_by FROM documents WHERE document_id = %s",
                        (document_id,)).fetchone()
     if row is None:
         raise ArchiveError(404, "Document not found or access denied")
@@ -69,8 +70,10 @@ def _require_admin(conn, member_id: str | None) -> None:
 
 
 def restore_document(conn, member_id: str | None, document_id: str) -> dict[str, Any]:
-    _require_admin(conn, member_id)
     doc = _doc(conn, document_id)
+    # Whoever archived it may undo it; anyone else needs the administrator's right (and learns nothing else).
+    if member_id is None or doc.get("archived_by") != member_id or doc["archived_at"] is None:
+        _require_admin(conn, member_id)
     if doc["archived_at"] is None:
         raise ArchiveError(409, "This document is not archived")
     conn.execute("UPDATE documents SET archived_at = NULL, archived_by = NULL, archive_reason = NULL WHERE document_id = %s", (document_id,))

@@ -68,12 +68,20 @@ def my_work(conn, member_id: str | None) -> dict[str, Any]:
             ORDER BY next_due NULLS LAST, m.title LIMIT 50""", params).fetchall()
     mine = [m["matter_id"] for m in matters]
     due = conn.execute(
-        f"""SELECT cd.deadline_id, cd.matter_id, m.matter_code, cd.title, cd.kind, cd.due_date, cd.owner_member_id,
+        f"""SELECT cd.deadline_id, cd.matter_id, m.matter_code, m.title AS matter_title, cd.title, cd.kind, cd.due_date, cd.owner_member_id,
                    cd.due_date < current_date AS overdue
             FROM court_deadlines cd JOIN matters m USING (matter_id) LEFT JOIN permissions p ON p.matter_id = m.matter_id
             WHERE cd.status = 'open' AND cd.due_date <= current_date + 14
               AND (cd.owner_member_id = %(me)s OR cd.matter_id = ANY(%(mine)s)) AND {ACL_CLAUSE}
             ORDER BY cd.due_date LIMIT 50""", {**params, "mine": mine}).fetchall()
+    # Who can act on each date: its owner, or someone who may change the matter's dates. A missed date waits
+    # only on them (the bell, Updates and Home use this one flag).
+    levels: dict[str, str] = {}
+    due = [dict(d) for d in due]
+    for d in due:
+        if d["matter_id"] not in levels:
+            levels[d["matter_id"]] = access.matter_level(conn, member_id, d["matter_id"])
+        d["can_act"] = d["owner_member_id"] == member_id or levels[d["matter_id"]] in ("edit", "manage")
     editing = conn.execute(
         f"""SELECT d.document_id, d.title, 'editing' AS state, l.expires_at AS at
             FROM document_locks l JOIN documents d USING (document_id)

@@ -51,6 +51,9 @@ def test_library_sharing_reaches_only_the_people_shared_with(client, cast, made)
     assert [s["principal_id"] for s in shared["shares"]] == [friend]
     assert client.get(f"/api/documents/{doc}", headers=as_member(friend)).status_code == 200
     assert doc in [d["document_id"] for d in _ok(client.get("/api/workspaces/shared-with-me", headers=as_member(friend)))["documents"]]
+    # the owner's own list says it is shared, and with how many
+    mine = {d["document_id"]: d for d in _ok(client.get("/api/workspaces/library/me/items", headers=as_member(owner)))["documents"]}
+    assert mine[doc]["share_count"] == 1
     assert client.get(f"/api/documents/{doc}", headers=as_member(other)).status_code == 404
     assert doc not in json.dumps(_ok(client.get("/api/workspaces/shared-with-me", headers=as_member(other))))
     # only the owner shares, and only from their own library

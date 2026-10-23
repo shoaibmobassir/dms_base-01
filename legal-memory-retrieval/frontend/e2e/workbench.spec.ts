@@ -32,6 +32,10 @@ test("a project workspace: upload, open, split, quick open, and the layout comes
     const title = `${tag()} Workbench`;
     await page.getByTestId("project-title").fill(title);
     await page.getByTestId("project-create").click();
+    // A new project opens on its own page; its documents can then be opened in tabs.
+    await expect(page.getByTestId("project-title-heading")).toHaveText(title);
+    await page.getByTestId("project-more").click();
+    await page.getByTestId("project-open-tabs").click();
     await expect(page.getByTestId("workbench-title")).toHaveText(title);
 
     const stamp = Date.now().toString(36);
@@ -125,7 +129,7 @@ test("add a document to a project from its page; it is the same document in both
   const { ctx, page } = await as(browser, owner);
   try {
     await page.goto(`/ui/documents/${docId}`);
-    await page.getByRole("button", { name: "Details", exact: true }).click();
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
     await page.getByTestId("document-add-to-workspace").click();
     await page.getByTestId("target-project").click();
     await page.getByTestId("target-project-menu").getByRole("option", { name: new RegExp(project.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();

@@ -1,3 +1,4 @@
+import { NotFoundState } from "@/components/common/WayOn";
 import { DocumentProfilePanel } from "@/components/documents/DocumentProfile";
 import { useSurface } from "@/api/surface";
 import { IfFeature } from "@/components/common/IfFeature";
@@ -15,10 +16,10 @@ import type { DocumentDetail, DocumentOutlineItem, DocVersion } from "@/api/type
 import { Icon, MonoId, SectionLabel } from "@/components/common/primitives";
 import { QueryState } from "@/components/common/QueryState";
 import { PrivacyControl } from "@/components/editor/PrivacyControl";
-import { ArchiveDocument } from "@/components/document-workspace/ArchiveDocument";
+import { ArchiveDocument, useCanArchive } from "@/components/document-workspace/ArchiveDocument";
 import { CheckOutControl } from "@/components/document-workspace/CheckOut";
-import { DocumentRecordControl } from "@/components/matter/RecordStatus";
-import { FollowButton } from "@/pages/UpdatesPage";
+import { DocumentRecordControl, useRecordActions } from "@/components/matter/RecordStatus";
+import { useFollowToggle } from "@/pages/UpdatesPage";
 import { ShareDocumentControl } from "@/components/documents/Sharing";
 import { EmailCard } from "@/components/matter/MatterEmails";
 import { FavouriteStar, RelatedDocuments } from "@/components/documents/Personal";
@@ -40,10 +41,10 @@ import { askAssistant, comparePrompt } from "@/lib/assistantRequest";
 import type { ViewerTarget } from "@/components/viewer/DocumentViewer";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { DocumentPlacesPanel } from "@/components/workbench/DocumentPlacesPanel";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, versionStateText, versionText } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useWorkbenchHost } from "@/lib/workbenchHost";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { HistoryPanel } from "@/components/document-workspace/HistoryPanel";
 import { GripVertical, X } from "lucide-react";
 import type { Attachment } from "@/api/types";
@@ -132,6 +133,7 @@ export function DocumentWorkspace({
   return (
     <QueryState
       query={doc}
+      notFound={<NotFoundState title="Document not found" what="This document" here="documents" />}
       loading={
         <div
           className="flex h-full items-center justify-center text-sm text-muted-foreground"
@@ -193,7 +195,8 @@ function WorkspaceFrame({
   const chunkCount = doc.chunk_count ?? 0;
   const pageCountFromVersion = openVersion?.page_count ?? doc.page_count ?? null;
   // The page as filed (rendered pages, comments) is the default; "Text" is the plain reading view.
-  const [viewMode, setViewMode] = useState<"pages" | "text">("pages");
+  // A phone shows a page at a third of its size: open on the readable text there; pages are one tap away.
+  const [viewMode, setViewMode] = useState<"pages" | "text">(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "text" : "pages"));
   const [pagesOff, setPagesOff] = useState(false); // the file could not be rendered as pages
   const [renderedPages, setRenderedPages] = useState<number | null>(null);
   const [jump, setJump] = useState<ViewerTarget | null>(null);
@@ -263,7 +266,27 @@ function WorkspaceFrame({
   const [rightTab, setRightTab] = useState<RightTab>(panelParam === "versions" || panelParam === "comments" ? panelParam : "info");
   // Inside a workbench tab the explorer already lists the files: the outline starts closed to give the page the width.
   const inWorkbench = useWorkbenchHost() !== null;
-  const [leftOpen, setLeftOpen] = useState(!inWorkbench);
+  // Elsewhere it opens only on a wide screen, unless the person chose otherwise (their choice is remembered).
+  const [leftOpen, setLeftOpenState] = useState(() => {
+    if (inWorkbench) return false;
+    try {
+      const saved = localStorage.getItem("precentis.document.outline");
+      if (saved) return saved === "open";
+    } catch {
+      // storage unavailable: fall back to the screen width
+    }
+    return typeof window !== "undefined" && window.innerWidth >= 1600;
+  });
+  const setLeftOpen = (next: boolean | ((v: boolean) => boolean)) =>
+    setLeftOpenState((v) => {
+      const value = typeof next === "function" ? next(v) : next;
+      try {
+        if (!inWorkbench) localStorage.setItem("precentis.document.outline", value ? "open" : "closed");
+      } catch {
+        // storage unavailable: the choice lasts this visit
+      }
+      return value;
+    });
   const [rightOpen, setRightOpen] = useState(true);
   // Below these widths the rails are drawers, opened from the toolbar.
   const isMdWindow = useMediaQuery("(min-width: 768px)");
@@ -348,7 +371,9 @@ function WorkspaceFrame({
   const newerAvailable =
     Boolean(currentVersionId) && Boolean(openVersionId) && currentVersionId !== openVersionId;
   // Comments are made on the current version, on pages as filed.
-  const dc = useDocComments({ documentId: doc.document_id, versionId: address.versionId, canAdd: pagesMode && !newerAvailable });
+  // Risk reading a private file under oversight reads only: no comments (the server refuses them too).
+  const oversight = !!useCheckout(doc.document_id).data?.oversight;
+  const dc = useDocComments({ documentId: doc.document_id, versionId: address.versionId, canAdd: pagesMode && !newerAvailable && !oversight });
   const viewerTarget = jump && (!dc.target || jump.nonce > dc.target.nonce) ? jump : dc.target;
 
   // A document that is being discussed opens on its comments; one that is not opens on its details.
@@ -394,7 +419,7 @@ function WorkspaceFrame({
 
   const leftRail = (
     <>
-      <div className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5">
+      <div role="tablist" aria-label="Panel" onKeyDown={moveBetweenTabs} className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5">
         {hasOutline && (
           <RailTab active={railTab === "outline"} onClick={() => setLeftTab("outline")}>
             Outline
@@ -434,7 +459,7 @@ function WorkspaceFrame({
   const openThreads = dc.threads.filter((t) => t.status === "open").length;
   const rightRail = (
     <>
-      <div className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5">
+      <div role="tablist" aria-label="Panel" onKeyDown={moveBetweenTabs} className="flex shrink-0 gap-1 border-b border-border px-2 py-1.5">
         <RailTab active={rightTab === "info"} onClick={() => setRightTab("info")}>
           Details
         </RailTab>
@@ -558,6 +583,7 @@ function WorkspaceFrame({
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {isMd && leftOpen && (
           <aside
+            aria-label="Document outline"
             className="flex w-64 shrink-0 flex-col border-r border-border bg-card"
             data-testid="document-left-rail"
           >
@@ -611,6 +637,7 @@ function WorkspaceFrame({
 
         {isLg && rightOpen && (
           <aside
+            aria-label="Details, history and comments"
             className="flex w-80 shrink-0 flex-col border-l border-border bg-card"
             data-testid="document-right-rail"
           >
@@ -841,13 +868,11 @@ function Toolbar({
     openVersion?.version_number != null
       ? `v${openVersion.version_number}`
       : openVersion?.version_label || (openVersionId ? "Version" : "—");
-  const status = openVersion?.version_status;
-
   const docType = doc.document_type;
   return (
     <header className="shrink-0 border-b border-border bg-card" data-testid="document-toolbar">
       {/* Identity bar: what this is, and what can be done with it. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-2.5 pt-3">
+      <div className="flex items-start gap-x-3 px-3 pb-2 pt-3">
       <button
         type="button"
         className="inline-flex shrink-0 self-start rounded-md p-2 text-muted-foreground hover:bg-secondary"
@@ -857,7 +882,7 @@ function Toolbar({
         <Icon name="view_sidebar" style={{ fontSize: 20 }} />
       </button>
 
-      <div className={cn("min-w-0 flex-1", compact ? "basis-[calc(100%-3rem)]" : "basis-[calc(100%-3rem)] lg:basis-[24rem]")}>
+      <div className={cn("min-w-0 flex-1", "basis-0")}>
         <h1 className="truncate font-display text-xl leading-tight text-ink" data-testid="document-title" title={doc.title}>
           {doc.title}
         </h1>
@@ -865,13 +890,12 @@ function Toolbar({
           {doc.display_number ? <DocNumber value={doc.display_number} /> : <MonoId>{doc.document_id}</MonoId>}
           <span
             className={cn(
-              "shrink-0 rounded-md border border-border px-1.5 py-px text-[11px]",
+              "shrink-0 rounded-md border border-border px-1.5 py-px text-xs",
               newerAvailable && "border-wine/40 bg-wine-soft text-wine",
             )}
             data-testid="document-version-chip"
           >
             {versionLabel}
-            {status && status !== "draft" ? ` · ${status}` : ""}
             {newerAvailable ? " · newer version available" : ""}
           </span>
           {newerAvailable && (
@@ -889,11 +913,26 @@ function Toolbar({
               <span className="truncate">{doc.matter_info?.title ?? doc.matter_code}</span>
             </Link>
           )}
-          {docType && <span className="truncate">{docType}</span>}
+          {docType && !/^uploaded$/i.test(docType) && <span className="truncate">{docType}</span>}
         </div>
+        {!doc.record?.is_record && <CheckOutControl documentId={doc.document_id} part="notice" />}
+        <ReaderNote documentId={doc.document_id} matter={!!doc.matter_id} owner={doc.author_name} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-1.5" data-testid="document-actions">
+      <button
+        type="button"
+        className="inline-flex shrink-0 self-start rounded-md p-2 text-muted-foreground hover:bg-secondary"
+        aria-label={rightOpen ? "Hide panel" : "Show panel"}
+        onClick={onToggleRight}
+      >
+        <Icon name="right_panel_open" style={{ fontSize: 20 }} />
+      </button>
+      </div>
+
+      {/* Its own row under the title; it wraps on a phone, so nothing (not even More) is hidden off the edge. */}
+      <div className={cn("flex flex-wrap items-center gap-1.5 px-3 pb-2.5",
+        // a narrow frame (the Word add-in pane) scrolls the row like a phone does
+        compact ? "flex-nowrap overflow-x-auto [&>*]:shrink-0" : "sm:pl-14")} data-testid="document-actions">
         {/* What people come to a document to do. */}
         {doc.has_original && doc.can_download !== false && (
           <Button
@@ -918,19 +957,16 @@ function Toolbar({
           />
         )}
         {doc.matter_id && <ShareOutside documentId={doc.document_id} title={doc.title} sharedOutside={doc.shared_outside} />}
-        {canReview && surface.word_editor && (
-          <Button type="button" size="sm" variant="outline" onClick={onReview} data-testid="document-review-changes">
-            <Icon name="difference" style={{ fontSize: 16 }} /> Review changes
-          </Button>
-        )}
+
         {/* Keeping track of it, and what happens to it later. */}
         <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
-        <FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" />
-        <FollowButton type="document" id={doc.document_id} following={!!doc.following} className="px-2 py-1 text-xs" />
+        <OversightHides documentId={doc.document_id}><FavouriteStar documentId={doc.document_id} on={!!doc.is_favourite} className="p-1" /></OversightHides>
+        {/* Who can see it, and whether it is a record, stay in view; the rest is one step away in More. */}
         {doc.matter_id && <PrivacyControl documentId={doc.document_id} />}
-        <DocumentRecordControl documentId={doc.document_id} record={doc.record} />
-        <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} />
-        {!surface.word_editor ? null : /word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
+        {doc.matter_id && <DocumentRecordControl documentId={doc.document_id} record={doc.record} />}
+        <OversightHides documentId={doc.document_id}><DocumentMoreMenu doc={doc} onCompare={canReview && surface.word_editor ? onReview : undefined} /></OversightHides>
+        {/* Edit leads the row (order-first), so it is never the button that wraps out of sight. */}
+        {!surface.word_editor ? null : <IfCanEdit documentId={doc.document_id}><span className="order-first inline-flex">{/word|docx/i.test((doc.mime_type ?? "") + doc.title) ? (
           // A Word file has one Edit: the Word editor (tables, footnotes, tracked changes). The text-only editor stays
           // reachable for quick wording changes.
           <span className="inline-flex">
@@ -967,17 +1003,7 @@ function Toolbar({
               <Icon name="edit_document" style={{ fontSize: 16 }} /> Edit
             </Link>
           </Button>
-        )}
-      </div>
-
-      <button
-        type="button"
-        className="inline-flex shrink-0 self-start rounded-md p-2 text-muted-foreground hover:bg-secondary"
-        aria-label={rightOpen ? "Hide panel" : "Show panel"}
-        onClick={onToggleRight}
-      >
-        <Icon name="right_panel_open" style={{ fontSize: 20 }} />
-      </button>
+        )}</span></IfCanEdit>}
       </div>
 
       {/* Reader bar: moving through the pages shown below. */}
@@ -1286,10 +1312,116 @@ function ThumbnailList({
   );
 }
 
+/** One quiet line for someone who can read the document but not change it, so a missing Edit is a rule, not a bug. */
+function ReaderNote({ documentId, matter, owner }: { documentId: string; matter: boolean; owner?: string | null }) {
+  const status = useCheckout(documentId);
+  if (status.data?.oversight) {
+    return (
+      <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="document-oversight-line">
+        <Icon name="policy" className="mt-px" style={{ fontSize: 14 }} aria-hidden />
+        <span>
+          {matter ? "This document is private to its owner." : `This is a private file in ${owner ? `${owner}'s` : "someone's"} library.`}{" "}
+          You can read it only because you are in Risk &amp; compliance. Each time you open it is recorded in the audit log.
+        </span>
+      </p>
+    );
+  }
+  if (!status.data || status.data.can_edit) return null;
+  return (
+    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="document-access-line">
+      <Icon name="visibility" style={{ fontSize: 14 }} aria-hidden />
+      {matter ? "You can read this document. To change it, ask the matter's team for edit access." : "You can read this document; its owner has not given you edit access."}
+    </p>
+  );
+}
+
+/** The less used things you can do with a document: follow it, declare it a record, move it to the trash. */
+function DocumentMoreMenu({ doc, onCompare }: { doc: DocumentDetail; onCompare?: () => void }) {
+  // Someone else holds the check-out: no trash or record now (the server refuses both until it is checked in).
+  const status = useCheckout(doc.document_id);
+  const heldByOther = !!status.data?.checkout && !status.data.mine;
+  const follow = useFollowToggle("document", doc.document_id, !!doc.following);
+  const record = useRecordActions(doc.document_id, doc.matter_id ? doc.record : null);
+  const canArchive = useCanArchive(doc.document_id, doc.matter_id);
+  const [archiving, setArchiving] = useState(false);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" size="sm" variant="outline" aria-label="More actions for this document" data-testid="document-more">
+            <Icon name="more_horiz" style={{ fontSize: 18 }} />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-72">
+          {onCompare && (
+            <DropdownMenuItem onSelect={onCompare} data-testid="document-review-changes">
+              <Icon name="difference" style={{ fontSize: 16 }} />
+              <span>Compare versions
+                <span className="block text-xs font-normal text-muted-foreground">What changed between this version and the one before</span>
+              </span>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => void follow()} data-testid="follow-document">
+            <Icon name={doc.following ? "notifications_active" : "notifications"} style={{ fontSize: 16 }} />
+            <span>{doc.following ? "Stop following this document" : "Follow this document"}
+              <span className="block text-xs font-normal text-muted-foreground">{doc.following ? "You are told what others do on it" : "Be told what others do on it, under Updates"}</span>
+            </span>
+          </DropdownMenuItem>
+          {record.canDeclare && !heldByOther && (
+            <DropdownMenuItem onSelect={() => void record.declare()} data-testid="document-declare-record">
+              <Icon name="verified" style={{ fontSize: 16 }} />
+              <span>Declare as a record…
+                <span className="block text-xs font-normal text-muted-foreground">Keep it exactly as it is: no new versions, no trash</span>
+              </span>
+            </DropdownMenuItem>
+          )}
+          {canArchive && !doc.record?.is_record && !heldByOther && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setArchiving(true)} className="text-destructive" data-testid="document-archive">
+                <Icon name="delete" style={{ fontSize: 16 }} /> Move to trash…
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {canArchive && <ArchiveDocument documentId={doc.document_id} matterId={doc.matter_id} title={doc.title} open={archiving} onOpenChange={setArchiving} />}
+    </>
+  );
+}
+
+/** Edit buttons only for people who may change the document: a reader is never offered an edit that ends in "you can't". */
+/** Risk reading someone's private file under oversight: no starring or following it into their own lists. */
+function OversightHides({ documentId, children }: { documentId: string; children: ReactNode }) {
+  return useCheckout(documentId).data?.oversight ? null : <>{children}</>;
+}
+
+function IfCanEdit({ documentId, children }: { documentId: string; children: ReactNode }) {
+  const status = useCheckout(documentId);
+  const held = status.data?.checkout;
+  if (status.data?.can_edit && held && !status.data.mine) {
+    // Someone else has it checked out: say so where Edit would be, instead of offering a save that will be refused.
+    return (
+      <span className="order-first inline-flex" title={`${held.name} has it checked out until ${formatDate(held.due_at)}. Edit once they check it in.`}>
+        <Button size="sm" variant="outline" disabled data-testid="document-edit-blocked">
+          <Icon name="lock" style={{ fontSize: 16 }} /> Edit
+        </Button>
+      </span>
+    );
+  }
+  return status.data?.can_edit_now ?? status.data?.can_edit ? <>{children}</> : null;
+}
+
 /** Share outside the firm: offered to those who can edit the document (the server decides the rest). */
 function ShareOutside({ documentId, title, sharedOutside }: { documentId: string; title: string; sharedOutside?: number }) {
   const status = useCheckout(documentId);
   return <ShareDocumentControl documentId={documentId} title={title} canShare={!!status.data?.can_edit} sharedOutside={sharedOutside} />;
+}
+
+/** The profile; who may change it follows who may edit the document. */
+function ProfileInfo({ doc }: { doc: DocumentDetail }) {
+  const status = useCheckout(doc.document_id);
+  return <DocumentProfilePanel doc={doc} canEdit={!!status.data?.can_edit} />;
 }
 
 /** Related documents; who may change the links follows who may edit the document. */
@@ -1312,45 +1444,26 @@ function InfoPanel({
   return (
     <div className="space-y-4 text-sm" data-testid="document-info">
       {doc.email && <EmailCard email={doc.email} currentId={doc.document_id} />}
-      <DocumentProfilePanel doc={doc} />
+      <ProfileInfo doc={doc} />
       <RelatedInfo documentId={doc.document_id} />
-      <div>
-        <SectionLabel>{unitLabel}s</SectionLabel>
-        <p className="mt-1">{unitTotal.toLocaleString()}</p>
-      </div>
       {openVersion && (
         <div>
-          <SectionLabel>Open version</SectionLabel>
+          <SectionLabel>This version</SectionLabel>
           <p className="mt-1">
-            {openVersion.version_label || `Version ${openVersion.version_number ?? ""}`}
-            {openVersion.version_status ? ` · ${openVersion.version_status}` : ""}
+            {versionText(openVersion).replace(/^v(\d+)$/, "Version $1")}
+            {versionStateText(openVersion.version_status) ? `, ${versionStateText(openVersion.version_status)}` : ""}
           </p>
-          {openVersion.author_name && (
-            <p className="text-xs text-muted-foreground">{openVersion.author_name}</p>
-          )}
-          {openVersion.created_at && (
-            <p className="text-xs text-muted-foreground">
-              {formatDateTime(openVersion.created_at)}
-            </p>
-          )}
-          {"change_summary" in openVersion && openVersion.change_summary && (
-            <p className="mt-2 text-xs text-muted-foreground">{openVersion.change_summary}</p>
+          <p className="text-xs text-muted-foreground">
+            {[openVersion.author_name, openVersion.created_at ? formatDateTime(openVersion.created_at) : null,
+              `${unitTotal.toLocaleString()} ${unitLabel.toLowerCase()}${unitTotal === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+          </p>
+          {"change_summary" in openVersion && openVersion.change_summary && !/^revision v?[\d.]+$/i.test(openVersion.change_summary) && (
+            <p className="mt-2 text-xs text-muted-foreground">What changed: {openVersion.change_summary}</p>
           )}
         </div>
       )}
-      <div>
-        <SectionLabel>Original file</SectionLabel>
-        <p className="mt-1 text-muted-foreground">
-          {doc.has_original ? "Stored" : "No original on file — reader only"}
-        </p>
-      </div>
-      {doc.matter_id && (
-        <div>
-          <SectionLabel>Matter</SectionLabel>
-          <Link to={`/matters/${doc.matter_id}`} className="mt-1 block text-wine hover:underline">
-            {doc.matter_info?.title ?? doc.matter_code}
-          </Link>
-        </div>
+      {!doc.has_original && (
+        <p className="text-xs text-muted-foreground">There is no original file for this document: you can read its text here, not download it.</p>
       )}
       <DocumentPlacesPanel documentId={doc.document_id} title={doc.title} />
     </div>
@@ -1425,6 +1538,19 @@ function GoToDialog({
   );
 }
 
+/** Left/Right, Home/End move between a panel's tabs (one Tab stop for the strip). */
+function moveBetweenTabs(e: React.KeyboardEvent<HTMLDivElement>) {
+  const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]"));
+  const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+  if (i < 0) return;
+  const to = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length
+    : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+  if (to < 0) return;
+  e.preventDefault();
+  tabs[to].focus();
+  tabs[to].click();
+}
+
 function RailTab({
   active,
   onClick,
@@ -1437,6 +1563,9 @@ function RailTab({
   return (
     <button
       type="button"
+      role="tab"
+      aria-selected={active}
+      tabIndex={active ? 0 : -1}
       onClick={onClick}
       className={cn(
         "rounded-md px-2.5 py-1 text-xs font-medium",

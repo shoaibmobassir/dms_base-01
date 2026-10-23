@@ -1,3 +1,5 @@
+import { formatDate, formatDateTime } from "@/lib/format";
+import { useAskReason } from "@/components/common/Confirm";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -41,6 +43,7 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
   const people = usePeople();
   const teams = useTeams();
   const { identityKey, toast } = useApp();
+  const askReason = useAskReason();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
 
@@ -123,7 +126,7 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
         {a.compiled && (
           <p className="mt-3 text-xs text-muted-foreground" data-testid="access-summary">
             {a.mode === "open" ? "All lawyers" : `${a.compiled.allowed} people`} can open it
-            {a.compiled.denied ? ` · ${a.compiled.denied} screened` : ""} · last changed by {a.updated_by ?? "—"}
+            {a.compiled.denied ? ` · ${a.compiled.denied} screened` : ""}{a.updated_by_name ? ` · last changed by ${a.updated_by_name}` : ""}
           </p>
         )}
       </section>
@@ -136,17 +139,28 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
               <li key={r.request_id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                 <div>
                   <div className="text-sm font-medium">
-                    {r.requester_name} · {r.level}
+                    {r.requester_name} wants to {r.level === "edit" ? "edit" : "read"}
                   </div>
-                  <div className="text-xs text-muted-foreground">{r.reason}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {[r.created_at ? `Asked ${formatDate(r.created_at)}` : null, r.reason ? `“${r.reason}”` : null].filter(Boolean).join(" · ")}
+                  </div>
+                  {r.already_has && <div className="mt-1 text-xs text-muted-foreground" data-testid="request-already-has">They already have this access another way; approving changes nothing, so you can close it.</div>}
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: true }), "Access granted")}>
-                    Approve
-                  </Button>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: false }), "Request declined")}>
-                    Decline
-                  </Button>
+                  {r.already_has ? (
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: true, note: "Already had this access" }), `${r.requester_name}'s request closed`)}>
+                      Close the request
+                    </Button>
+                  ) : (
+                    <>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: true }), `${r.requester_name} can now ${r.level === "edit" ? "edit" : "read"} this matter`)}>
+                        Approve
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: false }), `${r.requester_name}'s request declined`)}>
+                        Decline
+                      </Button>
+                    </>
+                  )}
                 </div>
               </li>
             ))}
@@ -231,10 +245,12 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
                   ) : (a.pending_removals ?? []).some((p) => p.member_id === s.member_id) ? (
                     <span className="text-xs text-muted-foreground" data-testid="access-screen-pending">Waiting for a second person to lift it</span>
                   ) : (
-                    <Button size="sm" variant="ghost" disabled={busy} data-testid="access-screen-lift" onClick={() => {
+                    <Button size="sm" variant="ghost" disabled={busy} data-testid="access-screen-lift" onClick={async () => {
                       // Two people: the one who asks says why; another approves in Admin.
-                      const why = a.two_person_removal ? window.prompt(`Ask for the screen on ${s.name} to be lifted? Say why. A second person must approve.`) : "";
-                      if (a.two_person_removal && (!why || why.trim().length < 3)) return;
+                      const why = a.two_person_removal
+                        ? await askReason({ title: `Ask for the screen on ${s.name} to be lifted?`, description: "A second person must approve. The reason is recorded.", confirmLabel: "Ask to lift", destructive: false })
+                        : "";
+                      if (a.two_person_removal && !why) return;
                       void run(async () => {
                         const out = await liftMatterScreen(matterId, s.member_id, (why ?? "").trim());
                         toast(out.lifted ? "Screen lifted" : "Asked: a second person must approve before the screen is lifted");
@@ -265,7 +281,7 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
           <ul className="space-y-1 text-xs text-muted-foreground" data-testid="access-history">
             {a.history.slice(0, 15).map((h, i) => (
               <li key={i}>
-                {new Date(h.occurred_at).toLocaleString()} · {h.member_id ?? "system"} · {h.action.replace("access.", "")}
+                {formatDateTime(h.occurred_at)} · {h.member_name ?? (h.member_id ? "Someone" : "The system")} · {ACCESS_ACTION[h.action] ?? h.action.replace("access.", "").replace(/_/g, " ")}
               </li>
             ))}
           </ul>
@@ -351,13 +367,14 @@ function ScreenForm({ busy, people, onAdd }: { busy: boolean; people: Option[]; 
 /** Documents with their own access (restricted or private), and one step to put the restricted ones back on the matter's. */
 function OwnAccessDocuments({ matterId, busy, run }: { matterId: string; busy: boolean; run: (fn: () => Promise<unknown>, done?: string) => Promise<void> }) {
   const { identityKey } = useApp();
+  const askReason = useAskReason();
   const docs = useQuery({ queryKey: [identityKey, "matter-access", matterId, "own-access-docs"], queryFn: () => listOwnAccessDocs(matterId), enabled: Boolean(identityKey) });
   const items = docs.data ?? [];
   if (!items.length) return null;
   const restricted = items.filter((d) => d.visibility === "restricted").length;
-  const reset = () => {
-    const why = window.prompt(`Put ${restricted} restricted ${restricted === 1 ? "document" : "documents"} back on this matter's access? Say why (recorded).`);
-    if (why && why.trim().length >= 3) void run(() => resetDocumentAccess(matterId, why.trim()).then(() => docs.refetch()), "Documents now follow the matter's access");
+  const reset = async () => {
+    const why = await askReason({ title: `Put ${restricted} restricted ${restricted === 1 ? "document" : "documents"} back on the matter's access?`, description: "The reason is recorded.", confirmLabel: "Put back", destructive: false });
+    if (why) void run(() => resetDocumentAccess(matterId, why).then(() => docs.refetch()), "Documents now follow the matter's access");
   };
   return (
     <div className="mt-4 rounded-md border border-border px-3 py-2 text-sm" data-testid="access-own-docs">
@@ -373,3 +390,13 @@ function OwnAccessDocuments({ matterId, busy, run }: { matterId: string; busy: b
     </div>
   );
 }
+
+/** Access history in words, not audit codes. */
+const ACCESS_ACTION: Record<string, string> = {
+  "access.mode": "changed who can open the matter", "access.grant": "gave access", "access.revoke": "took access away",
+  "access.screen": "screened someone", "access.unscreen": "lifted a screen", "access.request": "asked for access",
+  "access.request.decide": "decided an access request", "access.request_withdrawn": "withdrew an access request", "access.view_only": "changed downloads for readers",
+  "access.bulk": "changed access across several matters", "access.client_screen": "put up a client wall",
+  "access.documents_reset": "reset private documents to the matter's access", "access.handover": "handed the matter over",
+  "access.report": "downloaded the access report",
+};

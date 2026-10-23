@@ -9,7 +9,7 @@ import {
   setProjectMember,
   updateProject,
   useProjects,
-  workspaceHref,
+  containerHref,
   type ProjectDetail,
   type ProjectMember,
 } from "@/api/workspaces";
@@ -56,7 +56,7 @@ export function NewProjectDialog({ open, onOpenChange }: { open: boolean; onOpen
       setDescription("");
       setMatterId(null);
       setInvites([]);
-      navigate(workspaceHref("project", p.project_id));
+      navigate(containerHref("project", p.project_id));
     } catch (err) {
       setError(firmError(err));
     } finally {

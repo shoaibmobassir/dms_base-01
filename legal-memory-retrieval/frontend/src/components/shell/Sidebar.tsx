@@ -1,4 +1,5 @@
-import { useFeedSummary } from "@/pages/UpdatesPage";
+import { Fragment } from "react";
+import { useFeedSummary } from "@/api/feed";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/common/primitives";
@@ -33,8 +34,8 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
     items: [
       { to: "/documents", icon: "description", label: "Documents", hint: "Everything you can open" },
       { to: "/projects", icon: "folder_special", label: "Projects", hint: "Shared working folders", feature: "projects" },
-      { to: "/work/library/me", icon: "person_book", label: "My library", hint: "Only you, and who you share with", feature: "projects" },
-      { to: "/work/firm/templates", icon: "library_books", label: "Templates", hint: "The firm's templates and precedents", feature: "projects" },
+      { to: "/library", icon: "person_book", label: "My library", hint: "Only you, and who you share with", feature: "projects" },
+      { to: "/templates", icon: "library_books", label: "Templates", hint: "The firm's templates and precedents", feature: "projects" },
     ],
   },
   {
@@ -78,14 +79,7 @@ function NavItem({ item, collapsed }: { item: NavItemConfig; collapsed?: boolean
           />
           {item.to === "/updates" && <UpdatesCount collapsed={collapsed} />}
           {!collapsed && (
-            <span className="min-w-0">
-              <span className="block truncate">{text}</span>
-              {item.hint && (
-                <span aria-hidden className="block truncate text-xs font-normal text-muted-foreground">
-                  {item.hint}
-                </span>
-              )}
-            </span>
+            <span className="min-w-0 truncate">{text}</span>
           )}
         </>
       )}
@@ -100,7 +94,7 @@ function UpdatesCount({ collapsed }: { collapsed?: boolean }) {
   if (!n) return null;
   return (
     <span data-testid="updates-count" aria-label={`${n} new or waiting`}
-      className={cn("absolute rounded-full bg-wine px-1.5 text-[10px] font-semibold leading-4 text-white", collapsed ? "right-1 top-1" : "right-2 top-1/2 -translate-y-1/2")}>
+      className={cn("absolute rounded-full bg-wine-fill px-1.5 text-xs font-semibold leading-4 text-white", collapsed ? "right-1 top-1" : "right-2 top-1/2 -translate-y-1/2")}>
       {n > 99 ? "99+" : n}
     </span>
   );
@@ -163,7 +157,7 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
   return (
     <nav className="flex h-full flex-col bg-paper" aria-label="Primary" data-testid="sidebar" onClick={onNavigate}>
       <Link to="/" className={cn("flex items-center gap-2.5 px-5 pb-4 pt-5", collapsed && "justify-center px-0")}>
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-wine text-primary-foreground">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-wine-fill text-primary-foreground">
           <span className="font-display text-lg leading-none">P</span>
         </div>
         {!collapsed && <div className="font-display text-lg text-ink">Precentis</div>}
@@ -176,8 +170,9 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
       )}
 
       <div className="flex-1 overflow-y-auto px-3 pb-6 pt-2">
-        {navGroups.map((group) => (
-          <div key={group.label} className="mb-5">
+        {navGroups.map((group, gi) => (
+          <Fragment key={group.label}>
+          <div className="mb-5">
             {!collapsed && <div className="meta-label px-3 pb-1.5 text-xs">{group.label}</div>}
             <div className="space-y-0.5">
               {group.items.map((item) => (
@@ -185,10 +180,8 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
               ))}
             </div>
           </div>
-        ))}
-
-        {!collapsed && (
-          <>
+          {/* Pinned matters sit right under Work, where they are seen without scrolling. */}
+          {gi === 0 && !collapsed && (
             <ShortcutList
               label="Pinned matters"
               testId="sidebar-pinned"
@@ -196,9 +189,15 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
                 key: m.matter_id,
                 to: `/matters/${m.matter_id}`,
                 title: m.title,
-                icon: m.restricted ? "lock" : "push_pin",
+                icon: "push_pin",
               }))}
             />
+          )}
+          </Fragment>
+        ))}
+
+        {!collapsed && (
+          <>
             <ShortcutList
               label="Recent conversations"
               testId="sidebar-recent"
@@ -213,7 +212,7 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
             {(recent.data ?? []).length > 3 && (
               <Link
                 to="/chat?history=open"
-                className="-mt-4 mb-5 block rounded-md py-1.5 pl-3 text-[12px] font-medium text-wine hover:bg-secondary"
+                className="-mt-4 mb-5 block rounded-md py-1.5 pl-3 text-xs font-medium text-wine hover:bg-secondary"
                 data-testid="sidebar-all-conversations"
               >
                 All conversations
@@ -224,7 +223,7 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
       </div>
 
       {!collapsed && onShortcuts && (
-        <div className="border-t border-border px-3 py-2">
+        <div className="border-t border-border px-3 py-2 [@media(pointer:coarse)]:hidden">
           <button
             type="button"
             onClick={(e) => {

@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { IfFeature } from "@/components/common/IfFeature";
 import { Fragment, createContext, useContext, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -20,7 +21,7 @@ export type CitedSource = {
 };
 
 type AnswerPerson = { member_id: string; name: string; role?: string; office?: string; role_on_matter?: string };
-type ResolvedScope = { kind?: string; label?: string; method?: string };
+type ResolvedScope = { kind?: string; label?: string; method?: string; matters?: { matter_id: string; title: string }[] };
 
 function scopeMethodLabel(method?: string): string {
   if (!method) return "";
@@ -206,7 +207,7 @@ export function AnswerBody({ text, onCite, spans }: { text: string; onCite: (doc
   );
 }
 
-export function AIAssembling({ label = "Searching the firm's records within your access scope…" }: { label?: string }) {
+export function AIAssembling({ label = "Searching the firm's records you can open…" }: { label?: string }) {
   return (
     <div className="flex items-center gap-3 py-6 text-sm text-muted-foreground" data-testid="ai-assembling" role="status">
       <span className="h-2 w-2 animate-pulse rounded-full bg-wine" />
@@ -215,7 +216,7 @@ export function AIAssembling({ label = "Searching the firm's records within your
   );
 }
 
-export function AIAnswer({ result }: { result: AskResult }) {
+export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () => void }) {
   const panel = useDocumentPanel();
   const openDoc = useOpenCitedDocument(result);
 
@@ -235,6 +236,25 @@ export function AIAnswer({ result }: { result: AskResult }) {
       <div className="space-y-4 rounded-lg border border-border bg-card p-6" data-testid="ai-not-found">
         <div className="eyebrow text-muted-foreground">No matching matter</div>
         <AnswerBody text={answer} onCite={openDoc} />
+      </div>
+    );
+  }
+
+  if (result.abstained && result.reason === "verifier_unavailable") {
+    // The checker could not be reached: say so plainly; the records are not to blame (plan 27, F-50).
+    return (
+      <div className="rounded-lg border border-border bg-card p-6" data-testid="ai-unverified">
+        <div className="eyebrow text-muted-foreground">Answer not checked</div>
+        <p className="mt-2 text-[15px] leading-relaxed">
+          An answer was written, but it could not be checked against the sources just now, so it is not shown.
+          The documents found for your question are listed below; try again in a few minutes.
+        </p>
+        {onRetry && (
+          <button type="button" onClick={onRetry} data-testid="ai-unverified-retry"
+            className="mt-3 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium hover:bg-secondary">
+            Try again
+          </button>
+        )}
       </div>
     );
   }
@@ -273,7 +293,7 @@ export function AIAnswer({ result }: { result: AskResult }) {
     <div className="space-y-8" data-testid="ai-answer">
       {result.key_finding && (
         <div className="rounded-lg border border-wine/30 bg-wine-soft/40 p-5">
-          <div className="meta-label mb-1 text-wine">Key finding</div>
+          <div className="mb-1 text-sm font-semibold text-wine">In short</div>
           <p className="font-display text-xl leading-snug text-ink">{withCitationChips(String(result.key_finding), openDoc, spans)}</p>
         </div>
       )}
@@ -335,24 +355,28 @@ export function AnswerActions({ result, question }: { result: AskResult; questio
   );
 }
 
-/** The answer while the model is still writing (replaced by AIAnswer when final). */
-export function AIStreaming({ keyFinding, text, verifying = false }: { keyFinding: string; text: string; verifying?: boolean }) {
-  const openDoc = useOpenCitedDocument();
+/**
+ * While the answer is written and checked. The draft itself is not shown: an answer appears only once each
+ * statement has been checked against its source (owner decision, plan 27 D: withhold, say why).
+ */
+export function AIStreaming({ text, verifying = false }: { keyFinding: string; text: string; verifying?: boolean }) {
+  const step = verifying ? 2 : text ? 1 : 0;
+  const steps = ["Finding the firm's documents on this", "Writing the answer", "Checking each statement against its source"];
   return (
-    <div className="space-y-8" data-testid="ai-streaming" aria-busy="true">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status" data-testid="ai-draft-banner">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-wine" />
-        {verifying
-          ? "Draft — checking each statement against its source before it is shown…"
-          : "Draft — statements are checked against their sources when the answer is complete."}
-      </div>
-      {keyFinding && (
-        <div className="rounded-lg border border-wine/30 bg-wine-soft/40 p-5">
-          <div className="meta-label mb-1 text-wine">Key finding</div>
-          <p className="font-display text-xl leading-snug text-ink">{withCitationChips(keyFinding, openDoc)}</p>
-        </div>
-      )}
-      {text ? <AnswerBody text={text} onCite={openDoc} /> : <AIAssembling label="Writing the answer…" />}
+    <div className="space-y-4 rounded-lg border border-border bg-card p-5" data-testid="ai-streaming" aria-busy="true">
+      <p className="text-sm text-muted-foreground" role="status" data-testid="ai-draft-banner">
+        The answer is shown once every statement in it has been checked against the document it comes from.
+      </p>
+      <ol className="space-y-2 text-sm">
+        {steps.map((label, i) => (
+          <li key={label} className={cn("flex items-center gap-2", i > step ? "text-muted-foreground" : "text-foreground")}>
+            {i < step ? <Icon name="check" className="text-wine" style={{ fontSize: 16 }} aria-hidden />
+              : i === step ? <span className="mx-[5px] h-2 w-2 animate-pulse rounded-full bg-wine" aria-hidden />
+              : <span className="mx-[5px] h-2 w-2 rounded-full border border-border" aria-hidden />}
+            {label}{i === step ? "…" : ""}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
@@ -415,8 +439,10 @@ export function AnswerContext({ result, withPanel = false }: { result: AskResult
     <div className="space-y-8">
       {scope && scope.label && (
         <div data-testid="answer-scope">
-          <SectionLabel>Answered for</SectionLabel>
-          <p className="text-sm text-foreground">{scope.label}</p>
+          <SectionLabel>Searched in</SectionLabel>
+          <p className="text-sm text-foreground">
+            {scope.kind === "matter" && scope.matters?.length ? scope.matters.map((m) => m.title).join(", ") : scope.label}
+          </p>
           <p className="text-xs text-muted-foreground">{scopeMethodLabel(scope.method)}</p>
         </div>
       )}
@@ -457,7 +483,7 @@ export function AnswerContext({ result, withPanel = false }: { result: AskResult
         </>
       )}
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-        <Icon name="visibility_lock" style={{ fontSize: 14 }} /> Only records within your access scope were searched.
+        <Icon name="visibility_lock" style={{ fontSize: 14 }} /> Only records you can open were searched.
       </p>
     </div>
   );

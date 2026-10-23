@@ -26,7 +26,7 @@ import { useApp } from "@/context/AppContext";
 import { SearchPicker } from "@/components/common/SearchPicker";
 import { FolderPicker } from "./FolderPicker";
 
-export type TargetChoice = { kind: WorkspaceKind; id: string; folder: string; title?: string };
+export type TargetChoice = { kind: WorkspaceKind; id: string; folder: string; title?: string; label?: string };
 
 /**
  * Pick a workspace for a document: link it (show it there), copy it (a separate document), or file it into a
@@ -67,6 +67,7 @@ export function TargetDialog({
   const [kind, setKind] = useState<WorkspaceKind>(kinds[0]);
   const [projectId, setProjectId] = useState("");
   const [matterId, setMatterId] = useState<string | null>(null);
+  const [matterLabel, setMatterLabel] = useState("");
   const [folder, setFolder] = useState("");
   const [name, setName] = useState(defaultTitle ?? "");
   const [busy, setBusy] = useState(false);
@@ -92,7 +93,8 @@ export function TargetDialog({
     setBusy(true);
     setError(null);
     try {
-      await onConfirm({ kind, id, folder: folder.trim(), title: askTitle ? name.trim() || undefined : undefined });
+      const where = kind === "project" ? editable.find((p) => p.project_id === projectId)?.title : kind === "matter" ? matterLabel : kind === "library" ? "My library" : "Firm templates";
+      await onConfirm({ kind, id, folder: folder.trim(), title: askTitle ? name.trim() || undefined : undefined, label: where || undefined });
       onOpenChange(false);
     } catch (err) {
       setError(firmError(err));
@@ -139,12 +141,13 @@ export function TargetDialog({
                 isPending: projects.isPending,
               })}
               placeholder="Find a project"
-              emptyLabel="You are not an editor of any other project yet."
+              emptyLabel="Choose a project"
+              noOptionsText="You are not an editor of any other project yet. Start one from Projects."
               testId="target-project"
             />
           )}
           {kind === "matter" && (
-            <MatterPicker label="Matter" value={matterId} onChange={(m) => setMatterId(m?.matter_id ?? null)} testId="target-matter" />
+            <MatterPicker label="Matter" value={matterId} onChange={(m) => { setMatterId(m?.matter_id ?? null); setMatterLabel(m?.title ?? ""); }} testId="target-matter" />
           )}
           {id ? (
             <FolderPicker kind={kind} id={id} value={folder} onChange={setFolder} label="Folder (optional)" />
@@ -313,6 +316,9 @@ export function TagsDialog({
           </div>
         )}
         {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        <div className="flex justify-end">
+          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="tags-done">Done</Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -353,8 +359,8 @@ export function DuplicatesDialog({
         <DialogHeader>
           <DialogTitle>{files.length === 1 ? "This file is already in Precentis" : "Some files are already in Precentis"}</DialogTitle>
           <DialogDescription>
-            Using the existing document keeps one copy and one history, and it stays governed by where it lives: people here
-            who cannot read it there see it as a restricted document. Uploading again makes a separate document.
+            Adding the existing document keeps one file with one history; who can open it is still decided where it lives, so
+            people here who cannot read it there see only that a document is here. Uploading again makes a second, separate copy.
           </DialogDescription>
         </DialogHeader>
         {open_.length > 1 && (
@@ -388,7 +394,7 @@ export function DuplicatesDialog({
                       </label>
                     )}
                     <div className="flex flex-wrap gap-3 text-xs" role="radiogroup" aria-label={`What to do with ${f.name}`}>
-                      {([["link", "Use the existing document"], ["upload", "Upload as a separate document"], ["skip", "Skip this file"]] as const).map(([c, label]) => (
+                      {([["link", "Add the existing document here"], ["upload", "Upload a separate copy"], ["skip", "Skip this file"]] as const).map(([c, label]) => (
                         <label key={c} className="flex items-center gap-1.5">
                           <input type="radio" name={f.sha} checked={d?.choice === c} onChange={() => choose(f.sha, { choice: c })} />
                           {label}
@@ -516,16 +522,18 @@ export function LibraryShareDialog({ documentId, title, open, onOpenChange }: {
   const [person, setPerson] = useState<string | null>(null);
   const [level, setLevel] = useState<"read" | "edit">("read");
   const [error, setError] = useState<string | null>(null);
+  const { me, toast } = useApp();
   const run = async (body: Parameters<typeof shareLibraryDocument>[1]) => {
     setError(null);
     try {
       await shareLibraryDocument(documentId, body);
-      await shares.refetch();
+      const fresh = (await shares.refetch()).data ?? [];
+      const who = fresh.find((x) => x.principal_id === body.principal_id)?.name ?? "them";
+      toast(body.level === null ? `Stopped sharing “${title}” with ${who}` : `“${title}” shared with ${who} (${body.level === "edit" ? "can edit" : "can read"})`);
     } catch (err) {
       setError(firmError(err));
     }
   };
-  const { me } = useApp();
   // Not yourself (it is already yours), nor people it is already shared with.
   const present = new Set([...(shares.data ?? []).filter((x) => x.principal_type === "member").map((x) => x.principal_id), ...(me ? [me.member_id] : [])]);
   return (
@@ -534,12 +542,13 @@ export function LibraryShareDialog({ documentId, title, open, onOpenChange }: {
         <DialogHeader>
           <DialogTitle>Share “{title}”</DialogTitle>
           <DialogDescription>
-            It stays in your library. The people you add find it under “Shared with me” in their library. It is never in
-            firm search or Ask the Firm.
+            It stays in your library. The people you add find it under “Shared with you” in their library. It is never in
+            firm search or Ask the Firm. “Can read” lets them open and download it; “Can edit” also lets them change it.
+            Risk &amp; compliance can read any library file; each look is recorded.
           </DialogDescription>
         </DialogHeader>
         <ul className="divide-y divide-border rounded-md border border-border">
-          {(shares.data ?? []).length === 0 && <li className="px-3 py-2.5 text-sm text-muted-foreground">Only you can see it.</li>}
+          {(shares.data ?? []).length === 0 && <li className="px-3 py-2.5 text-sm text-muted-foreground">Not shared: only you work on it (and Risk &amp; compliance can read it).</li>}
           {(shares.data ?? []).map((x) => (
             <li key={`${x.principal_type}:${x.principal_id}`} className="flex items-center gap-3 px-3 py-2 text-sm" data-testid="library-share">
               <Icon name={x.principal_type === "team" ? "groups" : "person"} className="text-muted-foreground" style={{ fontSize: 18 }} />
@@ -570,6 +579,9 @@ export function LibraryShareDialog({ documentId, title, open, onOpenChange }: {
           </Button>
         </div>
         {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        <div className="flex justify-end">
+          <Button variant="outline" onClick={() => onOpenChange(false)} data-testid="library-share-done">Done</Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

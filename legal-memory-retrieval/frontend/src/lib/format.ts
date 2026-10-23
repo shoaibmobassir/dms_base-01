@@ -12,6 +12,30 @@ export function todayISO(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** One way to write a version everywhere: "v2" (a firm's own label, such as "Final", wins when it has one). */
+export function versionText(v: { version_number?: number | null; version_label?: string | null }): string {
+  if (v.version_label && !/^v?\d+(\.\d+)*$/i.test(v.version_label.trim())) return v.version_label;
+  return v.version_number != null ? `v${v.version_number}` : v.version_label ?? "—";
+}
+
+/** A document's class for people: "Uploaded" is the default for a file nobody has classified yet, not a class. */
+export function classText(t?: string | null): string {
+  if (!t || /^uploaded$/i.test(t.trim())) return "Not classified yet";
+  return t;
+}
+
+/** A version's state in a lawyer's words ("developing" is the system's word for a draft being worked on). */
+export function versionStateText(state?: string | null): string | null {
+  if (!state) return null;
+  const words: Record<string, string> = { developing: "being worked on", draft: "draft", final: "final", official: "official", superseded: "replaced by a later version" };
+  return words[state.toLowerCase()] ?? state.toLowerCase();
+}
+
+/** A due date before today (the firm's day): open and missed. */
+export function isOverdue(iso?: string | null): boolean {
+  return !!iso && iso.slice(0, 10) < todayISO();
+}
+
 export function formatDate(value?: string | null, fallback = "—"): string {
   if (!value) return fallback;
   const d = parse(value);

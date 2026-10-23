@@ -126,6 +126,7 @@ test("a matter opens the Assistant limited to it, with starters from its documen
   const m = matters.items.find((x) => !x.restricted && x.document_count > 0)!;
   await page.goto(`/ui/matters/${m.matter_id}`);
   const before = (await api<unknown[]>(request, "/api/chat/sessions?limit=100", ME)).length;
+  await page.getByTestId("matter-more").click();
   await page.getByTestId("matter-assistant").click();
   await expect(page).toHaveURL(/\/ui\/chat$/); // nothing is created until the first message
   await expect(page.getByTestId("chat-scope")).toContainText(m.matter_code);

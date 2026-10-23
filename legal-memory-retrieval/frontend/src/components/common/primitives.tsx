@@ -113,7 +113,7 @@ export function StatusLabel({ status, className }: { status: string; className?:
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em]",
+        "inline-flex items-center gap-1.5 text-sm font-medium",
         tone,
         className,
       )}
@@ -161,7 +161,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-start rounded-lg border border-dashed border-border bg-card px-8 py-12 animate-fade">
       <Icon name={icon} className="text-muted-foreground" style={{ fontSize: 28 }} />
-      <h3 className="mt-3 font-display text-xl text-ink">{title}</h3>
+      <h2 className="mt-3 font-display text-xl text-ink">{title}</h2>
       {description && <p className="mt-3 max-w-md text-sm text-muted-foreground">{description}</p>}
       {tips && (
         <ul className="mt-4 space-y-1.5 text-sm text-muted-foreground">
@@ -181,16 +181,25 @@ export function EmptyState({
 export function ErrorState({
   title = "We couldn't complete the search",
   description = "The knowledge index did not respond. Your documents have not been modified.",
+  details,
   onRetry,
 }: {
   title?: string;
   description?: string;
+  /** The technical text, kept out of the way for whoever has to report it. */
+  details?: string;
   onRetry?: () => void;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card px-8 py-12 animate-fade">
-      <h3 className="text-base font-semibold text-destructive" role="alert">{title}</h3>
+    <div className="rounded-lg border border-border bg-card px-8 py-12 animate-fade" role="alert">
+      <h2 className="text-base font-semibold text-destructive">{title}</h2>
       <p className="mt-2 max-w-md text-sm text-muted-foreground">{description}</p>
+      {details && (
+        <details className="mt-2 max-w-md text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Details for support</summary>
+          <p className="mt-1 break-words font-mono-id">{details}</p>
+        </details>
+      )}
       <div className="mt-6 flex gap-2">
         {onRetry && (
           <button
@@ -286,11 +295,14 @@ export function SearchField({
   onChange,
   placeholder,
   testId,
+  label,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   testId?: string;
+  /** What a screen reader announces; the placeholder is only a hint. */
+  label?: string;
 }) {
   return (
     <div className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2">
@@ -299,6 +311,8 @@ export function SearchField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-label={label ?? placeholder}
+        type="search"
         data-testid={testId}
         className="w-full bg-transparent text-sm focus:outline-none"
       />

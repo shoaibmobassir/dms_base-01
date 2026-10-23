@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Fragment, useCallback, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -36,6 +37,8 @@ const LABELS: Record<string, string> = {
   edit: "Edit",
   write: "Word editor",
   projects: "Projects",
+  library: "My library",
+  templates: "Firm templates",
 };
 
 const RECORD_KEYS: Record<string, string> = {
@@ -75,10 +78,22 @@ function useRecordTitle(section: string | undefined, id: string | undefined): st
     if (!key || !id) return undefined;
     for (const [, data] of queryClient.getQueriesData<Record<string, unknown>>({ queryKey: [identityKey, key, id] })) {
       if (!data || typeof data !== "object") continue;
-      const rec = (data.matter ?? data.person ?? data) as Record<string, unknown>;
+      // A matter's record sits under .matter, a person's under .person; a project also carries its linked matter,
+      // so only unwrap .matter on a matter page.
+      const rec = ((key === "matter" ? data.matter : key === "person" ? data.person : null) ?? data.project ?? data) as Record<string, unknown>;
       const title = rec.title ?? rec.name;
       if (typeof title === "string") return title;
     }
+    if (key === "document") {
+      // The editors keep the document under their own keys: find any loaded record of it.
+      for (const q of queryClient.getQueryCache().getAll()) {
+        const d = q.state.data as Record<string, unknown> | undefined;
+        const rec = (d && typeof d === "object" && "document" in d ? (d.document as Record<string, unknown>) : d) ?? undefined;
+        if (rec && typeof rec === "object" && rec.document_id === id && typeof rec.title === "string") return rec.title;
+      }
+    }
+    // The page asked for this record and was told it is not there: say so, rather than showing its raw id.
+    if (key && queryClient.getQueryCache().findAll({ predicate: (q) => q.queryKey.includes(id) && q.state.status === "error" }).length) return "Not found";
     return undefined;
   }, [queryClient, identityKey, key, id, section]);
   // Re-render when the page's query resolves.
@@ -111,14 +126,15 @@ function Crumbs() {
   // The tab title follows the page: "Matters · Precentis", "Acme v. Union · Precentis".
   usePageTitle(segs.length === 0 ? "Home" : crumbs[crumbs.length - 1].label);
   return (
-    <nav className="flex items-center gap-1.5 text-sm" aria-label="Breadcrumb">
+    <nav className="flex min-w-0 items-center gap-1.5 overflow-hidden text-sm" aria-label="Breadcrumb">
       {crumbs.map((c, i) => (
         <Fragment key={c.to}>
           {i > 0 && <Icon name="chevron_right" className="text-muted-foreground" style={{ fontSize: 16 }} />}
           {i === crumbs.length - 1 ? (
-            <span className="max-w-[320px] truncate font-medium text-foreground">{c.label}</span>
+            <span className="max-w-[320px] truncate whitespace-nowrap font-medium text-foreground" aria-current="page">{c.label}</span>
           ) : (
-            <Link to={c.to} className="text-muted-foreground transition-colors hover:text-foreground">
+            <Link to={c.to} title={c.label}
+              className={cn("truncate whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground", i === 0 ? "min-w-0 max-w-[14rem]" : "shrink-0 max-w-[12rem]")}>
               {c.label}
             </Link>
           )}
@@ -185,7 +201,7 @@ export function Topbar({
       <button
         type="button"
         onClick={onOpenSidebar}
-        className="text-muted-foreground hover:text-foreground lg:hidden"
+        className="-ml-2 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground lg:hidden"
         aria-label="Open navigation"
         data-testid="mobile-nav-toggle"
       >
@@ -213,7 +229,7 @@ export function Topbar({
         className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-wine/40 md:max-w-sm md:flex-none"
       >
         <Icon name="search" style={{ fontSize: 18 }} />
-        <span className="flex-1 text-left">Search Precentis…</span>
+        <span className="flex-1 truncate whitespace-nowrap text-left">Search<span className="hidden sm:inline"> Precentis…</span></span>
         <kbd className="hidden rounded border border-border bg-secondary px-1.5 py-0.5 font-mono-id text-xs text-muted-foreground sm:inline">
           {IS_MAC ? "⌘K" : "Ctrl K"}
         </kbd>

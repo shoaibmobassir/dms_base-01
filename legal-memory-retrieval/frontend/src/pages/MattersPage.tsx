@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { SavedSearches } from "@/components/documents/Personal";
 import { SearchHelp, SearchReadout } from "@/components/common/SearchHelp";
 import { useEffect, useState } from "react";
@@ -6,13 +7,13 @@ import { DataTable, type TableSort } from "@/components/common/DataTable";
 import { BulkBar } from "@/components/common/BulkBar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
-import { Action, EmptyState, PageHeader, SearchField, StatusLabel } from "@/components/common/primitives";
+import { Action, EmptyState, Icon, PageHeader, SearchField, StatusLabel } from "@/components/common/primitives";
 import { can, useMyAccess } from "@/api/access";
 import { NewMatterDialog } from "@/components/matter/MatterEditors";
 import { Pager, QueryState } from "@/components/common/QueryState";
 import { PAGE_SIZE, setPinned, useMatters } from "@/api/resources";
 import type { Matter } from "@/api/types";
-import { formatDate } from "@/lib/format";
+import { formatDate, isOverdue } from "@/lib/format";
 import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
@@ -20,10 +21,14 @@ const PILLS = ["All", "Pending", "Open", "On hold", "Closed", "Archived"];
 
 export function MattersPage() {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
-  // Status, "my matters" and the sort live in the URL: they survive a reload and can be shared.
+  // Search words, status, "my matters" and the sort live in the URL: they survive Back, a reload, and can be shared.
   const [params, setParams] = useSearchParams();
+  const [query, setQueryState] = useState(() => params.get("q") ?? "");
+  const setQuery = (v: string) => {
+    setQueryState(v);
+    setParams((prev) => { const next = new URLSearchParams(prev); if (v.trim()) next.set("q", v); else next.delete("q"); return next; }, { replace: true });
+  };
   const status = params.get("status") ?? "All";
   const mine = params.get("mine") === "1";
   const sort: TableSort | undefined = params.get("sort")
@@ -80,6 +85,13 @@ export function MattersPage() {
     setChosen(new Map());
   }, [q, status, mine]);
   useEffect(() => setPage(0), [params.get("sort"), params.get("dir")]);
+  // Esc clears the selection, as in the folder lists.
+  useEffect(() => {
+    if (!chosen.size) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[role=dialog]")) setChosen(new Map()); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [chosen.size]);
 
   return (
     <div className="space-y-8">
@@ -87,7 +99,7 @@ export function MattersPage() {
         compact
         title="Matters"
         count={matters.data ? `${matters.data.total} ${matters.data.total === 1 ? "matter" : "matters"}` : undefined}
-        subtitle="Every matter you can access, newest first."
+        subtitle={params.get("sort") ? "Every matter you can open, sorted by the column you chose." : "Every matter you can open, newest first."}
         actions={
           can(myAccess.data, "matters.create") ? (
             <Action primary icon="add" onClick={() => setCreating(true)} testId="matters-new">
@@ -108,7 +120,7 @@ export function MattersPage() {
       <SearchReadout search={matters.data?.search} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <SearchField value={query} onChange={setQuery} placeholder="Search words, or narrow: status:open client:00901 lead:voss" testId="matters-search" />
+          <SearchField value={query} onChange={setQuery} placeholder="Search words, or narrow: status:open client:00901 lead:voss" testId="matters-search" label="Search matters" />
         </div>
         <SearchHelp kind="matter" onPick={(example) => setQuery(`${query} ${example}`.trim())} />
         <div className="flex flex-wrap items-center gap-1.5">
@@ -124,11 +136,13 @@ export function MattersPage() {
           >
             My matters
           </button>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
           {PILLS.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => setStatus(s)}
+              aria-pressed={status === s}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                 status === s ? "border-wine bg-wine-soft text-wine" : "border-border text-muted-foreground hover:bg-secondary",
@@ -153,9 +167,14 @@ export function MattersPage() {
         isEmpty={(d) => d.items.length === 0}
         empty={
           <EmptyState
-            title="No matters found"
-            description="No matters match your search within your current access scope."
-            tips={["Try a broader search term", "Clear the status filter", "Use firm-wide search (⌘K)"]}
+            title="No matters match"
+            description={[query.trim() ? `Nothing matches “${query.trim()}”` : "Nothing matches", status !== "All" ? `among ${status.toLowerCase()} matters` : null, mine ? "that you are on" : null].filter(Boolean).join(" ") + ". Matters you cannot open are not listed."}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                {query.trim() && <Button variant="outline" onClick={() => setQuery("")}>Clear the search</Button>}
+                {(status !== "All" || mine) && <Button variant="outline" onClick={() => update({ status: null, mine: null })}>Show all matters</Button>}
+              </div>
+            }
           />
         }
       >
@@ -193,11 +212,17 @@ export function MattersPage() {
                     <div>
                       <div className="font-mono-id text-xs text-muted-foreground">{m.matter_number || m.matter_code}</div>
                       <div className="text-foreground">{m.title}</div>
+                      {/* On a phone the other columns are hidden: client and status ride under the title. */}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground md:hidden">
+                        <span>{m.client_name || "No client"}</span>
+                        <StatusLabel status={m.status || "Open"} className="text-xs" />
+                      </div>
                     </div>
                   ),
                 },
                 {
                   key: "client",
+                  secondary: true,
                   header: "Client",
                   sortKey: "client",
                   render: (m) => (
@@ -207,7 +232,7 @@ export function MattersPage() {
                     </div>
                   ),
                 },
-                { key: "lead", secondary: true, header: "Lead", render: (m) => <span className="text-sm">{m.lead_name || "—"}</span> },
+                { key: "lead", secondary: true, wide: true, header: "Lead", render: (m) => <span className="text-sm">{m.lead_name || "—"}</span> },
                 {
                   key: "next",
                   secondary: true,
@@ -216,7 +241,10 @@ export function MattersPage() {
                   render: (m) =>
                     m.next_deadline_date ? (
                       <div className="text-sm" title={m.next_deadline_title ?? undefined}>
-                        <div className="tabular-nums">{formatDate(m.next_deadline_date)}</div>
+                        <div className={isOverdue(m.next_deadline_date) ? "flex items-center gap-1 font-medium tabular-nums text-destructive" : "tabular-nums"}>
+                          {isOverdue(m.next_deadline_date) && <Icon name="error" style={{ fontSize: 14 }} aria-label="Missed" />}
+                          {formatDate(m.next_deadline_date)}{isOverdue(m.next_deadline_date) && " · missed"}
+                        </div>
                         <div className="max-w-[200px] truncate text-xs text-muted-foreground">{m.next_deadline_title}</div>
                       </div>
                     ) : (
@@ -226,11 +254,12 @@ export function MattersPage() {
                 {
                   key: "status",
                   header: "Status",
+                  secondary: true,
                   sortKey: "status",
-                  render: (m) => <StatusLabel status={m.restricted ? "Restricted" : m.status || "Open"} />,
+                  render: (m) => <StatusLabel status={m.status || "Open"} />,
                 },
                 { key: "docs", secondary: true, header: "Documents", sortKey: "documents", align: "right", render: (m) => <span className="text-sm tabular-nums">{m.document_count ?? "—"}</span> },
-                { key: "opened", secondary: true, header: "Opened", sortKey: "opened", align: "right", render: (m) => <span className="whitespace-nowrap text-sm tabular-nums">{formatDate(m.opened_date)}</span> },
+                { key: "opened", secondary: true, wide: true, header: "Opened", sortKey: "opened", align: "right", render: (m) => <span className="whitespace-nowrap text-sm tabular-nums">{formatDate(m.opened_date)}</span> },
               ]}
             />
             <Pager page={page} total={d.total} pageSize={PAGE_SIZE} onPage={setPage} />

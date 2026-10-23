@@ -170,7 +170,7 @@ def build_panel(
     for c in candidates:
         score = float(c.get("score") or 0)
         if score >= 0.35:
-            _add_matter(found, c["matter_id"], "similar", f"similar matter ({score:.2f})", score)
+            _add_matter(found, c["matter_id"], "similar", "a matter like this one", score)
     seeds = [mid for mid, row in found.items() if row["tier"] in ("asked", "evidence")][:2]
     for r in _related(conn, seeds, member_id):
         _add_matter(found, r["matter_id"], "related", f"{_REL_LABEL.get(r['rel_type'], r['rel_type'])} of {r['via']}", 0.0)

@@ -84,7 +84,7 @@ export function MyMailboxes() {
       </p>
       {boxes.data && !boxes.data.nango && (
         <p className="mb-4 rounded-md border border-border bg-secondary/40 px-3 py-2 text-sm text-muted-foreground" data-testid="mailboxes-not-set-up">
-          Mailbox connections are not set up on this server yet. Your administrator connects the firm's Nango and Microsoft or Google app first.
+          Mailbox connections are not set up yet. Your administrator has to connect the firm's Microsoft or Google account first; ask them to open Admin → Integrations.
         </p>
       )}
       <ul className="divide-y divide-border rounded-lg border border-border" data-testid="mailbox-list">

@@ -287,6 +287,13 @@ def project_level(conn, member_id: str | None, project_id: str) -> str:
     return LEVELS[row["lvl"]] if row and row["lvl"] else "none"
 
 
+def _read_only_cap(conn, member_id: str | None, level: str) -> str:
+    """A person whose roles allow no new or changed content reads at most, wherever the document lives."""
+    if level in ("edit", "manage") and member_id is not None and not may_edit_content(conn, member_id):
+        return "read"
+    return level
+
+
 def container_level(conn, member_id: str | None, kind: str, container_id: str) -> str:
     """The member's level on a workspace: a matter, a project, or a personal library (owner only)."""
     if kind == "matter":
@@ -294,9 +301,9 @@ def container_level(conn, member_id: str | None, kind: str, container_id: str) -
             return "none"
         return matter_level(conn, member_id, container_id)
     if kind == "project":
-        return project_level(conn, member_id, container_id)
+        return _read_only_cap(conn, member_id, project_level(conn, member_id, container_id))
     if kind == "library":
-        return "manage" if member_id is None or member_id == container_id else "none"
+        return _read_only_cap(conn, member_id, "manage" if member_id is None or member_id == container_id else "none")
     if kind == "firm" and container_id == "templates":
         # The firm's template library: every member reads it; km.publish holders curate it.
         return "manage" if member_id is None or has_permission(conn, member_id, "km.publish") else "read"
@@ -321,7 +328,7 @@ def _home_document_level(conn, member_id: str | None, doc: dict) -> dict[str, An
         """, {"d": doc["document_id"], "u": member_id})
     level = max(LEVELS.index(home), share["lvl"] if share and share["lvl"] else 0)
     if level:
-        return {"level": LEVELS[level]}
+        return {"level": _read_only_cap(conn, member_id, LEVELS[level])}
     if has_permission(conn, member_id, "walls.manage"):
         return {"level": "read", "privileged": True}
     return {"level": "none"}
@@ -341,8 +348,19 @@ def _manages_matter(conn, member_id: str, matter_id: str) -> bool:
     return row is not None
 
 
+_PRIVILEGED_SEEN: dict[tuple[str | None, str], float] = {}
+PRIVILEGED_READ_WINDOW = 600  # seconds: one opening of a document makes several requests, but is one look
+
+
 def record_privileged_read(member_id: str | None, document_id: str, matter_id: str | None, via: str) -> None:
-    """Every read of a private/restricted document by someone only allowed through walls.manage."""
+    """Every look at a private/restricted document by someone only allowed through walls.manage: one audit entry per
+    person and document per ten minutes (opening the page makes several requests; they are one look)."""
+    import time
+
+    now, key = time.monotonic(), (member_id, document_id)
+    if now - _PRIVILEGED_SEEN.get(key, -PRIVILEGED_READ_WINDOW) < PRIVILEGED_READ_WINDOW:
+        return
+    _PRIVILEGED_SEEN[key] = now
     audit.record("document.privileged_read", member_id=member_id, object_type="document", object_id=document_id,
                  matter_id=matter_id, detail={"via": via})
 
@@ -393,7 +411,8 @@ def matter_access_summary(conn, actor: str | None, matter_id: str) -> dict[str, 
         """
         SELECT mm.member_id, mb.name, mb.role, mm.role_on_matter, mm.started_at, mm.ended_at
         FROM matter_members mm JOIN members mb USING (member_id)
-        WHERE mm.matter_id = %s ORDER BY CASE WHEN mm.role_on_matter = 'Lead' THEN 0 ELSE 1 END, mb.name
+        WHERE mm.matter_id = %s AND (mm.ended_at IS NULL OR mm.ended_at >= current_date)  -- who is on it now, not who was
+        ORDER BY CASE WHEN mm.role_on_matter = 'Lead' THEN 0 ELSE 1 END, mb.name
         """,
         (matter_id,),
     )
@@ -410,14 +429,21 @@ def matter_access_summary(conn, actor: str | None, matter_id: str) -> dict[str, 
     history = _rows(
         conn,
         """
-        SELECT occurred_at, member_id, action, detail FROM audit_events
-        WHERE matter_id = %s AND action LIKE 'access.%%' ORDER BY seq DESC LIMIT 50
+        SELECT e.occurred_at, e.member_id, mb.name AS member_name, e.action, e.detail FROM audit_events e
+        LEFT JOIN members mb ON mb.member_id = e.member_id
+        WHERE e.matter_id = %s AND e.action LIKE 'access.%%' ORDER BY e.seq DESC LIMIT 50
         """,
         (matter_id,),
     )
+    # A request for access the person already has (granted another way meanwhile) is closed, not decided.
+    for r in requests:
+        held = matter_level(conn, r["requester_id"], matter_id, frozen_ok=True)
+        r["already_has"] = LEVELS.index(held) >= LEVELS.index(r["level"]) if held in LEVELS and r["level"] in LEVELS else False
+    updater = _one(conn, "SELECT name FROM members WHERE member_id = %s", (access["updated_by"],)) if access["updated_by"] else None
     return {
         "matter_id": matter_id,
         "mode": access["mode"],
+        "updated_by_name": updater["name"] if updater else None,
         "hide_existence": access["hide_existence"],
         "readers_view_only": access["readers_view_only"],
         "row_version": access["row_version"],
@@ -576,7 +602,7 @@ def access_status(conn, member_id: str | None, matter_id: str) -> dict[str, Any]
     )
     if info is None or (level == "none" and (info["hide_existence"] or _screened(conn, member_id, matter_id))):
         raise AccessError(404, "Matter not found or access denied")
-    pending = _one(conn, "SELECT request_id FROM access_requests WHERE matter_id = %s AND requester_id = %s AND status = 'pending'", (matter_id, member_id)) if member_id else None
+    pending = _one(conn, "SELECT request_id, level, created_at FROM access_requests WHERE matter_id = %s AND requester_id = %s AND status = 'pending'", (matter_id, member_id)) if member_id else None
     return {
         "matter_id": info["matter_id"],
         "matter_code": info["matter_code"],
@@ -586,7 +612,22 @@ def access_status(conn, member_id: str | None, matter_id: str) -> dict[str, Any]
         "can_manage_access": manages_access(conn, member_id, matter_id),
         "can_request": level in ("none", "read") and member_id is not None and pending is None,
         "pending_request_id": pending["request_id"] if pending else None,
+        "pending_request": {"level": pending["level"], "asked_at": pending["created_at"]} if pending else None,
     }
+
+
+def withdraw_request(conn, member_id: str | None, matter_id: str) -> dict[str, Any]:
+    """The requester takes back their own pending request (nobody else's)."""
+    if member_id is None:
+        raise AccessError(400, "Sign in first")
+    row = _one(conn, "UPDATE access_requests SET status = 'cancelled', decided_at = now(), decided_by = %s "
+                     "WHERE matter_id = %s AND requester_id = %s AND status = 'pending' RETURNING request_id",
+               (member_id, matter_id, member_id))
+    if row is None:
+        raise AccessError(404, "You have no request waiting on this matter")
+    conn.commit()
+    _audit(member_id, "access.request_withdrawn", matter_id, {"request_id": row["request_id"]})
+    return {"request_id": row["request_id"], "status": "cancelled"}
 
 
 def _screened(conn, member_id: str | None, matter_id: str) -> bool:
@@ -618,7 +659,7 @@ def request_access(conn, member_id: str | None, matter_id: str, level: str, reas
 
 
 def list_requests(conn, actor: str | None, scope: str = "to_decide") -> list[dict]:
-    """``mine``: requests I made. ``to_decide``: pending requests on matters I manage (or all, for walls.manage)."""
+    """``mine``: requests I made. ``to_decide``: pending requests on matters I manage (or all, for walls.manage and access_requests.decide)."""
     if scope == "mine":
         return _rows(
             conn,
@@ -637,8 +678,8 @@ def list_requests(conn, actor: str | None, scope: str = "to_decide") -> list[dic
         WHERE r.status = 'pending' ORDER BY r.created_at LIMIT 200
         """,
     )
-    if has_permission(conn, actor, "walls.manage"):
-        return rows
+    if has_permission(conn, actor, "walls.manage") or has_permission(conn, actor, "access_requests.decide"):
+        return rows  # the same people decide_request lets decide any request
     return [r for r in rows if matter_level(conn, actor, r["matter_id"], frozen_ok=True) == "manage"]
 
 

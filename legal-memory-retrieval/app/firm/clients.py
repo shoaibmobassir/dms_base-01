@@ -80,6 +80,8 @@ def _view(conn, member_id: str | None, check: dict) -> dict:
                                  "decided_by", "decided_at", "notes")}
     out["results"] = results
     out["status"] = check["decision"] or "awaiting_risk"
+    who = conn.execute("SELECT name FROM members WHERE member_id = %s", (check["requested_by"],)).fetchone() if check["requested_by"] else None
+    out["requested_by_name"] = who["name"] if who else None
     return out
 
 

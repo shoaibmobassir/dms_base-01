@@ -61,6 +61,8 @@ export type WorkspaceDocument = {
   doc_number?: number | null
   status?: string | null
   checked_out_by?: string | null
+  /** Your own library file: how many people and teams you shared it with. */
+  share_count?: number | null
   checked_out_by_name?: string | null
   checkout_overdue?: boolean | null
   folder: string
@@ -93,6 +95,8 @@ export type Place = {
   folder?: string
   home: boolean
   hidden?: boolean
+  /** For a library you cannot open: whose it is. */
+  owner_name?: string | null
   link_id?: number
   added_via?: string
 }
@@ -125,6 +129,9 @@ export type DuplicateMatch = {
 /** The library of the signed-in person is addressed as ``library/me``. */
 export const containerPath = (kind: WorkspaceKind, id: string) => `${kind}/${enc(id)}`
 export const workspaceHref = (kind: WorkspaceKind, id: string) => `/work/${kind}/${enc(id)}`
+/** A container's own page, where its documents are browsed (the workbench, ``workspaceHref``, is the tabbed view). */
+export const containerHref = (kind: WorkspaceKind, id: string) =>
+  kind === 'matter' ? `/matters/${enc(id)}?tab=documents` : kind === 'project' ? `/projects/${enc(id)}` : kind === 'library' ? '/library' : '/templates'
 
 function useScoped<T>(key: unknown[], fn: () => Promise<T>, enabled = true) {
   const { identityKey } = useApp()
