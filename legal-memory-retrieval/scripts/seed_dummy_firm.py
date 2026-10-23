@@ -306,7 +306,7 @@ def ensure_matter(api: Api, creator: str, lead_id: str, team_ids: list[tuple[str
         else:
             api.call(risk, "POST", f"/api/conflicts/{check_id}/decision",
                      json={"decision": "waived" if decision == "waived" else "clear",
-                           "notes": "Dummy-firm seed conflict decision."})
+                           "notes": "Cleared on the firm's records."})
 
     template_id = templates.get(spec.template) or templates.get("TPL-GENERAL")
     body = {
@@ -360,7 +360,7 @@ def ensure_matter(api: Api, creator: str, lead_id: str, team_ids: list[tuple[str
                  json={"changes": {"status": "On hold"}}, ok=(200, 201, 204, 409))
     elif spec.stage == "Closed":
         api.call(lead_id, "POST", f"/api/matters/{mid}/close",
-                 json={"outcome": "Completed — dummy firm closed file"}, ok=(200, 201, 204, 409))
+                 json={"outcome": "Completed — file closed"}, ok=(200, 201, 204, 409))
     elif spec.stage == "Archived":
         api.call(lead_id, "POST", f"/api/matters/{mid}/close",
                  json={"outcome": "Archived after retention review"}, ok=(200, 201, 204, 409))
@@ -395,6 +395,9 @@ def upload_batch(api: Api, who: str, *, matter_id: str | None = None, container_
     multipart = [("files", (name, blob, mime)) for name, mime, blob in files]
     batch = api.call(who, "POST", "/api/uploads/batches", data=data, files=multipart)
     batch_id = batch.get("batch_id") or (batch.get("batch") or {}).get("batch_id")
+    if not batch_id:
+        say(f"  upload not accepted: {str(batch)[:300]}")
+        return []
     api.call(who, "POST", f"/api/uploads/batches/{batch_id}/run")
     doc_ids = []
     for _ in range(120):
@@ -421,9 +424,9 @@ def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: ran
     status = (matter.get("status") or "").lower()
     if status in ("closed", "archived"):
         api.call(who, "POST", f"/api/matters/{mid}/unarchive",
-                 json={"reason": "Dummy-firm seed: file working papers"}, ok=(200, 201, 204, 400, 409, 422))
+                 json={"reason": "File the working papers"}, ok=(200, 201, 204, 400, 409, 422))
         api.call(who, "POST", f"/api/matters/{mid}/reopen",
-                 json={"reason": "Dummy-firm seed: file working papers"}, ok=(200, 201, 204, 400, 409, 422))
+                 json={"reason": "File the working papers"}, ok=(200, 201, 204, 400, 409, 422))
         reopened = True
     if spec.flagged == "acme":
         pack = acme_special_docs() + matter_document_pack(spec, rng=rng)
@@ -442,7 +445,7 @@ def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: ran
     existing = api.call(who, "GET", f"/api/documents?matter_id={mid}&limit=200")
     titles = {d["title"] for d in (existing.get("items") or [])}
     todo = [(n, m, b, f, dd) for n, m, b, f, dd in unique
-            if n.replace(".docx", "").replace(".xlsx", "") not in titles and n not in titles]
+            if n.replace(".docx", "").replace(".xlsx", "").replace(".csv", "") not in titles and n not in titles]
     if not todo and titles:
         return [d["document_id"] for d in (existing.get("items") or [])]
 
@@ -463,7 +466,7 @@ def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: ran
             doc_ids.extend(ids_up)
     if reopened:
         api.call(who, "POST", f"/api/matters/{mid}/close",
-                 json={"outcome": "Completed — dummy firm closed file"}, ok=(200, 201, 204, 409))
+                 json={"outcome": "Completed — file closed"}, ok=(200, 201, 204, 409))
         if spec.stage == "Archived":
             api.call(who, "POST", f"/api/matters/{mid}/archive", ok=(200, 201, 204, 409))
     return doc_ids
@@ -504,14 +507,14 @@ def seed_calendar(api: Api, ids: dict[str, str], matters: list[tuple[dict, objec
     rng = random.Random(120)
     open_matters = [(m, s) for m, s in matters if s.stage == "Open"]
     actions = [
-        ("hearing", "Hearing — {short}"),
-        ("filing", "Filing — {short}"),
-        ("limitation", "Limitation — {short}"),
-        ("compliance", "Compliance — {short}"),
-        ("hearing", "Case management conference — {short}"),
-        ("filing", "Reply deadline — {short}"),
-        ("compliance", "Regulatory return — {short}"),
-        ("filing", "Disclosure exchange — {short}"),
+        ("hearing", "Hearing of the application"),
+        ("filing", "Reply to the defence"),
+        ("limitation", "Limitation expiry"),
+        ("compliance", "Regulatory return"),
+        ("hearing", "Case management conference"),
+        ("filing", "Skeleton argument"),
+        ("compliance", "Witness statements"),
+        ("filing", "Disclosure exchange"),
     ]
     for i in range(120):
         m, s = open_matters[i % len(open_matters)]
@@ -523,12 +526,10 @@ def seed_calendar(api: Api, ids: dict[str, str], matters: list[tuple[dict, objec
         elif i < 25:
             status = "open"
             due = date.today() - timedelta(days=10 + (i % 10))
-        kind, tmpl = actions[i % len(actions)]
-        short = s.title.split("—")[-1].strip()[:48]
-        title = tmpl.format(short=short)
-        # Disambiguate when the same matter gets several of the same action.
-        if i >= len(open_matters):
-            title = f"{title} ({1 + i // len(open_matters)})"
+        kind, title = actions[i % len(actions)]
+        # The matter is already on the row. The title is the legal event, not the matter's name.
+        if i >= len(actions):
+            title = f"{title} ({1 + i // len(actions)})"
         if _title_exists("court_deadlines", title):
             continue
         body = {
@@ -599,7 +600,7 @@ def seed_governance(api: Api, ids: dict[str, str], client_ids: dict[str, str],
                     if any(s.flagged in ("hold_a", "hold_b") and s.title == title for s in MATTERS)]
     if len(hold_matters) >= 2:
         api.call(records, "POST", "/api/records/holds", json={
-            "name": "Dummy firm — Cascade and Ridgeway holds",
+            "name": "Cascade and Ridgeway — preserve work product",
             "reason": "Regulatory investigation: preserve all work product.",
             "matter_ids": [hold_matters[0]["matter_id"], hold_matters[1]["matter_id"]],
         }, ok=(200, 201, 409))
@@ -704,7 +705,7 @@ def seed_governance(api: Api, ids: dict[str, str], client_ids: dict[str, str],
                  json={"matter_id": matter_map[NORTHBRIDGE_MATTER]["matter_id"]}, ok=(200, 201, 409))
     # webhook (API requires https)
     wh = api.call(ids["clara.dufour"], "POST", "/api/integrations/webhooks", json={
-        "name": "Dummy firm local receiver",
+        "name": "Chambers local receiver",
         "url": "https://127.0.0.1:9876/hooks/precentis",
         "events": ["document.created", "matter.opened"],
     }, ok=(200, 201, 409, 422))
@@ -760,7 +761,7 @@ def seed_workspaces(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) 
         if any(p.get("title") == title for p in items):
             SUMMARY["projects"] += 1
             continue
-        body = {"title": title, "description": f"{kind} project for the dummy firm"}
+        body = {"title": title, "description": f"{kind} project for the chambers"}
         if linked and linked in matter_map and linked not in RESTRICTED_MATTERS:
             body["matter_id"] = matter_map[linked]["matter_id"]
         made = api.call(ids["helena.voss"], "POST", "/api/projects", json=body,
@@ -778,7 +779,7 @@ def seed_workspaces(api: Api, ids: dict[str, str], matter_map: dict[str, dict]) 
         body: dict = {
             "title": title,
             "kind": kind,
-            "summary": f"Dummy-firm {scope} playbook",
+            "summary": f"{scope.capitalize()} playbook",
             "body_md": "## Steps\n\n1. Confirm the matter team.\n2. File the working papers.\n3. Record the outcome.\n",
         }
         if kind == "columns":
@@ -944,6 +945,92 @@ def polish_existing_clone() -> None:
         conn.execute("""
             UPDATE matters SET title = regexp_replace(title, '^Restricted:\\s*', '')
              WHERE firm_id = %s AND title ILIKE 'Restricted:%%'
+            """, (firm,))
+        # Deadlines named after the matter become the legal event. The matter is already on the row.
+        conn.execute("""
+            UPDATE court_deadlines c
+               SET title = (ARRAY[
+                     'Hearing of the application', 'Reply to the defence', 'Limitation expiry',
+                     'Regulatory return', 'Case management conference', 'Skeleton argument',
+                     'Witness statements', 'Disclosure exchange', 'Expert reports', 'Costs submissions'
+                   ])[1 + (abs(hashtext(c.deadline_id::text)) %% 10)]
+                   || CASE (abs(hashtext(c.deadline_id::text)) %% 4)
+                        WHEN 1 THEN ' — further directions'
+                        WHEN 2 THEN ' — second round'
+                        WHEN 3 THEN ' — first instance'
+                        ELSE ''
+                      END
+              FROM matters m
+             WHERE c.matter_id = m.matter_id AND c.firm_id = %s
+               AND (
+                 c.title = trim(regexp_replace(m.title, '^.*[—–]\\s*', ''))
+                 OR c.title LIKE '%% — ' || trim(regexp_replace(m.title, '^.*[—–]\\s*', ''))
+                 OR c.title LIKE '%% — ' || trim(regexp_replace(m.title, '^.*[—–]\\s*', '')) || ' (%%'
+                 OR c.title ILIKE 'Restricted:%%'
+               )
+            """, (firm,))
+        # Identical "Working notes" library files get a topic of their own.
+        conn.execute("""
+            WITH ranked AS (
+              SELECT document_id,
+                     row_number() OVER (
+                       PARTITION BY coalesce(home_id, author_name, '')
+                       ORDER BY document_id
+                     ) AS n
+              FROM documents
+              WHERE firm_id = %s AND title ~ '^Working notes'
+            )
+            UPDATE documents d
+               SET title = (ARRAY[
+                     'Indemnity research', 'Hearing prep', 'Closing checklist', 'Disclosure queries',
+                     'Authority notes', 'Chronology', 'Drafting notes', 'Evidence list'
+                   ])[1 + ((r.n - 1) %% 8)]
+                   || CASE WHEN r.n > 8 THEN ' ' || ((r.n - 1) / 8 + 1)::text ELSE '' END
+                   || ' — ' || regexp_replace(coalesce(
+                        nullif(trim(substring(d.title from '—\\s*(.+)$')), ''),
+                        nullif(d.author_name, ''),
+                        'notes'), '\\.docx$', '')
+              FROM ranked r
+             WHERE d.document_id = r.document_id
+            """, (firm,))
+        conn.execute("""
+            UPDATE matters
+               SET outcome = 'Completed — file closed'
+             WHERE firm_id = %s AND outcome ILIKE '%%dummy firm%%'
+            """, (firm,))
+        conn.execute("""
+            UPDATE matters
+               SET facts = (
+                 SELECT coalesce(array_agg(
+                   regexp_replace(fact, '\\s*—\\s*dummy firm demo\\.?', '', 'i')
+                 ), ARRAY[]::text[])
+                 FROM unnest(facts) AS fact
+               )
+             WHERE firm_id = %s AND facts::text ILIKE '%%dummy firm%%'
+            """, (firm,))
+        conn.execute("""
+            UPDATE conflict_checks
+               SET notes = CASE WHEN notes ILIKE '%%debug%%' THEN 'Cleared on the firm''s records.'
+                                ELSE 'Cleared on the firm''s records.' END,
+                   purpose = CASE WHEN purpose ILIKE '%%debug%%' THEN 'Opening a matter'
+                                  ELSE purpose END
+             WHERE firm_id = %s
+               AND (notes ILIKE '%%dummy%%' OR notes ILIKE '%%debug%%' OR purpose ILIKE '%%debug%%')
+            """, (firm,))
+        conn.execute("""
+            UPDATE legal_holds
+               SET name = 'Cascade and Ridgeway — preserve work product'
+             WHERE firm_id = %s AND (name ILIKE '%%dummy firm%%' OR name ILIKE '%%dummy-firm%%')
+            """, (firm,))
+        conn.execute("""
+            UPDATE projects
+               SET description = replace(description, 'dummy firm', 'chambers')
+             WHERE firm_id = %s AND description ILIKE '%%dummy firm%%'
+            """, (firm,))
+        conn.execute("""
+            UPDATE playbooks
+               SET summary = regexp_replace(summary, '^Dummy-firm ', '', 'i')
+             WHERE firm_id = %s AND summary ILIKE '%%dummy-firm%%'
             """, (firm,))
         # Human deadline titles (drop "Deadline N:" / "Deadline N" prefixes).
         conn.execute("""
