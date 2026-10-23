@@ -787,6 +787,7 @@ function PdfPage({ doc, number, size, scale, root, getText, highlight, onHighlig
             style={{ top: `${(boxes[0]?.y0 ?? 0) * 100}%` }}
             onClick={() => onMarkClick(m.id)}
             aria-label={`Comment ${m.label}`}
+            title={`Comment ${m.label} — click to read it`}
             data-testid="viewer-mark-badge"
           >
             {m.label}

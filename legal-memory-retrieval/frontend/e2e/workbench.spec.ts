@@ -432,3 +432,131 @@ test("a clause selected in the Word editor is compared with the firm's precedent
     await ctx.close();
   }
 });
+
+test("uploading a file that is already in my library: the others go straight in, the safe choice is a copy, and a linked one shows who can't open it", async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const { owner, colleague: other } = await people(request);
+  const h = { "X-Member-Id": owner };
+  const stamp = Date.now().toString(36);
+  const same = `E2E-TMP ${stamp} the same bytes in two places`;
+  const lib = await (await request.post("/api/uploads/batches", { headers: h, multipart: { container_kind: "library", files: textFile(`E2E-TMP-lib-${stamp}.txt`, same) } })).json();
+  const libDoc = (await (await request.post(`/api/uploads/batches/${lib.batch_id}/run`, { headers: h })).json()).batch.files[0].document_id as string;
+  const project = (await (await request.post("/api/projects", { headers: h, data: { title: `${tag()} Duplicates` } })).json()) as { project_id: string };
+  await request.put(`/api/projects/${project.project_id}/members`, { headers: h, data: { principal_id: other, role: "editor" } });
+  const { ctx, page } = await as(browser, owner);
+  try {
+    await page.goto(`/ui/work/project/${project.project_id}`);
+    await page.getByTestId("workspace-upload-input").setInputFiles([
+      { name: `again-${stamp}.txt`, mimeType: "text/plain", buffer: Buffer.from(same) },
+      { name: `fresh-${stamp}.txt`, mimeType: "text/plain", buffer: Buffer.from(`E2E-TMP ${stamp} something new`) },
+    ]);
+    await expect(page.getByTestId("duplicates-dialog")).toBeVisible();
+    // the new file did not wait for the question
+    await expect(page.getByTestId("explorer-document").filter({ hasText: `fresh-${stamp}` })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("duplicate-hidden-warning")).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Add a separate copy here" })).toBeChecked();
+    // choose to use the library one anyway: the row says it lives in My library and one person can't open it
+    await page.getByRole("radio", { name: "Use the existing document" }).check();
+    await page.getByTestId("duplicates-confirm").click();
+    const row = page.locator(`[data-testid="explorer-document"][data-document-id="${libDoc}"]`);
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId("explorer-home-tag")).toContainText("My library");
+    await expect(row.getByTestId("explorer-hidden-from")).toContainText("1");
+    // move it in: everyone can open it now
+    await row.hover();
+    await row.getByRole("button", { name: /actions/ }).click();
+    await page.getByTestId("explorer-bring-here").click();
+    await page.getByRole("button", { name: "Move here" }).click();
+    await expect(row.getByTestId("explorer-hidden-from")).toHaveCount(0, { timeout: 15_000 });
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("a project's own file shows on the Documents page with where it lives, and an empty project can be deleted from its menu", async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const { owner } = await people(request);
+  const h = { "X-Member-Id": owner };
+  const stamp = Date.now().toString(36);
+  const project = (await (await request.post("/api/projects", { headers: h, data: { title: `${tag()} Where` } })).json()) as { project_id: string; title: string };
+  const up = await (await request.post("/api/uploads/batches", { headers: h, multipart: { container_kind: "project", container_id: project.project_id, files: textFile(`where-${stamp}.txt`, `E2E-TMP ${stamp}`) } })).json();
+  const docId = (await (await request.post(`/api/uploads/batches/${up.batch_id}/run`, { headers: h })).json()).batch.files[0].document_id as string;
+  const empty = (await (await request.post("/api/projects", { headers: h, data: { title: `${tag()} Empty` } })).json()) as { project_id: string };
+  const { ctx, page } = await as(browser, owner);
+  try {
+    await page.goto(`/ui/documents`);
+    await page.getByTestId("documents-search").fill(`where-${stamp}`);
+    await page.getByTestId("documents-home").selectOption("project");
+    await expect(page.getByTestId("documents-home-label").first()).toContainText(project.title, { timeout: 15_000 });
+    // a new, empty project offers first steps and can be deleted from its menu
+    await page.goto(`/ui/work/project/${empty.project_id}`);
+    await expect(page.getByTestId("start-upload")).toBeVisible();
+    await page.getByTestId("project-menu").click();
+    await page.getByTestId("project-menu-delete").click();
+    await page.getByRole("button", { name: "Delete project" }).click();
+    await expect(page).toHaveURL(/\/ui\/projects$/, { timeout: 15_000 });
+    expect((await request.get(`/api/projects/${empty.project_id}`, { headers: h })).status()).toBe(404);
+    // a project that holds files says why it can't be deleted
+    await page.goto(`/ui/work/project/${project.project_id}`);
+    await page.getByTestId("project-menu").click();
+    await page.getByTestId("project-menu-delete").click();
+    await page.getByRole("button", { name: "Delete project" }).click();
+    await expect(page.getByText(/still holds 1 document/)).toBeVisible();
+    expect(docId).toBeTruthy();
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("a library file is shared from its Share chip and the colleague can open it", async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const { owner, colleague } = await people(request);
+  const h = { "X-Member-Id": owner };
+  const stamp = Date.now().toString(36);
+  const up = await (await request.post("/api/uploads/batches", { headers: h, multipart: { container_kind: "library", files: textFile(`E2E-TMP-share-${stamp}.txt`, `E2E-TMP ${stamp} for a colleague`) } })).json();
+  const docId = (await (await request.post(`/api/uploads/batches/${up.batch_id}/run`, { headers: h })).json()).batch.files[0].document_id as string;
+  const names = ((await (await request.get("/api/admin/users", { headers: { "X-Member-Id": ADMIN } })).json()) as { items: { member_id: string; name: string }[] }).items;
+  const colleagueName = names.find((u) => u.member_id === colleague)!.name;
+  const { ctx, page } = await as(browser, owner);
+  try {
+    expect((await request.get(`/api/documents/${docId}`, { headers: { "X-Member-Id": colleague } })).status()).toBe(404);
+    await page.goto(`/ui/work/library/me?doc=${docId}`);
+    await expect(page.getByTestId("privacy-chip")).toHaveText(/Only me/, { timeout: 30_000 });
+    await page.getByTestId("privacy-chip").click();
+    await page.getByTestId("privacy-restricted").check();
+    await page.getByTestId("privacy-filter").fill(colleagueName);
+    await page.getByTestId("privacy-person").filter({ hasText: colleagueName }).first().click();
+    await page.getByTestId("privacy-save").click();
+    await expect(page.getByTestId("privacy-chip")).toHaveText(/Shared/);
+    expect((await request.get(`/api/documents/${docId}`, { headers: { "X-Member-Id": colleague } })).status()).toBe(200);
+  } finally {
+    await request.post(`/api/documents/${docId}/archive`, { headers: h, data: { reason: "e2e clean-up" } });
+    await ctx.close();
+  }
+});
+
+test("a new review starts with every document ticked, needs no title, and names itself", async ({ browser, request }) => {
+  test.setTimeout(120_000);
+  const { owner } = await people(request);
+  const h = { "X-Member-Id": owner };
+  const project = (await (await request.post("/api/projects", { headers: h, data: { title: `${tag()} Review defaults` } })).json()) as { project_id: string };
+  for (const n of ["one", "two"]) {
+    const up = await (await request.post("/api/uploads/batches", { headers: h, multipart: { container_kind: "project", container_id: project.project_id, files: textFile(`${n}.txt`, `E2E-TMP ${n} the notice period is thirty days`) } })).json();
+    await request.post(`/api/uploads/batches/${up.batch_id}/run`, { headers: h });
+  }
+  const { ctx, page } = await as(browser, owner);
+  try {
+    await page.goto(`/ui/work/project/${project.project_id}`);
+    await page.getByTestId("activity-reviews").click();
+    await page.getByRole("button", { name: "New review" }).first().click();
+    await expect(page.getByTestId("new-review-summary")).toContainText("× 2 rows");
+    await expect(page.getByTestId("new-review-create")).toBeEnabled();
+    await page.getByTestId("new-review-create").click();
+    await expect(page.getByTestId("reviews-item").first()).toContainText(/Review — /, { timeout: 15_000 });
+    // clicking the active view's icon again keeps it open
+    await page.getByTestId("activity-reviews").click();
+    await expect(page.getByTestId("workbench-reviews")).toBeVisible();
+  } finally {
+    await ctx.close();
+  }
+});

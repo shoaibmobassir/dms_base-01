@@ -60,14 +60,17 @@ def test_download_name(title, ext, number, version, expected):
 # ── database and API ─────────────────────────────────────────────────────────
 
 def test_every_document_has_a_unique_number(seeded):
-    with connect() as conn:
-        row = conn.execute(
-            "SELECT count(*) AS n, count(doc_number) AS numbered, count(DISTINCT doc_number) AS distinct_n, min(doc_number) AS lo FROM documents"
-        ).fetchone()
-        seq = conn.execute("SELECT last_value FROM document_number_seq").fetchone()["last_value"]
-        top = conn.execute("SELECT max(doc_number) AS hi FROM documents").fetchone()["hi"]
-    assert row["n"] == row["numbered"] == row["distinct_n"] and row["lo"] >= 1
-    assert seq >= top, "the sequence must be at or past the highest number so none is issued twice"
+    with connect("system") as conn:
+        # Numbers are per firm (firm_counters), so uniqueness and the counter are checked inside each firm.
+        rows = conn.execute(
+            """SELECT d.firm_id, count(*) AS n, count(d.doc_number) AS numbered, count(DISTINCT d.doc_number) AS distinct_n,
+                      min(d.doc_number) AS lo, max(d.doc_number) AS hi,
+                      (SELECT c.value FROM firm_counters c WHERE c.firm_id = d.firm_id AND c.name = 'document') AS counter
+               FROM documents d GROUP BY d.firm_id""").fetchall()
+    assert rows
+    for row in rows:
+        assert row["n"] == row["numbered"] == row["distinct_n"] and row["lo"] >= 1, row["firm_id"]
+        assert row["counter"] is not None and row["counter"] >= row["hi"], "the counter must be at or past the highest number so none is issued twice"
 
 
 def test_a_new_document_gets_the_next_number_and_a_deleted_number_is_not_reused(seeded):

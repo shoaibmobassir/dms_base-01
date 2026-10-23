@@ -20,12 +20,17 @@ from app.editing import engine
 from app.editing.document import load_editable
 from tests.conftest import as_member
 
-SPA = "DOC-E9058749C1"
+SPA = ""   # the Acme share purchase agreement; its id differs in every database, so the fixture looks it up
 
 
 @pytest.fixture
 def spa(seeded):
+    global SPA
     with connect() as conn:
+        row = conn.execute("SELECT document_id FROM documents WHERE matter_id = 'MTR-2026-00901' AND title = 'Share Purchase Agreement.docx'").fetchone()
+        if row is None:
+            pytest.skip("Acme matter not seeded (scripts/seed_acme.py)")
+        SPA = row["document_id"]
         doc = load_editable(conn, SPA, None)
     if doc is None or doc.source != "docx":
         pytest.skip("Acme SPA .docx not ingested (scripts/seed_acme.py)")

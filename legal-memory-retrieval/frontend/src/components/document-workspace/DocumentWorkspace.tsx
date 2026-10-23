@@ -194,8 +194,10 @@ function WorkspaceFrame({
   const chunkCount = doc.chunk_count ?? 0;
   const pageCountFromVersion = openVersion?.page_count ?? doc.page_count ?? null;
   // The page as filed (rendered pages, comments) is the default; "Text" is the plain reading view.
-  // A phone shows a page at a third of its size: open on the readable text there; pages are one tap away.
-  const [viewMode, setViewMode] = useState<"pages" | "text">(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "text" : "pages"));
+  // A phone shows a page at a third of its size, and a plain text file reads better as text than as a typewritten
+  // page: open on the readable text there; pages are one tap away.
+  const [viewMode, setViewMode] = useState<"pages" | "text">(() =>
+    (typeof window !== "undefined" && window.innerWidth < 640) || /^text\/plain/i.test(doc.mime_type ?? "") || /\.(txt|md)$/i.test(doc.title) ? "text" : "pages");
   const [pagesOff, setPagesOff] = useState(false); // the file could not be rendered as pages
   const [renderedPages, setRenderedPages] = useState<number | null>(null);
   const [jump, setJump] = useState<ViewerTarget | null>(null);

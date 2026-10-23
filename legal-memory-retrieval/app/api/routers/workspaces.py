@@ -96,14 +96,14 @@ def archive_project(project_id: str, member_id: str | None = Depends(resolve_mem
     return _run(project_svc.set_archived, member_id, project_id, True)
 
 
-@projects_router.post("/{project_id}/restore")
-def restore_project(project_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
-    return _run(project_svc.set_archived, member_id, project_id, False)
-
-
 @projects_router.delete("/{project_id}")
 def delete_project(project_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(project_svc.delete_project, member_id, project_id)
+
+
+@projects_router.post("/{project_id}/restore")
+def restore_project(project_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(project_svc.set_archived, member_id, project_id, False)
 
 
 @projects_router.put("/{project_id}/members")
@@ -276,6 +276,11 @@ def copy_document(document_id: str, body: CopyBody, member_id: str | None = Depe
 def place_in_folder(document_id: str, body: Target, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(doc_svc.place_in_folder, member_id, document_id, body.kind,
                 _container(body.kind, body.id, member_id), body.folder)
+
+
+@workspaces_router.patch("/documents/{document_id}/title")
+def rename_document_title(document_id: str, body: RenameBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(doc_svc.rename_document, member_id, document_id, body.title)
 
 
 @workspaces_router.post("/documents/{document_id}/tags")

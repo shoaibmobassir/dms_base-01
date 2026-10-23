@@ -15,12 +15,17 @@ async function setup(request: APIRequestContext) {
   const colleague = users.find((u) => u.roles.length === 1 && u.roles[0] === "fee_earner")!;
   const asAdmin = { "X-Member-Id": admin.member_id };
   const asPartner = { "X-Member-Id": partner.member_id };
-  const key = "matters.require_conflict_check";
-  const before = ((await (await request.get("/api/settings", { headers: asAdmin })).json()) as { items: Setting[] }).items.find((s) => s.key === key)!;
-  await request.put(`/api/settings/${key}`, { headers: asAdmin, data: { value: false } });
+  // Put the settings this test depends on where its steps need them (no conflict check; a note with every version),
+  // and back afterwards, whatever the database held before.
+  const wanted: Record<string, boolean> = { "matters.require_conflict_check": false, "documents.require_version_comment": true };
+  const all = ((await (await request.get("/api/settings", { headers: asAdmin })).json()) as { items: Setting[] }).items;
+  const before = Object.keys(wanted).map((key) => all.find((s) => s.key === key)!);
+  for (const [key, value] of Object.entries(wanted)) await request.put(`/api/settings/${key}`, { headers: asAdmin, data: { value } });
   const restore = async () => {
-    if (before.changed) await request.put(`/api/settings/${key}`, { headers: asAdmin, data: { value: before.value } });
-    else await request.delete(`/api/settings/${key}`, { headers: asAdmin });
+    for (const b of before) {
+      if (b.changed) await request.put(`/api/settings/${b.key}`, { headers: asAdmin, data: { value: b.value } });
+      else await request.delete(`/api/settings/${b.key}`, { headers: asAdmin });
+    }
   };
   const client = ((await (await request.get("/api/clients?limit=50", { headers: asPartner })).json()) as {
     items: { client_id: string; status?: string }[];

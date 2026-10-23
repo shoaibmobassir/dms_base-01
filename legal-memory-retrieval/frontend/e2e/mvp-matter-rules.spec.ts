@@ -18,15 +18,21 @@ async function cast(request: APIRequestContext) {
   return { admin: admin.member_id, partner: partner.member_id, colleague: colleague.member_id };
 }
 
-/** Matters open at once for the length of a test; the firm's own setting is put back afterwards. */
+/**
+ * Settings these specs depend on, put where the product's own rules need them for the length of a test (matters open
+ * at once, a closed matter read-only); each is put back afterwards, whatever the database held before.
+ */
 async function openAtOnce(request: APIRequestContext, admin: string) {
   const headers = { "X-Member-Id": admin };
-  const key = "matters.require_conflict_check";
-  const before = ((await (await request.get("/api/settings", { headers })).json()) as { items: Setting[] }).items.find((s) => s.key === key)!;
-  await request.put(`/api/settings/${key}`, { headers, data: { value: false } });
+  const wanted: Record<string, boolean> = { "matters.require_conflict_check": false, "matters.closed_read_only": true };
+  const all = ((await (await request.get("/api/settings", { headers })).json()) as { items: Setting[] }).items;
+  const before = Object.keys(wanted).map((key) => all.find((s) => s.key === key)!);
+  for (const [key, value] of Object.entries(wanted)) await request.put(`/api/settings/${key}`, { headers, data: { value } });
   return async () => {
-    if (before.changed) await request.put(`/api/settings/${key}`, { headers, data: { value: before.value } });
-    else await request.delete(`/api/settings/${key}`, { headers });
+    for (const b of before) {
+      if (b.changed) await request.put(`/api/settings/${b.key}`, { headers, data: { value: b.value } });
+      else await request.delete(`/api/settings/${b.key}`, { headers });
+    }
   };
 }
 
@@ -59,7 +65,11 @@ test("a colleague who can only read a matter sees no way to change it; its lead 
     const reader = await as(browser, colleague);
     await reader.page.goto(`/ui/matters/${matter.matter_id}?tab=timeline`);
     await expect(reader.page.getByTestId("matter-number")).toHaveText(`No. ${matter.matter_number}`);
-    await expect(reader.page.getByTestId("matter-more")).toHaveCount(0);
+    // The menu holds "Open documents in tabs" for everyone; nothing that changes the matter is in it.
+    await reader.page.getByTestId("matter-more").click();
+    await expect(reader.page.getByTestId("matter-workbench")).toBeVisible();
+    for (const id of ["matter-edit", "matter-close", "matter-delete", "matter-template"]) await expect(reader.page.getByTestId(id)).toHaveCount(0);
+    await reader.page.keyboard.press("Escape");
     await expect(reader.page.getByTestId("timeline-add")).toHaveCount(0);
     await reader.ctx.close();
     // The server agrees with the page.

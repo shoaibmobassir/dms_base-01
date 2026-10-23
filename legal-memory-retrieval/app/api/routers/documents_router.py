@@ -230,7 +230,7 @@ def documents_facets(member_id: str | None = Depends(resolve_member)) -> dict:
                 f"""
                 SELECT d.document_type AS value, count(*) AS n
                 FROM documents d LEFT JOIN permissions p ON p.matter_id = d.matter_id
-                WHERE {ACL_CLAUSE} AND {doc_acl('d')} AND d.status IS DISTINCT FROM 'Deleted' AND d.document_type IS NOT NULL
+                WHERE {doc_read('d')} AND d.status IS DISTINCT FROM 'Deleted' AND d.document_type IS NOT NULL
                 GROUP BY 1 ORDER BY 2 DESC, 1
                 """,
                 {"member_id": member_id},

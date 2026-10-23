@@ -42,7 +42,11 @@ def test_document_view_and_denial_recorded(client, walls: list[Wall]):
 
 def test_download_recorded(client, seeded):
     before = _seq()
-    doc = "DOC-E9058749C1"  # Acme SPA (seed_acme.py) has an original file
+    with connect() as conn:  # the Acme SPA (seed_acme.py) has an original file; its id differs in every database
+        row = conn.execute("SELECT document_id FROM documents WHERE matter_id = 'MTR-2026-00901' AND title = 'Share Purchase Agreement.docx'").fetchone()
+    if row is None:
+        pytest.skip("Acme matter not seeded (scripts/seed_acme.py)")
+    doc = row["document_id"]
     resp = client.get(f"/api/documents/{doc}/download", headers=as_member("MEM-00001"))
     if resp.status_code != 200:
         pytest.skip("Acme matter not seeded (scripts/seed_acme.py)")

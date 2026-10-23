@@ -127,7 +127,8 @@ export function HistoryPanel({
               </button>
               <span className="flex items-center gap-1.5">
                 <span className="rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
-                  {KIND[c.kind] ?? c.kind}
+                  {/* Versions the system made (text recognised from a scan) read differently from people's saves. */}
+                  {/recovered from scanned|text recognition|ocr/i.test(c.message ?? "") ? "Automatic" : KIND[c.kind] ?? c.kind}
                 </span>
                 {c.is_official && <span className="rounded bg-wine-soft px-1.5 py-0.5 text-xs font-semibold text-wine" data-testid="commit-official">Official</span>}
                 {c.locked_at && (

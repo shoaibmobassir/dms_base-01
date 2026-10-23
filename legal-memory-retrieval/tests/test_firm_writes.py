@@ -328,7 +328,7 @@ def test_my_work(client, cast, cleanup):
     m = _new_matter(client, cast, cleanup)
     work = client.get("/api/home/my-work", headers=as_member(cast["associate"])).json()
     assert m["matter_id"] in {x["matter_id"] for x in work["matters"]}
-    assert set(work) == {"matters", "due", "editing", "comments", "decisions"}
+    assert set(work) == {"matters", "due", "editing", "comments", "shared", "decisions"}
     risk = client.get("/api/home/my-work", headers=as_member(cast["risk"])).json()
     assert "conflict_checks" in risk["decisions"]
 

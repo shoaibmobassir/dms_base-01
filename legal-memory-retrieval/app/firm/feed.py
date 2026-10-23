@@ -46,6 +46,8 @@ def events_since(conn, member_id: str | None, since: int, limit: int = 200) -> l
             continue
         if r["entity_type"] == "project" and r["entity_id"] not in projects:
             continue
+        if r["entity_type"] == "library" and r["entity_id"] != member_id:
+            continue
         if r["entity_type"] == "conflict_check" and not risk and r["actor"] != member_id:
             continue
         out.append(r)
@@ -55,7 +57,8 @@ def events_since(conn, member_id: str | None, since: int, limit: int = 200) -> l
 def my_work(conn, member_id: str | None) -> dict[str, Any]:
     """What needs me: my matters, what is due, what I am editing, comments for me, decisions waiting."""
     if member_id is None:
-        return {"matters": [], "due": [], "editing": [], "comments": [], "decisions": {"access_requests": [], "conflict_checks": []}}
+        return {"matters": [], "due": [], "editing": [], "comments": [], "shared": [],
+                "decisions": {"access_requests": [], "conflict_checks": []}}
     params = {"me": member_id, "member_id": member_id}
     matters = conn.execute(
         f"""SELECT m.matter_id, m.matter_code, m.title, m.client_name, m.status, mm.role_on_matter,
@@ -110,4 +113,19 @@ def my_work(conn, member_id: str | None) -> dict[str, Any]:
             "SELECT check_id, names, requested_by, requested_at FROM conflict_checks WHERE decision IS NULL "
             "ORDER BY requested_at").fetchall() if access.has_permission(conn, member_id, "conflicts.decide") else [],
     }
-    return {"matters": matters, "due": due, "editing": editing, "comments": comments, "decisions": decisions}
+    # Shared with me by someone else in the last fortnight: projects I was added to, files shared with me
+    # (UX audit PR-6). The bell counts the ones newer than the person last looked.
+    shared = [dict(r) for r in conn.execute(
+        """SELECT * FROM (
+             SELECT 'project' AS kind, p.project_id AS id, p.title, adder.name AS by_name, pm.added_at AS at, pm.role AS level
+             FROM project_members pm JOIN projects p USING (project_id) LEFT JOIN members adder ON adder.member_id = pm.added_by
+             WHERE pm.principal_type = 'member' AND pm.principal_id = %(me)s AND pm.added_by IS DISTINCT FROM %(me)s
+               AND p.archived_at IS NULL AND pm.added_at > now() - interval '14 days'
+             UNION ALL
+             SELECT 'document', d.document_id, d.title, adder.name, s.added_at, s.level
+             FROM document_shares s JOIN documents d USING (document_id) LEFT JOIN members adder ON adder.member_id = s.added_by
+             WHERE s.principal_type = 'member' AND s.principal_id = %(me)s AND s.added_by IS DISTINCT FROM %(me)s
+               AND d.archived_at IS NULL AND s.added_at > now() - interval '14 days'
+           ) x ORDER BY at DESC LIMIT 20""", params)]
+    return {"matters": matters, "due": due, "editing": editing, "comments": comments, "shared": shared,
+            "decisions": decisions}

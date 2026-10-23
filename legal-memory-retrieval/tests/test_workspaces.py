@@ -173,7 +173,7 @@ def test_walled_document_linked_into_a_project_stays_walled(client, cast, made):
     assert mine[0]["document_id"] == wall.document_id and mine[0]["placement"] == "link"
 
 
-def test_project_documents_never_reach_firm_lists_search_or_strangers(client, cast, made):
+def test_project_documents_never_reach_firm_search_or_strangers(client, cast, made):
     pid = _project(client, cast["outsider"], made)["project_id"]
     phrase = f"zephyr{uuid.uuid4().hex[:8]}"
     doc, _, _ = _upload(client, cast["outsider"], made, kind="project", cid=pid, name=f"{phrase}.txt",
@@ -182,8 +182,13 @@ def test_project_documents_never_reach_firm_lists_search_or_strangers(client, ca
     for path in (f"/api/documents/{doc}", f"/api/documents/{doc}/text", f"/api/documents/{doc}/versions",
                  f"/api/workspaces/documents/{doc}", f"/api/editor/documents/{doc}"):
         assert client.get(path, headers=as_member(cast["stranger"])).status_code in (403, 404), path
+    # The Documents list is "everything I can open" (UX audit IA-2): the member sees it, a stranger never does;
+    # firm search and retrieval leave project documents out for everyone.
+    # The default list is the matters' documents; homes=all is the reader's own list of everything they may open.
+    assert doc not in json.dumps(_ok(client.get("/api/documents", params={"q": phrase}, headers=as_member(cast["outsider"]))))
+    assert doc in json.dumps(_ok(client.get("/api/documents", params={"q": phrase, "homes": "all"}, headers=as_member(cast["outsider"]))))
+    assert doc not in json.dumps(_ok(client.get("/api/documents", params={"q": phrase, "homes": "all"}, headers=as_member(cast["stranger"]))))
     for m in (cast["outsider"], cast["stranger"]):
-        assert doc not in json.dumps(_ok(client.get("/api/documents", params={"q": phrase}, headers=as_member(m))))
         assert doc not in json.dumps(_ok(client.get("/api/search", params={"q": phrase}, headers=as_member(m))))
     with connect() as conn:
         row = conn.execute("SELECT matter_id, home_kind, home_id, visible_to FROM documents WHERE document_id = %s",
@@ -430,3 +435,79 @@ def test_firm_templates_are_read_by_everyone_curated_by_publishers_and_copied_no
     places = _ok(client.get(f"/api/workspaces/documents/{cp['document_id']}", headers=as_member(reader)))
     assert places["derived_from"]["document_id"] == tmpl and places["places"][0]["kind"] == "project"
     assert client.get(f"/api/editor/documents/{tmpl}", headers=as_member(reader)).json().get("editable") in (False, None)
+
+
+# ── who in a project can open what (UX audit UP-1 / CO-1) ────────────────────
+
+def test_a_library_file_linked_into_a_project_is_flagged_for_the_people_who_cannot_open_it(client, cast, made):
+    import hashlib
+
+    owner, mate = cast["outsider"], cast["stranger"]
+    pid = _project(client, owner, made)["project_id"]
+    _ok(client.put(f"/api/projects/{pid}/members", json={"principal_id": mate, "role": "editor"}, headers=as_member(owner)))
+    doc, _, body = _upload(client, owner, made, kind="library")
+    sha = hashlib.sha256(body).hexdigest()
+    # uploading the same file into the project: the existing library copy would be hidden from the teammate
+    d = _ok(client.post("/api/workspaces/duplicates", json={"kind": "project", "id": pid, "hashes": [sha]},
+                        headers=as_member(owner)))
+    match = d["matches"][sha][0]
+    assert match["home"]["kind"] == "library" and match["hidden_from"]
+    # linked anyway: the owner's explorer row says who cannot open it and where it lives
+    _ok(client.post(f"/api/workspaces/documents/{doc}/links", json={"kind": "project", "id": pid}, headers=as_member(owner)), 201)
+    rows = _ok(client.get(f"/api/workspaces/project/{pid}/items", headers=as_member(owner)))["documents"]
+    row = next(r for r in rows if r.get("document_id") == doc)
+    assert row["home_label"] == "My library" and len(row["hidden_from"]) == 1
+    # the teammate sees a placeholder naming who added it, never the title
+    theirs = _ok(client.get(f"/api/workspaces/project/{pid}/items", headers=as_member(mate)))["documents"]
+    assert theirs[0]["restricted"] and theirs[0]["added_by"] and "title" not in theirs[0]
+    # moved into the project, everyone can open it
+    _ok(client.post(f"/api/workspaces/documents/{doc}/move-home", json={"kind": "project", "id": pid}, headers=as_member(owner)))
+    rows = _ok(client.get(f"/api/workspaces/project/{pid}/items", headers=as_member(owner)))["documents"]
+    assert next(r for r in rows if r.get("document_id") == doc)["hidden_from"] == []
+    made["documents"].append(doc)
+
+
+def test_rename_a_document_keeps_its_extension_and_needs_edit_rights(client, cast, made):
+    owner, other = cast["outsider"], cast["stranger"]
+    pid = _project(client, owner, made)["project_id"]
+    doc, _, _ = _upload(client, owner, made, kind="project", cid=pid, name="draft.txt")
+    out = _ok(client.patch(f"/api/workspaces/documents/{doc}/title", json={"title": "  Final   memo "}, headers=as_member(owner)))
+    assert out["title"] == "Final memo.txt"
+    assert client.patch(f"/api/workspaces/documents/{doc}/title", json={"title": "x"}, headers=as_member(other)).status_code in (403, 404)
+    assert client.patch(f"/api/workspaces/documents/{doc}/title", json={"title": " "}, headers=as_member(owner)).status_code == 422
+
+
+def test_delete_a_project_only_when_it_holds_no_documents_and_only_by_an_owner(client, cast, made):
+    owner, mate = cast["outsider"], cast["stranger"]
+    pid = _project(client, owner, made)["project_id"]
+    _ok(client.put(f"/api/projects/{pid}/members", json={"principal_id": mate, "role": "editor"}, headers=as_member(owner)))
+    doc, _, _ = _upload(client, owner, made, kind="project", cid=pid)
+    assert client.delete(f"/api/projects/{pid}", headers=as_member(mate)).status_code == 403
+    r = client.delete(f"/api/projects/{pid}", headers=as_member(owner))
+    assert r.status_code == 409 and "still holds 1 document" in r.text
+    other = _project(client, owner, made)["project_id"]
+    _ok(client.post(f"/api/workspaces/documents/{doc}/move-home", json={"kind": "project", "id": other}, headers=as_member(owner)))
+    # A move leaves a link behind, so the document still shows in its old project; that blocks the delete until unlinked.
+    r = client.delete(f"/api/projects/{pid}", headers=as_member(owner))
+    assert r.status_code == 409 and "linked document" in r.text
+    _ok(client.delete(f"/api/workspaces/documents/{doc}/links/project/{pid}", headers=as_member(owner)))
+    _ok(client.delete(f"/api/projects/{pid}", headers=as_member(owner)))
+    assert client.get(f"/api/projects/{pid}", headers=as_member(owner)).status_code == 404
+    assert client.get(f"/api/documents/{doc}", headers=as_member(owner)).status_code == 200
+
+
+def test_a_library_file_can_be_shared_with_named_people_and_unshared(client, cast, made):
+    owner, friend, other = cast["outsider"], cast["stranger"], cast["insider"]
+    doc, _, _ = _upload(client, owner, made, kind="library")
+    made["documents"].append(doc)
+    p = _ok(client.get(f"/api/editor/documents/{doc}/privacy", headers=as_member(owner)))
+    assert p["can_change"] and p["home_kind"] == "library"
+    _ok(client.put(f"/api/editor/documents/{doc}/privacy", headers=as_member(owner), json={
+        "visibility": "restricted", "shares": [{"principal_type": "member", "principal_id": friend, "level": "read"}]}))
+    assert client.get(f"/api/documents/{doc}", headers=as_member(friend)).status_code == 200
+    assert client.get(f"/api/documents/{doc}", headers=as_member(other)).status_code == 404
+    # the friend cannot re-share it
+    r = client.put(f"/api/editor/documents/{doc}/privacy", headers=as_member(friend), json={"visibility": "matter", "shares": []})
+    assert r.status_code in (403, 404)
+    _ok(client.put(f"/api/editor/documents/{doc}/privacy", headers=as_member(owner), json={"visibility": "matter", "shares": []}))
+    assert client.get(f"/api/documents/{doc}", headers=as_member(friend)).status_code == 404

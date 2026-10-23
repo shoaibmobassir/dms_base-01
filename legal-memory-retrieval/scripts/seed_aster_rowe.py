@@ -716,6 +716,8 @@ def main() -> None:
     ap.add_argument("--skip-docs", action="store_true", help="structure only (faster)")
     ap.add_argument("--limit-matters", type=int, default=0, help="seed only the first N matters (smoke)")
     ap.add_argument("--from-matter", type=int, default=0, help="skip matters with index < N (resume)")
+    ap.add_argument("--gold-matters", action="store_true",
+                    help="seed only the matters evals/aster_rowe_gold.jsonl asks about (the retrieval eval's working set)")
     ap.add_argument("--max-gb", type=float, default=SIZE_BUDGET_GB,
                     help=f"soft disk budget for uploads/object store (default {SIZE_BUDGET_GB})")
     ap.add_argument("--hard-gb", type=float, default=SIZE_HARD_CAP_GB,
@@ -744,6 +746,9 @@ def main() -> None:
     matters = list(MATTERS)
     if args.from_matter > 0:
         matters = [m for m in matters if m.index >= args.from_matter]
+    if args.gold_matters:
+        wanted = {json.loads(line).get("matter_title") for line in (ROOT / "evals" / "aster_rowe_gold.jsonl").read_text().splitlines() if line.strip()}
+        matters = [m for m in matters if m.title in wanted]
     if args.limit_matters > 0:
         # Prefer wall / restricted / open so smoke runs exercise ACL and docs.
         def _prio(m) -> int:

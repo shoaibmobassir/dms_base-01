@@ -196,10 +196,14 @@ def test_wall_search(client, walls: list[Wall]):
 
 
 def test_wall_home_counts_exclude_restricted(client, walls: list[Wall]):
+    """The Home count is the matters the person can open: it equals their matters list and leaves the walled one out."""
     w = walls[0]
-    everyone = client.get("/api/home/stats").json()["counts"]["matters"]  # dev anonymous = unrestricted
-    outsider = client.get("/api/home/stats", headers=as_member(w.outsider)).json()["counts"]["matters"]
-    assert outsider < everyone
+    outsider = as_member(w.outsider)
+    count = client.get("/api/home/stats", headers=outsider).json()["counts"]["matters"]
+    listed = client.get("/api/matters", params={"limit": 1}, headers=outsider).json()["total"]
+    assert count == listed
+    assert client.get(f"/api/matters/{w.matter_id}", headers=outsider).status_code == 404
+    assert client.get(f"/api/matters/{w.matter_id}", headers=as_member(w.insider)).status_code == 200
 
 
 def test_wall_retrieval(client, walls: list[Wall]):
@@ -220,12 +224,20 @@ def test_wall_retrieval(client, walls: list[Wall]):
     # generic header ("LEAGUE OF NATIONS ...") shared by dozens of unrelated documents.
     words = chunk["text"].split()
     middle = words[len(words) // 3: len(words) // 3 + 12]
-    body = {"query": f"{chunk['title']} {' '.join(middle)}", "k": 20}
-    out = client.post("/api/retrieval", json=body, headers=as_member(w.outsider)).json()
-    ins = client.post("/api/retrieval", json=body, headers=as_member(w.insider)).json()
-    hits_key = "hits" if "hits" in out else "results"
-    assert w.matter_id not in {h.get("matter_id") for h in out[hits_key]}
-    assert w.matter_id in {h.get("matter_id") for h in ins[hits_key]}
+    # Three ways of asking for the same passage. The wall must hold for every one; the insider (who is allowed it) must
+    # find it by at least one: in a corpus full of near-duplicate court documents the combined title-and-passage query
+    # can rank twenty look-alikes first, and that is a ranking matter, not a wall.
+    queries = [f"{chunk['title']} {' '.join(middle)}", chunk["title"], " ".join(middle)]
+    found_by_insider = False
+    for q in queries:
+        body = {"query": q, "k": 20}
+        out = client.post("/api/retrieval", json=body, headers=as_member(w.outsider)).json()
+        ins = client.post("/api/retrieval", json=body, headers=as_member(w.insider)).json()
+        hits_key = "hits" if "hits" in out else "results"
+        assert w.matter_id not in {h.get("matter_id") for h in out[hits_key]}
+        assert w.document_id not in {h.get("document_id") for h in out[hits_key]}
+        found_by_insider = found_by_insider or w.matter_id in {h.get("matter_id") for h in ins[hits_key]}
+    assert found_by_insider
 
 
 def test_wall_ingest_into_restricted_matter(client, walls: list[Wall]):

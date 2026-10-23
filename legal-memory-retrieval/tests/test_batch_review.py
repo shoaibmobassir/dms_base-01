@@ -113,3 +113,21 @@ def test_review_run_ignores_member_id_in_the_body(client, walls, monkeypatch):
     client.post("/api/reviews/run", json={"document_ids": [w.document_id], "member_id": w.insider},
                 headers=as_member(w.outsider))
     assert seen["member_id"] == w.outsider
+
+
+def test_screening_always_reads_the_opening_passages_even_when_chunk_zero_is_a_parent(seeded):
+    """Clause-level chunking makes chunk 0 a parent section; the parties sit in the first child passages, which a
+    review must always read (a review once answered "not in the document" for an agreement's parties)."""
+    with connect() as conn:
+        row = conn.execute(
+            """SELECT c.document_id FROM chunks c WHERE c.chunk_index = 0 AND c.is_parent
+               AND (SELECT count(*) FROM chunks x WHERE x.document_id = c.document_id AND NOT x.is_parent) > 12
+               LIMIT 1""").fetchone()
+        if row is None:
+            pytest.skip("no clause-chunked document in the corpus")
+        doc = row["document_id"]
+        firsts = [r["chunk_index"] for r in conn.execute(
+            "SELECT chunk_index FROM chunks WHERE document_id = %s AND NOT is_parent ORDER BY chunk_index LIMIT %s",
+            (doc, batch.HEAD_PASSAGES))]
+        got = {p["chunk_index"] for p in batch.screen(conn, [doc], ["zzz unrelated question"])[doc]["passages"]}
+    assert set(firsts) <= got

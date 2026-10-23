@@ -36,7 +36,7 @@ def test_rename_needs_edit_rights(client, cast, made):
     doc, _, _ = _upload(client, cast["outsider"], made, kind="project", cid=pid)
     made["documents"].append(doc)
     _ok(client.patch(f"/api/workspaces/documents/{doc}", json={"title": "  Renamed   note "}, headers=as_member(cast["outsider"])))
-    assert _ok(client.get(f"/api/documents/{doc}", headers=as_member(cast["outsider"])))["title"] == "Renamed note"
+    assert _ok(client.get(f"/api/documents/{doc}", headers=as_member(cast["outsider"])))["title"] == "Renamed note.txt"   # the file extension is kept
     assert client.patch(f"/api/workspaces/documents/{doc}", json={"title": "x"}, headers=as_member(cast["stranger"])).status_code in (403, 404)
     assert client.patch(f"/api/workspaces/documents/{doc}", json={"title": "   "}, headers=as_member(cast["outsider"])).status_code == 422
 

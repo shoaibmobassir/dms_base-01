@@ -94,10 +94,23 @@ export function FullWordEditor({ documentId, onSaved }: { documentId: string; on
       setLocked(null);
     } catch (err) {
       const c = editConflict(err);
+      // Your own lock from another (or a closed) window: carry on here. That window, if still open, finds out on
+      // its next heartbeat and keeps its unsaved changes as a draft.
+      if (!takeover && c?.reason === "held_by_you_elsewhere") {
+        try {
+          await acquireLock(documentId, { takeover: true });
+          setHaveLock(true);
+          setLocked(null);
+          toast("You had this document open in another window; you are editing it here now");
+          return;
+        } catch {
+          /* fall through to the banner */
+        }
+      }
       setHaveLock(false);
       setLocked({ by: c?.lock?.name ?? "someone else", canTakeOver: !!c?.can_take_over });
     }
-  }, [documentId]);
+  }, [documentId, toast]);
 
   useEffect(() => {
     void load();
@@ -229,7 +242,7 @@ export function FullWordEditor({ documentId, onSaved }: { documentId: string; on
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
         <Icon name="edit_document" className="text-wine" style={{ fontSize: 20 }} />
         <span className="min-w-0 truncate font-display text-lg text-ink">{model?.title ?? "Opening…"}</span>
-        {model?.version_number != null && <span className="rounded-md border border-border px-2 py-0.5 text-xs">editing v{model.version_number}</span>}
+        {model?.version_number != null && <span className="rounded-md border border-border px-2 py-0.5 text-xs" title="Your changes will be saved as the next version">Editing version {model.version_number}</span>}
         {savedAt && <span className="text-xs text-muted-foreground" data-testid="full-editor-autosaved">Draft kept at {savedAt}</span>}
         <div className="flex-1" />
         {model?.editable && (

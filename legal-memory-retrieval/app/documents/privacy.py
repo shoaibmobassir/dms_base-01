@@ -59,10 +59,24 @@ def _shares(conn, document_id: str) -> list[dict]:
            WHERE s.document_id = %s ORDER BY s.principal_type, name""", (document_id,)).fetchall()
 
 
+def _home(conn, doc_id: str) -> dict:
+    return _one(conn, "SELECT home_kind, home_id FROM documents WHERE document_id = %s", (doc_id,)) or {"home_kind": "matter", "home_id": None}
+
+
+def _manages_home(conn, member_id: str, doc: dict) -> bool:
+    """Who manages the place a document lives: the matter's managers, the project's owners, the library's owner."""
+    home = _home(conn, doc["document_id"])
+    if home["home_kind"] == "library":
+        return home["home_id"] == member_id
+    if home["home_kind"] == "project":
+        return access.container_level(conn, member_id, "project", home["home_id"]) == "manage"
+    return access._manages_matter(conn, member_id, doc["matter_id"])
+
+
 def _may_change(conn, member_id: str | None, doc: dict, state: dict | None) -> bool:
     if member_id is None:
         return True  # dev mode (auth off): the server trusts the header
-    manages = access._manages_matter(conn, member_id, doc["matter_id"])
+    manages = _manages_home(conn, member_id, doc)
     if state is None:  # follows the matter today
         return manages or member_id == _author(conn, doc["document_id"])
     if state["visibility"] == "private":
@@ -82,6 +96,7 @@ def get_privacy(conn, document_id: str, member_id: str | None) -> dict[str, Any]
         "shares": _shares(conn, doc["document_id"]) if state else [],
         "row_version": state["row_version"] if state else 0,
         "can_change": info["level"] in ("edit", "manage") and not info["privileged"] and _may_change(conn, member_id, doc, state),
+        "home_kind": _home(conn, doc["document_id"])["home_kind"],
     }
 
 
@@ -99,7 +114,9 @@ def _validate_shares(conn, doc: dict, shares: list[dict]) -> list[dict]:
         if kind == "member":
             if _one(conn, "SELECT 1 AS ok FROM members WHERE member_id = %s", (pid,)) is None:
                 raise EditError(422, f"Unknown person {pid}")
-            if access.matter_level(conn, pid, doc["matter_id"]) == "none":
+            # A matter file is shared only within the matter (privacy narrows the matter); a library or project
+            # file is shared with the people named (UX audit LB-1).
+            if doc["matter_id"] and access.matter_level(conn, pid, doc["matter_id"]) == "none":
                 raise EditError(422, f"{_member_name(conn, pid)} cannot see this matter; give them matter access first")
         elif _one(conn, "SELECT 1 AS ok FROM teams WHERE team_id = %s", (pid,)) is None:
             raise EditError(422, f"Unknown team {pid}")
@@ -121,7 +138,7 @@ def set_privacy(conn, document_id: str, member_id: str | None, *, visibility: st
     if info["privileged"] or not _may_change(conn, member_id, doc, state):
         if state and state["visibility"] == "private":
             raise EditError(403, "Only the owner can change a private document")
-        raise EditError(403, "Only the document's author or a matter manager can change who sees it")
+        raise EditError(403, "Only the document's author or whoever manages where it lives can change who sees it")
     clean = _validate_shares(conn, doc, shares) if visibility != "matter" else []
     before = {"visibility": state["visibility"] if state else "matter", "shares": _shares(conn, doc_id) if state else []}
 
@@ -150,7 +167,8 @@ def set_privacy(conn, document_id: str, member_id: str | None, *, visibility: st
     conn.commit()
     audit.record("document.privacy.change", member_id=member_id, object_type="document", object_id=doc_id,
                  matter_id=doc["matter_id"], detail={"before": before, "after": {"visibility": visibility, "shares": clean}})
-    _refresh_matter_profile(doc["matter_id"])
+    if doc["matter_id"]:
+        _refresh_matter_profile(doc["matter_id"])
     return get_privacy(conn, doc_id, member_id)
 
 
@@ -191,6 +209,12 @@ def share_targets(conn, document_id: str, member_id: str | None) -> dict[str, An
     """People who can see the document's matter (only they can be given the document) and teams."""
     doc = _document(conn, document_id)
     _require(conn, member_id, doc["document_id"], "read")
+    if not doc["matter_id"]:
+        people = conn.execute("SELECT member_id, name, role, office FROM members WHERE active ORDER BY name").fetchall()
+        teams = conn.execute(
+            """SELECT t.team_id, t.name, count(tm.member_id) AS members FROM teams t
+               LEFT JOIN team_members tm USING (team_id) GROUP BY t.team_id, t.name ORDER BY t.name""").fetchall()
+        return {"people": people, "teams": teams}
     people = conn.execute(
         """SELECT mb.member_id, mb.name, mb.role, mb.office FROM members mb
            JOIN permissions p ON p.matter_id = %s

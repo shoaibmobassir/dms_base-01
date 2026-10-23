@@ -71,13 +71,17 @@ def resolve_documents(conn, document_ids: list[str], member_id: str | None, limi
     return [by_id[i] for i in dict.fromkeys(document_ids) if i in by_id][:limit]
 
 
+HEAD_PASSAGES = 3  # opening passages always read: title, parties, date, definitions
+
+
 def screen(conn, document_ids: list[str], questions: list[str], per_question: int = PASSAGES_PER_QUESTION) -> dict[str, dict]:
     """Per document: best passages per question and a relevance score, without any model call.
 
     Lexical match uses an OR of the question's terms (a passage need not contain every word);
     vector similarity catches paraphrase. Each document's first and last chunks are always kept:
     legal documents put title, parties and dates at the start and the execution / adoption
-    details (dates, signatories, votes) at the end.
+    details (dates, signatories, votes) at the end. "First" means the first passages the reader sees (children):
+    with clause-level chunking chunk 0 is a parent section, and the parties sit in the next few passages.
     """
     from app.config import settings
     # The retrieval engine's embedder: the one the server warms at start-up (a second
@@ -101,11 +105,13 @@ def screen(conn, document_ids: list[str], questions: list[str], per_question: in
             )
             SELECT * FROM (
               SELECT scored.*, row_number() OVER (PARTITION BY document_id ORDER BY lex * 2 + sem DESC) AS rn,
-                     max(chunk_index) OVER (PARTITION BY document_id) AS last_index
+                     row_number() OVER (PARTITION BY document_id ORDER BY chunk_index) AS from_start,
+                     row_number() OVER (PARTITION BY document_id ORDER BY chunk_index DESC) AS from_end
               FROM scored
-            ) x WHERE rn <= %(k)s OR chunk_index = 0 OR (%(last)s AND chunk_index = last_index)
+            ) x WHERE rn <= %(k)s OR from_start <= %(head)s OR (%(last)s AND from_end = 1)
             """,
-            {"q": question, "vec": str(list(vec)), "ids": document_ids, "k": per_question, "last": settings.review_include_last_chunk},
+            {"q": question, "vec": str(list(vec)), "ids": document_ids, "k": per_question, "head": HEAD_PASSAGES,
+             "last": settings.review_include_last_chunk},
         ).fetchall()
         for r in rows:
             doc = out[r["document_id"]]

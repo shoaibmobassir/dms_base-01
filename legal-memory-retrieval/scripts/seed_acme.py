@@ -386,4 +386,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Act for the default firm, so the firm login (row-level security) sees the rows this script makes.
+    from app.config import settings
+    from app.db.firm_context import use_firm
+
+    with use_firm(settings.default_firm_id):
+        raise SystemExit(main())

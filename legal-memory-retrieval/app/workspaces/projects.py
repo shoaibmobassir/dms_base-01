@@ -117,6 +117,10 @@ def list_projects(conn, actor: str | None, *, q: str | None = None, archived: bo
     items = rows(conn, f"""
         SELECT p.project_id, p.title, p.description, p.matter_id, p.owner_member_id, o.name AS owner_name,
                p.created_at, p.updated_at, p.archived_at, p.row_version,
+               greatest(p.updated_at,
+                        (SELECT max(d.updated_at) FROM documents d WHERE d.home_kind = 'project' AND d.home_id = p.project_id),
+                        (SELECT max(l.added_at) FROM document_links l WHERE l.container_kind = 'project'
+                           AND l.container_id = p.project_id)) AS activity_at,
                (SELECT count(*) FROM documents d WHERE d.home_kind = 'project' AND d.home_id = p.project_id
                   AND d.archived_at IS NULL) +
                (SELECT count(*) FROM document_links l WHERE l.container_kind = 'project'
