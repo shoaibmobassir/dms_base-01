@@ -8,6 +8,7 @@ Scopes:
   full  everything the holder may do
   read  the same, but only reading (GET, HEAD, OPTIONS)
   mcp   the AI-client endpoint only
+  context  the context API and the AI-client endpoint: an agent that finds, fetches and explains what its holder may use
   sync  the practice-system sync routes only (service accounts)
 
 Keys made before this design (``pk_<scope>_…``, one scope each) keep working: their scope was carried into
@@ -28,14 +29,15 @@ SCOPES = {
     "full": "Everything its holder may do",
     "read": "Read only",
     "mcp": "The AI-client endpoint only",
+    "context": "AI agents: find, fetch and explain context (no editing)",
     "sync": "The practice-system sync only",
 }
-PERSON_SCOPES = ("full", "read", "mcp")
+PERSON_SCOPES = ("full", "read", "mcp", "context")
 SERVICE_PURPOSES = {
     # purpose: (scope, role, what the account is called)
     "sync": ("sync", "integration", "Practice-system sync"),
 }
-SCOPE_PATHS = {"mcp": ("/api/mcp",), "sync": ("/api/integrations/practice/",)}
+SCOPE_PATHS = {"mcp": ("/api/mcp",), "context": ("/api/context/", "/api/mcp"), "sync": ("/api/integrations/practice/",)}
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 MAX_DAYS = 365
 _TOUCH_EVERY = timedelta(minutes=1)

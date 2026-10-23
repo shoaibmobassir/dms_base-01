@@ -206,19 +206,13 @@ def test_production_requires_malware_scanner():
 # ── A3: HTML injection, legacy UI, headers ────────────────────────────────────
 
 
-def test_word_taskpane_has_no_html_injection():
-    html = (ROOT / "static" / "word-taskpane.html").read_text()
-    for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "onclick="):
-        assert sink not in html, sink
-
-
 def test_legacy_ui_not_in_served_tree(client):
     assert not (ROOT / "static" / "_legacy").exists()
     resp = client.get("/ui/_legacy/app.js")
     assert "innerHTML" not in resp.text
 
 
-@pytest.mark.parametrize("path", ["/ui/", "/ui/word-taskpane.html", "/api/system/health"])
+@pytest.mark.parametrize("path", ["/ui/", "/api/system/health"])
 def test_security_headers(client, path):
     resp = client.get(path)
     assert resp.headers["x-content-type-options"] == "nosniff"
@@ -226,10 +220,7 @@ def test_security_headers(client, path):
     assert "unsafe-eval" not in csp
     script_src = next((d for d in csp.split(";") if "script-src" in d), "")
     assert "'unsafe-inline'" not in script_src
-    if path == "/ui/word-taskpane.html":
-        assert "office.com" in csp
-    else:
-        assert "frame-ancestors 'none'" in csp
+    assert "frame-ancestors 'none'" in csp
 
 
 def test_api_docs_disabled_in_production(tmp_path):

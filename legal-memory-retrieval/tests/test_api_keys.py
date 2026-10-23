@@ -63,6 +63,17 @@ def test_an_ai_client_key_reaches_only_its_endpoint(client, made, monkeypatch):
     assert keys.permits(holder, "POST", "/api/mcp/") and not keys.permits(holder, "GET", "/api/documents")
 
 
+def test_an_agent_key_reaches_the_context_api_and_the_ai_endpoint_only(client, made, monkeypatch):
+    k = _issue(client, made, scopes=["context"])
+    web = _signed_in(monkeypatch)
+    assert web.get("/api/people/me", headers={"X-Api-Key": k["secret"]}).status_code == 403
+    assert web.delete(f"/api/keys/{k['key_id']}", headers={"X-Api-Key": k["secret"]}).status_code == 403
+    holder = keys.Holder(key_id="KEY-X", member_id=PERSON, kind="person", scopes=("context",))
+    assert keys.permits(holder, "POST", "/api/context/search") and keys.permits(holder, "GET", "/api/context/items/DOC-1/why")
+    assert keys.permits(holder, "POST", "/api/mcp/")
+    assert not keys.permits(holder, "POST", "/api/documents") and not keys.permits(holder, "GET", "/api/matters")
+
+
 def test_a_revoked_or_expired_key_stops_working(client, made, monkeypatch):
     a, b = _issue(client, made), _issue(client, made)
     assert client.delete(f"/api/keys/{a['key_id']}", headers={"X-Member-Id": PERSON}).json()["revoked"]

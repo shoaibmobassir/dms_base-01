@@ -210,7 +210,7 @@ function Sessions() {
   );
 }
 
-const PERSONAL_SCOPES: KeyScope[] = ["full", "read", "mcp"];
+const PERSONAL_SCOPES: KeyScope[] = ["full", "read", "mcp", "context"];
 const LIFETIMES: [string, number | null][] = [["30 days", 30], ["90 days", 90], ["1 year", 365]];
 
 function MyKeys() {

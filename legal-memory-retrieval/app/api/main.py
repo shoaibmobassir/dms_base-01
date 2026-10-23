@@ -34,9 +34,13 @@ if _problems and settings.auth_enabled:
 
 
 
-def _warn_if_several_firms_without_rls() -> None:
-    """Without the request login (APP_DATABASE_URL) nothing keeps firms apart: such a server is for one firm."""
-    if settings.app_database_url:
+def _check_firm_isolation() -> None:
+    """Without the request login (APP_DATABASE_URL) nothing keeps firms apart: such a server is for one firm.
+
+    With sign-in on, a server that holds several firms and no request login refuses to start. In development (sign-in
+    off) it only says so, because one developer database often holds several seeded firms.
+    """
+    if settings.app_database_url and settings.auth_database_url:
         return
     try:
         from app.db.connection import connect
@@ -45,10 +49,13 @@ def _warn_if_several_firms_without_rls() -> None:
             n = conn.execute("SELECT count(*) AS n FROM firms WHERE status = 'active'").fetchone()["n"]
     except Exception:  # noqa: BLE001 - before migrations, or no database yet
         return
-    if n > 1:
-        logger.error("%d firms share this database but APP_DATABASE_URL is not set: row-level security is not applied "
-                     "and every firm can see every other. Run scripts/provision_roles.py and set APP_DATABASE_URL and "
-                     "AUTH_DATABASE_URL.", n)
+    if n <= 1:
+        return
+    message = (f"{n} firms share this database but APP_DATABASE_URL and AUTH_DATABASE_URL are not both set: row-level "
+               "security is not applied and every firm can see every other. Run scripts/provision_roles.py and set both.")
+    if settings.auth_enabled and settings.env != "test":
+        raise RuntimeError(message)
+    logger.error(message)
 
 
 @asynccontextmanager
@@ -67,7 +74,7 @@ async def lifespan(_app: FastAPI):
         warmup.start_background()
     else:
         warmup.skip()
-    _warn_if_several_firms_without_rls()
+    _check_firm_isolation()
     if settings.env != "test":
         from app.access import refresher as acl_refresher
 

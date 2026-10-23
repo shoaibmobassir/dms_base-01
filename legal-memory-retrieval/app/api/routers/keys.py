@@ -35,7 +35,7 @@ def signed_in_in_person(request: Request) -> None:
 
 class KeyCreate(BaseModel):
     label: str = Field(min_length=2, max_length=80)
-    scopes: list[Literal["full", "read", "mcp"]] = Field(default_factory=lambda: ["full"], min_length=1)
+    scopes: list[Literal["full", "read", "mcp", "context"]] = Field(default_factory=lambda: ["full"], min_length=1)
     expires_in_days: int | None = Field(default=90, ge=1, le=keys.MAX_DAYS)
 
 

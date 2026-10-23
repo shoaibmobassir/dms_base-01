@@ -34,7 +34,7 @@ export type MySession = {
 
 export type MfaStatus = { authenticator: boolean; since: string | null; recovery_codes_left: number; has_password: boolean }
 
-export type KeyScope = 'full' | 'read' | 'mcp' | 'sync'
+export type KeyScope = 'full' | 'read' | 'mcp' | 'context' | 'sync'
 
 export type ApiKey = {
   key_id: string
@@ -155,6 +155,7 @@ export const SCOPE_WORDS: Record<KeyScope, string> = {
   full: 'Everything you may do',
   read: 'Read only',
   mcp: 'AI client only',
+  context: 'AI agent (context API)',
   sync: 'Practice-system sync',
 }
 
