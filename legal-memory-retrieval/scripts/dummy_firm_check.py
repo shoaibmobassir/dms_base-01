@@ -67,7 +67,7 @@ def main() -> int:
             "clients": conn.execute("SELECT count(*) AS n FROM clients WHERE firm_id=%s", (settings.default_firm_id,)).fetchone()["n"],
             "matters": conn.execute("SELECT count(*) AS n FROM matters WHERE firm_id=%s", (settings.default_firm_id,)).fetchone()["n"],
             "documents": conn.execute("SELECT count(*) AS n FROM documents WHERE firm_id=%s", (settings.default_firm_id,)).fetchone()["n"],
-            "emails": conn.execute("SELECT count(*) AS n FROM emails e JOIN documents d ON d.document_id=e.document_id WHERE d.firm_id=%s", (settings.default_firm_id,)).fetchone()["n"],
+            "emails": 0,  # email filing is not in the MVP (plan 32); the seed no longer files emails
             "deadlines": conn.execute("SELECT count(*) AS n FROM court_deadlines WHERE firm_id=%s", (settings.default_firm_id,)).fetchone()["n"],
             "events": conn.execute("SELECT count(*) AS n FROM calendar_events WHERE firm_id=%s", (settings.default_firm_id,)).fetchone()["n"],
             "arguments": conn.execute("SELECT count(*) AS n FROM arguments WHERE firm_id=%s", (settings.default_firm_id,)).fetchone()["n"],
@@ -136,10 +136,6 @@ def main() -> int:
         fail(f"documents {counts['documents']} < 800 (target ~1200)")
     else:
         ok(f"documents {counts['documents']}")
-    if counts["emails"] < 100:
-        fail(f"emails {counts['emails']} < 100")
-    else:
-        ok(f"emails {counts['emails']}")
     if counts["deadlines"] < 100:
         fail(f"deadlines {counts['deadlines']} < 100")
     else:

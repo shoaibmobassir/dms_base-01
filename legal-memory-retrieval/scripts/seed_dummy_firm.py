@@ -472,7 +472,12 @@ def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: ran
     return doc_ids
 
 
+WITH_EMAILS = False  # email filing is not in the MVP (plan 32); --with-emails is for a build that has it
+
+
 def seed_emails(api: Api, ids: dict[str, str], matter_id: str, lead: str, titles: list[str]) -> None:
+    if not WITH_EMAILS:
+        return
     who = ids[lead]
     api.call(who, "POST", f"/api/mail/matters/{matter_id}/address", ok=(200, 201, 204, 409))
     helena = ("Helena Voss", f"helena.voss@{DOMAIN}")

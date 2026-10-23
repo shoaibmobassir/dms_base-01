@@ -91,11 +91,7 @@ def main() -> int:
             "documents": conn.execute(
                 "SELECT count(*) AS n FROM documents WHERE firm_id=%s", (firm_id,),
             ).fetchone()["n"],
-            "emails": conn.execute(
-                """SELECT count(*) AS n FROM emails e
-                   JOIN documents d ON d.document_id=e.document_id WHERE d.firm_id=%s""",
-                (firm_id,),
-            ).fetchone()["n"],
+            "emails": 0,  # email filing is not in the MVP (plan 32)
             "walls": conn.execute(
                 "SELECT count(*) AS n FROM opposing_walls WHERE firm_id=%s", (firm_id,),
             ).fetchone()["n"],
@@ -158,7 +154,6 @@ def main() -> int:
 
     if not args.structure_only:
         doc_floor = 50 if args.partial else 500
-        email_floor = 5 if args.partial else 50
         if counts["documents"] < doc_floor:
             fail(f"documents {counts['documents']} < {doc_floor} (use --structure-only if --skip-docs)")
         else:
@@ -171,10 +166,6 @@ def main() -> int:
             fail(f"{counts['missing_csv']} matters have no CSV")
         else:
             ok("every matter has a CSV")
-        if counts["emails"] < email_floor:
-            fail(f"emails {counts['emails']} < {email_floor}")
-        else:
-            ok(f"emails {counts['emails']}")
 
     http = httpx.Client(base_url=args.base.rstrip("/"), timeout=60)
     kira = people.get("kira.malhotra")

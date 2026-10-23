@@ -569,7 +569,12 @@ def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: ran
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
+WITH_EMAILS = False  # email filing is not in the MVP (plan 32); --with-emails is for a build that has it
+
+
 def seed_emails(api: Api, ids: dict[str, str], spec, matter_id: str) -> None:
+    if not WITH_EMAILS:
+        return
     who = ids[spec.lead]
     api.call(who, "POST", f"/api/mail/matters/{matter_id}/address", ok=(200, 201, 204, 409))
     lead = next(p for p in PEOPLE if p[0] == spec.lead)
