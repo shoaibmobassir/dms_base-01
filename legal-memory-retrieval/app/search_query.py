@@ -139,6 +139,21 @@ def parse(q: str | None, kind: str = "document") -> Parsed:
     return out
 
 
+def split_tokens(q: str | None, kind: str = "document") -> tuple[list[str], str]:
+    """The operator tokens of a query (``type:agreement``, ``-status:draft``) and the free words that are left,
+    each kept exactly as typed. Lets another layer read the words without touching what the person already filtered by."""
+    table = DOCUMENT_OPERATORS if kind == "document" else MATTER_OPERATORS
+    ops: list[str] = []
+    words: list[str] = []
+    for token in _tokens(q or ""):
+        m = _PAIR.match(token)
+        if m and ALIASES.get(m.group(2).lower(), m.group(2).lower()) in table:
+            ops.append(token)
+        else:
+            words.append(token)
+    return ops, " ".join(words).strip()
+
+
 def operators(kind: str = "document") -> list[dict]:
     table = DOCUMENT_OPERATORS if kind == "document" else MATTER_OPERATORS
     return [{"operator": k, "filters": what, "example": example} for k, (what, example) in table.items()]

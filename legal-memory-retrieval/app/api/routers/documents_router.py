@@ -24,6 +24,7 @@ from app.api.schemas import IngestDocumentRequest, IngestJobRequest, VersionCrea
 from app.audit import events as audit
 from app.auth.deps import resolve_member
 from app import search_query
+from app.context import nl_filters
 from app.db.connection import connect
 from app.documents import (
     create_version,
@@ -66,6 +67,7 @@ def documents_health() -> dict:
 @router.get("")
 def documents_list(
     q: str | None = Query(default=None),
+    natural: bool = Query(default=False, description="read q as plain language: dates, document types, clients, matters and people become filters"),
     matter_id: str | None = Query(default=None),
     client_id: str | None = Query(default=None),
     doc_type: str | None = Query(default=None),
@@ -92,6 +94,12 @@ def documents_list(
     if home_kind:
         wheres.append("d.home_kind = %(home_kind)s")
         params["home_kind"] = home_kind
+    interpreted = None
+    if natural and q:
+        # Plain words become the same operators a person could type; the page shows them as chips they can remove.
+        with connect() as nl_conn:
+            interpreted = nl_filters.interpret(nl_conn, member_id, q)
+        q = interpreted.query
     parsed = search_query.parse(q, "document")
     if q:
         # Operators (type:, status:, before:, is:…) become filters; the words left are searched in the name, the id,
@@ -179,7 +187,8 @@ def documents_list(
             total = cur.fetchone()["n"]
     return {"service": SERVICE, "total": total, "items": items,
             # How the search box was read, so the page can show the filters and say what it could not use.
-            "search": {"text": parsed.text, "filters": parsed.chips(), "problems": parsed.problems}}
+            "search": {"text": parsed.text, "filters": parsed.chips(), "problems": parsed.problems,
+                       **({"interpreted": interpreted.as_dict()} if interpreted else {})}}
 
 
 class ArchiveBody(BaseModel):

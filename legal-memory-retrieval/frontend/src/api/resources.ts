@@ -96,6 +96,8 @@ export const useMatterRelated = (id: string) =>
 // ── Documents ─────────────────────────────────────────────────────────────
 export function useDocuments(p: {
   q?: string; matter_id?: string; doc_type?: string; sort?: Sort; page?: number; limit?: number; enabled?: boolean
+  /** Read q as plain language: dates, document types, clients, matters and people become filters. */
+  natural?: boolean
   /** "all": every document the person may open, wherever it lives (projects, their library, templates). */
   homes?: 'matter' | 'all'; home_kind?: 'matter' | 'project' | 'library' | 'firm'
   /** Only documents checked out: by the viewer, or by anyone. */
@@ -105,9 +107,9 @@ export function useDocuments(p: {
 }) {
   const limit = p.limit ?? PAGE_SIZE
   const offset = (p.page ?? 0) * limit
-  return useScopedQuery(['documents', p.q, p.matter_id, p.doc_type, p.sort?.key, p.sort?.dir, offset, limit, p.homes, p.home_kind, p.checked_out, p.mine, p.favourite, p.recent], () =>
+  return useScopedQuery(['documents', p.q, p.natural, p.matter_id, p.doc_type, p.sort?.key, p.sort?.dir, offset, limit, p.homes, p.home_kind, p.checked_out, p.mine, p.favourite, p.recent], () =>
     apiFetch<Paged<DocumentItem>>(
-      `/api/documents${qs({ q: p.q, matter_id: p.matter_id, doc_type: p.doc_type, sort: p.sort?.key, dir: p.sort?.dir, limit, offset, homes: p.homes, home_kind: p.home_kind, checked_out: p.checked_out, mine: p.mine ? 'true' : undefined, favourite: p.favourite ? 'true' : undefined, recent: p.recent ? 'true' : undefined })}`,
+      `/api/documents${qs({ q: p.q, natural: p.natural ? 'true' : undefined, matter_id: p.matter_id, doc_type: p.doc_type, sort: p.sort?.key, dir: p.sort?.dir, limit, offset, homes: p.homes, home_kind: p.home_kind, checked_out: p.checked_out, mine: p.mine ? 'true' : undefined, favourite: p.favourite ? 'true' : undefined, recent: p.recent ? 'true' : undefined })}`,
     ),
     p.enabled ?? true,
   )

@@ -114,7 +114,7 @@ export function DocumentsPage() {
     return next;
   }, { replace: true });
   const documents = useDocuments({
-    q, page, doc_type: docType || undefined, matter_id: (home === "matter" || home === "all") && matterId ? matterId : undefined,
+    q, natural: true, page, doc_type: docType || undefined, matter_id: (home === "matter" || home === "all") && matterId ? matterId : undefined,
     // Projects, libraries and templates exist only when that feature is on; otherwise this is the matters' documents.
     homes: surface.projects ? "all" : "matter", home_kind: surface.projects && home !== "all" ? home : undefined, checked_out: checkedOut,
     // Recently opened reads newest first unless a column was chosen.
@@ -192,7 +192,7 @@ export function DocumentsPage() {
         )}
       </div>
       <SavedSearches kind="documents" current={filters} onApply={applySaved} />
-      <SearchReadout search={documents.data?.search} />
+      <SearchReadout search={documents.data?.search} onChange={setQuery} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="flex-1">
           <SearchField value={query} onChange={setQuery} placeholder="Search documents (try type:order status:final)" testId="documents-search" label="Search documents" />

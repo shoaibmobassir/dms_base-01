@@ -4,22 +4,41 @@ import { apiFetch } from "@/api/client";
 import { Icon } from "@/components/common/primitives";
 import { useApp } from "@/context/AppContext";
 
-export type SearchRead = { text: string; filters: { operator: string; value: string; negated: boolean }[]; problems: string[] };
+export type SearchRead = {
+  text: string; filters: { operator: string; value: string; negated: boolean }[]; problems: string[]
+  interpreted?: { original: string; query: string; residual: string; used_llm: boolean; applied: { operator: string; value: string; phrase: string; because: string }[] }
+};
+
+/** The operator text the server wrote for one reading, so removing it can take exactly that token out of the query. */
+const token = (operator: string, value: string) => `${operator}:${/\s/.test(value) ? `"${value.replace(/"/g, "")}"` : value}`;
 type Operators = { operators: { operator: string; filters: string; example: string }[]; words: { write: string; finds: string }[] };
 
 /**
  * How the search box was read (plan 21, S12): the filters it found, and anything it could not use, said plainly
  * rather than silently ignored.
  */
-export function SearchReadout({ search }: { search?: SearchRead }) {
+export function SearchReadout({ search, onChange }: { search?: SearchRead; onChange?: (query: string) => void }) {
   if (!search || (search.filters.length === 0 && search.problems.length === 0)) return null;
+  const read = search.interpreted?.applied ?? [];
+  const reason = (f: { operator: string; value: string }) => read.find((a) => a.operator === f.operator && a.value.toLowerCase() === f.value.toLowerCase());
+  // Taking a reading away leaves the person's query as operator text without it, which the server then reads as typed.
+  const without = (a: { operator: string; value: string }) => (search.interpreted?.query ?? "").replace(token(a.operator, a.value), "").replace(/\s+/g, " ").trim();
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs" data-testid="search-readout">
-      {search.filters.map((f, i) => (
-        <span key={i} className="rounded-full border border-border bg-secondary px-2 py-0.5" data-testid="search-filter">
-          {f.negated ? "not " : ""}{f.operator}: <span className="font-medium">{f.value}</span>
-        </span>
-      ))}
+      {read.length > 0 && <span className="text-muted-foreground" data-testid="search-understood">Read as</span>}
+      {search.filters.map((f, i) => {
+        const why = reason(f);
+        return (
+          <span key={i} className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5" data-testid="search-filter"
+            title={why ? `You wrote “${why.phrase}”: ${why.because}` : undefined}>
+            {f.negated ? "not " : ""}{f.operator}: <span className="font-medium">{f.value}</span>
+            {why && onChange && (
+              <button type="button" aria-label={`Remove ${f.operator} ${f.value}`} data-testid="search-filter-remove"
+                className="text-muted-foreground hover:text-foreground" onClick={() => onChange(without(why))}>×</button>
+            )}
+          </span>
+        );
+      })}
       {search.problems.map((p, i) => (
         <span key={`p${i}`} className="text-destructive" role="status" data-testid="search-problem">{p}</span>
       ))}

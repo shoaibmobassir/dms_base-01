@@ -4,7 +4,11 @@
 export type Paged<T> = {
   total: number; items: T[]
   /** How the search box was read: the filters found in it, and anything that could not be used. */
-  search?: { text: string; filters: { operator: string; value: string; negated: boolean }[]; problems: string[] }
+  search?: {
+    text: string; filters: { operator: string; value: string; negated: boolean }[]; problems: string[]
+    /** Present when plain words were read as filters: what was written, how each part was read, and why. */
+    interpreted?: { original: string; query: string; residual: string; used_llm: boolean; applied: { operator: string; value: string; phrase: string; because: string }[] }
+  }
 }
 
 export type Matter = {
