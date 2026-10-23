@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # With auth off, X-Member-Id is trusted only from loopback clients unless this is
     # set (e.g. a dev container reached over a Docker bridge). Never set it in a cloud.
     dev_auth_any_host: bool = False
+    # With auth off, the member a loopback request acts as when it names none (browser test runs whose API calls carry
+    # no header). Empty = nobody named means nobody, which is the rule.
+    dev_default_member: str = ""
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     # Server directories bulk ingest jobs may read (comma list). Empty = the
     # knowledge-base workspace; set explicitly in production.
@@ -236,6 +239,8 @@ class Settings(BaseSettings):
             # Empty counts as unset: an empty secret would derive a key from nothing.
             if not value.strip() or value == Settings.model_fields[name].default or len(value.strip()) < 32:
                 problems.append(f"{name.upper()} is unset, too short (under 32 characters) or the development default")
+        if self.dev_default_member:
+            problems.append("DEV_DEFAULT_MEMBER must be empty (it makes unnamed requests act as that member)")
         if not self.auth_enabled and self.dev_auth_any_host:
             problems.append("DEV_AUTH_ANY_HOST must be false (it lets any address act as anyone)")
         if self.object_store_backend == "s3" and self.object_store_secret_key == "minioadmin":

@@ -241,6 +241,7 @@ def _resolve(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Sign-in is disabled on this server; it only accepts local requests",
             )
+        x_member_id = x_member_id or settings.dev_default_member or None
         if not x_member_id:
             # Nobody named means nobody: the "no identity sees everything" reading is kept for the
             # system's own jobs, which call the service layer directly and never come through here.
