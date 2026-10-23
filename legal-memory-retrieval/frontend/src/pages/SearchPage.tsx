@@ -5,7 +5,6 @@ import { useScopedQuery } from "@/api/resources";
 import { useSurface } from "@/api/surface";
 import type { SearchResult } from "@/api/types";
 import { EmptyState, Icon, PageHeader } from "@/components/common/primitives";
-import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Kind = SearchResult["kind"];
@@ -13,7 +12,6 @@ type Tab = "all" | Kind;
 
 const KINDS: { kind: Kind; label: string; icon: string; path: string }[] = [
   { kind: "document", label: "Documents", icon: "description", path: "/documents" },
-  { kind: "email", label: "Email", icon: "mail", path: "/documents" },
   { kind: "matter", label: "Matters", icon: "gavel", path: "/matters" },
   { kind: "client", label: "Clients", icon: "apartment", path: "/clients" },
   { kind: "member", label: "People", icon: "person", path: "/people" },
@@ -31,7 +29,7 @@ function useKind(q: string, kind: Kind) {
 }
 
 /**
- * Search everything the person may open, in one place: documents (title, type, number, words inside), filed email,
+ * Search everything the person may open, in one place: documents (title, type, number, words inside),
  * matters, clients and people. Each group shows a few results under "All" and the full list on its own tab.
  */
 export function SearchPage() {
@@ -45,7 +43,6 @@ export function SearchPage() {
 
   const results = {
     document: useKind(q, "document"),
-    email: useKind(q, "email"),
     matter: useKind(q, "matter"),
     client: useKind(q, "client"),
     member: useKind(q, "member"),
@@ -66,7 +63,7 @@ export function SearchPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-6 py-8 md:px-10" data-testid="search-page">
-      <PageHeader compact title="Search" subtitle="Documents, filed email, matters, clients and people you are allowed to see." />
+      <PageHeader compact title="Search" subtitle="Documents, matters, clients and people you are allowed to see." />
 
       <form
         onSubmit={(e) => {
@@ -125,7 +122,7 @@ export function SearchPage() {
           description={
             <span>
               Type at least two characters. A document number such as <span className="font-mono-id">6765</span> finds that document;
-              words find titles and the text inside documents and email.
+              words find titles and the text inside documents.
             </span>
           }
         />
@@ -223,9 +220,8 @@ function ResultList({ rows, onOpen }: { rows: SearchResult[]; onOpen: (to: strin
                 </div>
                 {r.snippet && r.match_kind === "content" && <Highlighted text={r.snippet} />}
                 <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-                  {r.subtitle && <span>{r.kind === "email" ? `From ${r.subtitle}` : r.subtitle}</span>}
+                  {r.subtitle && <span>{r.subtitle}</span>}
                   {r.meta && <span>{r.meta}</span>}
-                  {r.kind === "email" && r.code && <span>{formatDate(r.code)}</span>}
                   {r.status && <span>{r.status}</span>}
                 </div>
               </div>

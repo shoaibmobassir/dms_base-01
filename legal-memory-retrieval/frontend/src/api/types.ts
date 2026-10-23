@@ -165,8 +165,6 @@ export type DocumentDetail = DocumentItem & {
   shared_outside?: number
   /** Whether it is a declared record, whether its matter is under a legal hold, and what the viewer may do about it. */
   record?: import('./records').DocumentRecord | null
-  /** Set when the document is a filed email: who, when, and the rest of its conversation in the matter. */
-  email?: import('./mail').EmailInfo | null
   current_version?: {
     version_id: string
     version_number?: number
@@ -327,7 +325,7 @@ export type HomeStats = {
 }
 
 export type SearchResult = {
-  kind: 'matter' | 'document' | 'client' | 'member' | 'email'
+  kind: 'matter' | 'document' | 'client' | 'member'
   id: string
   code: string
   title: string

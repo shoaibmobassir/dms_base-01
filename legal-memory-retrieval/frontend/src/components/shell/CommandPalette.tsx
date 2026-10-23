@@ -80,7 +80,6 @@ const KIND: Record<SearchResult["kind"], { heading: string; icon: string; path: 
   document: { heading: "Documents", icon: "description", path: "/documents" },
   client: { heading: "Clients", icon: "apartment", path: "/clients" },
   member: { heading: "People", icon: "person", path: "/people" },
-  email: { heading: "Email", icon: "mail", path: "/documents" },
 };
 
 export function CommandPalette({

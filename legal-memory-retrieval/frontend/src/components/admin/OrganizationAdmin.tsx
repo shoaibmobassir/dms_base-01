@@ -30,7 +30,7 @@ function Fact({ label, children, testId }: { label: string; children: React.Reac
   );
 }
 
-/** Admin → Organization: who the firm is, how its people sign in, the directory, and what only the operator changes. */
+/** Admin → Organization: who the firm is, how its people sign in, and what only the operator changes. */
 export function OrganizationSection() {
   const org = useOrganization();
   const access = useMyAccess();
@@ -99,10 +99,6 @@ export function OrganizationSection() {
           </Fact>
           <Fact label="Email and password">{o.sign_in.password ? (o.sign_in.require_code ? "On, with an authenticator code" : "On, without a code") : "Off"}</Fact>
           <Fact label="Signed out after">{o.sign_in.idle_minutes} minutes idle</Fact>
-          <Fact label="Directory provisioning">
-            {o.directory.connected ? `Connected · last used ${when(o.directory.last_used_at)}` : "Not connected"}
-          </Fact>
-          <Fact label="Address for your staff directory to sync people"><code className="font-mono text-xs">{o.directory.scim_url}</code></Fact>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center" data-testid="organization-counts">
           {(
@@ -118,7 +114,7 @@ export function OrganizationSection() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">Change how people sign in under Sign-in; keys and the directory account under Keys.</p>
+        <p className="text-xs text-muted-foreground">Change how people sign in under Sign-in; keys and service accounts under Keys.</p>
       </section>
     </div>
   );
@@ -155,7 +151,7 @@ export function PersonSignInCard({ memberId }: { memberId: string }) {
         <Fact label="Authenticator">{p.authenticator.set_up ? `Set up ${when(p.authenticator.since)} · ${p.authenticator.recovery_codes_left} recovery codes left` : "Not set up"}</Fact>
         <Fact label="Single sign-on">{p.sso.length ? p.sso.map((i) => `${new URL(i.issuer).host} (linked ${formatDate(i.linked_at)})`).join(", ") : "Not linked yet"}</Fact>
         <Fact label="Last sign-in">{when(p.sessions.last_sign_in)}</Fact>
-        <Fact label="Signed in now">{p.sessions.live} session{p.sessions.live === 1 ? "" : "s"}{p.sessions.addin ? ` (${p.sessions.addin} in Office)` : ""}</Fact>
+        <Fact label="Signed in now">{p.sessions.live} session{p.sessions.live === 1 ? "" : "s"}</Fact>
         <Fact label="Keys">{p.keys.live}</Fact>
       </div>
       {link && <OneTimeSecret title={`Password link for ${p.name}`} value={link} onDone={() => setLink(null)}

@@ -185,7 +185,7 @@ export function KeysSection() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [made, setMade] = useState<NewKey | null>(null);
-  const [purpose, setPurpose] = useState<"sync" | "scim">("scim");
+  const [purpose, setPurpose] = useState<"sync">("sync");
   const [name, setName] = useState("");
   const refresh = () => queryClient.invalidateQueries({ queryKey: [identityKey, "keys-all"] });
 
@@ -205,14 +205,12 @@ export function KeysSection() {
       <section className="max-w-2xl space-y-3">
         <SectionLabel>A service account for another system</SectionLabel>
         <p className="text-sm text-muted-foreground">
-          Directory provisioning (Entra, Okta) uses one with a key that reaches only <code>/scim/v2</code>. The practice-system sync uses one that
-          reaches only the sync routes. Neither can open a document.
+          The practice-system sync uses one with a key that reaches only the sync routes. It cannot open a document.
         </p>
         {made && <OneTimeSecret title={`Key for “${made.label}”`} value={made.secret} onDone={() => setMade(null)} />}
         <form onSubmit={create} className="flex flex-wrap items-end gap-2">
-          <select aria-label="Purpose" value={purpose} onChange={(e) => setPurpose(e.target.value as "sync" | "scim")}
+          <select aria-label="Purpose" value={purpose} onChange={(e) => setPurpose(e.target.value as "sync")}
             className="h-9 rounded-md border border-input bg-card px-2 text-sm">
-            <option value="scim">Directory provisioning</option>
             <option value="sync">Practice-system sync</option>
           </select>
           <Input className="w-56" placeholder="Name (optional)" aria-label="Account name" value={name} onChange={(e) => setName(e.target.value)} />

@@ -34,7 +34,7 @@ export type MySession = {
 
 export type MfaStatus = { authenticator: boolean; since: string | null; recovery_codes_left: number; has_password: boolean }
 
-export type KeyScope = 'full' | 'read' | 'mcp' | 'sync' | 'scim'
+export type KeyScope = 'full' | 'read' | 'mcp' | 'sync'
 
 export type ApiKey = {
   key_id: string
@@ -112,7 +112,7 @@ export const useAllKeys = (includeRevoked: boolean, enabled = true) =>
 export const createMyKey = (body: { label: string; scopes: KeyScope[]; expires_in_days: number | null }) =>
   apiFetch<NewKey>('/api/keys', { method: 'POST', body: JSON.stringify(body) })
 
-export const createServiceAccount = (body: { purpose: 'sync' | 'scim'; name?: string; expires_in_days?: number | null }) =>
+export const createServiceAccount = (body: { purpose: 'sync'; name?: string; expires_in_days?: number | null }) =>
   apiFetch<NewKey>('/api/keys/service-accounts', { method: 'POST', body: JSON.stringify(body) })
 
 export const revokeKey = (keyId: string) => apiFetch(`/api/keys/${encodeURIComponent(keyId)}`, { method: 'DELETE' })
@@ -156,7 +156,6 @@ export const SCOPE_WORDS: Record<KeyScope, string> = {
   read: 'Read only',
   mcp: 'AI client only',
   sync: 'Practice-system sync',
-  scim: 'Directory provisioning',
 }
 
 export const SIGN_IN_WORDS: Record<MySession['amr'], string> = {
@@ -172,7 +171,6 @@ export type Organization = {
   profile: { name?: string; descriptor?: string | null; office?: string | null }
   domains: string[]
   sign_in: { sso: boolean; sso_issuer: string | null; sso_is_firms_own: boolean; password: boolean; require_code: boolean; idle_minutes: number }
-  directory: { scim_url: string; connected: boolean; last_used_at: string | null }
   counts: { people: number; active: number; service_accounts: number; signed_in_24h: number; live_keys: number }
 }
 
@@ -191,7 +189,7 @@ export type PersonSignIn = {
   password: { set: boolean; set_at: string | null; locked_until: string | null; failed_attempts: number }
   authenticator: { set_up: boolean; since: string | null; recovery_codes_left: number }
   sso: { issuer: string; email_at_link: string | null; linked_at: string; last_seen_at: string }[]
-  sessions: { live: number; addin: number; last_sign_in: string | null }
+  sessions: { live: number; last_sign_in: string | null }
   keys: { live: number }
   pending_link: { purpose: 'invite' | 'reset'; expires_at: string } | null
 }

@@ -13,7 +13,7 @@ export type BatchFile = {
 export type UploadOutcome = { file: File; path: string; status: 'indexed' | 'duplicate' | 'failed'; documentId: string | null; error?: string }
 
 /** Accepted file types (the server also checks the file's signature). */
-const READ_TYPES = ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'xlsx', 'xls', 'csv', 'pptx', 'ppt', 'eml', 'msg', 'png', 'jpg', 'jpeg', 'tif', 'tiff']
+const READ_TYPES = ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'xlsx', 'xls', 'csv', 'pptx', 'ppt', 'png', 'jpg', 'jpeg', 'tif', 'tiff']
 /** A zip is unpacked by the server: its files are filed under a folder named after it. */
 const TYPES = [...READ_TYPES, 'zip']
 export const ACCEPTED_TYPES = TYPES.map((t) => `.${t}`).join(',')
@@ -21,7 +21,7 @@ export const MAX_FILE_MB = 50
 /** Where documents are added to a matter or workspace, a larger file is sent in parts and can carry on after a break. */
 export const MAX_LARGE_FILE_MB = 500
 /** Said wherever files are chosen, so nobody finds the limits by failing. */
-export const ACCEPTED_HINT = `PDF, Word, Excel, PowerPoint, email, scans and photos, text, or a zip of these, up to ${MAX_LARGE_FILE_MB} MB each`
+export const ACCEPTED_HINT = `PDF, Word, Excel, PowerPoint, scans and photos, text, or a zip of these, up to ${MAX_LARGE_FILE_MB} MB each`
 
 const WAITING = new Set(['pending', 'queued', 'processing', 'running'])
 
@@ -44,7 +44,7 @@ export const isZip = (f: File): boolean => /\.zip$/i.test(f.name)
 /** Why a file cannot be uploaded, or null when it can. */
 export function fileProblem(file: File, opts: { large?: boolean } = {}): string | null {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
-  if (!TYPES.includes(ext)) return 'This kind of file cannot be uploaded. Accepted: PDF, Word, Excel, PowerPoint, email, scans and photos, text, or a zip of these.'
+  if (!TYPES.includes(ext)) return 'This kind of file cannot be uploaded. Accepted: PDF, Word, Excel, PowerPoint, scans and photos, text, or a zip of these.'
   if (file.size === 0) return 'The file is empty.'
   const limit = opts.large ? MAX_LARGE_FILE_MB : MAX_FILE_MB
   if (file.size > limit * 1024 * 1024) return `Larger than ${limit} MB.`
@@ -53,7 +53,7 @@ export function fileProblem(file: File, opts: { large?: boolean } = {}): string 
 
 type Batch = { batch_id: string; files?: BatchFile[]; left_out?: { path: string; reason: string; zip: string }[] }
 type Session = { session_id: string; status: string; part_size: number; parts: number; missing: number[] }
-type Where = { kind: 'matter' | 'project' | 'library' | 'firm'; containerId: string; folderPrefix?: string; profile?: Record<string, unknown>; emailAccess?: 'inherit' | 'participants' | 'me' }
+type Where = { kind: 'matter' | 'project' | 'library' | 'firm'; containerId: string; folderPrefix?: string; profile?: Record<string, unknown> }
 /** Files larger than this are sent in parts. */
 const IN_PARTS_ABOVE = MAX_FILE_MB * 1024 * 1024
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -90,7 +90,6 @@ async function sendInParts(where: Where, file: File, opts: { signal?: AbortSigna
     if (where.kind === 'matter') body.matter_id = where.containerId
     if (!(where.kind === 'library' && where.containerId === 'me')) body.container_id = where.containerId
     if (where.profile && Object.keys(where.profile).length) body.profile = where.profile
-    if (where.emailAccess) body.email_access = where.emailAccess
     session = await apiFetch<Session>('/api/uploads/sessions', { method: 'POST', body: JSON.stringify(body), signal: opts.signal })
     remembered.set(key, session.session_id)
   }
@@ -141,7 +140,7 @@ export async function uploadToMatter(
   matterId: string,
   files: File[],
   opts: {
-    signal?: AbortSignal; onProgress?: (done: number, total: number) => void; profile?: Record<string, unknown>; emailAccess?: 'inherit' | 'participants' | 'me'
+    signal?: AbortSignal; onProgress?: (done: number, total: number) => void; profile?: Record<string, unknown>
     onSending?: (path: string, sent: number, total: number) => void
     /** The folder the person was in when they chose Add documents. */
     folderPrefix?: string
@@ -161,7 +160,6 @@ export async function uploadToWorkspace(
   // profile: what these files are ({document_type, status, doc_date, profile: {field: value}}), applied to each.
   opts: {
     signal?: AbortSignal; onProgress?: (done: number, total: number) => void; folderPrefix?: string; profile?: Record<string, unknown>
-    emailAccess?: 'inherit' | 'participants' | 'me'
     /** A large file is on its way: how much of it has been sent. */
     onSending?: (path: string, sent: number, total: number) => void
   } = {},
@@ -169,7 +167,7 @@ export async function uploadToWorkspace(
   const large = files.filter((f) => f.size > IN_PARTS_ABOVE)
   if (large.length) {
     const small = files.filter((f) => f.size <= IN_PARTS_ABOVE)
-    const where: Where = { kind, containerId, folderPrefix: opts.folderPrefix, profile: opts.profile, emailAccess: opts.emailAccess }
+    const where: Where = { kind, containerId, folderPrefix: opts.folderPrefix, profile: opts.profile }
     const out: UploadOutcome[] = small.length ? await uploadToWorkspace(kind, containerId, small, { ...opts, onProgress: (done) => opts.onProgress?.(done, files.length) }) : []
     for (const file of large) {
       try {
@@ -189,7 +187,6 @@ export async function uploadToWorkspace(
   if (!(kind === 'library' && containerId === 'me')) body.append('container_id', containerId)
   if (opts.folderPrefix) body.append('folder_prefix', opts.folderPrefix)
   if (opts.profile && Object.keys(opts.profile).length) body.append('profile', JSON.stringify(opts.profile))
-  if (opts.emailAccess) body.append('email_access', opts.emailAccess)
   for (const f of files) {
     body.append('files', f)
     body.append('relative_paths', pathOf(f))

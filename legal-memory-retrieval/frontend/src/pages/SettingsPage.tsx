@@ -11,9 +11,6 @@ import { initials, useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 import { SecuritySection } from "@/components/settings/SecuritySection";
 import { MyAccess } from "@/components/settings/MyAccess";
-import { IfFeature } from "@/components/common/IfFeature";
-import { ConnectedSystems } from "@/components/connectors/ConnectedSystems";
-import { MyMailboxes } from "@/components/connectors/Mailboxes";
 
 export function SettingsPage() {
   // Deep links such as /settings#teams (the old /teams route redirects here).
@@ -85,11 +82,6 @@ export function SettingsPage() {
       <MyAccess />
 
       <SecuritySection />
-
-      <IfFeature feature="mail_sync">
-        <MyMailboxes />
-        <ConnectedSystems />
-      </IfFeature>
 
       <section className="max-w-2xl" id="appearance">
         <SectionLabel>Appearance</SectionLabel>

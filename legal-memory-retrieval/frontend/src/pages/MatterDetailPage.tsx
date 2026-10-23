@@ -3,7 +3,6 @@ import { MatterNotes, downloadZip } from "@/components/matter/MatterNotes";
 import { MatterDocumentBrowser } from "@/components/matter/MatterDocumentBrowser";
 import { FollowButton } from "@/pages/UpdatesPage";
 import { ExportMatterItem, MatterRecordBanner } from "@/components/matter/RecordStatus";
-import { MatterEmails } from "@/components/matter/MatterEmails";
 import { MatterTemplateDialog } from "@/components/matter/MatterTemplate";
 import { apiFetch } from "@/api/client";
 import { firmError, updateMatter } from "@/api/firm";
@@ -57,7 +56,7 @@ import {
 } from "@/components/matter/MatterEditors";
 import type { MatterArgument, TimelineEvent } from "@/api/types";
 
-const TABS = ["Overview", "Documents", "Email", "Timeline", "Deadlines", "People", "Notes", "Arguments", "Related", "Access"] as const;
+const TABS = ["Overview", "Documents", "Timeline", "Deadlines", "People", "Notes", "Arguments", "Related", "Access"] as const;
 type Tab = (typeof TABS)[number];
 
 export function MatterDetailPage() {
@@ -320,7 +319,6 @@ function MatterView({ detail }: { detail: MatterDetail }) {
           <p className="mb-3 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="matter-filing-block">{m.filing_block}</p>
         )}
         {tab === "Documents" && <DocumentsTab matter={m} level={m.filing_block ? "read" : canManage ? "manage" : canEdit ? "edit" : "read"} adding={adding} setAdding={setAdding} />}
-        {tab === "Email" && <MatterEmails matterId={m.matter_id} canEdit={canEdit} onAdd={() => setTab("Documents")} />}
         {tab === "Timeline" && <TimelineTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Deadlines" && <DeadlinesTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "People" && <TeamEditor matterId={m.matter_id} team={team} canManage={canManage} />}

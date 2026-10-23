@@ -1,5 +1,4 @@
 import { useSurface } from "@/api/surface";
-import { FilingInboxNotice } from "@/components/documents/FilingInbox";
 import { SearchHelp, SearchReadout } from "@/components/common/SearchHelp";
 import { FavouriteStar, SavedSearches } from "@/components/documents/Personal";
 import { BulkProfileDialog } from "@/components/documents/DocumentProfile";
@@ -173,7 +172,6 @@ export function DocumentsPage() {
           </>
         }
       />
-      <FilingInboxNotice />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1 text-sm" role="radiogroup" aria-label="Whose documents" data-testid="documents-view">
           {([["", "All documents"], ["recent", "Recently opened"], ["favourites", "Favourites"], ["mine", "Added by me"]] as const).map(([v, label]) => (

@@ -21,7 +21,6 @@ import { CheckOutControl } from "@/components/document-workspace/CheckOut";
 import { DocumentRecordControl, useRecordActions } from "@/components/matter/RecordStatus";
 import { useFollowToggle } from "@/pages/UpdatesPage";
 import { ShareDocumentControl } from "@/components/documents/Sharing";
-import { EmailCard } from "@/components/matter/MatterEmails";
 import { FavouriteStar, RelatedDocuments } from "@/components/documents/Personal";
 import { useCheckout } from "@/api/checkout";
 import { Button } from "@/components/ui/button";
@@ -1443,7 +1442,6 @@ function InfoPanel({
 }) {
   return (
     <div className="space-y-4 text-sm" data-testid="document-info">
-      {doc.email && <EmailCard email={doc.email} currentId={doc.document_id} />}
       <ProfileInfo doc={doc} />
       <RelatedInfo documentId={doc.document_id} />
       {openVersion && (
