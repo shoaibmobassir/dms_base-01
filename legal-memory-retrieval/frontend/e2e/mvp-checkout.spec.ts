@@ -110,7 +110,10 @@ test("check a document out, check it in as the next version, and mark it officia
     await newest.getByTestId("commit-more").click();
     await mine.page.getByTestId("commit-official-toggle").click();
     await expect(newest.getByTestId("commit-official")).toBeVisible();
+    // The first menu closes as it is used; open the next one only once it is gone, or the second click closes it again.
+    await expect(mine.page.getByRole("menu")).toHaveCount(0);
     await newest.getByTestId("commit-more").click();
+    await expect(mine.page.getByTestId("commit-lock-toggle")).toBeVisible();
     await mine.page.getByTestId("commit-lock-toggle").click();
     await expect(newest.getByTestId("commit-locked")).toBeVisible();
     await mine.ctx.close();
