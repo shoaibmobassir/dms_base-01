@@ -71,6 +71,26 @@ def test_a_draft_says_it_is_a_draft(client, space):
     _set_status(space["document_id"], "Final")
 
 
+def test_a_matter_under_legal_hold_says_so_until_the_hold_is_released(client, space):
+    hold = f"HLD-CTX-{space['tag']}"
+    with connect() as conn:
+        conn.execute("INSERT INTO legal_holds (hold_id, name, reason) VALUES (%s, %s, 'test')", (hold, "Quarry inquiry"))
+        conn.execute("INSERT INTO legal_hold_matters (hold_id, matter_id) VALUES (%s, %s)", (hold, space["matter"]["matter_id"]))
+        conn.commit()
+    try:
+        item = _find(client, space["member"], f"quarrymaster {space['tag']}")["items"][0]
+        assert "legal_hold" in [c["code"] for c in item["cautions"]]
+        with connect() as conn:
+            conn.execute("UPDATE legal_holds SET released_at = now() WHERE hold_id = %s", (hold,))
+            conn.commit()
+        item = _find(client, space["member"], f"quarrymaster {space['tag']}")["items"][0]
+        assert "legal_hold" not in [c["code"] for c in item["cautions"]]
+    finally:
+        with connect() as conn:
+            conn.execute("DELETE FROM legal_holds WHERE hold_id = %s", (hold,))
+            conn.commit()
+
+
 def test_the_card_and_the_text_are_separate_and_the_text_is_read_in_parts(client, space):
     h = as_member(space["member"])
     card = client.get(f"/api/context/items/{space['document_id']}", headers=h)
@@ -277,6 +297,7 @@ def _row(**kw):
     (_row(authority="reference"), "reference"),
     (_row(chunk_version_id="V1", chunk_version_number=1, current_version_number=3), "earlier_version"),
     (_row(doc_date=date(2015, 5, 1)), "old"),
+    (_row(hold_name="Northbridge inquiry"), "legal_hold"),
 ])
 def test_cautions_name_what_to_be_careful_of(row, code):
     assert code in [c["code"] for c in ctx_search._cautions(row, TODAY)]

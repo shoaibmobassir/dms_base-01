@@ -40,7 +40,9 @@ _SELECT = """
     c.version_id AS chunk_version_id, cv.version_number AS chunk_version_number,
     d.title, d.document_type, d.doc_date, d.author_name, d.matter_code, d.current_version_id,
     ci.authority, ci.source_kind, ci.source_system, ci.source_ref, ci.source_url, ci.version_number AS current_version_number,
-    m.title AS matter_title, m.matter_number, cl.name AS client_name
+    m.title AS matter_title, m.matter_number, cl.name AS client_name,
+    (SELECT h.name FROM legal_holds h JOIN legal_hold_matters hm USING (hold_id)
+      WHERE hm.matter_id = c.matter_id AND h.released_at IS NULL ORDER BY h.created_at LIMIT 1) AS hold_name
 """
 _FROM = """
     FROM chunks c
@@ -125,6 +127,8 @@ def _cautions(r: dict, today: date) -> list[dict]:
     if r.get("chunk_version_id") and r.get("current_version_id") and r["chunk_version_id"] != r["current_version_id"]:
         was, now = r.get("chunk_version_number"), r.get("current_version_number")
         add("earlier_version", f"This passage is from an earlier version{f' (v{was})' if was else ''}; the current version{f' is v{now}' if now else ' has changed'}.")
+    if r.get("hold_name"):
+        add("legal_hold", f"The matter is under a legal hold (“{r['hold_name']}”). Do not alter, delete or move this document.")
     when = r.get("doc_date")
     if when and (today.year - when.year) >= OLD_AFTER_YEARS:
         add("old", f"The document is dated {when.year}. Check that it still reflects current practice.")
