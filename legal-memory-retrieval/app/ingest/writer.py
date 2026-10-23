@@ -36,10 +36,10 @@ def write_document(conn: psycopg.Connection, doc: DocumentRecord) -> tuple[int, 
             document_id, matter_id, matter_code, client_id, title,
             document_type, author_name, doc_date, body,
             source_uri, content_sha256, mime_type, ingested_at,
-            status, version
+            status, version, source_kind
         ) VALUES (
             %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(),
-            'Active', '1'
+            'Active', '1', 'corpus'
         )
         ON CONFLICT (document_id) DO NOTHING
         """,

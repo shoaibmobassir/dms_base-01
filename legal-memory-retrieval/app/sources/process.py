@@ -14,7 +14,7 @@ from app.db.connection import connect
 from app.documents import create_version
 from app.ingest.extractors.dispatch import extract_from_bytes
 from app.sources.factory import get_connector
-from app.sources import store
+from app.sources import registry, store
 from app.storage.object_store import (
     build_storage_key,
     content_sha256_bytes,
@@ -237,12 +237,14 @@ def process_download(
                         document_id, matter_id, title, document_type, body,
                         status, version, content_sha256, mime_type, folder_path,
                         ingested_at, source_uri,
-                        source_connection_id, source_file_id, provider, provider_file_id
+                        source_connection_id, source_file_id, provider, provider_file_id,
+                        source_kind, source_system, source_ref
                     ) VALUES (
                         %(did)s, %(mid)s, %(title)s, 'Synced', %(body)s,
                         'Active', 'v1.0', %(sha)s, %(mime)s, %(fpath)s,
                         %(ts)s, %(uri)s,
-                        %(scid)s, %(sfid)s, %(prov)s, %(pfid)s
+                        %(scid)s, %(sfid)s, %(prov)s, %(pfid)s,
+                        %(kind)s, %(prov)s, %(pfid)s
                     )
                     """,
                     {
@@ -259,6 +261,7 @@ def process_download(
                         "sfid": row["source_file_id"],
                         "prov": connection.provider,
                         "pfid": provider_file_id,
+                        "kind": registry.kind_for_system(connection.provider),
                     },
                 )
             conn.commit()
