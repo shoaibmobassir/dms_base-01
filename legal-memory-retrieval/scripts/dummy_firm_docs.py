@@ -1,6 +1,11 @@
-"""Generate substantive .docx / .xlsx / .eml bytes for dummy-firm seeding (plan 28)."""
+"""Generate substantive .docx / .xlsx / .csv / .eml bytes for dummy-firm seeding (plan 28).
+
+Seeded matters never include a .txt file. People can still upload .txt; that stays
+an upload-policy choice, not something the dummy set contains.
+"""
 from __future__ import annotations
 
+import csv
 import io
 import random
 from datetime import datetime, timedelta, timezone
@@ -68,6 +73,93 @@ def xlsx_bytes(title: str, rows: list[list[str]]) -> bytes:
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()
+
+
+def csv_bytes(rows: list[list[str]]) -> bytes:
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="\n").writerows(rows)
+    return buf.getvalue().encode("utf-8")
+
+
+def schedule_csv(
+    *,
+    title: str,
+    client: str,
+    practice: str,
+    opposing: str = "",
+    claim: str = "",
+    currency: str = "USD",
+) -> tuple[str, str, bytes, str]:
+    """One data-room CSV for a matter: cap table, chronology, filing index, or checklist.
+
+    Returns (filename, mime, bytes, folder). The filename always ends in .csv.
+    """
+    short = (title.split("—")[-1].strip() or title).strip()[:48]
+    low = f"{practice} {title}".lower()
+    mix = sum(ord(c) for c in title) or 1
+    figure = claim or str(250_000 + (mix % 80) * 25_000)
+    money = currency or "USD"
+    party = opposing or "the counterparty"
+    if any(k in low for k in ("series", "financing", "subscription", "acquisition", "merger", "spa")):
+        name, folder = f"Cap table — {short}.csv", "Corporate"
+        rows = [
+            ["Holder", "Security", "Shares", "Ownership %", "Notes"],
+            [client, "Ordinary", str(8_000_000 + mix % 2_000_000), "64.0", title],
+            ["Founders", "Ordinary", str(2_200_000 + mix % 400_000), "18.0", "Subject to vesting"],
+            [party, "Series preferred", str(1_400_000 + mix % 300_000), "11.0", f"Consideration {figure} {money}"],
+            ["Option pool", "Options", str(900_000 + mix % 100_000), "7.0", "Unissued reserve"],
+        ]
+    elif "fund" in low:
+        name, folder = f"Investor commitments — {short}.csv", "Corporate"
+        rows = [
+            ["Investor", "Commitment", "Currency", "Close", "Status"],
+            [client, figure, money, "First close", "Documented"],
+            ["Anchor LP", str(5_000_000 + mix % 1_000_000), money, "First close", "Signed"],
+            ["Employees LP", str(750_000 + mix % 50_000), money, "Later close", "Circulating"],
+        ]
+    elif any(k in low for k in ("employment", "esop", "executive", "staff")):
+        name, folder = f"Staff schedule — {short}.csv", "Employment"
+        rows = [
+            ["Role", "Grade", "Headcount", "Notice", "Notes"],
+            ["Counsel", "Senior", str(2 + mix % 3), "3 months", title],
+            ["Analyst", "Junior", str(4 + mix % 4), "1 month", client],
+            ["Operations", "Support", str(1 + mix % 2), "1 month", "No garden leave"],
+        ]
+    elif any(k in low for k in ("regulat", "licen", "filing", "authority")):
+        name, folder = f"Filing index — {short}.csv", "Regulatory"
+        rows = [
+            ["Exhibit", "Description", "Date", "Status"],
+            ["A", f"Application for {client}", "2025-03-12", "Filed"],
+            ["B", f"Correspondence with the authority — {short}", "2025-06-01", "Filed"],
+            ["C", f"Figure relied on: {figure} {money}", "2025-09-18", "Internal"],
+        ]
+    elif any(k in low for k in ("lease", "real estate", "property", "rent")):
+        name, folder = f"Rent roll — {short}.csv", "Corporate"
+        rows = [
+            ["Unit", "Tenant", "Rent", "Currency", "Term end"],
+            ["Level 4", client, str(40_000 + mix % 9_000), money, "2028-03-31"],
+            ["Level 5", party, str(28_000 + mix % 6_000), money, "2027-11-30"],
+            ["Store", "Vacant", "0", money, ""],
+        ]
+    elif any(k in low for k in ("arbitration", "dispute", "claim", "litigation", "injunction")):
+        name, folder = f"Chronology — {short}.csv", "Evidence"
+        rows = [
+            ["Date", "Event", "Source", "Relevance"],
+            ["2024-11-04", f"Engagement for {client}", "Engagement letter", title],
+            ["2025-02-18", f"Notice involving {party}", "Correspondence", "Liability"],
+            ["2025-08-01", f"Figure stated at {figure} {money}", "Schedule", "Quantum"],
+        ]
+    else:
+        name, folder = f"Closing checklist — {short}.csv", "Closing"
+        rows = [
+            ["Item", "Owner", "Status", "Notes"],
+            ["Board approval", client, "Done", title],
+            ["Disclosure letter", party, "In review", f"Figure {figure} {money}"],
+            ["Signature pages", "Matter team", "Open", practice or "General"],
+        ]
+    if not name.lower().endswith(".csv"):
+        raise RuntimeError(name)
+    return name, "text/csv", csv_bytes(rows), folder
 
 
 def eml_bytes(subject: str, sender: tuple[str, str], to: list[tuple[str, str]], when: datetime,
@@ -235,7 +327,20 @@ def matter_document_pack(spec, *, rng: random.Random) -> list[tuple[str, str, by
         )
         marked += 1
 
-    return files[:n]
+    out = files[:n]
+    if out:
+        name, mime, blob, folder = schedule_csv(
+            title=title,
+            client=client,
+            practice=getattr(spec, "practice", "") or "",
+            opposing=opposing,
+            claim=str(claim or ""),
+            currency=currency or "USD",
+        )
+        out[-1] = (name, mime, blob, folder, _date_for(n))
+    if any(row[0].lower().endswith(".txt") for row in out):
+        raise RuntimeError("dummy pack must not contain a .txt file")
+    return out
 
 
 def acme_special_docs() -> list[tuple[str, str, bytes, str, object]]:

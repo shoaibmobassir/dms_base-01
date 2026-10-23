@@ -51,6 +51,9 @@ export default defineConfig({
   use: {
     channel: process.env.E2E_BROWSER_CHANNEL ?? "chrome",
     trace: "retain-on-failure",
+    // Development sign-in names the caller with X-Member-Id, and a request that names nobody is refused. Specs that
+    // read the API directly (the users list, for one) need a caller; set this to an administrator's id to give them one.
+    ...(process.env.E2E_DEV_MEMBER ? { extraHTTPHeaders: { "X-Member-Id": process.env.E2E_DEV_MEMBER } } : {}),
   },
   projects: [
     { name: "app", testIgnore: [/auth\.spec\.ts/, /signin(-[a-z]+)?\.spec\.ts/, MVP_SPECS], use: { baseURL: `http://127.0.0.1:${PORT}` } },

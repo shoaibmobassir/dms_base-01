@@ -157,6 +157,16 @@ def test_operators_the_person_typed_are_kept_and_not_read_again(fixed_vocab):
     assert search_query.parse(got.query).filters["date"] == ["2024"]
 
 
+def test_quotes_and_punctuation_around_a_taken_name_do_not_stay_behind(fixed_vocab):
+    # the matter title was quoted in the question; its quotes and the question mark must not become words
+    got = nl_filters.interpret(None, "MEM-1", "What is the fee on 'Acme Technologies — Series B Financing'?", today=TODAY)
+    assert [(a.operator, a.value) for a in got.applied] == [("matter", "Acme Technologies — Series B Financing")]
+    assert got.residual == "What fee" and "'" not in got.query and "?" not in got.query
+    # in double quotes the same words are an exact phrase, searched as written and never read as a matter
+    exact = nl_filters.interpret(None, "MEM-1", 'consideration under "Acme Technologies — Series B Financing"', today=TODAY)
+    assert exact.applied == [] and exact.query == 'consideration under "Acme Technologies — Series B Financing"'
+
+
 def test_an_exact_phrase_is_never_read_for_dates_or_names(fixed_vocab):
     got = nl_filters.interpret(None, "MEM-1", '"notice given in 2023" agreements from 2022', today=TODAY)
     parsed = search_query.parse(got.query)

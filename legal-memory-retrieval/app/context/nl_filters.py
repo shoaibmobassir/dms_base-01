@@ -311,10 +311,13 @@ def _ask_model(text: str, today: date) -> list[Applied] | None:
 # ── the whole thing ──────────────────────────────────────────────────────────
 
 def _clean(text: str, had_filters: bool) -> str:
-    words = [w for w in re.split(r"\s+", text.strip()) if w]
+    """The words left once the filters are out. Quote marks and punctuation that surrounded a taken phrase go with it,
+    or they are left behind as stray tokens ("What is the fee on ' '?") and spoil the search."""
+    words = [re.sub(r"^[\s'\"“”‘’`.,;:?!()\[\]{}\-–—]+|[\s'\"“”‘’`.,;:?!()\[\]{}\-–—]+$", "", w) for w in re.split(r"\s+", text.strip())]
+    words = [w for w in words if w and re.search(r"\w", w)]
     if had_filters:
-        words = [w for w in words if w.lower().strip(",.;:") not in _FILLER]
-    return " ".join(words).strip(" ,.;:")
+        words = [w for w in words if w.lower() not in _FILLER]
+    return " ".join(words).strip()
 
 
 def interpret(conn, member_id: str | None, text: str | None, *, today: date | None = None, use_llm: bool | None = None) -> Interpretation:
