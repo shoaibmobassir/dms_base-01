@@ -104,7 +104,7 @@ export function SearchPage() {
           </div>
           <div className="flex items-center gap-3 pb-2 text-sm">
             <Link to={`/documents?q=${encodeURIComponent(q)}`} className="inline-flex items-center gap-1 text-muted-foreground hover:text-wine" data-testid="search-open-documents">
-              <Icon name="tune" style={{ fontSize: 16 }} /> Filter documents
+              <Icon name="tune" style={{ fontSize: 16 }} /> {q.split(/\s+/).length >= 3 ? "Read as filters in Documents" : "Filter documents"}
             </Link>
             {surface.ask && (
               <Link to={`/ask?q=${encodeURIComponent(q)}`} className="inline-flex items-center gap-1 font-medium text-wine hover:underline" data-testid="search-ask">
@@ -122,7 +122,8 @@ export function SearchPage() {
           description={
             <span>
               Type at least two characters. A document number such as <span className="font-mono-id">6765</span> finds that document;
-              words find titles and the text inside documents.
+              words find titles and the text inside documents. To search in plain words, such as{" "}
+              <span className="italic">final agreements for Northbridge from 2023</span>, use Documents: it turns the words into filters you can remove.
             </span>
           }
         />
