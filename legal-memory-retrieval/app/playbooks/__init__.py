@@ -22,6 +22,8 @@ import yaml
 from app import access
 from app.api.acl import doc_read
 from app.audit import events as audit
+from app.config import settings
+from app.db.firm_context import get_firm
 from app.firm import FirmError, check_version, guard, one
 from app.workspaces import rows
 
@@ -45,15 +47,19 @@ def sync_shipped(conn, force: bool = False) -> int:
     """Bring the shipped catalog into the table: new files added, changed files updated (version + 1), removed files
     archived. Personal and firm copies of a shipped playbook are never touched. Returns rows changed."""
     stamp = max((p.stat().st_mtime for p in CATALOG.glob("*.md")), default=0.0)
+    firm = get_firm() or settings.default_firm_id
+    # Ids are global but rows are per firm, so every firm after the default one gets ids of its own; otherwise its
+    # insert collides with a row it cannot see and row-level security refuses it. The default firm keeps the plain ids.
+    suffix = "" if firm == settings.default_firm_id else "-" + firm.removeprefix("FIRM-")
     with _sync_lock:
-        if not force and _synced.get("catalog") == stamp:
+        if not force and _synced.get(firm) == stamp:
             return 0
         changed = 0
         seen = []
         for path in sorted(CATALOG.glob("*.md")):
             parsed = _parse(path)
             meta = parsed["meta"]
-            pid = "PBK-" + path.name.removesuffix(".md").replace(".", "-").upper()
+            pid = "PBK-" + path.name.removesuffix(".md").replace(".", "-").upper() + suffix
             seen.append(pid)
             kind = meta.get("kind") or ("columns" if path.name.endswith(".columns.md") else "instructions")
             columns = _clean_columns(meta.get("columns") or []) if kind == "columns" else []
@@ -77,7 +83,7 @@ def sync_shipped(conn, force: bool = False) -> int:
         gone = conn.execute("""UPDATE playbooks SET archived_at = now() WHERE source = 'shipped' AND archived_at IS NULL
                                AND NOT (playbook_id = ANY(%s)) RETURNING playbook_id""", (seen,)).fetchall()
         conn.commit()
-        _synced["catalog"] = stamp
+        _synced[firm] = stamp
         return changed + len(gone)
 
 

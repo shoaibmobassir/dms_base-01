@@ -326,3 +326,18 @@ def test_a_firm_cannot_claim_a_public_or_another_firms_domain(other_firm):
                 firms.add_domain(conn, "FIRM-00001", "isolation-extra.example")
         finally:
             firms.remove_domain(conn, other_firm["firm_id"], "isolation-extra.example")
+
+
+@rls_only
+def test_each_firm_gets_the_shipped_playbooks_without_colliding(other_firm):
+    """Shipped playbooks have global ids but per-firm rows: the second firm's sync must not collide with the first's."""
+    from app import playbooks
+
+    with use_firm(other_firm["firm_id"]), connect() as conn:
+        playbooks.sync_shipped(conn, force=True)
+        mine = {r["playbook_id"] for r in conn.execute("SELECT playbook_id FROM playbooks WHERE source = 'shipped' AND archived_at IS NULL")}
+    assert mine and all(pid.endswith("-" + other_firm["firm_id"].removeprefix("FIRM-")) for pid in mine)
+    with use_firm(settings.default_firm_id), connect() as conn:
+        playbooks.sync_shipped(conn, force=True)
+        theirs = {r["playbook_id"] for r in conn.execute("SELECT playbook_id FROM playbooks WHERE source = 'shipped' AND archived_at IS NULL")}
+    assert "PBK-CONTRACT-TRIAGE" in theirs and not (mine & theirs)
