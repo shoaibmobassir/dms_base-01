@@ -7,6 +7,11 @@ so matter access, document privacy and walls decide what comes back. A document 
 found but not fetched by someone who may only read it, because text handed to another program has left the
 building as surely as a download. Every fetch is in the audit trail.
 
+Plan 32 adds the agent tools, which return structured data as well as text: **search_context** (hybrid search with
+filters read from plain words, and for each item its evidence, version, authority, source, why the person may use it
+and what to be careful of), **get_item**, **explain_access**, **list_matters** and **get_matter_summary**. The plain
+``search`` and ``fetch`` stay for clients that expect those names. Both sets run under the key holder's access.
+
 The protocol is the Model Context Protocol over HTTP, without sessions: a client POSTs one JSON-RPC message
 and gets one JSON answer (or 202 for a notification). Off unless ``FEATURE_MCP`` is switched on.
 """
@@ -25,9 +30,49 @@ from app.db.connection import connect
 router = APIRouter(tags=["mcp"])
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
-SERVER = {"name": "precentis-documents", "version": "1.0.0"}
+SERVER = {"name": "precentis-documents", "version": "2.0.0"}
 MAX_TEXT = 60_000          # characters of a document returned by one fetch; the rest is fetched by offset
-TOOLS: list[dict[str, Any]] = [
+_MATTER_ARG = {"type": "string", "description": "A matter's number or id (optional): only that matter."}
+AGENT_TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "search_context",
+        "description": ("Find the firm's documents that bear on a question, with the evidence and the reasons to trust or doubt it. Write the request in "
+                        "plain words: \"final share purchase agreements for Northbridge from 2023\" is read as filters (type, status, client, year) plus "
+                        "what is left to search for. Each item says: its source and version, its authority (executed, final, draft, superseded, "
+                        "reference), the passages that matched with page and section where known, why the signed-in person may use it, and cautions "
+                        "(a draft, an earlier version, an old document). Prefer executed or final items; say so when you rely on a draft."),
+        "inputSchema": {"type": "object", "properties": {
+            "query": {"type": "string", "description": "What to find, in plain words."},
+            "matter": _MATTER_ARG,
+            "limit": {"type": "integer", "minimum": 1, "maximum": 25, "description": "How many items (default 8)."},
+            "per_doc": {"type": "integer", "minimum": 1, "maximum": 6, "description": "Passages per item (default 3)."}}, "required": ["query"]},
+    },
+    {
+        "name": "get_item",
+        "description": "One item's card (source, version, authority, why you may use it). Pass text=true to read its text in parts.",
+        "inputSchema": {"type": "object", "properties": {
+            "item": {"type": "string", "description": "The item's id or document number."},
+            "text": {"type": "boolean", "description": "Also return a part of the text (default false)."},
+            "offset": {"type": "integer", "minimum": 0}}, "required": ["item"]},
+    },
+    {
+        "name": "explain_access",
+        "description": "Why the signed-in person may use an item, what its authority means, and what to be careful of. An item they cannot open is reported as not found.",
+        "inputSchema": {"type": "object", "properties": {"item": {"type": "string", "description": "The item's id or document number."}}, "required": ["item"]},
+    },
+    {
+        "name": "list_matters",
+        "description": "The matters the signed-in person can open. Filters can be typed: status:open client:acme practice:disputes.",
+        "inputSchema": {"type": "object", "properties": {
+            "query": {"type": "string"}, "status": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}},
+    },
+    {
+        "name": "get_matter_summary",
+        "description": "A matter's record: parties, court, issues, team, open deadlines, and its documents counted by authority.",
+        "inputSchema": {"type": "object", "properties": {"matter": {"type": "string", "description": "A matter's number or id."}}, "required": ["matter"]},
+    },
+]
+TOOLS: list[dict[str, Any]] = AGENT_TOOLS + [
     {
         "name": "search",
         "description": ("Search the firm's documents that the signed-in person may read. Words are matched in titles and text. "
@@ -133,8 +178,69 @@ def _fetch(member_id: str | None, args: dict) -> str:
     return f"{head}\n\n{part}{tail}" if part else f"{head}\n\n[No readable text is stored for this document.]"
 
 
-def _call(member_id: str | None, name: str, args: dict) -> dict[str, Any]:
+def _lines_search(data: dict) -> str:
+    out = []
+    if data.get("interpreted"):
+        out.append("Read as: " + ", ".join(f"{a['operator']}={a['value']}" for a in data["interpreted"]["applied"]) + (f"; searching for “{data['words']}”" if data.get("words") else ""))
+    for p in data.get("problems") or []:
+        out.append(f"Note: {p}")
+    if not data["items"]:
+        out.append("Nothing you can open matches.")
+    for it in data["items"]:
+        ver = it["version"]["number"]
+        head = f"{it['relevance']['rank']}. {it['title']} [{it['item_id']}] — {it['authority']}" + (f", v{ver}" if ver else "") + \
+            f" — {it['matter'].get('number') or ''} {it['matter'].get('title') or ''}".rstrip()
+        out.append(head)
+        out.append("   may use because: " + "; ".join(r["text"] for r in it["permitted_because"]))
+        for c in it["cautions"]:
+            out.append(f"   caution: {c['text']}")
+        for ev in it["evidence"][:2]:
+            where = ", ".join(x for x in (f"p.{ev['page']}" if ev.get("page") else "", ev.get("section") or "") if x)
+            out.append(f"   > {' '.join(ev['text'].split())[:300]}" + (f" ({where})" if where else ""))
+    return "\n".join(out)
+
+
+def _agent_tool(member_id: str | None, name: str, args: dict, key_id: str | None) -> dict:
+    """The five agent tools: data for the program, a readable summary for the model."""
+    from app.context import tools
+
+    with connect() as conn:
+        try:
+            if name == "search_context":
+                data = tools.search(conn, member_id, args)
+                audit.record("mcp.search_context", member_id=member_id, detail={"query": str(args.get("query"))[:500], "results": len(data["items"]),
+                                                                                  "item_ids": [i["item_id"] for i in data["items"]], "key_id": key_id})
+                return {"data": data, "text": _lines_search(data)}
+            if name == "get_item":
+                data = tools.get_item(conn, member_id, str(args.get("item") or ""), text=bool(args.get("text")), offset=int(args.get("offset") or 0))
+                if args.get("text"):
+                    audit.record("mcp.fetch", member_id=member_id, object_type="document", object_id=data["item_id"],
+                                 matter_id=audit.matter_of_document(data["item_id"]), detail={"offset": data["text"]["offset"], "characters": data["text"]["characters"], "key_id": key_id})
+                body = data.get("text")
+                text = f"{data['title']} [{data['item_id']}] — {data['authority']}: {data['authority_meaning']}" + \
+                    ("\n\n" + body["part"] + (f"\n\n[Continues. Ask again with offset {body['next_offset']} of {body['total']}.]" if body["next_offset"] else "") if body else "")
+                return {"data": data, "text": text}
+            if name == "explain_access":
+                data = tools.explain(conn, member_id, str(args.get("item") or ""))
+                audit.record("mcp.explain_access", member_id=member_id, object_type="document", object_id=data["item_id"], detail={"key_id": key_id})
+                return {"data": data, "text": "You may use it because: " + "; ".join(r["text"] for r in data["permitted_because"]) +
+                        f"\nAuthority: {data['authority']} — {data['authority_meaning']}" + (f"\nFull text: {'allowed' if data['may_read_full_text'] else 'view only, it cannot be taken away'}")}
+            if name == "list_matters":
+                data = tools.list_matters(conn, member_id, args)
+                return {"data": data, "text": "\n".join(f"- {m['matter_number'] or m['matter_id']}: {m['title']} ({m['client_name']}, {m['status']})" for m in data["matters"]) or "No matters."}
+            data = tools.matter_summary(conn, member_id, str(args.get("matter") or ""))
+            m = data["matter"]
+            return {"data": data, "text": f"{m['title']} — {m['client_name']}, {m['status']}. Documents: {data['documents']['total']} ({data['documents']['by_authority']}). "
+                                           f"Team: {', '.join(t['name'] for t in data['team'][:6])}."}
+        except tools.ContextError as exc:
+            raise _ToolError(exc.detail) from exc
+
+
+def _call(member_id: str | None, name: str, args: dict, key_id: str | None = None) -> dict[str, Any]:
     try:
+        if name in ("search_context", "get_item", "explain_access", "list_matters", "get_matter_summary"):
+            done = _agent_tool(member_id, name, args, key_id)
+            return {"content": [{"type": "text", "text": done["text"]}], "structuredContent": done["data"], "isError": False}
         if name == "search":
             text = _search(member_id, args)
         elif name == "fetch":
@@ -146,7 +252,7 @@ def _call(member_id: str | None, name: str, args: dict) -> dict[str, Any]:
     return {"content": [{"type": "text", "text": text}], "isError": False}
 
 
-def _answer(message: Any, member_id: str | None) -> dict | None:
+def _answer(message: Any, member_id: str | None, key_id: str | None = None) -> dict | None:
     """The reply to one JSON-RPC message, or None when it needs none (a notification)."""
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
         return {"jsonrpc": "2.0", "id": message.get("id") if isinstance(message, dict) else None, "error": {"code": -32600, "message": "Not a JSON-RPC 2.0 request"}}
@@ -156,7 +262,7 @@ def _answer(message: Any, member_id: str | None) -> dict | None:
     if method == "initialize":
         asked = params.get("protocolVersion")
         result: dict[str, Any] = {"protocolVersion": asked if asked in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0], "capabilities": {"tools": {}}, "serverInfo": SERVER,
-                                  "instructions": "Search the firm's documents, then fetch the ones worth reading. Quote document numbers when you rely on a document."}
+                                  "instructions": "Use search_context to find what bears on a question; it says why each item is trusted or doubted. Prefer executed or final documents, say when you rely on a draft, and quote document numbers."}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
@@ -164,7 +270,7 @@ def _answer(message: Any, member_id: str | None) -> dict | None:
     elif method == "tools/call":
         if not isinstance(params.get("name"), str) or not isinstance(params.get("arguments") or {}, dict):
             return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": "tools/call needs a tool name and an arguments object"}}
-        result = _call(member_id, params["name"], params.get("arguments") or {})
+        result = _call(member_id, params["name"], params.get("arguments") or {}, key_id)
     else:
         return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": f"Method not found: {method}"}}
     return {"jsonrpc": "2.0", "id": rid, "result": result}
@@ -174,14 +280,15 @@ def _answer(message: Any, member_id: str | None) -> dict | None:
 async def mcp(request: Request, member_id: str | None = Depends(resolve_member)):
     from starlette.concurrency import run_in_threadpool
 
+    key_id = getattr(request.state, "key_id", None)
     try:
         message = json.loads(await request.body() or b"null")
     except ValueError:
         return JSONResponse(status_code=400, content={"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "The body is not JSON"}})
     if isinstance(message, list):      # a batch (older protocol versions): each message answered in turn
-        answers = [a for a in [await run_in_threadpool(_answer, m, member_id) for m in message[:20]] if a is not None]
+        answers = [a for a in [await run_in_threadpool(_answer, m, member_id, key_id) for m in message[:20]] if a is not None]
         return JSONResponse(content=answers) if answers else Response(status_code=202)
-    answer = await run_in_threadpool(_answer, message, member_id)
+    answer = await run_in_threadpool(_answer, message, member_id, key_id)
     return JSONResponse(content=answer) if answer is not None else Response(status_code=202)
 
 

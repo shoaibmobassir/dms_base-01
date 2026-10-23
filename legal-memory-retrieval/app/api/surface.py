@@ -20,6 +20,7 @@ FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "research": ("caselaw",),
     "projects": ("projects",),
     "knowledge": ("knowledge",),
+    "context_api": ("context",),
 }
 
 # The editor service also carries check-out locks, version compare, restore and history,
@@ -52,6 +53,7 @@ def surface(s: Settings) -> dict[str, bool]:
         "projects": s.feature_projects and s.workbench_enabled,
         "knowledge": s.feature_knowledge,
         "mcp": s.feature_mcp,
+        "context_api": s.feature_context_api,
         "workbench": s.workbench_enabled,
     }
 
@@ -213,6 +215,9 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import keys as key_routes
 
     mount("keys", key_routes.router)
+    from app.api.routers import context as context_routes
+
+    mount("context", context_routes.router, listed=False)
     if s.feature_mcp:  # a person's own AI client: search and fetch under that person's access (plan 23 pile 3)
         from app.api.routers import mcp as mcp_routes
 

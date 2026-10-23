@@ -444,3 +444,19 @@ policy, our own tables and screens. No code taken from `claude-for-legal` or Nan
 Mike source used as coding basis: NO
 New dependencies introduced: none (Nango, Elastic License 2.0, runs as a separate container, as in plan 25).
 IP notes: Not legal advice.
+
+### Feature: Plan 32 — context API for AI agents, plain-language filters, source registry
+Date: 2026-10-23
+Mike observation (product level only): None. Mike was not opened or consulted.
+Other products consulted (product level only): none. The Model Context Protocol is an open specification
+(modelcontextprotocol.io); the tool names and result shapes are our own.
+Requirement (technology-independent): an AI agent acting for a lawyer needs to know which of the firm's documents to
+use, why each is relevant, whether the lawyer may use it, how authoritative it is, and where it came from; and a lawyer
+should be able to find documents by describing them in ordinary words.
+Our design decisions: authority (executed, final, draft, superseded, reference) derived when read from our own version
+statuses; reasons for access read from our own access tables; a source registry so email, iManage and NetDocuments
+arrive as new kinds of source; rules that turn plain words into our existing search operators, from the firm's own
+lists as the signed-in person may see them; a floor on relevance so "nothing relevant" is an answer.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

@@ -82,7 +82,7 @@ def _tool(client, who, name, **arguments) -> tuple[str, bool]:
     return result["content"][0]["text"], result["isError"]
 
 
-def test_a_client_connects_and_learns_the_two_tools(client, space):
+def test_a_client_connects_and_learns_the_tools(client, space):
     hello = _rpc(client, space["member"], "initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "test", "version": "0"}})
     assert hello.status_code == 200, hello.text
     result = hello.json()["result"]
@@ -91,7 +91,7 @@ def test_a_client_connects_and_learns_the_two_tools(client, space):
     assert _rpc(client, space["member"], "notifications/initialized", rid=None).status_code == 202        # a notification gets no answer
     assert _rpc(client, space["member"], "ping").json() == {"jsonrpc": "2.0", "id": 1, "result": {}}
     tools = _rpc(client, space["member"], "tools/list").json()["result"]["tools"]
-    assert [t["name"] for t in tools] == ["search", "fetch"] and all(t["inputSchema"]["type"] == "object" and t["description"] for t in tools)
+    assert [t["name"] for t in tools] == ["search_context", "get_item", "explain_access", "list_matters", "get_matter_summary", "search", "fetch"] and all(t["inputSchema"]["type"] == "object" and t["description"] for t in tools)
     assert _rpc(client, space["member"], "resources/list").json()["error"]["code"] == -32601
     assert client.post("/api/mcp", content=b"{not json", headers=as_member(space["member"])).status_code == 400
     assert client.post("/api/mcp", json={"method": "ping", "id": 1}, headers=as_member(space["member"])).json()["error"]["code"] == -32600

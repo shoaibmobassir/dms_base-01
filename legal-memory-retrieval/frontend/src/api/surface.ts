@@ -10,6 +10,7 @@ export type Surface = {
   projects: boolean
   knowledge: boolean
   mcp: boolean
+  context_api: boolean
   workbench: boolean
 }
 
@@ -25,6 +26,7 @@ export const MVP_SURFACE: Surface = {
   projects: false,
   knowledge: false,
   mcp: false,
+  context_api: true,
   workbench: true,
 }
 
