@@ -1,6 +1,6 @@
 """Which firm a request without a signed-in member is for (plan 25 S2).
 
-A share link, a calendar feed and a filing address are credentials in themselves; each belongs to one firm, and
+A share link and a calendar feed are credentials in themselves; each belongs to one firm, and
 that firm is looked up from the credential before anything else is read. The sign-in screen's branding is for
 the firm named in the address (``?firm=<slug>``, or the first label of the host), else the deployment's default
 firm. Lookups use the sign-in login, which may read only the columns that map a credential to its firm.
@@ -48,12 +48,6 @@ async def calendar_feed_firm(request: Request) -> None:
     token = request.path_params.get("token") or ""
     firm = await run_in_threadpool(_lookup, "SELECT firm_id FROM calendar_feeds WHERE token_hash = %s", (_sha(token),))
     _act_for(request, firm)
-
-
-def firm_for_filing_tokens(tokens: list[str]) -> str | None:
-    if not tokens:
-        return None
-    return _lookup("SELECT firm_id FROM matters WHERE filing_token = ANY(%s) ORDER BY matter_id LIMIT 1", (tokens,))
 
 
 def firm_by_slug(slug: str | None) -> str | None:
@@ -113,30 +107,3 @@ def only_firm() -> str | None:
     with connect("auth") as conn:
         rows = conn.execute("SELECT firm_id FROM firms WHERE status = 'active' LIMIT 2").fetchall()
     return rows[0]["firm_id"] if len(rows) == 1 else None
-
-
-def firm_for_mail_connection(connection_ref: str | None, nango_id: str | None) -> str | None:
-    """The firm of a Nango connection named in a (signature-checked) webhook.
-
-    Mailboxes and document-system apps share one webhook; look up either table.
-    """
-    if connection_ref:
-        firm = _lookup("SELECT firm_id FROM mail_connections WHERE connection_id = %s", (connection_ref,))
-        if firm:
-            return firm
-        firm = _lookup("SELECT firm_id FROM connector_connections WHERE connection_id = %s", (connection_ref,))
-        if firm:
-            return firm
-    if nango_id:
-        firm = _lookup("SELECT firm_id FROM mail_connections WHERE nango_connection_id = %s", (nango_id,))
-        if firm:
-            return firm
-        return _lookup("SELECT firm_id FROM connector_connections WHERE nango_connection_id = %s", (nango_id,))
-    return None
-
-
-def firm_for_consent_state(state: str | None) -> str | None:
-    """The firm whose administrator asked for the consent this redirect answers."""
-    if not state:
-        return None
-    return _lookup("SELECT firm_id FROM integration_consents WHERE state_hash = %s", (_sha(state),))

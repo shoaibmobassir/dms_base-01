@@ -138,9 +138,7 @@ def _confine_service_account(request: Request, member_id: str | None) -> None:
 
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-# What an add-in's own session (a bearer token from a one-time ticket) may reach: the add-in routes, nothing else.
-ADDIN_PATHS = ("/api/addin/", "/api/word/")
-# Keys are told from add-in session tokens by their prefix (prc_ now; pk_ from the earlier key format).
+# A bearer token is an API key when it carries one of these prefixes (prc_ now; pk_ from the earlier key format).
 KEY_PREFIXES = ("prc_", "pk_")
 _LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
 
@@ -194,23 +192,6 @@ def _firm_for_request(member_id: str | None) -> str | None:
     return firm
 
 
-def _addin_session(request: Request, bearer: str, *, refuse: bool = True) -> str:
-    """The member of an add-in's bearer session, which reaches the add-in routes only."""
-    from app.auth import sessions
-
-    session = sessions.load(bearer)
-    if session is None or session.kind != "addin":
-        _audit_denied("expired, revoked or unknown add-in session")
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Add-in session expired — sign in again")
-    if not request.url.path.startswith(ADDIN_PATHS):
-        _audit_denied("add-in session outside the add-in routes", member_id=session.member_id)
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This sign-in is for the Office add-in only")
-    request.state.session_kind = "addin"
-    if refuse:
-        _refuse_inactive(session.member_id)
-    return session.member_id
-
-
 async def resolve_member(
     request: Request,
     x_api_key: str | None = Header(default=None),
@@ -250,9 +231,6 @@ def _resolve(
     if bearer and bearer.startswith(KEY_PREFIXES) and not x_api_key:
         # A key sent the standard way (directories, AI clients): treated exactly as X-Api-Key.
         x_api_key, bearer = bearer, None
-    if not settings.auth_enabled and bearer:
-        # An add-in's session means the same with sign-in off: never fall back to the header.
-        return _addin_session(request, bearer)
     if not settings.auth_enabled:
         # Dev mode trusts X-Member-Id. That is only safe on the
         # developer's own machine, so any other client address is refused.
@@ -277,10 +255,7 @@ def _resolve(
 
     from app.auth import sessions
 
-    if bearer and not x_api_key:
-        # An Office add-in's own session. Not ambient like a cookie, so no CSRF token, but add-in routes only.
-        member_id = _addin_session(request, bearer, refuse=False)
-    elif (token := request.cookies.get(sessions.SESSION_COOKIE)) and not x_api_key:
+    if (token := request.cookies.get(sessions.SESSION_COOKIE)) and not x_api_key:
         session = sessions.load(token)
         if session is None or session.kind != "browser":
             _audit_denied("expired or revoked session")

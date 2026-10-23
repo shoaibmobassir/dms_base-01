@@ -93,6 +93,92 @@ services:
       api:
         condition: service_started
 
+volumes:
+      - legal_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U legal -d legal_memory"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+
+  # Office → PDF renditions for the exact document view (Gotenberg, Apache-2.0, runs
+  # LibreOffice, MPL-2.0, in this separate container; nothing is linked into the app).
+  # Bound to localhost: it has no authentication and must never be public.
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    command: ["gotenberg", "--api-timeout=120s", "--libreoffice-restart-after=50"]
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  # Optional: docker compose --profile object-store up -d
+  minio:
+    profiles: ["object-store"]
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - firmos_minio:/data
+
+  # Production-shaped API + SPA:  docker compose --profile app up --build
+  # Supply real values in .env.production (see .env.example); the container refuses
+  # to start with development defaults.
+  api:
+    profiles: ["app"]
+    build: .
+    image: precentis-api:local
+    # .env.production must define DATABASE_URL (host "postgres", the owner login: it runs the migrations),
+    # APP_DATABASE_URL and AUTH_DATABASE_URL (from scripts/provision_roles.py), PUBLIC_BASE_URL (https),
+    # USER_API_KEYS_ENCRYPTION_SECRET, AUTH_ENABLED=true, CORS_ORIGINS, OIDC_* (or per-firm sign-in),
+    # SMTP_* (password links), INGEST_MODE=queue, MALWARE_SCANNER and non-default secrets (the container
+    # refuses to start otherwise). Secrets can instead be files in ./secrets.
+    # First start: docker compose run --rm api python scripts/provision_roles.py  (see docs/production-plan/09).
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      REDIS_URL: redis://redis:6379
+      GOTENBERG_URL: http://gotenberg:3000
+      SECRETS_DIR: /run/secrets/precentis
+    volumes:
+      - objects:/app/data/object_store
+      - ./secrets:/run/secrets/precentis:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # Parses, indexes and embeds queued uploads (INGEST_MODE=queue) off the API process. It claims batches with
+  # the owner login (DATABASE_URL) and processes each as its firm (APP_DATABASE_URL), from the same env file.
+  worker:
+    profiles: ["app"]
+    image: precentis-api:local
+    command: ["python", "-m", "app.workers.ingest"]
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      REDIS_URL: redis://redis:6379
+      SECRETS_DIR: /run/secrets/precentis
+    volumes:
+      - objects:/app/data/object_store
+      - ./secrets:/run/secrets/precentis:ro
+    depends_on:
+      api:
+        condition: service_started
+
   # Mailbox connections (plan 25 B): self-hosted Nango (Elastic License 2.0, source-available, not copyleft; we run
   # it, we do not resell it). It holds the OAuth tokens for Microsoft 365 / Gmail and calls their APIs for Precentis.
   #   docker compose --profile integrations up -d
@@ -146,7 +232,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  nango_pg:
   legal_pg:
   firmos_minio:
   objects:

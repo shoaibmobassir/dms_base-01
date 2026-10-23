@@ -1,6 +1,6 @@
 """Keys for programs (plan 25 S3).
 
-A key is either a person's own (for their AI client, a script, the Word add-in on a shared machine) or a program's,
+A key is either a person's own (for their AI client or a script) or a program's,
 held by a service account that exists only for it. A key acts as its holder and never as more: its scopes can only
 narrow what the holder may do. Only a hash of the secret is stored; the secret is shown once, when it is made.
 
@@ -9,8 +9,6 @@ Scopes:
   read  the same, but only reading (GET, HEAD, OPTIONS)
   mcp   the AI-client endpoint only
   sync  the practice-system sync routes only (service accounts)
-  scim  directory provisioning only (service accounts)
-  addin the Office add-in routes only
 
 Keys made before this design (``pk_<scope>_…``, one scope each) keep working: their scope was carried into
 ``scopes`` by migration 20261017b.
@@ -31,17 +29,13 @@ SCOPES = {
     "read": "Read only",
     "mcp": "The AI-client endpoint only",
     "sync": "The practice-system sync only",
-    "scim": "Directory provisioning only",
-    "addin": "The Office add-in routes only",
 }
 PERSON_SCOPES = ("full", "read", "mcp")
 SERVICE_PURPOSES = {
     # purpose: (scope, role, what the account is called)
     "sync": ("sync", "integration", "Practice-system sync"),
-    "scim": ("scim", "directory", "Directory provisioning"),
 }
-SCOPE_PATHS = {"mcp": ("/api/mcp",), "sync": ("/api/integrations/practice/",), "scim": ("/scim/v2/",),
-               "addin": ("/api/addin/", "/api/word/")}
+SCOPE_PATHS = {"mcp": ("/api/mcp",), "sync": ("/api/integrations/practice/",)}
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 MAX_DAYS = 365
 _TOUCH_EVERY = timedelta(minutes=1)

@@ -38,9 +38,6 @@ def get(conn, actor: str | None) -> dict[str, Any]:
 
     own_idp = _one(conn, "SELECT issuer, updated_at FROM firm_idp WHERE firm_id = %s", (firm_id,))
     sso = oidc.config_for(firm_id)
-    directory = _one(conn, """SELECT k.key_id, k.last_used_at, k.revoked_at FROM api_keys k JOIN member_roles r ON r.member_id = k.member_id
-                              WHERE k.firm_id = %s AND r.role_key = 'directory' AND 'scim' = ANY(k.scopes) AND k.revoked_at IS NULL
-                              ORDER BY k.created_at DESC LIMIT 1""", (firm_id,))
     counts = _one(conn, """SELECT
             (SELECT count(*) FROM members WHERE firm_id = %(f)s AND NOT is_service) AS people,
             (SELECT count(*) FROM members WHERE firm_id = %(f)s AND NOT is_service AND active) AS active,
@@ -59,11 +56,6 @@ def get(conn, actor: str | None) -> dict[str, Any]:
             "password": bool(firm_setting(conn, firm_id, "auth.password_enabled")),
             "require_code": bool(firm_setting(conn, firm_id, "auth.require_mfa")),
             "idle_minutes": firm_setting(conn, firm_id, "session.idle_minutes"),
-        },
-        "directory": {
-            "scim_url": settings.public_base_url.rstrip("/") + "/scim/v2",
-            "connected": directory is not None,
-            "last_used_at": (directory or {}).get("last_used_at"),
         },
         "counts": dict(counts),
     }

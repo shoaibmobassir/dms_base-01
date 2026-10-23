@@ -1,11 +1,11 @@
 """Following, and what is new or waiting for a person (plan 21, S14).
 
 A person follows a matter or a document. Their feed is then read from what already happened (document
-history, matter events, filed email), never copied into a per-person inbox: so it always respects access as it
+history, matter events), never copied into a per-person inbox: so it always respects access as it
 stands now, and following costs nothing when nobody is looking.
 
 Beside the news sits **waiting on you**: the things only this person can move (a missed court date, a check-out
-overdue, a screen or a disposal waiting for a second person, an access request, email that could not be filed).
+overdue, a screen or a disposal waiting for a second person, an access request).
 
 The bell, the count beside Updates and the Updates page all read these two lists, so they always agree. Waiting
 items stay until they are dealt with; news (including comments for the person) stops counting once seen.
@@ -95,7 +95,7 @@ def following(conn, member_id: str | None) -> dict[str, list[dict]]:
 # ── the news ─────────────────────────────────────────────────────────────────
 
 def news(conn, member_id: str | None, limit: int = 60) -> list[dict]:
-    """What others did on what the person follows (a matter's news includes its documents and email), newest
+    """What others did on what the person follows (a matter's news includes its documents), newest
     first. Only what the person may read today; never their own actions."""
     me = _me(member_id)
     params = {"member_id": me, "limit": max(1, min(int(limit), 200)), "doc_actions": list(DOCUMENT_ACTIONS), "topics": list(MATTER_TOPICS)}
@@ -109,9 +109,9 @@ def news(conn, member_id: str | None, limit: int = 60) -> list[dict]:
             WHERE e.action = ANY(%(doc_actions)s) AND e.member_id IS DISTINCT FROM %(member_id)s AND e.occurred_at > now() - interval '60 days'
               AND {followed_doc.format(at='e.occurred_at')} AND {readable_doc}
           UNION ALL
-            SELECT d.ingested_at, 'document', CASE WHEN em.document_id IS NULL THEN 'new' ELSE 'email' END, coalesce(em.filed_by, d.author_id), d.document_id, d.doc_number, d.title, d.matter_id
-            FROM documents d LEFT JOIN permissions p ON p.matter_id = d.matter_id LEFT JOIN emails em ON em.document_id = d.document_id
-            WHERE d.ingested_at > now() - interval '60 days' AND coalesce(em.filed_by, d.author_id) IS DISTINCT FROM %(member_id)s
+            SELECT d.ingested_at, 'document', 'new', d.author_id, d.document_id, d.doc_number, d.title, d.matter_id
+            FROM documents d LEFT JOIN permissions p ON p.matter_id = d.matter_id 
+            WHERE d.ingested_at > now() - interval '60 days' AND d.author_id IS DISTINCT FROM %(member_id)s
               AND EXISTS (SELECT 1 FROM member_follows f WHERE f.member_id = %(member_id)s AND f.object_type = 'matter' AND f.object_id = d.matter_id
                           AND f.created_at <= d.ingested_at)
               AND {readable_doc}
@@ -152,7 +152,7 @@ def news(conn, member_id: str | None, limit: int = 60) -> list[dict]:
             text = f"{who} {MATTER_TOPICS[r['what']]}{'' if r['what'] in ('matter.closed', 'matter.reopened', 'matter.opened', 'matter.archived', 'matter.unarchived') else ' ' + r['title']}"
             link = f"/matters/{r['matter_id']}"
         else:
-            verb = {"new": "added", "email": "filed the email"}.get(r["what"]) or DOCUMENT_ACTIONS[r["what"]]
+            verb = {"new": "added"}.get(r["what"]) or DOCUMENT_ACTIONS[r["what"]]
             text = f"{who} {verb} {r['title']}"
             link = f"/documents/{r['document_id']}"
         out.append({"at": r["at"], "kind": r["kind"], "what": r["what"], "text": text, "link": link, "actor_name": who,
@@ -203,8 +203,6 @@ def waiting(conn, member_id: str | None) -> list[dict]:
           "link": f"/matters/{d['matter_id']}?tab=deadlines"} for d in missed])
     add("checkout_overdue", count("SELECT count(*) AS n FROM document_checkouts WHERE member_id = %s AND due_at < now()", (me,)),
         "A document you checked out is overdue: check it in or cancel the check-out", "{n} documents you checked out are overdue", "/documents?checked_out=mine")
-    add("filing_inbox", count("SELECT count(*) AS n FROM mail_inbox WHERE status = 'pending' AND sender_member_id = %s", (me,)),
-        "An email you sent could not be filed", "{n} emails you sent could not be filed", "/documents")
     requests = work["decisions"]["access_requests"]
     perms = access.member_permissions(conn, me)
     has = lambda p: access.ALL in perms or p in perms  # noqa: E731

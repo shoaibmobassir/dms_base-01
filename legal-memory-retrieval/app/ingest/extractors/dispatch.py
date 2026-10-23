@@ -19,7 +19,7 @@ LEGACY_EXT = {".doc", ".xls", ".ppt", ".odt"}
 
 
 def _other(filename: str, ext: str, data: bytes, ocr_languages: str | None) -> ExtractedDocument | None:
-    """Spreadsheets, slides, RTF, email files, legacy Office files and pictures. None = stored without text."""
+    """Spreadsheets, slides, RTF, legacy Office files and pictures. None = stored without text."""
     import logging
 
     from app.ingest.extractors import office
@@ -31,10 +31,6 @@ def _other(filename: str, ext: str, data: bytes, ocr_languages: str | None) -> E
             return office.extract_pptx(data)
         if ext == ".rtf":
             return office.extract_rtf(data)
-        if ext == ".eml":
-            return office.extract_eml(data)
-        if ext == ".msg":
-            return office.extract_msg(data)
         if ext in LEGACY_EXT:
             return office.extract_via_pdf(filename, data)
         if ext in IMAGE_EXT:

@@ -8,7 +8,7 @@ import os
 
 # The suite covers every feature in the code base, including the ones the MVP build
 # switches off (plan 21). tests/test_mvp_surface.py checks the MVP defaults separately.
-for _flag in ("ASSISTANT", "AI_REVIEW", "RESEARCH", "WORD_EDITOR", "PROJECTS", "KNOWLEDGE", "MCP", "MAIL_SYNC"):
+for _flag in ("ASSISTANT", "AI_REVIEW", "RESEARCH", "WORD_EDITOR", "PROJECTS", "KNOWLEDGE", "MCP"):
     os.environ.setdefault(f"FEATURE_{_flag}", "true")
 
 from dataclasses import dataclass

@@ -40,7 +40,7 @@ class KeyCreate(BaseModel):
 
 
 class ServiceAccountCreate(BaseModel):
-    purpose: Literal["sync", "scim"]
+    purpose: Literal["sync"]
     name: str | None = Field(default=None, max_length=80)
     expires_in_days: int | None = Field(default=None, ge=1, le=keys.MAX_DAYS)
 

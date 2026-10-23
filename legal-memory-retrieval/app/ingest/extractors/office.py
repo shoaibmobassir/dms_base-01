@@ -17,8 +17,6 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
-from email import policy
-from email.parser import BytesParser
 from pathlib import Path
 
 from app.ingest.extractors.types import ExtractedDocument, join_pages
@@ -171,7 +169,7 @@ def extract_rtf(data: bytes) -> ExtractedDocument:
     return _doc(rtf_to_text(data).split("\f"), "application/rtf", "rtf")
 
 
-# ── email files ──────────────────────────────────────────────────────────────
+# ── HTML text ──────────────────────────────────────────────────────────────
 
 def html_to_text(html: str) -> str:
     """Readable text from an HTML email body: block tags become line breaks, scripts and styles go."""
@@ -189,44 +187,6 @@ def html_to_text(html: str) -> str:
         block.tail = "\n" + (block.tail or "")
     text = root.text_content()
     return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t\u00a0]+", " ", text)).strip()
-
-
-def extract_eml(data: bytes) -> ExtractedDocument:
-    """An .eml file as one readable page: who, when, subject, the body, and the names of its attachments."""
-    msg = BytesParser(policy=policy.default).parsebytes(data)
-    body = msg.get_body(preferencelist=("plain", "html"))
-    text = ""
-    if body is not None:
-        try:
-            content = body.get_content()
-        except (LookupError, UnicodeDecodeError):
-            content = (body.get_payload(decode=True) or b"").decode("utf-8", errors="replace")
-        text = html_to_text(content) if body.get_content_type() == "text/html" else str(content).strip()
-    attachments = [part.get_filename() for part in msg.iter_attachments() if part.get_filename()]
-    head = [f"{label}: {msg[name]}" for label, name in (("From", "from"), ("To", "to"), ("Cc", "cc"), ("Date", "date"), ("Subject", "subject"))
-            if msg[name]]
-    if attachments:
-        head.append("Attachments: " + ", ".join(attachments))
-    return _doc(["\n".join(head) + ("\n\n" + text if text else "")], "message/rfc822", "email")
-
-
-def extract_msg(data: bytes) -> ExtractedDocument:
-    """An Outlook .msg file as one readable page, laid out like an .eml."""
-    from app.mail.msg import read_msg
-
-    m = read_msg(data)
-
-    def people(group: list[dict]) -> str:
-        return ", ".join(f"{p['name']} <{p['address']}>" if p["name"] else p["address"] for p in group)
-
-    sender = f"{m.from_name} <{m.from_address}>" if m.from_name and m.from_address else (m.from_name or m.from_address)
-    head = [f"{label}: {value}" for label, value in (("From", sender), ("To", people(m.to)), ("Cc", people(m.cc)),
-                                                     ("Date", m.sent_at.strftime("%a, %d %b %Y %H:%M:%S %z") if m.sent_at else ""),
-                                                     ("Subject", m.subject)) if value]
-    names = [a.filename for a in m.attachments if not a.inline]
-    if names:
-        head.append("Attachments: " + ", ".join(names))
-    return _doc(["\n".join(head) + ("\n\n" + m.body if m.body else "")], "application/vnd.ms-outlook", "email")
 
 
 # ── legacy Office formats ────────────────────────────────────────────────────

@@ -189,13 +189,11 @@ class TeamRoles(BaseModel):
 @router.put("/teams/{team_id}/roles")
 def put_team_roles(team_id: str, body: TeamRoles, member_id: str | None = Depends(resolve_member)) -> dict:
     """Which firm roles membership of this team gives (directory groups arrive as teams)."""
-    from app import scim
+    from app.access import team_roles
 
     with connect() as conn:
         try:
-            return scim.set_team_roles(conn, member_id, team_id, body.roles)
-        except scim.ScimError as exc:
-            raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+            return team_roles.set_team_roles(conn, member_id, team_id, body.roles)
         except access.AccessError as exc:
             raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
 

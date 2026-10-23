@@ -15,12 +15,11 @@ from app.config import Settings
 # Feature flag -> the service names (URL prefix /api/<name>) it owns outright.
 FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "ask": ("answers",),
-    "assistant": ("chat", "drafting", "workflows", "word", "playbooks"),
+    "assistant": ("chat", "drafting", "workflows", "playbooks"),
     "ai_review": ("reviews", "tabular"),
     "research": ("caselaw",),
     "projects": ("projects",),
     "knowledge": ("knowledge",),
-    "mail_sync": ("connectors",),
 }
 
 # The editor service also carries check-out locks, version compare, restore and history,
@@ -52,7 +51,6 @@ def surface(s: Settings) -> dict[str, bool]:
         "word_editor": s.feature_word_editor,
         "projects": s.feature_projects and s.workbench_enabled,
         "knowledge": s.feature_knowledge,
-        "mail_sync": s.feature_mail_sync,
         "mcp": s.feature_mcp,
         "workbench": s.workbench_enabled,
     }
@@ -107,7 +105,6 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
         tasks,
         teams,
         uploads,
-        word_router,
         workflows_router,
         workspaces,
     )
@@ -130,8 +127,6 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     mount("system", system.router, authed=False, extra=[Depends(_public_firm.branding_firm)])
     # Sign-in endpoints create identity, so they can't require it (revocation checks the caller itself).
     mount("auth", auth_router.router, authed=False, listed=False)
-    # The Word task pane trades its one-time ticket for a session here, before it has an identity.
-    mount("word", word_router.public_router, authed=False, listed=False)
 
     # Everything else requires an identity: with AUTH_ENABLED=true that means a valid API
     # key, even on routers whose handlers don't read the member themselves.
@@ -153,7 +148,6 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
         ("tabular", tabular.router),
         ("workflows", workflows_router.router),
         ("drafting", drafting_router.router),
-        ("word", word_router.router),
         ("caselaw", caselaw_router.router),
         ("audit", audit_router.router),
         ("access", access.router),
@@ -191,17 +185,6 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
 
     mount("me", personal_routes.router)
 
-    # The Outlook and Word add-ins (plan 25): their one-time-ticket sessions reach these routes and no others.
-    from app.api.routers import addin as addin_routes
-
-    mount("addin", addin_routes.router, listed=False)
-
-    # Email filing (plan 21 S13b). The hand-over point is called by the mail server with a shared secret, so it
-    # is mounted without a member identity; everything else on the service needs one.
-    from app.api.routers import mail as mail_routes
-
-    mount("mail", mail_routes.router)
-
     # Records management (plan 21 S14): retention, legal holds, disposal, client-file export.
     from app.api.routers import records as records_routes
 
@@ -230,17 +213,6 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import keys as key_routes
 
     mount("keys", key_routes.router)
-    # Directory provisioning speaks SCIM at its standard address, not under /api.
-    from app.api.routers import scim as scim_routes
-
-    if "scim" not in off:
-        app.include_router(scim_routes.router, prefix="/scim/v2", dependencies=[Depends(resolve_member)])
-    # Mailboxes through Nango and folders linked to matters (plan 25 B); only with FEATURE_MAIL_SYNC.
-    from app.api.routers import connectors as connector_routes
-
-    mount("connectors", connector_routes.router)
-    if "connectors" not in off:
-        app.include_router(connector_routes.public_router, prefix="/api/connectors")
     if s.feature_mcp:  # a person's own AI client: search and fetch under that person's access (plan 23 pile 3)
         from app.api.routers import mcp as mcp_routes
 
@@ -250,7 +222,6 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     # The link names its firm; it is looked up first, so the handlers read that firm's rows only.
     app.include_router(sharing_routes.public_router, prefix="/api/share", dependencies=[Depends(public_firm.share_link_firm)])
     app.include_router(sharing_routes.page_router, prefix="/s", dependencies=[Depends(public_firm.share_link_firm)])
-    app.include_router(mail_routes.inbound_router, prefix="/api/mail")
 
     # Workspaces (plan 22, W0): single-copy documents shown in many workspaces. Matters
     # use the workspaces service for folders, links and moves even when projects are off.

@@ -83,25 +83,6 @@ class Settings(BaseSettings):
     feature_projects: bool = False     # ad-hoc projects, personal library, firm templates
     feature_knowledge: bool = False    # arguments knowledge base page
     feature_mcp: bool = False          # /api/mcp: search and fetch for a person's own AI client, under their access
-    feature_mail_sync: bool = False    # mailbox folder sync (plan 21 M5); filing addresses need only the two below
-    # Mailboxes through a self-hosted Nango (plan 25 B): it holds the OAuth tokens and calls Graph / Gmail for us.
-    nango_url: str = ""                       # e.g. http://127.0.0.1:3003 (how this server reaches Nango)
-    nango_public_url: str = ""                # how people's browsers reach the same Nango server (Connect UI calls it)
-    nango_secret_key: str = ""                # the Nango environment's secret key
-    nango_webhook_secret: str = ""            # Nango → Environment settings → Webhooks → signing key
-    nango_microsoft_integration: str = "microsoft"   # the integration id set up in Nango for Microsoft Graph
-    # Set when that integration uses Nango's tenant-specific Microsoft provider (needed for a single-tenant Entra app):
-    # the firm's tenant id is filled in for the person, so the Connect UI does not ask for it.
-    nango_microsoft_tenant: str = ""
-    nango_google_integration: str = "google-mail"    # the integration id set up in Nango for Gmail
-    microsoft_client_id: str = ""             # the firm's Entra app (the same one Nango uses), for admin consent
-    microsoft_consent_redirect_uri: str = ""  # https://<host>/api/connectors/microsoft/consent/callback
-    mail_sync_interval_seconds: int = 300
-    mail_sync_batch: int = 50                 # messages fetched per folder per round
-    # Filing by email (plan 21 S13b): each matter gets an address at this domain, and the firm's mail server hands
-    # received messages to POST /api/mail/inbound with this secret. Both empty: the feature is off.
-    mail_inbound_domain: str = ""
-    mail_inbound_secret: str = ""
     # Firm-setting defaults for this deployment, as JSON ({"matters.require_conflict_check": false}).
     # A firm's own choice (made in Admin → Settings) still wins. Unknown keys and bad values are ignored
     # with a warning; see app/firm/settings.py for the keys.
@@ -276,8 +257,6 @@ class Settings(BaseSettings):
             problems.append("SESSION_COOKIE_SECURE must be true")
         if self.ingest_mode != "queue":
             problems.append("INGEST_MODE must be 'queue' (parsing and embedding off the API process)")
-        if self.feature_mail_sync and self.nango_url and not self.nango_webhook_secret:
-            problems.append("NANGO_WEBHOOK_SECRET must be set when mailbox sync uses Nango")
         if self.malware_scanner == "off":
             problems.append("MALWARE_SCANNER is off (uploads would be ingested unscanned)")
         return problems

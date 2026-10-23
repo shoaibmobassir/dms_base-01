@@ -296,7 +296,7 @@ def _run(import_id: str, actor: str | None) -> None:
                                 # A migrated document keeps the date it carried in the archive, not the day it was imported.
                                 when = dates.get(row["relative_path"])
                                 if when and row["document_id"]:
-                                    conn.execute("UPDATE documents SET doc_date = %s WHERE document_id = %s AND NOT EXISTS (SELECT 1 FROM emails e WHERE e.document_id = documents.document_id)",
+                                    conn.execute("UPDATE documents SET doc_date = %s WHERE document_id = %s",
                                                  (when, row["document_id"]))
                             elif row["status"] == "skipped":
                                 result["already_there"] += 1

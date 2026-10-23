@@ -5,7 +5,7 @@
 - A3 development secrets are named by the production check; the signed export needs audit.read;
 - A4 sign-in is tied to the provider's (issuer, subject), email only links the first time;
 - A5 API keys have a scope, an end and can be revoked; people make read/MCP keys for themselves;
-- A7 an Office add-in signs in with a one-time ticket and reaches only /api/addin/;
+- A7 a non-browser session never works as a browser cookie;
 - A8 an unknown "is this person active" is a 503, not a yes.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from app import access
 from app.api.main import app
-from app.auth import deps, handoff, keys, sessions
+from app.auth import deps, keys, sessions
 from app.config import settings
 from app.db.connection import connect
 from tests.conftest import as_member
@@ -210,26 +210,6 @@ def test_people_make_list_and_revoke_their_own_mcp_keys(client, cast):
 
 # ── A7 ───────────────────────────────────────────────────────────────────────
 
-def test_an_add_in_signs_in_with_a_one_time_ticket_and_reaches_only_its_routes(client, cast):
-    me = cast["hire"](["fee_earner"])
-    t = client.post("/api/auth/handoff/ticket", headers=as_member(me))
-    assert t.status_code == 200, t.text
-    ticket = t.json()["ticket"]
-    first = client.post("/api/auth/handoff/exchange", json={"ticket": ticket})
-    assert first.status_code == 200 and first.json()["member_id"] == me
-    assert client.post("/api/auth/handoff/exchange", json={"ticket": ticket}).status_code == 401  # once only
-    token = first.json()["token"]
-    bearer = {"Authorization": f"Bearer {token}"}
-    assert client.get("/api/addin/me", headers=bearer).json()["member_id"] == me
-    # Outside the add-in's routes the session is refused, with sign-in on or off.
-    assert client.get("/api/matters?limit=1", headers=bearer).status_code in (401, 403)
-    with connect() as conn:
-        assert conn.execute("SELECT kind FROM auth_sessions WHERE member_id = %s", (me,)).fetchone()["kind"] == "addin"
-    # Signing out ends it.
-    assert client.post("/api/auth/addin/logout", headers=bearer).status_code == 204
-    assert client.get("/api/addin/me", headers=bearer).status_code == 401
-
-
 def test_an_add_in_session_never_works_as_a_browser_cookie(client, cast, monkeypatch):
     me = cast["hire"](["fee_earner"])
     monkeypatch.setattr(settings, "auth_enabled", True)
@@ -237,15 +217,6 @@ def test_an_add_in_session_never_works_as_a_browser_cookie(client, cast, monkeyp
     jar = TestClient(app)
     jar.cookies.set(sessions.SESSION_COOKIE, token)
     assert jar.get("/api/matters?limit=1").status_code == 401
-
-
-def test_a_ticket_for_a_deactivated_person_is_worthless(client, cast):
-    me = cast["hire"](["fee_earner"])
-    ticket, _ = handoff.create_ticket(me)
-    with connect() as conn:
-        conn.execute("UPDATE members SET active = false WHERE member_id = %s", (me,))
-        conn.commit()
-    assert client.post("/api/auth/handoff/exchange", json={"ticket": ticket}).status_code == 401
 
 
 # ── A8 ───────────────────────────────────────────────────────────────────────

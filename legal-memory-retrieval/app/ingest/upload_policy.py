@@ -14,7 +14,7 @@ from app.config import settings
 CHUNK = 1024 * 1024
 
 _ZIP = b"PK\x03\x04"
-_OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # legacy Office (doc/xls/msg)
+_OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # legacy Office (doc/xls/ppt)
 
 # extension -> accepted leading bytes (None = must look like text)
 ALLOWED: dict[str, tuple[bytes, ...] | None] = {
@@ -25,7 +25,6 @@ ALLOWED: dict[str, tuple[bytes, ...] | None] = {
     ".odt": (_ZIP,),
     ".doc": (_OLE,),
     ".xls": (_OLE,),
-    ".msg": (_OLE,),
     ".ppt": (_OLE,),
     # scans and phone photos of documents (read with OCR)
     ".png": (b"\x89PNG\r\n\x1a\n",),
@@ -37,7 +36,6 @@ ALLOWED: dict[str, tuple[bytes, ...] | None] = {
     ".txt": None,
     ".md": None,
     ".csv": None,
-    ".eml": None,
 }
 
 
@@ -53,6 +51,8 @@ class ScannedFile:
 
 def check_type(name: str, head: bytes) -> None:
     ext = Path(name).suffix.lower()
+    if ext in (".eml", ".msg"):
+        raise UploadRejected(f"{name}: email files cannot be filed yet")
     if ext not in ALLOWED:
         raise UploadRejected(f"{name}: file type {ext or '(none)'} is not accepted")
     signatures = ALLOWED[ext]

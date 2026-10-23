@@ -167,36 +167,6 @@ def unpin_matter(matter_id: str, member_id: str | None = Depends(resolve_member)
         conn.commit()
 
 
-@router.get("/{matter_id}/emails")
-def matter_emails(matter_id: str, q: str | None = Query(default=None), person: str | None = Query(default=None, description="an email address on the message"),
-                  limit: int = Query(default=100, le=200), offset: int = Query(default=0, ge=0),
-                  member_id: str | None = Depends(resolve_member)) -> dict:
-    """The matter's email as conversations, the most recently active first."""
-    from fastapi.encoders import jsonable_encoder
-
-    from app.mail import filing as mail_filing
-
-    with connect() as conn:
-        with conn.cursor(row_factory=dict_row) as cur:
-            if not _can_access(cur, matter_id, member_id):
-                raise HTTPException(status_code=404, detail="Matter not found or access denied")
-        return {"service": SERVICE, **jsonable_encoder(mail_filing.matter_emails(conn, matter_id, member_id, q=q, person=person, limit=limit, offset=offset))}
-
-
-@router.get("/{matter_id}/emails/thread")
-def matter_email_thread(matter_id: str, key: str = Query(..., max_length=200), member_id: str | None = Depends(resolve_member)) -> dict:
-    """One conversation, oldest message first."""
-    from fastapi.encoders import jsonable_encoder
-
-    from app.mail import filing as mail_filing
-
-    with connect() as conn:
-        with conn.cursor(row_factory=dict_row) as cur:
-            if not _can_access(cur, matter_id, member_id):
-                raise HTTPException(status_code=404, detail="Matter not found or access denied")
-        return {"service": SERVICE, "items": jsonable_encoder(mail_filing.thread(conn, matter_id, key, member_id))}
-
-
 @router.get("/{matter_id}")
 def matter_detail(
     matter_id: str,

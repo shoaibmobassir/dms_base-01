@@ -18,13 +18,9 @@ from app.config import settings
 PUBLIC = {
     "/api/system/": "probes and the sign-in screen",
     "/api/auth/": "creates the identity; session, logout and revocation check the caller themselves",
-    "/api/word/handoff/exchange": "a one-time ticket is the credential",
-    "/api/mail/inbound": "the mail server's shared secret",
     "/api/shared/": "the link's long random address is the credential",
     "/api/share/": "the link's long random address is the credential",
     "/api/calendar-feed/": "the feed token is the credential",
-    "/api/connectors/nango/webhook": "a signed webhook (the signature is the credential)",
-    "/api/connectors/microsoft/consent/callback": "the state we sent is the credential",
 }
 HTTP = ("get", "post", "put", "patch", "delete")
 
@@ -38,7 +34,7 @@ def _routes():
     return sorted(
         (m.upper(), re.sub(r"\{[^}]+\}", "x", p))
         for p, ops in paths.items()
-        if (p.startswith("/api/") or p.startswith("/scim/")) and not _public(p)
+        if p.startswith("/api/") and not _public(p)
         for m in ops
         if m in HTTP
     )

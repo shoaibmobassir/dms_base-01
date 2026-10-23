@@ -10,12 +10,12 @@ router = APIRouter(tags=["search"])
 
 SERVICE = "search"
 
-KINDS = ("matter", "document", "client", "member", "email")
+KINDS = ("matter", "document", "client", "member")
 # Share of the result list each kind is guaranteed when it has hits. Slots a kind does not use
 # go to the others, documents first (the old code cut the list after matters, so 20 matching
 # matters meant no documents at all).
-QUOTA = {"matter": 5, "document": 8, "client": 3, "member": 4, "email": 6}
-FILL_ORDER = ("document", "matter", "client", "member", "email")
+QUOTA = {"matter": 5, "document": 8, "client": 3, "member": 4}
+FILL_ORDER = ("document", "matter", "client", "member")
 MARK_START, MARK_END = "<<", ">>"
 
 
@@ -64,7 +64,7 @@ def search_operators(kind: str = Query(default="document", pattern="^(document|m
 @router.get("")
 def search(
     q: str,
-    kind: str = Query(default="all", description="all|matter|document|client|member|email (email only when asked for)"),
+    kind: str = Query(default="all", description="all|matter|document|client|member"),
     member_id: str | None = Depends(resolve_member),
     limit: int = Query(default=20, le=50),
 ) -> dict:
@@ -155,29 +155,4 @@ def search(
                     {"like": like, "limit": fetch},
                 )
                 by_kind["member"] = cur.fetchall()
-            if kind == "email":
-                # Filed messages: subject, sender, people on the message, or words in the message. The message is a
-                # document, so the same matter and document access applies before anything is returned.
-                cur.execute(
-                    f"""
-                    WITH q AS (SELECT websearch_to_tsquery('english', %(q)s) AS tq)
-                    SELECT 'email' AS kind, e.document_id AS id, to_char(e.sent_at, 'YYYY-MM-DD') AS code,
-                           coalesce(nullif(e.subject, ''), d.title) AS title,
-                           coalesce(nullif(e.from_name, ''), e.from_address) AS subtitle,
-                           coalesce(m.matter_number, d.matter_code) AS meta, NULL AS status,
-                           e.attachment_count
-                    FROM emails e
-                    JOIN documents d ON d.document_id = e.document_id
-                    LEFT JOIN matters m ON m.matter_id = d.matter_id
-                    LEFT JOIN permissions p ON p.matter_id = d.matter_id
-                    WHERE d.archived_at IS NULL AND {ACL_CLAUSE} AND {doc_acl('d')}
-                      AND (e.subject ILIKE %(like)s OR e.from_name ILIKE %(like)s OR e.from_address ILIKE %(like)s
-                           OR EXISTS (SELECT 1 FROM unnest(e.people) person WHERE person ILIKE %(like)s)
-                           OR EXISTS (SELECT 1 FROM chunks c, q WHERE c.document_id = e.document_id AND c.tsv_full @@ q.tq))
-                    ORDER BY e.sent_at DESC NULLS LAST
-                    LIMIT %(limit)s
-                    """,
-                    {"like": like, "q": q, "member_id": member_id, "limit": fetch},
-                )
-                by_kind["email"] = cur.fetchall()
     return {"service": SERVICE, "query": q, "results": _combine(by_kind, limit)}

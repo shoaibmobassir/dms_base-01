@@ -9,7 +9,7 @@ ADMIN, PARTNER = "MEM-00011", "MEM-00001"
 def test_the_organization_page_is_for_administrators(client, seeded):
     assert client.get("/api/admin/organization", headers={"X-Member-Id": PARTNER}).status_code == 403
     o = client.get("/api/admin/organization", headers={"X-Member-Id": ADMIN}).json()
-    assert o["firm"]["firm_id"] == "FIRM-00001" and o["directory"]["scim_url"].endswith("/scim/v2")
+    assert o["firm"]["firm_id"] == "FIRM-00001"
     assert o["counts"]["people"] >= 1 and "password" in o["sign_in"]
 
 

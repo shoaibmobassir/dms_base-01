@@ -39,7 +39,7 @@ def test_single_kind_gets_the_whole_limit_and_nothing_gives_nothing():
     assert len(_combine({"document": _rows("document", 40)}, 20)) == 20
     assert _combine({}, 20) == []
     assert _quotas(20, ["document"]) == {"document": 20}
-    assert set(KINDS) == {"matter", "document", "client", "member", "email"}
+    assert set(KINDS) == {"matter", "document", "client", "member"}
 
 
 # --- against the seeded database ----------------------------------------------

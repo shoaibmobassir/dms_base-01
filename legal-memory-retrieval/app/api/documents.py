@@ -290,9 +290,6 @@ def document_detail_enriched(
                    FROM document_checkouts c JOIN members m USING (member_id) WHERE c.document_id = %s""",
                 (doc["document_id"],)).fetchone()
             doc["checkout"] = dict(held) if held else None
-            from app.mail import filing as mail_filing
-
-            doc["email"] = mail_filing.details(conn, doc["document_id"], member_id)
             from app import records
 
             doc["record"] = records.document_record(conn, member_id, doc["document_id"])

@@ -129,13 +129,12 @@ def _eml(html: bool = False) -> bytes:
     return msg.as_bytes()
 
 
-def test_an_email_file_reads_as_headers_body_and_attachment_names():
-    doc = extract_from_bytes("proposal.eml", _eml())
-    assert doc.source_format == "email" and doc.mime_type == "message/rfc822"
-    lines = doc.text.splitlines()
-    assert lines[0] == "From: Opposing Counsel <counsel@otherside.example>"
-    assert "Subject: Revised settlement proposal — ABC v XYZ" in lines and "Attachments: Settlement v3.pdf" in lines
-    assert "Please see the revised terms." in doc.text and "fake" not in doc.text
+def test_email_files_are_refused_until_email_filing_exists():
+    from app.ingest.upload_policy import UploadRejected, check_type
+
+    for name in ("proposal.eml", "proposal.msg"):
+        with pytest.raises(UploadRejected, match="email files cannot be filed yet"):
+            check_type(name, _eml())
 
 
 def test_an_html_only_reading_drops_scripts_and_styles():

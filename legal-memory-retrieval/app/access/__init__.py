@@ -814,7 +814,7 @@ def set_team_member(conn, actor: str | None, team_id: str, member_id: str, prese
     else:
         conn.execute("DELETE FROM team_members WHERE team_id = %s AND member_id = %s", (team_id, member_id))
     conn.commit()
-    from app.scim import sync_team_roles
+    from app.access.team_roles import sync_team_roles
 
     sync_team_roles(conn, member_id)  # the roles the team gives (Admin -> Teams) follow membership, however it changes
     audit.record("admin.team.member", member_id=actor, object_type="team", object_id=team_id,

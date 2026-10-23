@@ -40,7 +40,6 @@ class TestFullEndToEndLawyerJourney:
         assert "tabular" in data["services"]
         assert "workflows" in data["services"]
         assert "drafting" in data["services"]
-        assert "word" in data["services"]
         assert "caselaw" in data["services"]
         assert "audit" in data["services"]
 
@@ -166,47 +165,6 @@ class TestFullEndToEndLawyerJourney:
         doc_xml = zf.read("word/document.xml").decode("utf-8")
         assert "w:ins" in doc_xml
         assert "w:del" in doc_xml
-
-    def test_08_word_add_in_auth_and_selection_ingestion(self, client):
-        """E2E test of browser-to-Word taskpane one-time auth ticket and selection analysis."""
-        # 1. Generate one-time handoff ticket
-        # The ticket is always for the person asking (plan 25, A7), so the browser asks as that person.
-        ticket_resp = client.post("/api/word/handoff/ticket", headers={"X-Member-Id": "MEM-00001"})
-        assert ticket_resp.status_code == 200
-        ticket = ticket_resp.json()["ticket"]
-        assert ticket.startswith("TKT-")
-
-        # 2. Exchange ticket inside Word add-in
-        exchange_resp = client.post(
-            "/api/word/handoff/exchange",
-            json={"ticket": ticket},
-        )
-        assert exchange_resp.status_code == 200
-        session_data = exchange_resp.json()
-        assert session_data["member_id"] == "MEM-00001" and session_data["token"]
-
-        # 3. Analyze selection in Word
-        sel_resp = client.post(
-            "/api/word/analyze-selection",
-            json={
-                "selection_text": "Each party shall treat confidential information with at least reasonable care.",
-                "action": "explain",
-            },
-        )
-        assert sel_resp.status_code == 200
-        assert sel_resp.json()["action"] == "explain"
-        assert "analysis" in sel_resp.json()
-
-        # 4. Draft new clause for Word
-        draft_resp = client.post(
-            "/api/word/draft-clause",
-            json={
-                "instruction": "Draft a reciprocal non-disclosure clause with standard trade secret protections.",
-                "clause_type": "Confidentiality",
-            },
-        )
-        assert draft_resp.status_code == 200
-        assert "clause_text" in draft_resp.json()
 
     def test_09_case_law_citation_parsing_and_verification(self, client):
         """E2E test of legal citation extraction and CourtListener precedential authority lookup."""

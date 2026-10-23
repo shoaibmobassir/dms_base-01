@@ -31,7 +31,6 @@ from app.storage.object_store import (
     put_blob,
 )
 
-from app.mail import filing as mail_filing
 log = logging.getLogger(__name__)
 
 TEXT_EXTENSIONS = {".txt", ".md", ".csv", ".json", ".html", ".xml"}
@@ -346,12 +345,6 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                         {"kind": home_kind, "hid": home_id, "sha": f["content_sha256"]},
                     )
                     existing = cur.fetchone()
-                    # An email is the same message however its file differs (saved twice, forwarded by a server):
-                    # a message already filed in this matter is not filed again.
-                    message = mail_filing.read(f.get("filename") or Path(rel).name, data) if home_kind == "matter" else None
-                    same_message = None if existing else mail_filing.already_filed(conn, matter_id, message)
-                    if same_message:
-                        existing = {"document_id": same_message}
                     if existing:
                         cur.execute(
                             """
@@ -501,24 +494,6 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                 )
             indexed += 1
             indexed_docs.append(doc_id)
-            if message is not None:
-                # It is an email: record who, when and which conversation, and file its attachments beside it.
-                try:
-                    with connect() as conn:
-                        mail_filing.register(conn, doc_id, matter_id, message, filed_by=created_by,
-                                             source=(batch.get("profile") or {}).get("email_source") or "upload")
-                        conn.commit()
-                    attached: list[str] = []
-                    if not (batch.get("profile") or {}).get("attachment_of"):   # an email attached to an email is filed, not unpacked again
-                        attached = mail_filing.file_attachments(doc_id, matter_id, message, filed_by=created_by, folder_path=folder_path)
-                        indexed_docs.extend(attached)
-                        # Who reads it: its folder's readers, the people on it, or only the filer (firm setting; the filer's choice where allowed).
-                        with connect() as conn:
-                            choice = mail_filing.access_choice(conn, (batch.get("profile") or {}).get("email_access"))
-                            mail_filing.apply_access(conn, [doc_id, *attached], message, choice, created_by)
-                            conn.commit()
-                except Exception:  # noqa: BLE001 - the file is stored and readable either way
-                    log.exception("could not record %s as an email", doc_id)
         except Exception as exc:  # noqa: BLE001 — isolate per file
             log.exception("upload batch file failed: %s", rel)
             failed += 1

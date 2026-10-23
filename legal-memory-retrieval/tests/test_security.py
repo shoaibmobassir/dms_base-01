@@ -273,7 +273,6 @@ def test_folder_ingest_is_for_administrators(client, seeded):
         ("get", "/api/drafting/health"),
         ("get", "/api/caselaw/health"),
         ("get", "/api/chat/models"),
-        ("post", "/api/word/handoff/ticket"),
     ],
 )
 def test_routers_without_member_logic_still_require_auth(client, auth_on, method, path):
@@ -287,20 +286,6 @@ def test_routers_without_member_logic_still_require_auth(client, auth_on, method
 def test_system_probes_stay_public(client, auth_on):
     assert client.get("/api/system/health").status_code == 200
     assert client.get("/api/system/firm").status_code == 200
-
-
-def test_handoff_ticket_is_for_the_caller(client, seeded):
-    from app.auth import handoff
-
-    # Whatever the body names, the ticket is for the person asking (plan 25, A7: tickets live in the database).
-    ticket = client.post(
-        "/api/word/handoff/ticket", json={"member_id": "MEM-00002"}, headers=as_member("MEM-00001")
-    ).json()["ticket"]
-    session = handoff.exchange_ticket(ticket)
-    assert session["member_id"] == "MEM-00001"
-    from app.auth import sessions
-
-    sessions.revoke(session["token"])
 
 
 def test_production_guard_flags_unsafe_settings(monkeypatch):
