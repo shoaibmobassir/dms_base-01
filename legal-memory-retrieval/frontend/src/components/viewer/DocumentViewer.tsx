@@ -181,7 +181,12 @@ export function DocumentViewer({
       const res = await fetch(src, { headers: authHeaders() });
       if (res.status === 404) {
         // Text-only records (no stored original): the panel shows the extracted text instead.
-        if (!cancelled) callbacks.current.onUnavailable?.("No original file is stored for this document.");
+        if (!cancelled) {
+          const reason = "No original file is stored for this document.";
+          setError(reason);
+          setStatus("error");
+          callbacks.current.onUnavailable?.(reason);
+        }
         return;
       }
       if (res.status === 415) {
@@ -191,7 +196,11 @@ export function DocumentViewer({
         } catch {
           // keep default
         }
-        if (!cancelled) callbacks.current.onUnavailable?.(reason);
+        if (!cancelled) {
+          setError(reason);
+          setStatus("error");
+          callbacks.current.onUnavailable?.(reason);
+        }
         return;
       }
       if (!res.ok) throw new Error(`Could not load the file (${res.status}).`);
@@ -571,7 +580,12 @@ export function DocumentViewer({
 
       <div ref={scrollRef} onScroll={onScroll} onPointerUp={onPointerUp} className="relative min-h-0 flex-1 overflow-auto bg-muted/60" tabIndex={0} aria-label="Document pages" data-testid="viewer-scroll">
         {status === "loading" && <p className="p-6 text-sm text-muted-foreground">Loading the document…</p>}
-        {status === "error" && <p className="p-6 text-sm text-destructive">{error}</p>}
+        {status === "error" && (
+          <div className="p-6 text-sm" role="alert" data-testid="document-page-error">
+            <p className="font-medium text-destructive">The page-accurate preview is unavailable.</p>
+            <p className="mt-1 text-muted-foreground">{error} The original is unchanged. Download it to check its layout, or choose Text for a reading copy whose formatting may differ.</p>
+          </div>
+        )}
         {doc && (
           <div className="flex flex-col items-center" style={{ padding: `${GAP}px ${PAD}px`, gap: GAP }}>
             {sizes.map((size, i) => (

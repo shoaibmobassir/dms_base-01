@@ -49,7 +49,7 @@ export function PendingMatterBanner({ detail, canManage }: { detail: MatterDetai
     <div className={banner} data-testid="matter-pending-banner">
       <Icon name="hourglass_top" className="text-muted-foreground" />
       <span className="min-w-0 flex-1">
-        {message} Documents can be added after it opens.
+        {message} {m.filing_block ? "Documents can be added after it opens." : "Intake documents (engagement letter, conflict memo) can be filed now."}
         {error && <span className="mt-1 block text-destructive" role="alert">{error}</span>}
       </span>
       {canManage && !m.conflict_check_id && names.length > 0 && (

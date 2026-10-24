@@ -137,7 +137,17 @@ def main() -> int:
     return 0
 
 
+def _firms() -> list[str]:
+    """Every firm holding records. Row-level security hides other firms' rows, so each is cleaned in its own context;
+    the default firm alone is the empty placeholder on a multi-firm database."""
+    with connect("system") as conn:
+        rows = conn.execute("SELECT firm_id FROM firms WHERE firm_id <> 'FIRM-SYSTEM' ORDER BY firm_id").fetchall()
+    return [r["firm_id"] for r in rows] or [settings.default_firm_id]
+
+
 if __name__ == "__main__":
-    # The specs run in the default firm; with several firms on the database the ACL triggers need that firm's context.
-    with use_firm(settings.default_firm_id):
-        sys.exit(main())
+    for firm_id in _firms():
+        with use_firm(firm_id):
+            print(f"{firm_id}: ", end="")
+            main()
+    sys.exit(0)

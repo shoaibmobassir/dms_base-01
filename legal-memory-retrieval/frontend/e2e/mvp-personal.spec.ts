@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "./mvp-fixtures";
 
 /**
  * Plan 21 S10: a document you open shows under "Recently opened"; a star makes it a favourite; the filters on
@@ -59,6 +59,7 @@ test("recently opened, favourites, a saved search and a related document", async
   const s = await setup(request);
   const searchName = `E2E search ${s.stamp}`;
   try {
+    await page.setExtraHTTPHeaders({ "X-Member-Id": s.partner });
     await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), s.partner);
 
     // Opening the lease puts it on Home under "Recently opened".

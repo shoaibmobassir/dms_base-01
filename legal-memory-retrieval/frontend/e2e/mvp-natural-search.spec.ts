@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./mvp-fixtures";
 
 /**
  * Plan 32 phase 4: plain words in the Documents search box become filters. The page says it read them that way
@@ -24,6 +24,7 @@ test("plain words in the documents search become filters the person can remove",
   expect(natural.search?.interpreted?.applied[0]).toMatchObject({ operator: "type" });
   expect(natural.search?.interpreted?.applied[0].because).toBeTruthy();
 
+  await page.setExtraHTTPHeaders({ "X-Member-Id": partner.member_id });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), partner.member_id);
   await page.goto("/ui/documents");
   await page.getByTestId("documents-search").fill(words);
@@ -40,6 +41,7 @@ test("plain words in the documents search become filters the person can remove",
 test("words that name nothing the firm has are searched as words, with no chips", async ({ page, request }) => {
   const users = ((await (await request.get("/api/admin/users")).json()) as { items: User[] }).items.filter((u) => u.active !== false);
   const partner = users.find((u) => u.roles.includes("partner"))!;
+  await page.setExtraHTTPHeaders({ "X-Member-Id": partner.member_id });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), partner.member_id);
   await page.goto("/ui/documents");
   await page.getByTestId("documents-search").fill("zzzz unlikely wording");

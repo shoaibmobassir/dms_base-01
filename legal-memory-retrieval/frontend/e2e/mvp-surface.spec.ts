@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./mvp-fixtures";
 
 /**
  * Plan 21: the MVP build shows the DMS and Ask the Firm only, and firm administrators
@@ -7,11 +7,14 @@ import { expect, test, type Page } from "@playwright/test";
  */
 
 async function as(page: Page, memberId: string) {
+  await page.setExtraHTTPHeaders({ "X-Member-Id": memberId });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), memberId);
 }
 
 async function settingsManager(page: Page): Promise<string> {
-  const users = (await (await page.request.get("/api/admin/users")).json()) as {
+  const users = (await (await page.request.get("/api/admin/users", {
+    headers: { "X-Member-Id": process.env.E2E_DEV_MEMBER ?? "MEM-00011" },
+  })).json()) as {
     items: { member_id: string; roles: string[]; active: boolean }[];
   };
   const admin = users.items.find((u) => u.roles.includes("firm_admin") && u.active !== false);
@@ -72,7 +75,9 @@ test("no screen in the MVP build calls a service that is switched off", async ({
 });
 
 test("Ask the Firm offers question ideas from the member's open matters", async ({ page }) => {
-  const users = (await (await page.request.get("/api/admin/users")).json()) as { items: { member_id: string }[] };
+  const users = (await (await page.request.get("/api/admin/users", {
+    headers: { "X-Member-Id": process.env.E2E_DEV_MEMBER ?? "MEM-00011" },
+  })).json()) as { items: { member_id: string }[] };
   for (const u of users.items) {
     const ideas = (await (await page.request.get("/api/answers/suggestions", { headers: { "X-Member-Id": u.member_id } })).json()) as {
       suggestions: string[];

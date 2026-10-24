@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "./mvp-fixtures";
 
 /**
  * Plan 21 S4: a new matter is Pending until a conflict check covering the other side is on record and
@@ -38,6 +38,7 @@ test("a pending matter is cleared by a conflict check and then opened", async ({
     const matter = (await created.json()) as { matter_id: string; matter_number: string; status: string };
     expect(matter.status).toBe("Pending");
 
+    await page.setExtraHTTPHeaders({ "X-Member-Id": partner });
     await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), partner);
     await page.goto(`/ui/matters/${matter.matter_id}`);
     await expect(page.getByTestId("matter-number")).toHaveText(`No. ${matter.matter_number}`);

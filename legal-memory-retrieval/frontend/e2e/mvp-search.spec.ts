@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./mvp-fixtures";
 
 /**
  * Plan 21 S12: the search box on Documents and Matters reads filters as well as words, shows how it read
@@ -20,6 +20,7 @@ test("the documents search box reads filters, shows them, and explains itself", 
   expect(narrowed.total).toBeLessThanOrEqual(all.total);
   expect(narrowed.items.every((d) => (d.document_type ?? "").toLowerCase().includes(type.toLowerCase()))).toBe(true);
 
+  await page.setExtraHTTPHeaders({ "X-Member-Id": partner.member_id });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), partner.member_id);
   await page.goto("/ui/documents");
   await page.getByTestId("documents-search").fill(`type:${type.toLowerCase()} is:purple`);

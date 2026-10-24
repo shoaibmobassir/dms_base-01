@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./mvp-fixtures";
 
 /**
  * Plan 21 S11: an administrator sees what every role allows, adds a role of the firm's own, changes what
@@ -15,6 +15,7 @@ test("the roles screen: add a role, change what it allows, delete it", async ({ 
   const name = `E2E Docketing ${Date.now()}`;
   const roles = async () => ((await (await request.get("/api/admin/roles", { headers })).json()) as { items: Role[] }).items;
   try {
+    await page.setExtraHTTPHeaders({ "X-Member-Id": admin.member_id });
     await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), admin.member_id);
     await page.goto("/ui/admin");
     await page.getByTestId("admin-tab-roles").click();

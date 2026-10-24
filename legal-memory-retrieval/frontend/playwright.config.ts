@@ -28,6 +28,11 @@ const ALL_FEATURES = {
 };
 // Four API processes × three DB logins must fit under Postgres's local max_connections (100).
 const E2E_POOLS = { DB_POOL_MIN_SIZE: "1", DB_POOL_MAX_SIZE: "6" };
+// Older projects still use the shared caller header. The MVP project uses its
+// own API-only fixture and explicit browser personas so access tests stay valid.
+const LEGACY_CALLER = process.env.E2E_DEV_MEMBER
+  ? { extraHTTPHeaders: { "X-Member-Id": process.env.E2E_DEV_MEMBER } }
+  : {};
 // Anchored to the file name: a checkout's own folder may contain "mvp-".
 const MVP_SPECS = /[\\/]mvp-[^\\/]*\.spec\.ts$/;
 
@@ -51,14 +56,11 @@ export default defineConfig({
   use: {
     channel: process.env.E2E_BROWSER_CHANNEL ?? "chrome",
     trace: "retain-on-failure",
-    // Development sign-in names the caller with X-Member-Id, and a request that names nobody is refused. Specs that
-    // read the API directly (the users list, for one) need a caller; set this to an administrator's id to give them one.
-    ...(process.env.E2E_DEV_MEMBER ? { extraHTTPHeaders: { "X-Member-Id": process.env.E2E_DEV_MEMBER } } : {}),
   },
   projects: [
-    { name: "app", testIgnore: [/auth\.spec\.ts/, /signin(-[a-z]+)?\.spec\.ts/, MVP_SPECS], use: { baseURL: `http://127.0.0.1:${PORT}` } },
-    { name: "signin", testMatch: /signin(-[a-z]+)?\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${SIGNIN_PORT}` } },
-    { name: "auth", testMatch: /auth\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${AUTH_PORT}` } },
+    { name: "app", testIgnore: [/auth\.spec\.ts/, /signin(-[a-z]+)?\.spec\.ts/, MVP_SPECS], use: { baseURL: `http://127.0.0.1:${PORT}`, ...LEGACY_CALLER } },
+    { name: "signin", testMatch: /signin(-[a-z]+)?\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${SIGNIN_PORT}`, ...LEGACY_CALLER } },
+    { name: "auth", testMatch: /auth\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${AUTH_PORT}`, ...LEGACY_CALLER } },
     { name: "mvp", testMatch: MVP_SPECS, use: { baseURL: MVP_URL ?? `http://127.0.0.1:${MVP_PORT}` } },
   ],
   webServer: MVP_URL ? [] : [

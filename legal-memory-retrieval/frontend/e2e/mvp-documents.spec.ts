@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "./mvp-fixtures";
 
 /**
  * Plan 21 S7: a document carries a profile (class, status, date, the firm's fields): set when it is uploaded,
@@ -10,7 +10,10 @@ type User = { member_id: string; roles: string[]; active: boolean };
 async function setup(request: APIRequestContext) {
   const users = ((await (await request.get("/api/admin/users")).json()) as { items: User[] }).items.filter((u) => u.active !== false);
   const admin = users.find((u) => u.roles.includes("firm_admin"))!;
-  const partner = users.find((u) => u.roles.includes("partner"))!;
+  // Prefer the named E2E caller when it is a partner; each browser page also names
+  // its own persona explicitly, so access checks are representative.
+  const partner = users.find((u) => u.member_id === process.env.E2E_DEV_MEMBER && u.roles.includes("partner"))
+    ?? users.find((u) => u.roles.includes("partner"))!;
   const asAdmin = { "X-Member-Id": admin.member_id };
   const asPartner = { "X-Member-Id": partner.member_id };
   const setting = ((await (await request.get("/api/settings", { headers: asAdmin })).json()) as {
@@ -23,7 +26,7 @@ async function setup(request: APIRequestContext) {
   const stamp = Date.now();
   const created = await request.post("/api/matters", {
     headers: asPartner,
-    data: { title: `E2E-TMP documents matter ${stamp}`, client_id: client.client_id, practice_area: "Disputes", matter_type: "Litigation", template_id: "TPL-LITIGATION" },
+    data: { title: `E2E-TMP documents matter ${stamp}`, client_id: client.client_id, practice_area: "Disputes", matter_type: "Litigation" },
   });
   expect(created.status()).toBe(201);
   const matter = (await created.json()) as { matter_id: string };
@@ -63,6 +66,7 @@ test("a document's details are set at upload and edited on its page", async ({ p
   try {
     const doc = await upload(request, s.asPartner, s.matter.matter_id, [`e2e-plaint-${s.stamp}.txt`],
       { document_type: "Pleading", status: "Draft", doc_date: "2026-03-14", profile: { court_filing_ref: `DIARY ${s.stamp}` } }, "Pleadings/Ours");
+    await page.setExtraHTTPHeaders({ "X-Member-Id": s.partner });
     await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), s.partner);
     await page.goto(`/ui/documents/${doc}`);
     await page.getByRole("tab", { name: "Details", exact: true }).click();
@@ -93,6 +97,7 @@ test("several documents are given the same class at once from the list", async (
   try {
     const a = await upload(request, s.asPartner, s.matter.matter_id, [`e2e-exhibit-a-${s.stamp}.txt`]);
     const b = await upload(request, s.asPartner, s.matter.matter_id, [`e2e-exhibit-b-${s.stamp}.txt`]);
+    await page.setExtraHTTPHeaders({ "X-Member-Id": s.partner });
     await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), s.partner);
     await page.goto(`/ui/documents?q=${encodeURIComponent(`e2e-exhibit`)}`);
     await page.getByTestId(`select-${a}`).check();
@@ -108,4 +113,89 @@ test("several documents are given the same class at once from the list", async (
   } finally {
     await s.restore();
   }
+});
+
+test("a lawyer can add and remove a tag directly from document details", async ({ page, request }) => {
+  const s = await setup(request);
+  try {
+    const doc = await upload(request, s.asPartner, s.matter.matter_id, [`e2e-tags-${s.stamp}.txt`]);
+    await page.setExtraHTTPHeaders({ "X-Member-Id": s.partner });
+    await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), s.partner);
+    await page.goto(`/ui/documents/${doc}`);
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
+    const tags = page.getByTestId("document-profile-tags");
+    await expect(tags.getByTestId("document-profile-manage-tags")).toHaveText("Add tags");
+    await tags.getByTestId("document-profile-manage-tags").click();
+    const dialog = page.getByTestId("tags-dialog");
+    await dialog.getByTestId("tag-input").fill(`closing-${s.stamp}`);
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(tags).toContainText(`#closing-${s.stamp}`);
+    // Clicking the tag finds every document carrying it, firm-wide.
+    await dialog.getByTestId("tags-done").click();
+    await tags.getByTestId("document-profile-tag").click();
+    await expect(page).toHaveURL(/\/documents\?q=tag%3Aclosing-/);
+    await expect(page.getByTestId(`select-${doc}`)).toBeVisible();
+    await page.goBack();
+    await page.getByRole("tab", { name: "Details", exact: true }).click();
+    await tags.getByTestId("document-profile-manage-tags").click();
+    await dialog.getByRole("button", { name: `Remove tag closing-${s.stamp}` }).click();
+    await expect(tags).toContainText("No custom tags yet.");
+  } finally {
+    await s.restore();
+  }
+});
+
+test("a lawyer files a document from inside its matter", async ({ page, request }) => {
+  const s = await setup(request);
+  try {
+    const title = `e2e-matter-filing-${s.stamp}.txt`;
+    await page.setExtraHTTPHeaders({ "X-Member-Id": s.partner });
+    await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), s.partner);
+    await page.goto(`/ui/matters/${s.matter.matter_id}`);
+    await page.getByTestId("matter-add-documents").click();
+    const flow = page.getByTestId("upload-flow");
+    await expect(flow).toContainText("Filing to");
+    await flow.getByTestId("upload-input").setInputFiles({
+      name: title, mimeType: "text/plain", buffer: Buffer.from(`Matter filing ${s.stamp}`),
+    });
+    await flow.getByTestId("upload-submit").click();
+    await expect(flow.getByTestId("upload-results")).toContainText("Added and indexed", { timeout: 60_000 });
+    await flow.getByRole("link", { name: "Open" }).click();
+    await expect(page.getByTestId("document-title")).toHaveText(title);
+    const listing = (await (await request.get(`/api/documents?matter_id=${s.matter.matter_id}`, { headers: s.asPartner })).json()) as {
+      items: { title: string; matter_id: string }[];
+    };
+    expect(listing.items).toContainEqual(expect.objectContaining({ title, matter_id: s.matter.matter_id }));
+  } finally {
+    await s.restore();
+  }
+});
+
+test("a Word file reports a rendition failure without silently reflowing its preview", async ({ page, request }) => {
+  const users = ((await (await request.get("/api/admin/users")).json()) as { items: User[] }).items;
+  // A seeded partner who can open a seeded Word file; partners other specs create sit only on test matters.
+  // Oldest numbers first: these are the firm's seeded files, not the plain-text ones other specs upload.
+  let partner: User | undefined;
+  let word: { document_id: string; title: string } | undefined;
+  for (const u of users.filter((u) => u.active !== false && u.roles.length === 1 && u.roles[0] === "partner")) {
+    const listing = (await (await request.get("/api/documents?limit=100&sort=number&dir=asc", { headers: { "X-Member-Id": u.member_id } })).json()) as {
+      items: { document_id: string; title: string }[];
+    };
+    word = listing.items.find((item) => item.title.toLowerCase().endsWith(".docx"));
+    if (word) { partner = u; break; }
+  }
+  expect(word, "the demo firm should have an accessible Word file").toBeDefined();
+  if (!partner || !word) return;
+  const rendition = await request.get(`/api/documents/${word.document_id}/render`, { headers: { "X-Member-Id": partner.member_id } });
+  expect(rendition.status()).toBe(200);
+  expect((await rendition.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.setExtraHTTPHeaders({ "X-Member-Id": partner.member_id });
+  await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), partner.member_id);
+  await page.route(`**/api/documents/${word.document_id}/render*`, (route) => route.fulfill({
+    status: 415, contentType: "application/json", body: JSON.stringify({ detail: "Converter unavailable for test" }),
+  }));
+  await page.goto(`/ui/documents/${word.document_id}`);
+  await expect(page.getByTestId("document-page-error")).toContainText("page-accurate preview is unavailable");
+  await expect(page.getByTestId("document-page-error")).toContainText("Converter unavailable for test");
+  await expect(page.getByTestId("document-canvas")).toBeVisible();
 });

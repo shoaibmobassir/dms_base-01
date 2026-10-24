@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "./mvp-fixtures";
 
 /** Plan 21 S6: a new matter gets its folders from the template for its type; more can be added later; Admin edits templates. */
 
@@ -14,7 +14,13 @@ async function people(request: APIRequestContext) {
 
 test("a matter opened as Litigation gets the litigation folders, and optional ones can be added later", async ({ page, request }) => {
   const { partner } = await people(request);
+  const templates = ((await (await request.get("/api/matter-templates", { headers: { "X-Member-Id": partner } })).json()) as {
+    items: { template_id: string; name: string }[];
+  }).items;
+  const litigation = templates.find((item) => item.name === "Litigation")!;
+  expect(litigation, "the firm should seed a Litigation template").toBeDefined();
   const title = `E2E-TMP template matter ${Date.now()}`;
+  await page.setExtraHTTPHeaders({ "X-Member-Id": partner });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), partner);
 
   await page.goto("/ui/matters");
@@ -25,7 +31,7 @@ test("a matter opened as Litigation gets the litigation folders, and optional on
   await page.getByTestId("new-matter-practice").fill("Disputes");
   await page.getByTestId("new-matter-type").fill("Litigation");
   // The template for the type is suggested without being asked for.
-  await expect(page.getByTestId("new-matter-template")).toHaveValue("TPL-LITIGATION");
+  await expect(page.getByTestId("new-matter-template")).toHaveValue(litigation.template_id);
   await page.getByTestId("new-matter-submit").click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   const matterId = decodeURIComponent(page.url().split("/matters/")[1].split("?")[0]);
@@ -33,7 +39,7 @@ test("a matter opened as Litigation gets the litigation folders, and optional on
   const state = (await (await request.get(`/api/matters/${matterId}/template`, { headers: { "X-Member-Id": partner } })).json()) as {
     template: { template_id: string } | null; optional: string[];
   };
-  expect(state.template?.template_id).toBe("TPL-LITIGATION");
+  expect(state.template?.template_id).toBe(litigation.template_id);
   expect(state.optional).toContain("Appeal");
 
   // Later the matter goes on appeal: the lead adds that folder from the template.
@@ -50,13 +56,19 @@ test("a matter opened as Litigation gets the litigation folders, and optional on
 test("an administrator builds a template", async ({ page, request }) => {
   const { admin } = await people(request);
   const headers = { "X-Member-Id": admin };
+  const templates = ((await (await request.get("/api/matter-templates", { headers })).json()) as {
+    items: { template_id: string; name: string }[];
+  }).items;
+  const litigation = templates.find((item) => item.name === "Litigation")!;
+  expect(litigation, "the firm should seed a Litigation template").toBeDefined();
   const name = `E2E template ${Date.now()}`;
+  await page.setExtraHTTPHeaders({ "X-Member-Id": admin });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), admin);
   let id: string | null = null;
   try {
     await page.goto("/ui/admin");
     await page.getByTestId("admin-tab-templates").click();
-    await expect(page.getByTestId("template-TPL-LITIGATION")).toBeVisible();
+    await expect(page.getByTestId(`template-${litigation.template_id}`)).toBeVisible();
     await page.getByTestId("template-new-name").fill(name);
     await page.getByTestId("template-create").click();
     await expect(page.getByTestId("template-name")).toHaveValue(name);

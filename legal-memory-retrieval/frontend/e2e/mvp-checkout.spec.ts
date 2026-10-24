@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Browser } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Browser } from "./mvp-fixtures";
 
 /**
  * Plan 21 S9: check a document out, see that a colleague can only read it meanwhile, check it in as the
@@ -60,6 +60,7 @@ async function setup(request: APIRequestContext) {
 
 async function as(browser: Browser, member: string) {
   const ctx = await browser.newContext();
+  await ctx.setExtraHTTPHeaders({ "X-Member-Id": member });
   await ctx.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
   return { ctx, page: await ctx.newPage() };
 }

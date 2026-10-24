@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "./mvp-fixtures";
 
 /** Plan 21 S5: a matter carries profile fields (ours and the firm's own), edited on the matter page and defined in Admin. */
 
@@ -25,6 +25,7 @@ test("the firm defines a field; a lawyer fills matter details and sees them on t
   await request.put("/api/settings/matters.require_conflict_check", { headers: asAdmin, data: { value: false } });
   try {
     // The administrator adds a field in Admin → Fields.
+    await page.setExtraHTTPHeaders({ "X-Member-Id": admin });
     await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), admin);
     await page.goto("/ui/admin");
     await page.getByTestId("admin-tab-fields").click();
@@ -54,6 +55,7 @@ test("the firm defines a field; a lawyer fills matter details and sees them on t
 
     const lawyer = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin });
     const p = await lawyer.newPage();
+    await p.setExtraHTTPHeaders({ "X-Member-Id": partner });
     await p.addInitScript((id) => localStorage.setItem("precentis.persona", id), partner);
     await p.goto(`/ui/matters/${matter.matter_id}`);
     await p.getByTestId("matter-details-edit").click();

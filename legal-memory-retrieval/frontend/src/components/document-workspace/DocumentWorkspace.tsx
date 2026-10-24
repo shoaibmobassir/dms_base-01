@@ -199,6 +199,10 @@ function WorkspaceFrame({
   const [viewMode, setViewMode] = useState<"pages" | "text">(() =>
     (typeof window !== "undefined" && window.innerWidth < 640) || /^text\/plain/i.test(doc.mime_type ?? "") || /\.(txt|md)$/i.test(doc.title) ? "text" : "pages");
   const [pagesOff, setPagesOff] = useState(false); // the file could not be rendered as pages
+  // An extracted-text reading copy is not a faithful legal-document preview. For
+  // paginated originals, keep the page viewer's explicit error instead of silently
+  // swapping to reflowed text when the converter is unavailable.
+  const pageFidelityRequired = /\.(docx?|odt|rtf|pdf|pptx?|xlsx?)$/i.test(doc.title);
   const [renderedPages, setRenderedPages] = useState<number | null>(null);
   const [jump, setJump] = useState<ViewerTarget | null>(null);
   const pagesMode = Boolean(doc.has_original) && viewMode === "pages" && !pagesOff;
@@ -618,7 +622,7 @@ function WorkspaceFrame({
                   if (p !== address.part) setAddress({ part: p }, true);
                 }}
                 onDocument={(n) => setRenderedPages(n)}
-                onUnavailable={() => setPagesOff(true)}
+                onUnavailable={() => { if (!pageFidelityRequired) setPagesOff(true); }}
               />
             </Suspense>
           </section>

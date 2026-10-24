@@ -8,11 +8,12 @@ import { firmError } from "@/api/firm";
 import { Chip, Icon, SectionLabel } from "@/components/common/primitives";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
-import { LibraryShareDialog, TagsDialog, TargetDialog, type TargetChoice } from "./dialogs";
+import { LibraryShareDialog, TargetDialog, type TargetChoice } from "./dialogs";
 
 const PLACE_ICON: Record<Place["kind"], string> = { matter: "gavel", project: "folder_special", library: "person", firm: "library_books" };
 
-/** Where a document lives (its home) and the other workspaces it is shown in, its tags, and how to add it elsewhere. */
+/** Where a document lives (its home) and the other workspaces it is shown in, and how to add it elsewhere.
+ * Its own tags are added and shown in the Details panel above (one place to tag a document). */
 export function DocumentPlacesPanel({ documentId, title }: { documentId: string; title: string }) {
   const places = useDocumentPlaces(documentId);
   // Read only through Risk & compliance's oversight: nothing may be copied, shown elsewhere or tagged.
@@ -21,7 +22,7 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
   const navigate = useNavigate();
   const { toast, me } = useApp();
   const confirm = useConfirm();
-  const [asking, setAsking] = useState<"link" | "copy" | "file" | "tags" | "share" | null>(null);
+  const [asking, setAsking] = useState<"link" | "copy" | "file" | "share" | null>(null);
   const data = places.data;
   if (!data) return null;
   const home = data.places.find((p) => p.home);
@@ -90,7 +91,6 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
       )}
       <div className="flex flex-wrap gap-1">
         {data.tags.system.filter((t) => t.kind === "client" || (t.kind === "type" && !/^uploaded$/i.test(t.label))).map((t) => <Chip key={t.key}>{t.label}</Chip>)}
-        {data.tags.user.map((t) => <Chip key={t} tone="accent">#{t}</Chip>)}
       </div>
       {/* Reading someone else's file (shared with you read-only, or as Risk): nothing to copy, place or tag. */}
       {!oversight && !(home?.hidden && home.kind === "library" && data.my_level === "read") && <div className="flex flex-wrap gap-1.5 pt-1">
@@ -110,9 +110,6 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
             <Icon name="drive_file_move" style={{ fontSize: 15 }} /> {home?.kind === "library" ? "Move to matter or project…" : "File into a matter…"}
           </Button>
         )}
-        <Button variant="ghost" size="sm" onClick={() => setAsking("tags")}>
-          <Icon name="sell" style={{ fontSize: 15 }} /> Tags
-        </Button>
       </div>}
 
       <TargetDialog
@@ -157,7 +154,6 @@ export function DocumentPlacesPanel({ documentId, title }: { documentId: string;
         }}
       />
       {asking === "share" && <LibraryShareDialog documentId={documentId} title={title} open onOpenChange={(o) => !o && setAsking(null)} />}
-      {asking === "tags" && <TagsDialog documentId={documentId} open onOpenChange={(o) => !o && setAsking(null)} onChanged={() => void refresh()} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./mvp-fixtures";
 
 /**
  * Plan 21 S16: the audit trail on screen. An administrator sees the newest entries with names, narrows them to
@@ -17,6 +17,7 @@ test("the audit trail can be read, narrowed and checked from Admin", async ({ pa
   expect((await request.get("/api/audit/log", { headers: { "X-Member-Id": partner.member_id } })).status()).toBe(403);
   const refused = (await (await request.get("/api/audit/log?outcome=denied&limit=5", { headers })).json()) as Log;
 
+  await page.setExtraHTTPHeaders({ "X-Member-Id": admin.member_id });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), admin.member_id);
   await page.goto("/ui/admin");
   await page.getByTestId("admin-tab-audit").click();

@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Browser } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Browser } from "./mvp-fixtures";
 
 /**
  * Plan 21 S11b: a matter made view-only takes Download away from people who can only read it; and Risk can
@@ -10,6 +10,7 @@ type Setting = { key: string; value: unknown; changed: boolean };
 
 async function as(browser: Browser, member: string) {
   const ctx = await browser.newContext();
+  await ctx.setExtraHTTPHeaders({ "X-Member-Id": member });
   await ctx.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
   return { ctx, page: await ctx.newPage() };
 }

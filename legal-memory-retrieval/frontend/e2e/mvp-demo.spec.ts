@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "./mvp-fixtures";
 
 /**
  * Plan 24: the screens a firm demo walks through. Expected values are read from the API at test time.
@@ -17,6 +17,7 @@ async function users(request: APIRequestContext) {
 }
 
 async function as(page: Page, member: string) {
+  await page.setExtraHTTPHeaders({ "X-Member-Id": member });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
 }
 

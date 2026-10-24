@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "./mvp-fixtures";
 
 /**
  * Plan 21 S15: a lawyer shares a document through a link; someone with no account opens it and can read but
@@ -52,6 +52,7 @@ test("a document is shared by link, read by someone with no account, and the lin
   const s = await setup(request);
   try {
     const mine = await browser.newContext();
+    await mine.setExtraHTTPHeaders({ "X-Member-Id": s.partner });
     await mine.addInitScript((id) => localStorage.setItem("precentis.persona", id), s.partner);
     const page = await mine.newPage();
     await page.goto(`/ui/documents/${s.documentId}`);
@@ -100,6 +101,7 @@ test("files requested from outside the firm arrive in the matter", async ({ brow
   const s = await setup(request);
   try {
     const mine = await browser.newContext();
+    await mine.setExtraHTTPHeaders({ "X-Member-Id": s.partner });
     await mine.addInitScript((id) => localStorage.setItem("precentis.persona", id), s.partner);
     const page = await mine.newPage();
     await page.goto(`/ui/matters/${s.matter.matter_id}?tab=access`);

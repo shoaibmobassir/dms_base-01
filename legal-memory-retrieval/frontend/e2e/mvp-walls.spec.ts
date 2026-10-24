@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Browser } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Browser } from "./mvp-fixtures";
 
 /**
  * Plan 21 S11c: lifting a screen takes two people (the MVP default): the first asks from the matter's Access
@@ -11,6 +11,7 @@ type Setting = { key: string; value: unknown; changed: boolean };
 
 async function as(browser: Browser, member: string) {
   const ctx = await browser.newContext();
+  await ctx.setExtraHTTPHeaders({ "X-Member-Id": member });
   await ctx.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
   return { ctx, page: await ctx.newPage() };
 }
@@ -59,7 +60,8 @@ test("a screen is lifted by two people, and the access report shows who touched 
     // First person: asks, with a reason, from the matter's Access tab.
     const first = await as(browser, admin.member_id);
     await first.page.goto(`/ui/matters/${matter.matter_id}?tab=access`);
-    await first.page.getByTestId("access-screen-lift").click();
+    await first.page.getByRole("listitem").filter({ hasText: colleague.name }).filter({ hasText: "E2E conflict" })
+      .getByTestId("access-screen-lift").click();
     await first.page.getByTestId("reason-input").fill("Conflict resolved");
     await first.page.getByTestId("confirm-accept").click();
     await expect(first.page.getByTestId("access-screen-pending")).toBeVisible();

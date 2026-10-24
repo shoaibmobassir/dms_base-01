@@ -27,7 +27,7 @@ export function classText(t?: string | null): string {
 /** A version's state in a lawyer's words ("developing" is the system's word for a draft being worked on). */
 export function versionStateText(state?: string | null): string | null {
   if (!state) return null;
-  const words: Record<string, string> = { developing: "being worked on", draft: "draft", final: "final", official: "official", superseded: "replaced by a later version" };
+  const words: Record<string, string> = { developing: "being worked on", draft: "draft", final: "final", executed: "executed", official: "official", superseded: "replaced by a later version" };
   return words[state.toLowerCase()] ?? state.toLowerCase();
 }
 

@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Browser } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Browser } from "./mvp-fixtures";
 
 /**
  * Plan 23, pile 1, as the screens show it: notes on a matter and its documents as one zip; a client's
@@ -30,6 +30,7 @@ async function setting(request: APIRequestContext, admin: string, key: string, v
 
 async function as(browser: Browser, member: string) {
   const ctx = await browser.newContext();
+  await ctx.setExtraHTTPHeaders({ "X-Member-Id": member });
   await ctx.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
   return { ctx, page: await ctx.newPage() };
 }

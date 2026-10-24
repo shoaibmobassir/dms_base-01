@@ -1,5 +1,5 @@
 import { crc32 } from "node:zlib";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./mvp-fixtures";
 
 /**
  * Plan 21 S15b: an administrator brings an old archive in. The plan matches a folder to its matter by the
@@ -66,6 +66,7 @@ test("an old archive is planned, then filed into the matter its folder names", a
       [`Old files/Unsorted scans/e2e-orphan-${stamp}.txt`]: `E2E orphan ${stamp}`,
     });
 
+    await page.setExtraHTTPHeaders({ "X-Member-Id": admin.member_id });
     await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), admin.member_id);
     await page.goto("/ui/admin");
     await page.getByTestId("admin-tab-import").click();

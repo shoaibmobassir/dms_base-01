@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Browser } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Browser } from "./mvp-fixtures";
 
 /**
  * Plan 21 S14: a document declared a record cannot be changed; a matter under a legal hold says so and refuses
@@ -11,6 +11,7 @@ type Setting = { key: string; value: unknown; changed: boolean };
 
 async function as(browser: Browser, member: string) {
   const ctx = await browser.newContext();
+  await ctx.setExtraHTTPHeaders({ "X-Member-Id": member });
   await ctx.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
   const page = await ctx.newPage();
   return { ctx, page };

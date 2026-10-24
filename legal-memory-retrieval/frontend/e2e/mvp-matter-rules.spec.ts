@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Browser } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Browser } from "./mvp-fixtures";
 
 /**
  * Plan 21 S8b: who can do what to a matter, as the page shows it. A colleague who can only read sees no
@@ -52,6 +52,7 @@ async function newMatter(request: APIRequestContext, partner: string, label: str
 
 async function as(browser: Browser, member: string) {
   const ctx = await browser.newContext();
+  await ctx.setExtraHTTPHeaders({ "X-Member-Id": member });
   await ctx.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
   return { ctx, page: await ctx.newPage() };
 }

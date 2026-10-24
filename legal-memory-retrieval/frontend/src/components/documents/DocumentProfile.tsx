@@ -4,12 +4,16 @@ import { apiFetch } from "@/api/client";
 import { firmError } from "@/api/firm";
 import { useLookups } from "@/api/firmConfig";
 import { useProfileFields, type ProfileSection } from "@/api/profileFields";
+import { useCheckout } from "@/api/checkout";
+import { useDocumentPlaces } from "@/api/workspaces";
 import type { DocumentDetail } from "@/api/types";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, fieldControl } from "@/components/common/Field";
-import { SectionLabel } from "@/components/common/primitives";
+import { Chip, SectionLabel } from "@/components/common/primitives";
 import { ProfileCard, ProfileForm, tidyProfile, type ProfileValues } from "@/components/profile/ProfileFields";
+import { TagsDialog } from "@/components/workbench/dialogs";
 import { useApp } from "@/context/AppContext";
 import { formatDate, classText } from "@/lib/format";
 
@@ -59,6 +63,11 @@ export function StatusSelect({ value, onChange, id, allowEmpty, testId }: { valu
 /** The document's profile in its Info panel: the core facts, the profile fields that have a value, and an edit dialog. */
 export function DocumentProfilePanel({ doc, canEdit = true }: { doc: DocumentDetail; canEdit?: boolean }) {
   const [editing, setEditing] = useState(false);
+  const [tagging, setTagging] = useState(false);
+  const places = useDocumentPlaces(doc.document_id);
+  const checkout = useCheckout(doc.document_id);
+  const mayTag = canEdit && !!places.data && places.data.my_level !== "read" &&
+    !!checkout.data?.can_edit && !checkout.data.oversight;
   const sections = doc.profile_sections ?? [];
   return (
     <div className="space-y-4" data-testid="document-profile">
@@ -82,8 +91,27 @@ export function DocumentProfilePanel({ doc, canEdit = true }: { doc: DocumentDet
           <dd>{doc.author_name || "—"}</dd>
         </dl>
       </div>
+      {places.data && (
+        <div data-testid="document-profile-tags">
+          <SectionLabel right={mayTag ? (
+            <button type="button" className="text-xs font-semibold text-wine hover:underline"
+              onClick={() => setTagging(true)} data-testid="document-profile-manage-tags">
+              {places.data.tags.user.length ? "Manage tags" : "Add tags"}
+            </button>
+          ) : undefined}>Tags</SectionLabel>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {places.data.tags.user.length
+              ? places.data.tags.user.map((tag) => (
+                <Link key={tag} to={`/documents?q=${encodeURIComponent(`tag:${tag}`)}`} title={`Find every document tagged ${tag}`} data-testid="document-profile-tag">
+                  <Chip tone="accent">#{tag}</Chip>
+                </Link>))
+              : <p className="text-xs text-muted-foreground">No custom tags yet.</p>}
+          </div>
+        </div>
+      )}
       {sections.some((s) => s.fields.some((f) => f.value !== null && f.value !== undefined)) && <ProfileCard sections={sections} testId="document-details" />}
       {editing && <DocumentProfileDialog doc={doc} sections={sections} onClose={() => setEditing(false)} />}
+      {tagging && <TagsDialog documentId={doc.document_id} open onOpenChange={(open) => !open && setTagging(false)} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./mvp-fixtures";
 
 /**
  * Plan 21 S14: follow a matter; when a colleague adds a document there it shows under Updates with a count
@@ -34,6 +34,7 @@ test("following a matter brings its news to Updates", async ({ page, request }) 
     matterId = ((await made.json()) as { matter_id: string }).matter_id;
     const countBefore = ((await (await request.get("/api/me/feed/summary", { headers })).json()) as { new: number; waiting: number });
 
+    await page.setExtraHTTPHeaders({ "X-Member-Id": partner.member_id });
     await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), partner.member_id);
     await page.goto(`/ui/matters/${matterId}`);
     await page.getByTestId("follow-matter").click();

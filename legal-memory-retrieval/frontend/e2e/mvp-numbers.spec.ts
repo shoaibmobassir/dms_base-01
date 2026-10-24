@@ -1,11 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./mvp-fixtures";
 
 /** Plan 21 S3: every document shows its permanent number, and typing a number opens the document. */
 
 type Doc = { document_id: string; doc_number: number; title: string };
 
 async function firstMember(page: Page): Promise<string> {
-  const people = (await (await page.request.get("/api/people?limit=50")).json()) as { items: { member_id: string }[] };
+  const people = (await (await page.request.get("/api/people?limit=50", {
+    headers: { "X-Member-Id": process.env.E2E_DEV_MEMBER ?? "MEM-00011" },
+  })).json()) as { items: { member_id: string }[] };
   return people.items[0].member_id;
 }
 
@@ -19,6 +21,7 @@ async function someDocument(page: Page, memberId: string): Promise<Doc> {
 
 test("a document shows its number, and the list has a number column", async ({ page }) => {
   const member = await firstMember(page);
+  await page.setExtraHTTPHeaders({ "X-Member-Id": member });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
   const doc = await someDocument(page, member);
 
@@ -31,6 +34,7 @@ test("a document shows its number, and the list has a number column", async ({ p
 
 test("typing a document number in the command palette opens that document", async ({ page }) => {
   const member = await firstMember(page);
+  await page.setExtraHTTPHeaders({ "X-Member-Id": member });
   await page.addInitScript((id) => localStorage.setItem("precentis.persona", id), member);
   const doc = await someDocument(page, member);
 
