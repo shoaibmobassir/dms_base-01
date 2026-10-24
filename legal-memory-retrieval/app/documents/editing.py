@@ -28,6 +28,7 @@ import re
 import logging
 import secrets
 from app.storage.tenant import current_tenant
+from app.documents.version_state import sync_version_state
 from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -567,6 +568,7 @@ def _create(conn, doc: dict, member_id: str | None, *, text: str, note: str, ori
     )
     if mime:
         conn.execute("UPDATE documents SET mime_type = %s WHERE document_id = %s", (mime, doc["document_id"]))
+    sync_version_state(conn, doc["document_id"])
     conn.commit()
     sync_page_count(version["version_id"])
     _index_vectors(conn, doc["document_id"], version["version_id"])
@@ -1485,10 +1487,10 @@ def purge_version(conn, document_id: str, member_id: str | None, version_id: str
             pass
         conn.execute("DELETE FROM blobs WHERE storage_uri = %s", (u,))
     if removed:
-        from app.documents.pdf_render import _cache_dir
+        from app.documents.pdf_render import forget
 
         for d in digests:
-            (_cache_dir() / f"{d}.pdf").unlink(missing_ok=True)
+            forget(d)
     conn.commit()
     for k in [k for k in _BLAME_CACHE if k[0] == document_id]:
         _BLAME_CACHE.pop(k, None)

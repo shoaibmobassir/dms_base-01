@@ -40,10 +40,39 @@ def converter_path() -> str | None:
     return _MAC_APP_BINARY if Path(_MAC_APP_BINARY).is_file() else None
 
 
-def _cache_dir() -> Path:
-    path = Path(settings.object_store_root) / "render_cache"
-    path.mkdir(parents=True, exist_ok=True)
-    return path
+def _cache_key(digest: str) -> str:
+    # In the object store, so a preview made by an ingest worker is found by every API host (on the local store this
+    # is the same render_cache folder as before).
+    return f"render_cache/{digest}.pdf"
+
+
+def _cached(digest: str) -> bytes | None:
+    from app.storage.object_store import get_object_store
+
+    store = get_object_store()
+    try:
+        return store.get(_cache_key(digest)) if store.exists(_cache_key(digest)) else None
+    except Exception:  # noqa: BLE001 — a cache miss, not an error
+        return None
+
+
+def forget(digest: str) -> None:
+    """Drop the cached preview of a file that has been purged: its pages must not outlive it."""
+    from app.storage.object_store import get_object_store
+
+    try:
+        get_object_store().delete(_cache_key(digest))
+    except FileNotFoundError:
+        pass
+
+
+def _remember(digest: str, pdf: bytes) -> None:
+    from app.storage.object_store import get_object_store
+
+    try:
+        get_object_store().put(_cache_key(digest), pdf, content_type=PDF_MIME)
+    except Exception:  # noqa: BLE001 — the preview is still returned; the next view converts again
+        pass
 
 
 def _is_pdf(data: bytes, mime: str | None, filename: str) -> bool:
@@ -74,14 +103,14 @@ def to_pdf(data: bytes, mime: str | None, filename: str) -> bytes:
         raise RenderUnavailable(f"{suffix or 'This file type'} cannot be shown as pages.")
 
     digest = hashlib.sha256(data).hexdigest()
-    cached = _cache_dir() / f"{digest}.pdf"
-    if cached.is_file():
-        return cached.read_bytes()
+    cached = _cached(digest)
+    if cached is not None:
+        return cached
 
     if settings.gotenberg_url:
         pdf = _gotenberg(data, suffix)
         if pdf is not None:
-            cached.write_bytes(pdf)
+            _remember(digest, pdf)
             return pdf
 
     binary = converter_path()
@@ -115,5 +144,5 @@ def to_pdf(data: bytes, mime: str | None, filename: str) -> bytes:
             raise RenderUnavailable("The document could not be converted for viewing.")
         pdf = produced.read_bytes()
 
-    cached.write_bytes(pdf)
+    _remember(digest, pdf)
     return pdf

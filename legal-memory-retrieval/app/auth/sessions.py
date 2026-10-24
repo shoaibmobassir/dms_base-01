@@ -69,7 +69,7 @@ def create(response: Response, member_id: str, *, subject: str | None, ip: str |
 
 def set_cookies(response: Response, token: str, csrf: str) -> None:
     max_age = settings.session_ttl_hours * 3600
-    secure = settings.session_cookie_secure
+    secure = settings.cookies_secure
     # Lax (not Strict): the IdP redirect back to /api/auth/callback is a cross-site
     # top-level navigation and must carry the cookie on the following SPA load.
     response.set_cookie(SESSION_COOKIE, token, max_age=max_age, httponly=True, secure=secure, samesite="lax", path="/")

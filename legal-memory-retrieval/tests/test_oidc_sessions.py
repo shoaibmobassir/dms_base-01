@@ -249,3 +249,17 @@ def test_sign_in_audited(idp):
             "SELECT * FROM audit_events WHERE action = 'auth.sign_in' AND seq > %s ORDER BY seq DESC LIMIT 1", (before,)
         ).fetchone()
     assert row["member_id"] == "MEM-00001" and row["outcome"] == "success"
+
+
+def test_session_cookie_secure_is_automatic_unless_plain_http_localhost():
+    """Safari refuses a Secure cookie on http://localhost, so a local sign-in could never complete; every real
+    (https) address keeps the flag, and an explicit true/false still wins."""
+    from app.config import Settings
+
+    assert Settings(public_base_url="https://firm.example").cookies_secure is True
+    assert Settings(public_base_url="http://localhost:8000").cookies_secure is False
+    assert Settings(public_base_url="http://127.0.0.1:8000").cookies_secure is False
+    assert Settings(public_base_url="http://localhost:8000", session_cookie_secure=True).cookies_secure is True
+    assert Settings(public_base_url="https://firm.example", session_cookie_secure=False).cookies_secure is False
+    # a production configuration is judged on the effective value
+    assert not any("SESSION_COOKIE_SECURE" in p for p in Settings(public_base_url="https://firm.example").production_problems())

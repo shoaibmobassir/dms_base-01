@@ -46,7 +46,9 @@ class Settings(BaseSettings):
     # Browser sessions: absolute lifetime and idle timeout.
     session_ttl_hours: int = 12
     session_idle_minutes: int = 60
-    session_cookie_secure: bool = True  # False only for http://localhost development
+    # None: automatic. Secure, except when the site's own address is plain-http localhost, where Safari refuses a
+    # Secure cookie and a sign-in could never complete. True / False force it (production checks the effective value).
+    session_cookie_secure: bool | None = None
     # Lawyers sign in with OIDC; pasting an API key into the SPA is a development aid.
     allow_api_key_browser_login: bool = True
 
@@ -64,6 +66,10 @@ class Settings(BaseSettings):
     # queue:  the API only enqueues; `python -m app.workers.ingest` processes them
     ingest_mode: str = "inline"
     ingest_stale_minutes: int = 30  # a running batch with no heartbeat this long is reclaimed
+    ingest_heartbeat_seconds: int = 30  # a worker refreshes its claim this often while it works, even inside one long file
+    ingest_max_attempts: int = 3  # claims before a batch that keeps killing its worker is held as failed (dead letter)
+    ingest_interactive_files: int = 5  # batches this small (a lawyer's upload) are claimed before bulk imports
+    ingest_prerender: bool = True  # the worker makes the page preview of Word/PowerPoint/Excel files as it indexes them
     # off | clamd  (ClamAV daemon over TCP; GPL service — needs legal sign-off to enable)
     malware_scanner: str = "off"
     clamd_host: str = "localhost"
@@ -225,6 +231,14 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
+    @property
+    def cookies_secure(self) -> bool:
+        """Whether sign-in cookies carry the Secure flag (see ``session_cookie_secure``)."""
+        if self.session_cookie_secure is not None:
+            return self.session_cookie_secure
+        base = self.public_base_url.lower()
+        return not (base.startswith("http://localhost") or base.startswith("http://127.0.0.1"))
+
     def production_problems(self) -> list[str]:
         """Settings that are unsafe outside local development."""
         problems = []
@@ -260,7 +274,7 @@ class Settings(BaseSettings):
         # A deployment-wide provider is optional: each firm can bring its own (Admin -> Sign-in) or use passwords.
         if self.allow_api_key_browser_login:
             problems.append("ALLOW_API_KEY_BROWSER_LOGIN must be false (API keys are for service callers)")
-        if not self.session_cookie_secure:
+        if not self.cookies_secure:
             problems.append("SESSION_COOKIE_SECURE must be true")
         if self.ingest_mode != "queue":
             problems.append("INGEST_MODE must be 'queue' (parsing and embedding off the API process)")

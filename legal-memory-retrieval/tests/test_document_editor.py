@@ -414,3 +414,41 @@ def test_formatting_ops_are_validated(client, doc, people):
     assert _save(client, doc, people["editor"], base, bad_runs).status_code == 422
     assert _save(client, doc, people["editor"], base, [{"op": "format", "pid": 3}]).status_code == 422
     assert _save(client, doc, people["editor"], base, [{"op": "format", "pid": 3, "style": "No Such Style"}]).status_code == 422
+
+
+def _version_states(doc_id: str) -> list[tuple[int, str]]:
+    with connect() as conn:
+        return [(r["version_number"], r["version_status"]) for r in conn.execute(
+            "SELECT version_number, version_status FROM document_versions WHERE document_id = %s ORDER BY version_number",
+            (doc_id,))]
+
+
+def test_versions_say_what_the_documents_status_says(client, doc, people):
+    """Plan 33: an Executed document holds an executed version; a later version replaces the earlier ones."""
+    h = as_member(people["editor"])
+    assert _version_states(doc) == [(1, "draft")]
+
+    r = client.patch(f"/api/documents/{doc}/profile", headers=h, json={"changes": {"status": "Executed"}})
+    assert r.status_code == 200, r.text
+    assert _version_states(doc) == [(1, "executed")]
+
+    base = _model(client, doc, people["editor"])["base_version_id"]
+    r = client.post(f"/api/editor/documents/{doc}/versions", headers=as_member(people["editor2"]),
+                    files={"file": ("amendment.docx", _docx(), "application/octet-stream")},
+                    data={"base_version_id": base, "note": "Amendment no. 1"})
+    assert r.status_code == 201, r.text
+    # the new current version follows the document (Executed), the first is a replaced one
+    assert _version_states(doc) == [(1, "superseded"), (2, "executed")]
+
+    r = client.patch(f"/api/documents/{doc}/profile", headers=h, json={"changes": {"status": "Draft"}})
+    assert r.status_code == 200, r.text
+    assert _version_states(doc) == [(1, "superseded"), (2, "draft")]  # moved back to Draft: a draft again
+
+
+def test_a_draft_documents_new_version_is_being_worked_on(client, doc, people):
+    base = _model(client, doc, people["editor"])["base_version_id"]
+    r = client.post(f"/api/editor/documents/{doc}/versions", headers=as_member(people["editor"]),
+                    files={"file": ("second draft.docx", _docx(), "application/octet-stream")},
+                    data={"base_version_id": base, "note": "Second draft"})
+    assert r.status_code == 201, r.text
+    assert _version_states(doc) == [(1, "superseded"), (2, "developing")]

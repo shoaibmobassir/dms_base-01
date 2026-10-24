@@ -309,6 +309,68 @@ def test_worker_leaves_live_batches_alone(client, walls: list[Wall]):
     assert worker.run_once() != bid
 
 
+def test_worker_holds_a_poison_batch_as_failed(client, walls: list[Wall]):
+    """A batch whose worker died on it every time is not claimed again: it is held as failed, with a reason."""
+    from app.db.connection import connect
+    from app.workers import ingest as worker
+
+    w = walls[0]
+    bid = _upload(client, w.matter_id, w.insider, [("poison.txt", b"poison " + uuid.uuid4().hex.encode())]).json()["batch_id"]
+    with connect() as conn:
+        conn.execute("UPDATE upload_batches SET status = 'running', attempts = %s, updated_at = now() - interval '1 hour' "
+                     "WHERE batch_id = %s", (settings.ingest_max_attempts, bid))
+        conn.commit()
+    _drain_queue_except(bid)
+    assert worker.run_once() != bid
+    batch = client.get(f"/api/uploads/batches/{bid}", headers=as_member(w.insider)).json()["batch"]
+    assert batch["status"] == "failed"
+    assert "attempts" in (batch.get("error_summary") or "")
+
+
+def test_a_lawyers_upload_is_claimed_before_a_bulk_import(client, walls: list[Wall]):
+    from app.db.connection import connect
+    from app.workers import ingest as worker
+
+    w = walls[0]
+    bulk = _upload(client, w.matter_id, w.insider, [(f"bulk-{i}.txt", f"bulk {i} {uuid.uuid4().hex}".encode()) for i in range(6)]).json()["batch_id"]
+    one = _upload(client, w.matter_id, w.insider, [("one.txt", b"one " + uuid.uuid4().hex.encode())]).json()["batch_id"]
+    worker.enqueue(bulk)
+    worker.enqueue(one)
+    with connect() as conn:  # the bulk import was queued first
+        conn.execute("UPDATE upload_batches SET created_at = now() - interval '1 hour' WHERE batch_id = %s", (bulk,))
+        conn.execute("UPDATE upload_batches SET status = 'pending' WHERE status = 'queued' AND batch_id NOT IN (%s, %s)", (bulk, one))
+        conn.commit()
+        prio = {r["batch_id"]: r["priority"] for r in conn.execute(
+            "SELECT batch_id, priority FROM upload_batches WHERE batch_id IN (%s, %s)", (bulk, one))}
+    assert prio == {bulk: 0, one: 1}
+    assert worker.run_once() == one
+    assert worker.run_once() == bulk
+    for bid in (one, bulk):
+        _delete_documents(client.get(f"/api/uploads/batches/{bid}", headers=as_member(w.insider)).json()["batch"])
+
+
+def test_heartbeat_keeps_a_long_batch_claimed(client, walls: list[Wall], monkeypatch):
+    import time
+
+    from app.db.connection import connect
+    from app.workers import ingest as worker
+
+    w = walls[0]
+    bid = _upload(client, w.matter_id, w.insider, [("long.txt", b"long " + uuid.uuid4().hex.encode())]).json()["batch_id"]
+    with connect() as conn:
+        conn.execute("UPDATE upload_batches SET status = 'running', updated_at = now() - interval '1 hour' WHERE batch_id = %s", (bid,))
+        conn.commit()
+    monkeypatch.setattr(settings, "ingest_heartbeat_seconds", 0.2)
+    with worker._heartbeat(bid):
+        time.sleep(0.6)  # one long file
+    with connect() as conn:
+        fresh = conn.execute("SELECT updated_at > now() - interval '1 minute' AS ok FROM upload_batches WHERE batch_id = %s",
+                             (bid,)).fetchone()["ok"]
+        conn.execute("UPDATE upload_batches SET status = 'pending' WHERE batch_id = %s", (bid,))
+        conn.commit()
+    assert fresh
+
+
 def test_production_requires_queue_mode():
     from app.config import Settings
 

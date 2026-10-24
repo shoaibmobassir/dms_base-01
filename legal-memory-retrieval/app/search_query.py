@@ -24,6 +24,7 @@ DOCUMENT_OPERATORS: dict[str, tuple[str, str]] = {
     "title": ("Words in the name only", "title:lease"),
     "folder": ("Folder", "folder:pleadings"),
     "ext": ("File type", "ext:pdf"),
+    "tag": ("A tag someone put on the document", "tag:closing"),
     "before": ("Dated before", "before:2026-04-01"),
     "after": ("Dated on or after", "after:2026-01-01"),
     "date": ("Dated on a day, in a month or in a year", "date:2026-03"),
@@ -225,6 +226,10 @@ def document_clauses(p: Parsed, params: dict, d: str = "d", m: str = "m") -> lis
                     continue
                 params[f"sq_{tag}"] = nums
                 clause = f"{d}.doc_number = ANY(%(sq_{tag})s)"
+            elif name == "tag":
+                params[f"sq_{tag}"] = [v.lstrip("#").strip().lower() for v in values]
+                clause = (f"EXISTS (SELECT 1 FROM document_tags dt WHERE dt.document_id = {d}.document_id "
+                          f"AND lower(dt.tag) = ANY(%(sq_{tag})s))")
             elif name == "ext":
                 params[f"sq_{tag}"] = [f"%.{v.lstrip('.').lower()}" for v in values]
                 clause = (f"(lower({d}.title) LIKE ANY(%(sq_{tag})s) OR EXISTS (SELECT 1 FROM document_versions sv "

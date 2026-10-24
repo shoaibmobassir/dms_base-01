@@ -200,3 +200,25 @@ def test_matter_filters_and_the_operator_list(client, space):
     assert {o["operator"] for o in ops["operators"]} >= {"type", "status", "author", "matter", "before", "after", "is"}
     assert all(o["example"] and o["filters"] for o in ops["operators"]) and len(ops["words"]) == 4
     assert client.get("/api/search/operators?kind=matter", headers=lead).json()["kind"] == "matter"
+
+
+def test_tag_operator_finds_documents_across_the_firm_by_a_tag_a_person_added(client, space):
+    """Plan 33: a tag someone puts on a document can be searched for, with tag: in the documents search box."""
+    from app.db.connection import connect
+
+    tag = f"zq{space['tag']}"
+    label = f"closing{space['tag']}"
+    with connect() as conn:
+        conn.execute("INSERT INTO document_tags (document_id, tag, created_by) VALUES (%s, %s, %s)", (space["lease"], label, space["lead"]))
+        conn.execute("INSERT INTO document_tags (document_id, tag, created_by) VALUES (%s, %s, %s)", (space["order"], label, space["lead"]))
+        conn.commit()
+    try:
+        assert _found(client, space, f"{tag} tag:{label}") == {"lease", "order"}
+        assert _found(client, space, f"{tag} tag:#{label.upper()}") == {"lease", "order"}      # case and a leading # do not matter
+        assert _found(client, space, f"{tag} tag:{label} status:final type:order") == {"order"}  # combines with other filters
+        assert _found(client, space, f"{tag} -tag:{label}") == {"notice", "memo"}
+        assert _found(client, space, f"{tag} tag:no-such-tag-{space['tag']}") == set()
+    finally:
+        with connect() as conn:
+            conn.execute("DELETE FROM document_tags WHERE tag = %s", (label,))
+            conn.commit()

@@ -22,6 +22,7 @@ from app.config import settings
 from app.storage.tenant import current_tenant
 from app.db.connection import connect
 from app.documents import create_version
+from app.documents.version_state import sync_version_state
 from app.ingest.extractors.dispatch import extract_from_bytes
 from app.ingest.jobs import complete_job, create_job, mark_item, register_items
 from app.ingest.upload_policy import ScannedFile, UploadRejected, hash_and_measure, scan_for_malware
@@ -449,6 +450,7 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
             if said_status:
                 with connect() as conn:
                     conn.execute("UPDATE documents SET status = %s WHERE document_id = %s", (said_status, doc_id))
+                    sync_version_state(conn, doc_id)
                     conn.commit()
 
             with connect() as conn:

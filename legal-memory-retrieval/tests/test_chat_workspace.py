@@ -125,7 +125,8 @@ def test_render_without_converter_is_unavailable(monkeypatch, tmp_path):
     import app.documents.pdf_render as render
 
     monkeypatch.setattr(render, "converter_path", lambda: None)
-    monkeypatch.setattr(render, "_cache_dir", lambda: tmp_path)
+    monkeypatch.setattr(render, "_cached", lambda digest: None)
+    monkeypatch.setattr(render, "_remember", lambda digest, pdf: None)
     with pytest.raises(RenderUnavailable):
         to_pdf(b"PK\x03\x04docx-bytes", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "a.docx")
 

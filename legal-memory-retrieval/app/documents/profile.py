@@ -13,6 +13,7 @@ from typing import Any
 
 from app.audit import events as audit
 from app.documents.editing import record_event
+from app.documents.version_state import sync_version_state
 from app.firm import FirmError, emit, guard, lookups, one, profile_fields
 from app.workspaces import require_document
 
@@ -185,6 +186,8 @@ def _apply(conn, actor: str | None, doc_id: str, changes: dict[str, Any]) -> tup
     sets = [f"{k} = %({k})s" for k in core] + (["profile = %(profile_json)s::jsonb"] if new_profile is not None else [])
     conn.execute(f"UPDATE documents SET {', '.join(sets)}, updated_at = now() WHERE document_id = %(doc_id)s",
                  {**core, "doc_id": doc_id, "profile_json": profile_fields.to_json(new_profile or {})})
+    if "status" in core:
+        sync_version_state(conn, doc_id)
     diff: dict[str, dict] = {k: {"from": before[k], "to": v} for k, v in core.items()}
     if new_profile is not None:
         old = before["profile"] or {}
