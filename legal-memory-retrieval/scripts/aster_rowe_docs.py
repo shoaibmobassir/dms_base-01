@@ -13,6 +13,8 @@ import random
 from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
+import legal_docs as L
+import legal_packs
 from dummy_firm_docs import docx_bytes, eml_bytes, review_docx, schedule_csv, xlsx_bytes
 
 if TYPE_CHECKING:
@@ -58,195 +60,176 @@ def _narrative(spec: MatterSpec, params: dict) -> list[str]:
     ]
 
 
-def matter_document_pack(spec: MatterSpec, *, rng: random.Random | None = None) -> list[tuple]:
-    """Return list of (filename, mime, bytes, folder, doc_date) up to spec.doc_count."""
-    rng = rng or random.Random(spec.index + 42)
-    n = spec.doc_count
-    if n <= 0:
-        return []
+# Where each pinned fact lives in a real file: the document a lawyer would open to find it (plan 33 §5).
+FACT_DOCUMENTS: dict[str, dict[str, str]] = {
+    "financing": {"consideration": "Share subscription agreement", "indemnity_cap_pct": "Indemnity letter",
+                  "closing_date": "Completion timetable", "governing_law": "Shareholders' agreement",
+                  "clause_no": "Disclosure letter"},
+    "fund_formation": {"fund_category": "Private placement memorandum", "first_close": "First closing notice",
+                       "target_size": "Limited partnership agreement", "governing_law": "Investment management agreement",
+                       "regulator": "Registration application"},
+    "commercial_arbitration": {"claim_amount": "Statement of claim", "currency": "Quantum expert report",
+                               "seat": "Notice of arbitration", "rules": "Terms of reference",
+                               "hearing_date": "Procedural order no. 2"},
+    "court_claim": {"claim_amount": "Particulars of claim", "currency": "Schedule of loss", "forum": "Claim form",
+                    "cause_of_action": "Counsel's advice on merits", "filing_date": "Notice of issue"},
+    "regulatory_inquiry": {"regulator": "Response to information request", "reference_no": "Regulator's notice",
+                           "response_deadline": "Extension request", "exposure": "Exposure assessment",
+                           "currency": "Remediation plan"},
+    "employment": {"employee_role": "Contract of employment", "notice_months": "Termination letter",
+                   "settlement_band": "Settlement agreement", "currency": "Settlement calculation",
+                   "forum": "Response to tribunal claim"},
+    "acquisition": {"consideration": "Share purchase agreement", "indemnity_cap_pct": "Tax deed",
+                    "closing_date": "Completion timetable", "governing_law": "Transitional services agreement",
+                    "earnout": "Earn-out schedule"},
+    "joint_venture": {"jv_share_pct": "Joint venture agreement", "capital_commit": "Funding agreement",
+                      "currency": "Business plan", "governing_law": "Shareholders' agreement",
+                      "deadlock_forum": "Deadlock resolution protocol"},
+    "sanctions_advice": {"regime": "Sanctions opinion", "licence_needed": "Licence application",
+                         "exposure": "Exposure memorandum", "currency": "Transaction screening report",
+                         "opinion_date": "Board briefing note"},
+    "insolvency": {"claim_amount": "Statutory demand", "currency": "Proof of debt", "forum": "Winding-up petition",
+                   "petition_date": "Witness statement in support of petition", "moratorium": "Restructuring plan"},
+    "ip_licence": {"royalty_pct": "Licence agreement", "territory": "Territory schedule", "term_years": "Licence term sheet",
+                   "governing_law": "Technology transfer agreement", "field_of_use": "Field-of-use side letter"},
+    "internal_investigation": {"allegation": "Scoping memorandum", "scope_start": "Investigation engagement letter",
+                               "interview_count": "Interview log", "privilege_holder": "Privilege protocol",
+                               "status_note": "Report to the audit committee"},
+}
+_TEMPLATE_OF = {"financing": "TRANSACTION", "fund_formation": "ADVISORY", "commercial_arbitration": "ARBITRATION",
+                "court_claim": "LITIGATION", "regulatory_inquiry": "ADVISORY", "employment": "ADVISORY",
+                "acquisition": "TRANSACTION", "joint_venture": "TRANSACTION", "sanctions_advice": "ADVISORY",
+                "insolvency": "LITIGATION", "ip_licence": "TRANSACTION", "internal_investigation": "ADVISORY"}
+_CLASS_OF = {"agreement": "Contract", "letter": "Correspondence", "memorandum": "Opinion", "opinion": "Opinion",
+             "claim": "Pleading", "petition": "Pleading", "order": "Order / judgment", "report": "Opinion",
+             "statement": "Evidence / exhibit", "notice": "Correspondence", "application": "Written submission"}
 
-    from aster_rowe_content import ARCHETYPES
+
+def fact_document_name(archetype: str, key: str, short: str, *, draft: bool) -> str:
+    """The title of the file that pins ``key`` — the same function names the gold questions' supporting file."""
+    doc = FACT_DOCUMENTS.get(archetype, {}).get(key) or key.replace("_", " ").capitalize()
+    return f"{doc} — {short} ({'draft' if draft else 'execution version'}).docx"
+
+
+def _fact_class(doc: str) -> str:
+    low = doc.lower()
+    return next((v for k, v in _CLASS_OF.items() if k in low), "Note")
+
+
+def _fact_doc(c: L.Ctx, doc: str, key: str, value: str, *, draft: bool) -> bytes:
+    """The document that carries one fact, laid out as that kind of document, the fact in an operative clause."""
+    label = key.replace("_", " ")
+    d = L.Drafter(c, f"{doc}{' — draft' if draft else ''}",
+                  marking=f"DRAFT — {L.long_date(c.when)} — FOR DISCUSSION" if draft else "PRIVILEGED & CONFIDENTIAL")
+    d.center(doc, size=14, after=0)
+    d.center(c.short or c.matter_title, bold=False, caps=False, after=6)
+    d.center("Execution version" if not draft else "Draft for discussion — figures under negotiation",
+             bold=False, caps=False, size=10, after=12)
+    d.table(["Key term", "Agreed position" if not draft else "Current draft"], [
+        ["Client", c.client], ["Counterparty", c.other], [label.capitalize(), value],
+        ["Governing law", c.governing_law]], [5, 11])
+    d.heading("Background", number="1.")
+    for i, f in enumerate(L._facts(c, f"This document records the position on {c.short or c.matter_title}."), 1):
+        d.clause(f"1.{i}", f, level=2)
+    d.heading("Operative terms", number="2.")
+    d.clause("2.1", f"{label.capitalize()}. The {label} is **{value}**.", level=2)
+    d.clause("2.2", "This term is read together with the principal transaction documents; in case of conflict, the "
+                    "execution version of the principal agreement prevails." if not draft else
+                    "This figure remains under negotiation and is subject to partner review and client instructions.",
+             level=2)
+    d.clause("2.3", f"The open points are: {'; '.join(c.issues[:2]) if c.issues else 'none recorded'}.", level=2)
+    d.heading("Status", number="3.")
+    d.clause("3.1", "Agreed for signing." if not draft else "Not for circulation outside the matter team.", level=2)
+    if not draft:
+        d.signatures([(c.client, "Authorised signatory", "Director")])
+    return d.bytes()
+
+
+def matter_document_pack(spec: MatterSpec, *, rng: random.Random | None = None, ref: str | None = None) -> list[tuple]:
+    """(filename, mime, bytes, folder, doc_date, profile) for the matter: the fact-bearing draft/execution pairs the
+    gold questions ask about, the lifecycle documents of a real file, a schedule and a register — no filler."""
+    from aster_rowe_content import ARCHETYPES, PEOPLE as _PEOPLE
 
     arch = ARCHETYPES[spec.archetype]
-    folders = list(arch.get("folders") or (
-        "Intake", "Research", "Drafts", "Correspondence", "Hearings", "Closing",
-    ))
+    folders = list(arch.get("folders") or ("Engagement", "Research", "Drafts", "Correspondence", "Hearings", "Closing"))
     short = _short(spec.title)
-    client = spec.client
-    opposing = spec.opposing or "the counterparty"
     params = spec.params or {}
     draft = spec.draft_params or {}
-    today = date.today()
-    span = 540
-    base = _narrative(spec, params)
-
-    def d_for(i: int) -> date:
-        return today - timedelta(days=(i * 17 + rng.randint(0, 6)) % span)
+    names = {p[0]: p[1] for p in _PEOPLE}
+    lead = names.get(spec.lead, spec.lead)
+    team = [lead] + [names.get(t, t) for t in spec.team]
+    office = next((p[3] for p in _PEOPLE if p[0] == spec.lead), "Mumbai")
+    stage_back = {"Closed": 200, "Archived": 900, "On hold": 60}.get(spec.stage, 0)
+    today = date.today() - timedelta(days=stage_back)
+    c = L.Ctx(firm="Aster Rowe Legal LLP", firm_city=office, client=spec.client, matter_title=spec.title,
+              matter_ref=ref or spec.title[:24], lead=lead, team=team, when=today,
+              opposing=spec.opposing or params.get("counterparty"), forum=spec.forum or params.get("forum"),
+              currency=str(params.get("currency") or spec.currency), amount=spec.claim, our_role=spec.our_role,
+              facts=list(spec.facts or []), issues=list(spec.issues or []),
+              governing_law=str(params.get("governing_law") or "England and Wales"), short=short)
+    junior = c.associate
 
     files: list[tuple] = []
-
-    # --- Fact-bearing draft + execution pairs (gold anchors) ---
     for ki, key in enumerate(arch["fact_keys"]):
-        final_val = params.get(key, "n/a")
-        draft_val = draft.get(key, final_val)
-        draft_name = _support_name(key, short, draft=True)
-        files.append((
-            draft_name, DOCX,
-            docx_bytes(draft_name.replace(".docx", ""), base + [
-                "WORKING DRAFT — figures subject to revision and partner review.",
-                f"Recorded {key.replace('_', ' ')} in this draft: {draft_val}.",
-                "Do not circulate outside the matter team. Compare against the execution set before board papers.",
-                f"Open issues: {'; '.join(spec.issues[:2]) if spec.issues else 'as listed in the matter profile'}.",
-            ]),
-            folders[min(1, len(folders) - 1)], d_for(ki),
-        ))
-        exec_name = _support_name(key, short, draft=False)
-        files.append((
-            exec_name, DOCX,
-            docx_bytes(exec_name.replace(".docx", ""), base + [
-                "EXECUTION SET — agreed figures for filing / signing.",
-                f"The {key.replace('_', ' ')} is: {final_val}.",
-                "Earlier drafts may show different figures; rely on this execution set unless a later amendment is filed.",
-                f"Related facts: {'; '.join((spec.facts or [])[:3])}",
-            ]),
-            folders[-1] if ki == 0 else folders[min(2, len(folders) - 1)], d_for(ki + 10),
-        ))
+        doc = FACT_DOCUMENTS.get(spec.archetype, {}).get(key, key)
+        cls = _fact_class(doc)
+        when_draft = today - timedelta(days=90 - 5 * ki)
+        when_exec = today - timedelta(days=20 - 2 * ki)
+        files.append((fact_document_name(spec.archetype, key, short, draft=True), DOCX,
+                      _fact_doc(L.Ctx(**{**c.__dict__, "when": when_draft}), doc, key, str(draft.get(key, params.get(key, "n/a"))), draft=True),
+                      folders[min(2, len(folders) - 1)], when_draft, {"document_type": cls, "status": "Superseded"}))
+        files.append((fact_document_name(spec.archetype, key, short, draft=False), DOCX,
+                      _fact_doc(L.Ctx(**{**c.__dict__, "when": when_exec}), doc, key, str(params.get(key, "n/a")), draft=False),
+                      folders[-1], when_exec, {"document_type": cls, "status": "Executed" if cls == "Contract" else "Final"}))
 
-    # --- Lifecycle documents tied to archetype folders ---
-    key0 = arch["fact_keys"][0]
-    val0 = params.get(key0)
-    lifecycle = [
-        (folders[0], f"Engagement letter — {short}.docx", [
-            f"We confirm our engagement for {client} on {spec.title}.",
-            f"Scope covers the {spec.archetype.replace('_', ' ')} workstream described in the matter profile.",
-            "Conflicts were cleared on the firm's records before opening.",
-            "Billing and reporting follow the firm's standard engagement terms unless a side letter applies.",
-        ]),
-        (folders[0], f"Conflict clearance note — {short}.docx", [
-            f"Conflict check for {client} versus {opposing}: cleared.",
-            "Screens or opposing-team walls, if any, are recorded separately in the access register.",
-        ]),
-        (folders[min(2, len(folders) - 1)], f"Partner advice — {short}.docx", [
-            f"Partner note on strategy for {spec.title}.",
-            f"Recommended position on {key0.replace('_', ' ')}: {val0}.",
-            "Next steps: align the execution set, update the disclosure pack, and diary the next milestone.",
-        ]),
-        (folders[min(3, len(folders) - 1)] if len(folders) > 3 else folders[-1],
-         f"Letter to client — {short}.docx", [
-            "Dear Client,",
-            f"Please find the current drafts relating to {spec.title}.",
-            f"Kindly confirm the {key0.replace('_', ' ')} of {val0} before we circulate the next mark-up.",
-            "Yours faithfully, Aster Rowe Legal LLP",
-        ]),
-        (folders[min(3, len(folders) - 1)] if len(folders) > 3 else folders[-1],
-         f"Letter to opposing counsel — {short}.docx", [
-            "Dear Colleagues,",
-            f"We act for {client} in {spec.title}.",
-            f"Please address correspondence to the undersigned regarding {opposing}.",
-            "Yours faithfully,",
-        ]),
-        (folders[-1], f"Closing checklist — {short}.docx", [
-            f"Closing / file checklist for {spec.title}.",
-            f"Confirm execution figures, including {key0} = {val0}.",
-            "Board approvals, signatures, post-closing filings, and privilege logs as applicable.",
-        ]),
-        (folders[-1], f"Outcome note — {short}.docx", [
-            f"Matter outcome / status: {spec.stage}.",
-            f"Client: {client}. Counterparty: {opposing}.",
-            *(spec.facts[:4] if spec.facts else [f"Primary figure {key0}: {val0}."]),
-        ]),
-        (folders[min(1, len(folders) - 1)], f"Research memo — {short}.docx", [
-            f"Research for {spec.title} under {params.get('governing_law')}.",
-            "Authorities and statutory references are summarised for the matter team; public sources are cited as public.",
-            *(f"Issue: {i}" for i in (spec.issues or [])[:3]),
-        ]),
-    ]
-    for i, (folder, name, paras) in enumerate(lifecycle):
-        files.append((name, DOCX, docx_bytes(name.replace(".docx", ""), base[:3] + paras),
-                      folder, d_for(20 + i)))
+    if spec.stage == "Pending":
+        intake = [p for p in legal_packs.matter_pack(c, template="X", stage="Pending", practice=spec.practice)]
+        return [(d.name, d.mime, d.data, folders[0], d.when, {"document_type": d.doc_class, "status": d.status})
+                for d in intake]
 
-    # Quantum / commercial schedule
-    claim = params.get("claim_amount") or params.get("consideration") or "n/a"
-    rows = [["Item", "Description", "Value", "Notes"],
-            ["1", f"Primary figure — {short}", str(claim), "execution"],
-            ["2", "Costs reserve", str(50_000 + (spec.index * 1_000) % 400_000), "internal"],
-            ["3", "Contingency", str(10_000 + (spec.index * 500) % 80_000), "internal"]]
-    for key in arch["fact_keys"]:
-        rows.append([key, key.replace("_", " "), str(params.get(key)), "pinned fact"])
-    files.append((
-        f"Schedule — {short}.xlsx", XLSX, xlsx_bytes("Schedule", rows),
-        folders[-1], d_for(40),
-    ))
-
-    # Principal agreement (flagships get OOXML review markup)
-    agree_paras = base + [
-        f"THIS AGREEMENT is made between {client} and {opposing}.",
-        "1. Definitions. Capitalised terms have the meanings given in Schedule 1.",
-        f"Key commercial term ({key0}): {val0}.",
-        f"Dispute resolution: {spec.forum or params.get('forum') or 'as agreed'}.",
-        "Schedules and disclosure packs form part of this agreement.",
-    ]
-    agree_name = f"Agreement — {short}.docx"
-    if spec.flagged and "flagship" in str(spec.flagged):
-        blob = review_docx(
-            agree_name.replace(".docx", ""),
-            agree_paras,
-            tracked_author="Anika Bose",
-            comment_author="Kira Malhotra",
-            replace_pid=min(5, len(agree_paras)),
-            new_text=(
-                f"Key commercial term ({key0}): {val0} "
-                f"(confirmed for execution; draft had {draft.get(key0)})."
-            ),
-            comment_text="Confirm against the execution set before the board pack.",
-            quote=str(val0)[:40],
-        )
-    else:
-        blob = docx_bytes(agree_name.replace(".docx", ""), agree_paras)
-    files.append((agree_name, DOCX, blob, folders[min(2, len(folders) - 1)], d_for(45)))
-
-    # Pad with folder-rotated working papers
-    seen = {r[0] for r in files}
-    unique = list(files)
-    idx = 1
-    while len(unique) < n:
-        folder = folders[idx % len(folders)]
-        name = f"Working paper — {short} ({idx}).docx"
-        if name in seen:
-            idx += 1
+    pack = legal_packs.matter_pack(c, template=f"TPL-{_TEMPLATE_OF.get(spec.archetype, 'ADVISORY')}", stage=spec.stage,
+                                   practice=spec.practice)
+    own = {f.lower() for f in folders}
+    # The fact documents already are this matter's agreement / claim / opinion: no second one of the same kind.
+    kinds = {k.lower() for k in FACT_DOCUMENTS.get(spec.archetype, {}).values()}
+    for d in pack:
+        if d.name.split(" — ")[0].lower() in kinds:
             continue
-        unique.append((
-            name, DOCX,
-            docx_bytes(name.replace(".docx", ""), base[:4] + [
-                f"Working paper {idx} in folder '{folder}'.",
-                f"Cross-check {key0}: {val0}.",
-                "Internal working paper — not for external circulation.",
-            ]),
-            folder, d_for(50 + idx),
-        ))
-        seen.add(name)
-        idx += 1
+        folder = d.folder if d.folder.split("/")[0].lower() in own else _nearest_folder(d.folder, folders)
+        blob = d.data
+        if d.pdf_of:
+            from app.documents.pdf_render import to_pdf
 
-    # Enforce per-matter byte ceiling (drop trailing working papers first)
-    out = unique[:n]
-    total = sum(len(b) for _, _, b, _, _ in out)
-    while total > MAX_PACK_BYTES and len(out) > 12:
-        out.pop()
-        total = sum(len(b) for _, _, b, _, _ in out)
-    if out:
-        name, mime, blob, folder = schedule_csv(
-            title=spec.title,
-            client=client,
-            practice=spec.practice,
-            opposing=opposing,
-            claim=str(params.get("claim_amount") or params.get("consideration") or ""),
-            currency=str(params.get("currency") or "USD"),
-        )
-        use_folder = folder if folder in folders else folders[-1]
-        out[-1] = (name, mime, blob, use_folder, d_for(41))
-    if any(row[0].lower().endswith(".txt") for row in out):
-        raise RuntimeError("dummy pack must not contain a .txt file")
+            blob = to_pdf(d.data, L.DOCX, "copy.docx")
+        files.append((d.name, d.mime, blob, folder, d.when, {"document_type": d.doc_class, "status": d.status}))
+
+    claim = params.get("claim_amount") or params.get("consideration") or "n/a"
+    rows = [["Item", "Description", "Value", "Notes"], ["1", f"Primary figure — {short}", str(claim), "execution"]]
+    for key in arch["fact_keys"]:
+        rows.append([key, key.replace("_", " "), str(params.get(key)), "agreed"])
+    files.append((f"Key terms schedule — {short}.xlsx", XLSX, xlsx_bytes("Key terms", rows), folders[-1],
+                  today - timedelta(days=15), {"document_type": "Note", "status": "Final"}))
+    name, mime, blob, folder = schedule_csv(title=spec.title, client=spec.client, practice=spec.practice,
+                                            opposing=c.other, claim=str(claim), currency=c.currency)
+    files.append((name, mime, blob, folder if folder in folders else folders[-1], today - timedelta(days=12),
+                  {"document_type": "Note", "status": "Final"}))
+
+    seen, out = set(), []
+    for row in files:
+        if row[0] not in seen:
+            seen.add(row[0])
+            out.append(row)
     return out
+
+
+def _nearest_folder(wanted: str, folders: list[str]) -> str:
+    """Map a template folder (Pleadings/Ours, Correspondence/Client …) onto this archetype's own folders."""
+    head = wanted.split("/")[0].lower()
+    for f in folders:
+        if head[:6] in f.lower() or f.lower()[:6] in head:
+            return f
+    hints = {"engagement": 0, "correspondence": next((i for i, f in enumerate(folders) if "corresp" in f.lower()), 1)}
+    return folders[hints.get(head, min(2, len(folders) - 1))]
 
 
 def flagship_version_docx(spec: MatterSpec, version: int) -> bytes:

@@ -448,14 +448,14 @@ def check_size_budget(max_gb: float, hard_gb: float) -> None:
 
 def upload_batch(api: Api, who: str, *, matter_id: str, files: list[tuple[str, str, bytes]],
                  folder_prefix: str | None = None, doc_date: str | None = None,
-                 author_name: str | None = None) -> list[str]:
+                 author_name: str | None = None, profile: dict | None = None) -> list[str]:
     if not files:
         return []
     SUMMARY["upload_bytes"] += sum(len(b) for _, _, b in files)
     data: dict = {"matter_id": matter_id, "container_kind": "matter", "container_id": matter_id}
     if folder_prefix:
         data["folder_prefix"] = folder_prefix
-    profile: dict = {}
+    profile = dict(profile or {})
     if doc_date:
         profile["doc_date"] = doc_date
     if author_name:
@@ -514,40 +514,45 @@ def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: ran
             say(f"  skip docs — could not reopen {spec.title} (status={again.get('status')})")
             return []
 
-    pack = matter_document_pack(spec, rng=rng)
+    pack = matter_document_pack(spec, rng=rng, ref=matter.get("matter_code") or matter.get("matter_number"))
     existing = api.call(who, "GET", f"/api/documents?matter_id={mid}&limit=200")
     titles = {d["title"] for d in (existing.get("items") or [])}
     todo = []
     for row in pack:
         name, mime, blob, folder = row[0], row[1], row[2], row[3]
         doc_date = row[4] if len(row) > 4 else None
+        profile = row[5] if len(row) > 5 else {}
         stem = name.replace(".docx", "").replace(".xlsx", "").replace(".eml", "").replace(".csv", "")
         if name in titles or stem in titles:
             continue
-        todo.append((name, mime, blob, folder, doc_date))
+        todo.append((name, mime, blob, folder, doc_date, profile))
     if not todo and titles:
         return [d["document_id"] for d in (existing.get("items") or [])]
 
     author_name = next((p[1] for p in PEOPLE if p[0] == spec.lead), None)
     doc_ids: list[str] = []
     by_key: dict[tuple, list] = {}
-    for name, mime, blob, folder, doc_date in todo:
-        key = (folder, doc_date.isoformat() if doc_date else "")
+    for name, mime, blob, folder, doc_date, profile in todo:
+        key = (folder, doc_date.isoformat() if doc_date else "", json.dumps(profile, sort_keys=True))
         by_key.setdefault(key, []).append((name, mime, blob))
-    for (folder, doc_date_s), files in by_key.items():
+    for (folder, doc_date_s, profile_s), files in by_key.items():
         api.call(who, "POST", f"/api/workspaces/matter/{mid}/folders",
                  json={"path": folder}, ok=(200, 201, 204, 409, 403))
         for i in range(0, len(files), 10):
             ids_up = upload_batch(
                 api, who, matter_id=mid, files=files[i:i + 10], folder_prefix=folder,
-                doc_date=doc_date_s or None, author_name=author_name,
+                doc_date=doc_date_s or None, author_name=author_name, profile=json.loads(profile_s),
             )
             doc_ids.extend(ids_up)
 
     # Flagship version history
     if spec.flagged and "flagship" in str(spec.flagged) and doc_ids:
         listing = api.call(who, "GET", f"/api/documents?matter_id={mid}&limit=200")
-        agree = next((d for d in (listing.get("items") or []) if (d.get("title") or "").startswith("Agreement")), None)
+        from aster_rowe_content import ARCHETYPES
+        from aster_rowe_docs import _short, fact_document_name
+
+        draft_title = fact_document_name(spec.archetype, ARCHETYPES[spec.archetype]["fact_keys"][0], _short(spec.title), draft=True)
+        agree = next((d for d in (listing.get("items") or []) if d.get("title") in (draft_title, draft_title[:-5])), None)
         if agree:
             for v in (2, 3):
                 blob = flagship_version_docx(spec, v)
@@ -747,7 +752,9 @@ def main() -> None:
     if args.from_matter > 0:
         matters = [m for m in matters if m.index >= args.from_matter]
     if args.gold_matters:
-        wanted = {json.loads(line).get("matter_title") for line in (ROOT / "evals" / "aster_rowe_gold.jsonl").read_text().splitlines() if line.strip()}
+        # From the generator that writes the gold file, not from the file: a stale copy (titles changed since) would
+        # match almost nothing and seed almost nothing.
+        wanted = {t.get("matter_title") for t in gold_tasks(MATTERS)}
         matters = [m for m in matters if m.title in wanted]
     if args.limit_matters > 0:
         # Prefer wall / restricted / open so smoke runs exercise ACL and docs.
@@ -762,6 +769,14 @@ def main() -> None:
                 return 4
             return 3
         matters = sorted(matters, key=_prio)[: args.limit_matters]
+
+    # Plan 33: most matters are open to the firm (D3); sensitive, walled and intake matters stay with their team;
+    # intake documents may be filed on a Pending matter (D1).
+    for spec in matters:
+        if (spec.access == "team" and spec.stage != "Pending" and not spec.flagged
+                and spec.archetype not in ("internal_investigation", "employment", "sanctions_advice")):
+            spec.access = "open"
+    api.call(admin, "PUT", "/api/settings/matters.pending_accepts_documents", json={"value": True}, ok=(200, 201, 204))
 
     matter_map: dict[str, dict] = {}
     role_cycle = ["Associate", "Counsel", "Junior", "Paralegal", "Associate"]
@@ -815,10 +830,8 @@ def main() -> None:
         rng = random.Random(42)
         email_budget = 0
         for spec in matters:
-            if spec.title not in matter_map or spec.doc_count <= 0:
-                continue
-            if spec.stage == "Pending":
-                continue
+            if spec.title not in matter_map:
+                continue  # every matter gets its file, a Pending one its intake documents (plan 33 D1)
             if spec.title in done:
                 say(f"skip docs (progress): {spec.title}")
                 continue
@@ -837,7 +850,7 @@ def main() -> None:
                 except SystemExit as exc:
                     bug(f"email seed on {spec.title}: {exc}")
             # Only mark complete when files landed (or matter has no doc target).
-            if docs or spec.doc_count <= 0:
+            if docs:
                 done.add(spec.title)
             progress["completed_matter_titles"] = sorted(done)
             progress["documents"] = SUMMARY["documents"]

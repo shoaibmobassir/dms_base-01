@@ -41,6 +41,7 @@ def ok(msg: str) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://127.0.0.1:8070")
+    ap.add_argument("--force-db", action="store_true", help="check a database other than legal_memory_dummy")
     args = ap.parse_args()
 
     from app.config import settings
@@ -49,7 +50,7 @@ def main() -> int:
     from app.db.firm_context import use_firm
 
     db = urlparse(settings.database_url).path.lstrip("/")
-    if db != "legal_memory_dummy":
+    if db != "legal_memory_dummy" and not args.force_db:
         fail(f"database is {db!r}, expected legal_memory_dummy")
         return 1
 
@@ -132,8 +133,9 @@ def main() -> int:
         fail(f"matters {counts['matters']} < 65")
     else:
         ok(f"matters {counts['matters']}")
-    if counts["documents"] < 800:
-        fail(f"documents {counts['documents']} < 800 (target ~1200)")
+    # Plan 33: each matter holds the papers its type and stage call for (about 10), not padding to a count.
+    if counts["documents"] < 600:
+        fail(f"documents {counts['documents']} < 600")
     else:
         ok(f"documents {counts['documents']}")
     if counts["deadlines"] < 100:

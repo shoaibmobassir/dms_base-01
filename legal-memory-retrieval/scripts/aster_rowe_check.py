@@ -50,6 +50,7 @@ def main() -> int:
                     help="skip document/email floors (for --skip-docs seeds)")
     ap.add_argument("--partial", action="store_true",
                     help="accept a smoke seed (--limit-matters); lower matter/doc floors")
+    ap.add_argument("--force-db", action="store_true", help="check a database other than legal_memory_dummy")
     args = ap.parse_args()
 
     from app.config import settings
@@ -57,7 +58,7 @@ def main() -> int:
     from app.db.firm_context import use_firm
 
     db = urlparse(settings.database_url).path.lstrip("/")
-    if db != "legal_memory_dummy":
+    if db != "legal_memory_dummy" and not args.force_db:
         fail(f"database is {db!r}, expected legal_memory_dummy")
         return 1
 
@@ -97,7 +98,8 @@ def main() -> int:
             ).fetchone()["n"],
             "txt_docs": conn.execute(
                 """SELECT count(*) AS n FROM documents
-                    WHERE firm_id=%s AND (title ILIKE '%%.txt' OR mime_type = 'text/plain')""",
+                    WHERE firm_id=%s AND (title ILIKE '%%.txt' OR mime_type = 'text/plain')
+                      AND title NOT ILIKE '%%.csv'""",
                 (firm_id,),
             ).fetchone()["n"],
             "missing_csv": conn.execute(

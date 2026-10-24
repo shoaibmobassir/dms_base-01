@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -52,6 +53,9 @@ from dummy_firm_content import (  # noqa: E402
     TEAMS,
     WALL_NAME,
 )
+import legal_docs  # noqa: E402
+import legal_packs  # noqa: E402
+from app.documents.pdf_render import to_pdf  # noqa: E402
 from dummy_firm_docs import (  # noqa: E402
     acme_special_docs,
     days_ahead,
@@ -373,7 +377,7 @@ def ensure_matter(api: Api, creator: str, lead_id: str, team_ids: list[tuple[str
 def upload_batch(api: Api, who: str, *, matter_id: str | None = None, container_kind: str = "matter",
                  container_id: str | None = None, files: list[tuple[str, str, bytes]],
                  folder_prefix: str | None = None, doc_date: str | None = None,
-                 author_name: str | None = None) -> list[str]:
+                 author_name: str | None = None, profile: dict | None = None) -> list[str]:
     if not files:
         return []
     data: dict = {}
@@ -385,7 +389,7 @@ def upload_batch(api: Api, who: str, *, matter_id: str | None = None, container_
         data["container_id"] = container_id
     if folder_prefix:
         data["folder_prefix"] = folder_prefix
-    profile: dict = {}
+    profile = dict(profile or {})
     if doc_date:
         profile["doc_date"] = doc_date
     if author_name:
@@ -416,11 +420,29 @@ def upload_batch(api: Api, who: str, *, matter_id: str | None = None, container_
     return doc_ids
 
 
+def add_version(api: Api, who: str, document_id: str, name: str, data: bytes, note: str) -> None:
+    """A later version of a filed document, with the note a lawyer would leave (Document → New version)."""
+    r = api.http.post(f"/api/editor/documents/{document_id}/versions", headers={"X-Member-Id": who},
+                      data={"note": note}, files={"file": (name, data, legal_docs.DOCX)})
+    if r.status_code >= 300:
+        bug(f"version not added to {document_id}: {r.status_code} {r.text[:200]}")
+
+
+def _matter_today(spec) -> date:
+    """The matter's own 'today': a finished matter's papers stop when it closed."""
+    back = {"Closed": 200, "Archived": 900, "On hold": 60}.get(spec.stage, 0)
+    return date.today() - timedelta(days=back)
+
+
 def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: random.Random) -> list[str]:
     mid = matter["matter_id"]
     who = ids[spec.lead]
     # Closed/archived matters refuse edits — reopen briefly for seeding.
     reopened = False
+    # The matter as created says Open; it may have been closed or archived since. Ask for its status now.
+    fresh = api.call(who, "GET", f"/api/matters/{mid}")
+    if isinstance(fresh, dict) and not fresh.get("_status"):
+        matter = fresh.get("matter") or fresh
     status = (matter.get("status") or "").lower()
     if status in ("closed", "archived"):
         api.call(who, "POST", f"/api/matters/{mid}/unarchive",
@@ -428,42 +450,48 @@ def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: ran
         api.call(who, "POST", f"/api/matters/{mid}/reopen",
                  json={"reason": "File the working papers"}, ok=(200, 201, 204, 400, 409, 422))
         reopened = True
-    if spec.flagged == "acme":
-        pack = acme_special_docs() + matter_document_pack(spec, rng=rng)
-    else:
-        pack = matter_document_pack(spec, rng=rng)
-    # Pack rows are (name, mime, blob, folder[, doc_date]).
-    seen = set()
-    unique = []
-    for row in pack:
-        name, mime, blob, folder = row[0], row[1], row[2], row[3]
-        doc_date = row[4] if len(row) > 4 else None
-        if name in seen:
-            continue
-        seen.add(name)
-        unique.append((name, mime, blob, folder, doc_date))
     existing = api.call(who, "GET", f"/api/documents?matter_id={mid}&limit=200")
     titles = {d["title"] for d in (existing.get("items") or [])}
-    todo = [(n, m, b, f, dd) for n, m, b, f, dd in unique
-            if n.replace(".docx", "").replace(".xlsx", "").replace(".csv", "") not in titles and n not in titles]
-    if not todo and titles:
+    if titles:
         return [d["document_id"] for d in (existing.get("items") or [])]
 
-    author_name = next((p[1] for p in PEOPLE if p[0] == spec.lead), None)
+    names = {p[0]: p[1] for p in PEOPLE}
+    member_of = {p[1]: ids[p[0]] for p in PEOPLE if p[0] in ids}
+    office = next((p[3] for p in PEOPLE if p[0] == spec.lead), "The Hague")
+    team = [names[t] for t in spec.team if t in names]
+    paralegal = next((names[t] for t in spec.team if any("Paralegal" in p[2] for p in PEOPLE if p[0] == t)), None)
+    ctx = legal_docs.Ctx(
+        firm="Harbour International Chambers", firm_city=office, client=spec.client, matter_title=spec.title,
+        matter_ref=matter.get("matter_code") or matter.get("matter_number") or mid, lead=names.get(spec.lead, spec.lead),
+        team=[names.get(spec.lead, spec.lead), *team], when=_matter_today(spec), opposing=spec.opposing, forum=spec.forum,
+        currency=spec.currency, amount=spec.claim, our_role=spec.our_role, facts=list(spec.facts or []),
+        issues=list(spec.issues or []), governing_law=legal_packs.governing_law_for(spec.currency, spec.forum),
+        short=spec.title.split("—", 1)[-1].strip())
+    pack = legal_packs.matter_pack(ctx, template=spec.template, stage=spec.stage, practice=spec.practice,
+                                   paralegal=paralegal)
+    # The Acme story keeps its own documents (the gold questions are asked of them), on top of its pack.
+    special = acme_special_docs() if spec.flagged == "acme" else []
+
     doc_ids = []
-    by_key: dict[tuple, list] = {}
-    for name, mime, blob, folder, doc_date in todo:
-        key = (folder, doc_date.isoformat() if doc_date else "")
-        by_key.setdefault(key, []).append((name, mime, blob))
-    for (folder, doc_date_s), files in by_key.items():
-        api.call(who, "POST", f"/api/workspaces/matter/{mid}/folders",
-                 json={"path": folder}, ok=(200, 201, 204, 409, 403))
-        for i in range(0, len(files), 12):
-            ids_up = upload_batch(
-                api, who, matter_id=mid, files=files[i:i + 12], folder_prefix=folder,
-                doc_date=doc_date_s or None, author_name=author_name,
-            )
-            doc_ids.extend(ids_up)
+    for name, mime, blob, folder, doc_date in special:
+        api.call(who, "POST", f"/api/workspaces/matter/{mid}/folders", json={"path": folder}, ok=(200, 201, 204, 409, 403))
+        doc_ids += upload_batch(api, who, matter_id=mid, files=[(name, mime, blob)], folder_prefix=folder,
+                                doc_date=doc_date.isoformat() if doc_date else None, author_name=names.get(spec.lead))
+    for d in pack:
+        author = member_of.get(d.author, who)
+        api.call(author, "POST", f"/api/workspaces/matter/{mid}/folders", json={"path": d.folder}, ok=(200, 201, 204, 409, 403))
+        blob = to_pdf(d.data, legal_docs.DOCX, "copy.docx") if d.pdf_of else d.data
+        up = upload_batch(api, author, matter_id=mid, files=[(d.name, d.mime, blob)], folder_prefix=d.folder,
+                          doc_date=d.when.isoformat(), author_name=d.author,
+                          profile={"document_type": d.doc_class, "status": d.status})
+        if not up:
+            bug(f"pack document not filed: {spec.title} / {d.name}")
+            continue
+        doc_ids += up
+        for data, note, by in d.versions:
+            add_version(api, member_of.get(by, who), up[0], d.name, data, note)
+        for tag in d.tags:
+            api.call(who, "POST", f"/api/workspaces/documents/{up[0]}/tags", json={"tag": tag}, ok=(200, 201, 204, 409))
     if reopened:
         api.call(who, "POST", f"/api/matters/{mid}/close",
                  json={"outcome": "Completed — file closed"}, ok=(200, 201, 204, 409))
@@ -586,7 +614,7 @@ def seed_calendar(api: Api, ids: dict[str, str], matters: list[tuple[dict, objec
 def seed_governance(api: Api, ids: dict[str, str], client_ids: dict[str, str],
                     matter_map: dict[str, dict], doc_index: dict[str, list[str]]) -> None:
     risk = ids["sofia.alvarez"]
-    records = ids["nina.sørensen"]
+    records = ids["nina.sorensen"]
     records2 = ids["tapas.banerjee"]
     # retention schedules
     for name, years in (("Litigation — 10 years from close", 10),
@@ -1180,6 +1208,17 @@ def main() -> None:
     ensure_teams(api, admin, ids)
     client_ids = ensure_clients(api, ids["sofia.alvarez"], ids["helena.voss"], ids)
 
+    # Plan 33: every dispute names its opponent; most matters are open to the firm (D3), sensitive and intake
+    # matters stay with their team; intake documents may be filed on a Pending matter (D1).
+    for spec in MATTERS:
+        if (spec.template.split("-")[1] in ("LITIGATION", "ARBITRATION") and not spec.opposing
+                and not re.search(legal_packs.NO_OPPONENT, spec.title, re.I)):
+            spec.opposing = legal_packs.counterparty_for(spec.title)
+        if (spec.access == "team" and spec.stage != "Pending" and not spec.flagged
+                and not re.search(r"investigation|employ|sanction|whistle|restructur", spec.title, re.I)):
+            spec.access = "open"
+    api.call(admin, "PUT", "/api/settings/matters.pending_accepts_documents", json={"value": True}, ok=(200, 201, 204))
+
     # Create matters (partners / risk open them so matters.create is always present)
     matter_map: dict[str, dict] = {}
     role_cycle = ["Associate", "Counsel", "Junior", "Paralegal", "Associate"]
@@ -1218,9 +1257,7 @@ def main() -> None:
     if not args.skip_docs:
         rng = random.Random(1200)
         for spec in MATTERS:
-            if spec.title not in matter_map or spec.doc_count <= 0:
-                continue
-            if spec.stage in ("Pending",):
+            if spec.title not in matter_map:
                 continue
             docs = seed_matter_docs(api, ids, matter_map[spec.title], spec, rng)
             doc_index[spec.title] = docs

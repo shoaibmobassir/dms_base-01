@@ -495,6 +495,57 @@ def _params_for(archetype: str, i: int, rng) -> tuple[dict[str, Any], dict[str, 
     return base, draft
 
 
+# What each kind of matter is actually about (plan 33): titles read like a firm's matter list, not a counter.
+# Generic enough not to contradict the facts pinned per matter (regulator, fund category, seat …).
+SUBJECTS: dict[str, tuple[str, ...]] = {
+    "financing": ("Series B preferred subscription", "Series A preferred round", "convertible note round",
+                  "bridge financing", "pre-IPO placement", "venture debt facility", "strategic minority investment",
+                  "secondary share sale"),
+    "fund_formation": ("AIF formation and registration", "fund first close", "co-investment vehicle set-up",
+                       "feeder fund structuring", "side letter programme", "management company set-up",
+                       "fund term extension", "LP advisory committee matters"),
+    "commercial_arbitration": ("supply contract arbitration", "shareholder dispute arbitration", "EPC contract arbitration",
+                               "royalty dispute arbitration", "distribution agreement arbitration",
+                               "joint venture exit arbitration", "charter hire arbitration", "services agreement arbitration"),
+    "court_claim": ("breach of contract claim", "recovery suit", "misrepresentation claim", "injunction application",
+                    "debt recovery action", "negligence claim", "lease dispute", "IP infringement suit"),
+    "regulatory_inquiry": ("show-cause notice response", "information request response", "licensing review",
+                           "compliance audit response", "market conduct inquiry", "data protection inquiry",
+                           "disclosure queries", "annual return inquiry"),
+    "employment": ("senior executive termination", "restructuring consultation", "restrictive covenant dispute",
+                   "whistleblower complaint", "wage claim defence", "collective redundancy", "executive separation terms",
+                   "discrimination complaint"),
+    "acquisition": ("acquisition of operating subsidiary", "asset purchase", "management buy-out", "bolt-on acquisition",
+                    "carve-out sale", "minority buy-out", "stake purchase", "target diligence and SPA"),
+    "joint_venture": ("joint venture formation", "JV shareholders' agreement", "JV exit negotiation", "technology JV",
+                      "project company JV", "distribution JV", "JV deadlock resolution", "JV capital call"),
+    "sanctions_advice": ("sanctions screening advice", "licence application advice", "counterparty designation review",
+                         "export control advice", "payments routing review", "secondary sanctions exposure",
+                         "trade finance sanctions review", "vessel sanctions check"),
+    "insolvency": ("creditor petition", "restructuring plan", "administrator appointment", "scheme of arrangement",
+                   "liquidator's claims", "cross-border recognition", "preference claim", "proof of debt"),
+    "ip_licence": ("patent licence", "trademark licence", "software licence", "technology transfer", "brand licence renewal",
+                   "cross-licence", "royalty audit", "know-how licence"),
+    "internal_investigation": ("board-commissioned investigation", "audit committee review", "whistleblower report review",
+                               "compliance investigation", "special review", "independent fact-finding",
+                               "procurement review", "conduct review"),
+}
+ISSUES: dict[str, tuple[str, str]] = {
+    "financing": ("the indemnity cap and survival of warranties", "conditions to completion and the long stop date"),
+    "fund_formation": ("regulatory registration and the placement memorandum", "side letter most-favoured-nation rights"),
+    "commercial_arbitration": ("jurisdiction and the scope of the arbitration clause", "quantum and the measure of loss"),
+    "court_claim": ("limitation and the pleaded cause of action", "interim relief and security for costs"),
+    "regulatory_inquiry": ("the scope of the regulator's powers", "privilege over the internal analysis"),
+    "employment": ("the contractual notice and termination basis", "enforceability of the restrictive covenants"),
+    "acquisition": ("price adjustment and the earn-out mechanism", "scope of the seller's warranties and indemnities"),
+    "joint_venture": ("reserved matters and deadlock", "transfer restrictions and exit rights"),
+    "sanctions_advice": ("jurisdictional reach of the sanctions regime", "licensing and wind-down options"),
+    "insolvency": ("the debtor's solvency at the relevant date", "ranking of the creditors' claims"),
+    "ip_licence": ("scope of the licensed field and territory", "royalty base and audit rights"),
+    "internal_investigation": ("privilege and Upjohn protocols", "scope of document preservation"),
+}
+
+
 def build_matters(seed: int = 42) -> list[MatterSpec]:
     """266 matters: 30 Pending, 152 Open, 30 On hold, 38 Closed, 16 Archived."""
     import random
@@ -524,6 +575,8 @@ def build_matters(seed: int = 42) -> list[MatterSpec]:
     # Force wall matters as first two Open slots after pendings
     wall_slots = {30: "wall_a", 31: "wall_b"}  # indices in 0..265
 
+    seen_titles: set[str] = set()
+    seen_per_arch: dict[str, int] = {}
     for i, stage in enumerate(stages):
         arch_key = ARCHETYPE_KEYS[i % len(ARCHETYPE_KEYS)]
         arch = ARCHETYPES[arch_key]
@@ -531,6 +584,8 @@ def build_matters(seed: int = 42) -> list[MatterSpec]:
         access = arch.get("default_access") or "team"
         client = live_clients[i % len(live_clients)]
         title_suffix = arch["title_suffix"]
+        subject_no = seen_per_arch.get(arch_key, 0)
+        seen_per_arch[arch_key] = subject_no + 1
 
         if i in wall_slots:
             if wall_slots[i] == "wall_a":
@@ -559,13 +614,20 @@ def build_matters(seed: int = 42) -> list[MatterSpec]:
             flagged = "hold_a" if i == 40 else "hold_b"
 
         short_client = client.split()[0]
-        title = f"{short_client} — {title_suffix}"
-        # Disambiguate collisions
-        title = f"{short_client} — {title_suffix} ({i + 1:03d})"
+        subjects = SUBJECTS[arch_key]
+        # The next subject for this kind of matter that this client does not already have.
+        for step in range(len(subjects) * 2):
+            subject = subjects[(subject_no + step) % len(subjects)]
+            title = f"{short_client} — {subject}" if step < len(subjects) else f"{short_client} — {subject} (second matter)"
+            if title not in seen_titles:
+                break
+        else:
+            title = f"{short_client} — {subject} ({i + 1})"
         if flagged == "wall_a":
             title = WALL_MATTER_A
         elif flagged == "wall_b":
             title = WALL_MATTER_B
+        seen_titles.add(title)
 
         lead = partners[i % len(partners)]
         if flagged and flagged.startswith("restricted"):
@@ -592,13 +654,13 @@ def build_matters(seed: int = 42) -> list[MatterSpec]:
         forum = params.get("forum") or params.get("seat")
 
         facts = [
-            f"Archetype {arch_key}: {title_suffix}.",
+            f"Subject: {title.split(' — ', 1)[-1]}.",
             f"Counterparty: {params['counterparty']}.",
             f"Governing law: {params['governing_law']}.",
         ]
         for k in arch["fact_keys"]:
             facts.append(f"{k.replace('_', ' ').title()}: {params[k]}.")
-        issues = [f"Primary issue on {title_suffix}", f"Secondary issue — {params['governing_law']}"]
+        issues = [ISSUES[arch_key][0].capitalize(), f"{ISSUES[arch_key][1].capitalize()} ({params['governing_law']} law)"]
 
         # Harvey LAB varies 10–200 files by matter state/type; we stay denser but under the 3GB budget.
         if stage == "Pending":
@@ -822,10 +884,9 @@ def gold_tasks(matters: list[MatterSpec], *, seed: int = 42) -> list[dict[str, A
 
 
 def _support_title(m: MatterSpec, key: str, *, draft: bool) -> str:
-    short = m.title.split("—")[-1].strip()[:40]
-    if draft:
-        return f"Draft — {key.replace('_', ' ')} — {short}.docx"
-    return f"Execution — {key.replace('_', ' ')} — {short}.docx"
+    from aster_rowe_docs import fact_document_name
+
+    return fact_document_name(m.archetype, key, m.title.split("—")[-1].strip()[:40], draft=draft)
 
 
 # Module-level matters for importers that want a default build

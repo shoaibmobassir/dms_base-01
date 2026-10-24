@@ -12,7 +12,7 @@ DEV_PASSWORD = "harbour-ledger-brief-4821"
 FIRM_SLUG = "harbour"
 WALL_NAME = "Acme / Northbridge — Series B"
 ACME_TITLE = "Acme Technologies — Series B Financing"
-ACME_PENDING = "Acme Technologies — ESOP pool expansion (intake)"
+ACME_PENDING = "Acme Technologies — ESOP pool expansion"
 NORTHBRIDGE = "Northbridge Growth Fund II"
 NORTHBRIDGE_MATTER = "Northbridge Growth Fund II — fund formation"
 DUPLICATE_A = "Meridian Grid Holdings Pte. Ltd."
@@ -53,7 +53,7 @@ PEOPLE: list[tuple] = [
      ["Risk"], ["Conflicts", "Ethical walls"], ("risk_compliance",)),
     ("owen.briggs", "Owen Briggs", "Risk counsel", "London", 2016,
      ["Risk"], ["Screens", "Access requests"], ("risk_compliance",)),
-    ("nina.sørensen", "Nina Sørensen", "Records manager", "The Hague", 2014,
+    ("nina.sorensen", "Nina Sørensen", "Records manager", "The Hague", 2014,
      ["Records"], ["Retention", "Legal holds"], ("records_manager",)),
     ("tapas.banerjee", "Tapas Banerjee", "Records manager", "Delhi", 2015,
      ["Records"], ["Disposal", "Matter export"], ("records_manager",)),
@@ -182,7 +182,7 @@ MATTERS: list[MatterSpec] = [
     _m(title="Helios Power Markets — day-ahead trading licence advice", client="Helios Power Markets AG",
        practice="Regulatory", template="TPL-ADVISORY", stage="Pending", lead="meera.kapoor",
        team=["yuki.tanaka", "rohan.desai"], conflict="clear", doc_count=0),
-    _m(title="Oakridge Renewables — grid connection dispute (intake)", client="Oakridge Renewables GmbH",
+    _m(title="Oakridge Renewables — grid connection dispute", client="Oakridge Renewables GmbH",
        practice="Disputes", template="TPL-LITIGATION", stage="Pending", lead="rafael.okonkwo",
        team=["amina.elsayed"], conflict="clear", doc_count=0),
     _m(title="Pinnacle Data Centres — Singapore lease portfolio review", client="Pinnacle Data Centres Pte. Ltd.",
@@ -325,30 +325,30 @@ for i, row in enumerate(_OPEN_SEEDS):
     ))
 
 _HOLD = [
-    ("Atlas Maritime — vessel arrest advice (on hold)", "Atlas Maritime Ventures LLC", "Disputes", "TPL-LITIGATION", "helena.voss"),
-    ("Horizon Seed — ESOP tax ruling (on hold)", "Horizon Seed Partners LLP", "Corporate", "TPL-ADVISORY", "priya.menon"),
-    ("Pacific Rim — Bermuda form endorsement (on hold)", "Pacific Rim Reinsurance Ltd", "Corporate", "TPL-ADVISORY", "rafael.okonkwo"),
-    ("Indigo Ports — labour dispute mediation (on hold)", "Indigo Ports Authority", "Disputes", "TPL-LITIGATION", "meera.kapoor"),
-    ("Fjordline — insurance subrogation (on hold)", "Fjordline Energy AS", "Disputes", "TPL-LITIGATION", "thomas.beck"),
-    ("Maple Leaf — surplus allocation (on hold)", "Maple Leaf Pensions Corp.", "Corporate", "TPL-ADVISORY", "james.whitfield"),
-    ("Saffron — customs show-cause (on hold)", "Saffron Pharma Exports Ltd", "Regulatory", "TPL-ADVISORY", "yuki.tanaka"),
-    ("Quartz — export licence appeal (on hold)", "Quartz Semiconductor GmbH", "Regulatory", "TPL-LITIGATION", "rafael.okonkwo"),
+    ("Atlas Maritime — vessel arrest advice", "Atlas Maritime Ventures LLC", "Disputes", "TPL-LITIGATION", "helena.voss"),
+    ("Horizon Seed — ESOP tax ruling", "Horizon Seed Partners LLP", "Corporate", "TPL-ADVISORY", "priya.menon"),
+    ("Pacific Rim — Bermuda form endorsement", "Pacific Rim Reinsurance Ltd", "Corporate", "TPL-ADVISORY", "rafael.okonkwo"),
+    ("Indigo Ports — labour dispute mediation", "Indigo Ports Authority", "Disputes", "TPL-LITIGATION", "meera.kapoor"),
+    ("Fjordline — insurance subrogation", "Fjordline Energy AS", "Disputes", "TPL-LITIGATION", "thomas.beck"),
+    ("Maple Leaf — surplus allocation", "Maple Leaf Pensions Corp.", "Corporate", "TPL-ADVISORY", "james.whitfield"),
+    ("Saffron — customs show-cause", "Saffron Pharma Exports Ltd", "Regulatory", "TPL-ADVISORY", "yuki.tanaka"),
+    ("Quartz — export licence appeal", "Quartz Semiconductor GmbH", "Regulatory", "TPL-LITIGATION", "rafael.okonkwo"),
 ]
 for title, client, practice, template, lead in _HOLD:
     MATTERS.append(_m(title=title, client=client, practice=practice, template=template, stage="On hold",
                       lead=lead, team=["fatima.hassan"], conflict="clear", doc_count=12))
 
 _CLOSED = [
-    ("Oakridge — early-stage NDAs (closed)", "Oakridge Renewables GmbH", "Corporate", "TPL-TRANSACTION", "james.whitfield", True),
-    ("Pinnacle — Singapore entity set-up (closed)", "Pinnacle Data Centres Pte. Ltd.", "Corporate", "TPL-TRANSACTION", "priya.menon", True),
-    ("Greenfield — seed round (closed)", "Greenfield BioTherapeutics Inc.", "Corporate", "TPL-TRANSACTION", "helena.voss", False),
-    ("Sahara — founding trustees opinion (closed)", "Sahara Water Trust", "Corporate", "TPL-ADVISORY", "rafael.okonkwo", False),
-    ("Crownstone — framework agreement 2024 (closed)", "Crownstone Infrastructure PLC", "Corporate", "TPL-TRANSACTION", "james.whitfield", True),
-    ("Lumen — roaming MoU (closed)", "Lumen Telecom Holdings B.V.", "Corporate", "TPL-ADVISORY", "lucas.moreau", False),
-    ("Evergreen — first close advice (closed)", "Evergreen Climate Fund", "Corporate", "TPL-ADVISORY", "james.whitfield", False),
-    ("Helios — Swiss branch registration (closed)", "Helios Power Markets AG", "Corporate", "TPL-TRANSACTION", "priya.menon", True),
-    ("Northern Arc — warehouse facility 2023 (closed)", "Northern Arc Microfinance Ltd", "Corporate", "TPL-TRANSACTION", "meera.kapoor", True),
-    ("Riverbank — registration of society (closed)", "Riverbank Housing Cooperative", "Corporate", "TPL-ADVISORY", "arjun.nair", False),
+    ("Oakridge — early-stage NDAs", "Oakridge Renewables GmbH", "Corporate", "TPL-TRANSACTION", "james.whitfield", True),
+    ("Pinnacle — Singapore entity set-up", "Pinnacle Data Centres Pte. Ltd.", "Corporate", "TPL-TRANSACTION", "priya.menon", True),
+    ("Greenfield — seed round", "Greenfield BioTherapeutics Inc.", "Corporate", "TPL-TRANSACTION", "helena.voss", False),
+    ("Sahara — founding trustees opinion", "Sahara Water Trust", "Corporate", "TPL-ADVISORY", "rafael.okonkwo", False),
+    ("Crownstone — framework agreement 2024", "Crownstone Infrastructure PLC", "Corporate", "TPL-TRANSACTION", "james.whitfield", True),
+    ("Lumen — roaming MoU", "Lumen Telecom Holdings B.V.", "Corporate", "TPL-ADVISORY", "lucas.moreau", False),
+    ("Evergreen — first close advice", "Evergreen Climate Fund", "Corporate", "TPL-ADVISORY", "james.whitfield", False),
+    ("Helios — Swiss branch registration", "Helios Power Markets AG", "Corporate", "TPL-TRANSACTION", "priya.menon", True),
+    ("Northern Arc — warehouse facility 2023", "Northern Arc Microfinance Ltd", "Corporate", "TPL-TRANSACTION", "meera.kapoor", True),
+    ("Riverbank — registration of society", "Riverbank Housing Cooperative", "Corporate", "TPL-ADVISORY", "arjun.nair", False),
 ]
 for title, client, practice, template, lead, past_retention in _CLOSED:
     MATTERS.append(_m(title=title, client=client, practice=practice, template=template, stage="Closed",
@@ -356,9 +356,9 @@ for title, client, practice, template, lead, past_retention in _CLOSED:
                       flagged="past_retention" if past_retention else "within_retention"))
 
 _ARCHIVED = [
-    ("Summit — 2022 teaching materials (archived)", "Summit Arbitration Advisors SA", "Arbitration", "TPL-ADVISORY", "helena.voss"),
-    ("Blue Harbor — 2021 KYC pack (archived)", "Blue Harbor Bank N.V.", "Regulatory", "TPL-ADVISORY", "owen.briggs"),
-    ("Acme — Series A closing set (archived)", "Acme Technologies Private Limited", "Corporate", "TPL-TRANSACTION", "helena.voss"),
+    ("Summit — 2022 teaching materials", "Summit Arbitration Advisors SA", "Arbitration", "TPL-ADVISORY", "helena.voss"),
+    ("Blue Harbor — 2021 KYC pack", "Blue Harbor Bank N.V.", "Regulatory", "TPL-ADVISORY", "owen.briggs"),
+    ("Acme — Series A closing set", "Acme Technologies Private Limited", "Corporate", "TPL-TRANSACTION", "helena.voss"),
     ("Cascade — 2020 tariff petition archive", "Cascade Utilities Ltd", "Regulatory", "TPL-ADVISORY", "meera.kapoor"),
 ]
 for title, client, practice, template, lead in _ARCHIVED:
