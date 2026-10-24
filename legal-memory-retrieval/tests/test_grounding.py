@@ -455,6 +455,17 @@ def test_verifier_runs_on_the_azure_deployment_named_in_settings(monkeypatch):
         seen.update(kw)
         return {"content": '{"ok": true}'}
 
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "grounding_verifier_model", "Some-Azure-Deployment")  # not whatever a local .env says
     monkeypatch.setattr(azure_openai_client, "chat_complete", fake)
     assert verifier_llm()([{"role": "user", "content": "x"}]) == '{"ok": true}'
-    assert seen["model"] == "DeepSeek-V4-Pro" and seen["json_mode"] is True
+    assert seen["model"] == "Some-Azure-Deployment" and seen["json_mode"] is True
+
+
+def test_the_shipped_verifier_deployment_is_deepseek_v4_pro(monkeypatch):
+    from app.config import Settings
+
+    # The shipped default, not what this machine's .env (or an earlier import that loaded it) put in the environment.
+    monkeypatch.delenv("GROUNDING_VERIFIER_MODEL", raising=False)
+    assert Settings(_env_file=None).grounding_verifier_model == "DeepSeek-V4-Pro"

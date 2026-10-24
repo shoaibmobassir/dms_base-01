@@ -29,5 +29,12 @@ export PUBLIC_BASE_URL="http://localhost:$PORT"
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 PY=".venv/bin/python"
 [ -x "$PY" ] || PY="python3"
+DB=$("$PY" -c "from urllib.parse import urlparse; from app.config import settings; print(urlparse(settings.database_url).path.lstrip('/'))")
+echo "Database: $DB   Files: $("$PY" -c "from app.config import settings; print(settings.object_store_root)")"
+if [ "$DB" = "legal_memory" ] && [ -z "${DEMO_ALLOW_SHARED_DB:-}" ]; then
+  echo "Refusing: .env points at the shared database 'legal_memory', not the demo firms (legal_memory_ctx)." >&2
+  echo "Run from the checkout whose .env names the demo database, or set DEMO_ALLOW_SHARED_DB=1 if you mean it." >&2
+  exit 1
+fi
 echo "Demo at http://localhost:$PORT/ui/   (sign-in on; Ctrl-C to stop)"
 exec "$PY" -m uvicorn app.api.main:app --host 127.0.0.1 --port "$PORT"

@@ -93,20 +93,25 @@ def test_find_precedents_reads_only_firm_material_the_member_may_read_and_leaves
     from app.chat.tools.precedents import find_precedents
     from app.embeddings.pending import embed_pending_chunks
 
-    # a firm document the partner can read, with a vector
+    from app.api.acl import doc_read
+
+    # firm documents the partner can read (by the product's own rule), with vectors. Another firm's or another
+    # team's document is correctly never offered to MEM-00001, so it cannot be the example, whatever else the
+    # database holds. The vector index is approximate: it can miss one particular chunk, so try a few and require
+    # that one is found (a search that is truly broken finds none of them).
     with connect() as conn:
-        row = conn.execute(
-            """SELECT c.document_id, c.text FROM chunks c JOIN documents d USING (document_id)
+        rows = conn.execute(
+            f"""SELECT c.document_id, c.text FROM chunks c JOIN documents d USING (document_id)
+                LEFT JOIN permissions p ON p.matter_id = d.matter_id
                WHERE d.home_kind = 'matter' AND d.archived_at IS NULL AND c.embedding IS NOT NULL
                  AND NOT coalesce(c.is_parent, false) AND length(c.text) > 200
                  AND (c.version_id IS NULL OR c.version_id = d.current_version_id)
-                 AND EXISTS (SELECT 1 FROM documents x JOIN permissions p ON p.matter_id = x.matter_id
-                             WHERE x.document_id = d.document_id)
-               ORDER BY c.chunk_id LIMIT 1""").fetchone()
-        assert row, "needs an embedded matter document"
+                 AND {doc_read('d')}
+               ORDER BY c.chunk_id LIMIT 20""", {"member_id": "MEM-00001"}).fetchall()
+        assert rows, "needs an embedded matter document MEM-00001 can read"
         partner = "MEM-00001"
-        found = find_precedents(conn, partner, row["text"])
-        assert found and found[0]["similarity"] > 0.5
+        row, found = next(((r, f) for r in rows if (f := find_precedents(conn, partner, r["text"]))), (None, []))
+        assert found and found[0]["similarity"] > 0.5, f"none of {len(rows)} readable passages found its own text"
         top = found[0]["document_id"]
         assert top not in {h["document_id"] for h in find_precedents(conn, partner, row["text"], top)}
         assert all(h["home_kind"] in ("matter", "firm") for h in found)
