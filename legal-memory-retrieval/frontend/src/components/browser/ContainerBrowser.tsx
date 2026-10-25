@@ -182,7 +182,7 @@ export function ContainerBrowser({
               <button type="button" className="font-medium underline" onClick={() => void here.refetch()}>Try again</button>
             </p>
           ) : empty && !filtering ? (
-            <EmptyContainer kind={kind} canEdit={canEdit} onUpload={upload} onTemplate={actions.fromTemplate} hint={emptyHint} />
+            <EmptyContainer kind={kind} canEdit={canEdit} onUpload={upload} onTemplate={() => actions.fromTemplate(folder ?? "")} hint={emptyHint} />
           ) : (
             <Contents
               kind={kind}
@@ -292,8 +292,13 @@ function Toolbar({
                   <Icon name="create_new_folder" style={{ fontSize: 16 }} /> Folder{folder ? ` in ${folder.split("/").pop()}` : ""}
                 </DropdownMenuItem>
                 {kind !== "firm" && (
-                  <DropdownMenuItem onSelect={actions.fromTemplate} data-testid="browser-from-template">
+                  <DropdownMenuItem onSelect={() => actions.fromTemplate(folder ?? "")} data-testid="browser-from-template">
                     <Icon name="note_add" style={{ fontSize: 16 }} /> Document from a firm template
+                  </DropdownMenuItem>
+                )}
+                {(kind === "matter" || kind === "project") && (
+                  <DropdownMenuItem onSelect={() => actions.fromLibrary(folder ?? "")} data-testid="browser-from-library">
+                    <Icon name="person_book" style={{ fontSize: 16 }} /> Copy in from My library
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>

@@ -420,21 +420,26 @@ export function DuplicatesDialog({
  * Start a document from one of the firm's templates: the template is copied into this workspace as a new document
  * (its own history, linked to the template it came from); the template itself is never edited.
  */
-export function NewFromTemplateDialog({ kind, id, open, onOpenChange, onCreated, canFill }: {
+export function NewFromTemplateDialog({ kind, id, open, onOpenChange, onCreated, canFill, source = "templates", initialFolder = "" }: {
   kind: WorkspaceKind; id: string; open: boolean; onOpenChange: (o: boolean) => void
+  /** Where the starting document comes from: the firm's templates, or the person's own library. */
+  source?: "templates" | "library"
+  /** The folder open when this was chosen: the copy goes there unless the person picks another. */
+  initialFolder?: string
   onCreated: (doc: { document_id: string; title: string }, fill: boolean) => void
   /** Offer to hand the new document to the Assistant to fill in. */
   canFill?: boolean
 }) {
   const [fill, setFill] = useState(true);
-  const items = useWorkspaceItems("firm", "templates", { recursive: true, enabled: open });
+  const lib = source === "library";
+  const items = useWorkspaceItems(lib ? "library" : "firm", lib ? "me" : "templates", { recursive: true, enabled: open });
   const [chosen, setChosen] = useState<WorkspaceDocument | null>(null);
   const [name, setName] = useState("");
   const [folder, setFolder] = useState("");
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (open) { setChosen(null); setName(""); setError(null); setFolder(""); } }, [open]);
+  useEffect(() => { if (open) { setChosen(null); setName(""); setError(null); setFolder(initialFolder); setQ(""); } }, [open, initialFolder]);
   const docs = (items.data?.documents ?? []).filter((d): d is WorkspaceDocument => !d.restricted)
     .filter((d) => !q || d.title.toLowerCase().includes(q.toLowerCase()) || d.folder.toLowerCase().includes(q.toLowerCase()));
   const create = async () => {
@@ -455,10 +460,14 @@ export function NewFromTemplateDialog({ kind, id, open, onOpenChange, onCreated,
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl" data-testid="new-from-template-dialog">
         <DialogHeader>
-          <DialogTitle>New from template</DialogTitle>
-          <DialogDescription>Pick one of the firm's templates. You get your own copy here; the template stays as it is.</DialogDescription>
+          <DialogTitle>{lib ? "Copy in from My library" : "New from template"}</DialogTitle>
+          <DialogDescription>
+            {lib
+              ? "Pick one of your own documents. A copy is filed here and follows this place's access; the one in your library stays private to you."
+              : "Pick one of the firm's templates. You get your own copy here; the template stays as it is."}
+          </DialogDescription>
         </DialogHeader>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a template by name or folder" aria-label="Find a template" className={fieldControl} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={lib ? "Find a document by name or folder" : "Find a template by name or folder"} aria-label={lib ? "Find a document" : "Find a template"} className={fieldControl} />
         {(() => {
           const groups = [...new Set((items.data?.documents ?? []).map((d) => (d.restricted ? "" : d.folder.split("/")[0])).filter(Boolean))].sort();
           return groups.length > 1 ? (
@@ -473,7 +482,7 @@ export function NewFromTemplateDialog({ kind, id, open, onOpenChange, onCreated,
         <ul className="max-h-60 divide-y divide-border overflow-y-auto rounded-md border border-border" data-testid="template-list">
           {items.isPending && <li className="px-3 py-2 text-xs text-muted-foreground">Loading…</li>}
           {!items.isPending && docs.length === 0 && (
-            <li className="px-3 py-2 text-xs text-muted-foreground">No templates yet. People who curate the firm's library add them under Templates.</li>
+            <li className="px-3 py-2 text-xs text-muted-foreground">{lib ? "Your library is empty." : "No templates yet. People who curate the firm's library add them under Templates."}</li>
           )}
           {docs.map((d) => (
             <li key={d.document_id}>
@@ -486,7 +495,7 @@ export function NewFromTemplateDialog({ kind, id, open, onOpenChange, onCreated,
                   {d.folder && <span className="ml-auto truncate pl-2 text-xs text-muted-foreground">{d.folder}</span>}
                 </button>
                 <a href={`/ui/documents/${encodeURIComponent(d.document_id)}`} target="_blank" rel="noreferrer"
-                  className="shrink-0 px-2 text-xs text-wine hover:underline" title="Read the template in a new browser tab">Preview</a>
+                  className="shrink-0 px-2 text-xs text-wine hover:underline" title="Read it in a new browser tab">Preview</a>
               </div>
             </li>
           ))}
@@ -498,7 +507,7 @@ export function NewFromTemplateDialog({ kind, id, open, onOpenChange, onCreated,
             </Field>
           </div>
         )}
-        {chosen && <FolderPicker kind={kind} id={id} value={folder} onChange={setFolder} label="Folder (optional)" />}
+        {chosen && <FolderPicker kind={kind} id={id} value={folder} onChange={setFolder} label="Goes into folder" />}
         {canFill && chosen && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} data-testid="template-fill" />
@@ -507,7 +516,7 @@ export function NewFromTemplateDialog({ kind, id, open, onOpenChange, onCreated,
         )}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={!chosen || busy} onClick={create} data-testid="template-create">Create document</Button>
+          <Button disabled={!chosen || busy} onClick={create} data-testid="template-create">{lib ? "Copy it in" : "Create document"}</Button>
         </div>
       </DialogContent>
     </Dialog>

@@ -207,6 +207,12 @@ def archive_document(document_id: str, body: ArchiveBody, member_id: str | None 
     return _archive_call(archive_svc.archive_document, member_id, document_id, body.reason)
 
 
+@router.post("/{document_id}/withdraw")
+def withdraw_document(document_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """The undo after adding a document by mistake (plan 29 W6)."""
+    return _archive_call(archive_svc.withdraw_addition, member_id, document_id)
+
+
 @router.post("/{document_id}/restore")
 def restore_document(document_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     return _archive_call(archive_svc.restore_document, member_id, document_id)
