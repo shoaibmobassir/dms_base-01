@@ -5,6 +5,7 @@ import { ProfileForm, tidyProfile, type ProfileValues } from "@/components/profi
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  suggestRelated,
   EVENT_KINDS,
   RELATIONS,
   ROLES,
@@ -43,6 +44,7 @@ import { useConfirm } from "@/components/common/Confirm";
 import { Field, fieldControl } from "@/components/common/Field";
 import { useApp } from "@/context/AppContext";
 import { todayISO } from "@/lib/format";
+import { useDebounced } from "@/lib/use-debounced";
 
 const inputCls = fieldControl;
 
@@ -152,15 +154,27 @@ export function NewMatterDialog({ open, onClose, onCreated, defaultClientId }: {
   const [optionalFolders, setOptionalFolders] = useState<string[]>([]);
   const hasRequired = (fields.data ?? []).some((f) => f.required);
 
+  // Matters that may belong with this one, found while the form is filled in (part of intake, plan 29 W3).
+  const [linkTo, setLinkTo] = useState<string[]>([]);
+  const query = useDebounced(JSON.stringify({ c: form.client_id, o: form.opposing_party ?? "", t: form.title }), 500);
+  const suggestions = useQuery({
+    queryKey: ["related-suggestions", query],
+    queryFn: () => { const q = JSON.parse(query); return suggestRelated({ client_id: q.c || null, opposing_party: q.o || null, title: q.t || null }); },
+    enabled: Boolean(form.client_id) || (form.title ?? "").trim().length >= 6,
+  });
   const submit = async () => {
     const filled = Object.fromEntries(Object.entries(tidyProfile(profile)).filter(([, v]) => v !== null));
-    const out = await run(() => createMatter({
-      ...form,
-      ...(Object.keys(filled).length ? { profile: filled } : {}),
-      ...(templateId ? { template_id: templateId, optional_folders: optionalFolders } : {}),
-      facts: lines(facts),
-      team: team.map((member_id) => ({ member_id, role: "Associate" })),
-    }), "Matter opened");
+    const out = await run(async () => {
+      const made = await createMatter({
+        ...form,
+        ...(Object.keys(filled).length ? { profile: filled } : {}),
+        ...(templateId ? { template_id: templateId, optional_folders: optionalFolders } : {}),
+        facts: lines(facts),
+        team: team.map((member_id) => ({ member_id, role: "Associate" })),
+      });
+      for (const other of linkTo) await linkMatter(made.matter_id, other, "related", "Linked when the matter was opened");
+      return made;
+    }, linkTo.length ? `Matter opened and linked to ${linkTo.length === 1 ? "1 related matter" : `${linkTo.length} related matters`}` : "Matter opened");
     if (out) onCreated(out.matter_id);
   };
 
@@ -170,8 +184,18 @@ export function NewMatterDialog({ open, onClose, onCreated, defaultClientId }: {
       <Field label="Title (required)">{(f) => <input {...f} required className={inputCls} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Acme — Series B financing" data-testid="new-matter-title" />}</Field>
       <ClientPicker value={form.client_id || null} onChange={(id) => set({ client_id: id ?? "" })} testId="new-matter-client" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label="Practice area (required)">{(f) => <input {...f} required list="new-matter-practice-list" className={inputCls} value={form.practice_area} onChange={(e) => set({ practice_area: e.target.value })} placeholder="Pick or type" data-testid="new-matter-practice" />}</Field>
-        <Field label="Matter type" hint="Sets the starting folders.">{(f) => <input {...f} list="new-matter-type-list" className={inputCls} value={form.matter_type ?? ""} onChange={(e) => set({ matter_type: e.target.value })} placeholder="Pick or type" data-testid="new-matter-type" />}</Field>
+        <Field label="Practice area (required)">
+          {(f) => options("practice_area").length ? (
+            // The firm's own list, each choice once; an administrator adds practice areas in Admin, Lists.
+            <select {...f} required className={inputCls} value={form.practice_area} onChange={(e) => set({ practice_area: e.target.value })} data-testid="new-matter-practice">
+              <option value="">Choose a practice area</option>
+              {options("practice_area").map((o) => <option key={o.value_key} value={o.label}>{o.label}</option>)}
+            </select>
+          ) : (
+            <input {...f} required autoComplete="off" className={inputCls} value={form.practice_area} onChange={(e) => set({ practice_area: e.target.value })} data-testid="new-matter-practice" />
+          )}
+        </Field>
+        <Field label="Matter type" hint="Sets the starting folders.">{(f) => <input {...f} autoComplete="off" list="new-matter-type-list" className={inputCls} value={form.matter_type ?? ""} onChange={(e) => set({ matter_type: e.target.value })} placeholder="Pick or type" data-testid="new-matter-type" />}</Field>
       </div>
       {/* The firm's own lists suggest values; typing something else is still allowed. */}
       <datalist id="new-matter-practice-list">{options("practice_area").map((o) => <option key={o.value_key} value={o.label} />)}</datalist>
@@ -188,14 +212,34 @@ export function NewMatterDialog({ open, onClose, onCreated, defaultClientId }: {
         )}
       </Field>
       <TeamChooser people={(people.data ?? []).filter((p) => p.member_id !== me?.member_id)} value={team} onChange={setTeam} />
+      {(suggestions.data?.length ?? 0) > 0 && (
+        <fieldset className="space-y-1.5" data-testid="new-matter-related">
+          <legend className="text-sm font-medium">Matters that may be related</legend>
+          <p className="text-xs text-muted-foreground">Check these before you open it (same client, same other side or a similar title). Tick the ones to link; you can link more later on the Related tab.</p>
+          <ul className="max-h-40 overflow-y-auto rounded-md border border-border">
+            {suggestions.data!.map((r) => (
+              <li key={r.matter_id}>
+                <label className="flex cursor-pointer items-start gap-2 px-3 py-2 hover:bg-secondary/60">
+                  <input type="checkbox" className="mt-1" checked={linkTo.includes(r.matter_id)}
+                    onChange={() => setLinkTo((cur) => (cur.includes(r.matter_id) ? cur.filter((x) => x !== r.matter_id) : [...cur, r.matter_id]))} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm">{r.title}</span>
+                    <span className="block text-xs text-muted-foreground">{[r.matter_number, r.client_name, r.status, r.why].filter(Boolean).join(" · ")}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
       {hasRequired && !more && <ProfileForm fields={fields.data ?? []} values={profile} onChange={setProfile} applies={form.matter_type} requiredOnly />}
       <details className="rounded-md border border-border" open={more} onToggle={(e) => setMore((e.target as HTMLDetailsElement).open)}>
         <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-wine" data-testid="new-matter-more">More details: office, other side, forum, folders, facts</summary>
         <div className="space-y-3 border-t border-border p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Office">{(f) => <input {...f} list="new-matter-office-list" className={inputCls} value={form.office ?? ""} onChange={(e) => set({ office: e.target.value })} />}</Field>
+            <Field label="Office">{(f) => <input {...f} autoComplete="off" list="new-matter-office-list" className={inputCls} value={form.office ?? ""} onChange={(e) => set({ office: e.target.value })} />}</Field>
             <Field label="Opposing party">{(f) => <input {...f} className={inputCls} value={form.opposing_party ?? ""} onChange={(e) => set({ opposing_party: e.target.value })} />}</Field>
-            <Field label="Forum or court">{(f) => <input {...f} list="new-matter-court-list" className={inputCls} value={form.court ?? ""} onChange={(e) => set({ court: e.target.value })} />}</Field>
+            <Field label="Forum or court">{(f) => <input {...f} autoComplete="off" list="new-matter-court-list" className={inputCls} value={form.court ?? ""} onChange={(e) => set({ court: e.target.value })} />}</Field>
           </div>
           <TemplatePicker matterType={form.matter_type} value={templateId} onChange={setTemplateId} optional={optionalFolders} onOptional={setOptionalFolders} />
           <Field label="Key facts" hint="One per line.">{(f) => <textarea {...f} className={`${inputCls} min-h-20`} value={facts} onChange={(e) => setFacts(e.target.value)} />}</Field>

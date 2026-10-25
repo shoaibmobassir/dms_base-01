@@ -82,6 +82,12 @@ export const deleteArgument = (id: string, argId: string) => apiFetch(`/api/matt
 
 export const linkMatter = (id: string, related: string, relation: string, note: string) =>
   apiFetch(`/api/matters/${enc(id)}/related`, json('POST', { related_matter_id: related, relation, note }))
+export type RelatedSuggestion = { matter_id: string; matter_number: string | null; matter_code: string; title: string; client_name: string | null; status: string | null; why: string }
+/** Matters that may belong with a matter being opened, among those the person can open (plan 29 W3). */
+export const suggestRelated = (body: { client_id?: string | null; opposing_party?: string | null; title?: string | null }) =>
+  apiFetch<{ items: RelatedSuggestion[] }>('/api/matters/related-suggestions', json('POST', body)).then((r) => r.items)
+export const relatedSuggestions = (id: string) =>
+  apiFetch<{ items: RelatedSuggestion[] }>(`/api/matters/${enc(id)}/related/suggestions`).then((r) => r.items)
 export const unlinkMatter = (id: string, related: string) => apiFetch(`/api/matters/${enc(id)}/related/${enc(related)}`, json('DELETE'))
 
 // ── conflicts and clients ────────────────────────────────────────────────────

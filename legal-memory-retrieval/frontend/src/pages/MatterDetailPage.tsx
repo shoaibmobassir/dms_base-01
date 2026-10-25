@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { can, useMyAccess } from "@/api/access";
 import { MatterNotes, downloadZip } from "@/components/matter/MatterNotes";
 import { MatterDocumentBrowser } from "@/components/matter/MatterDocumentBrowser";
@@ -6,7 +7,7 @@ import { ExportMatterItem, MatterRecordBanner } from "@/components/matter/Record
 import { MatterEmails } from "@/components/matter/MatterEmails";
 import { MatterTemplateDialog } from "@/components/matter/MatterTemplate";
 import { apiFetch } from "@/api/client";
-import { firmError, updateMatter } from "@/api/firm";
+import { firmError, updateMatter, relatedSuggestions, linkMatter } from "@/api/firm";
 import { useFirmWrite } from "@/components/matter/MatterEditors";
 import { ProfileCard, ProfileDialog } from "@/components/profile/ProfileFields";
 import { ArchiveMatterAction, ArchivedMatterBanner, PendingMatterBanner } from "@/components/matter/MatterLifecycle";
@@ -17,7 +18,7 @@ import { LockedMatter } from "@/components/access/LockedMatter";
 import { MatterAccessTab } from "@/components/access/MatterAccessTab";
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import {
   setPinned,
   usePinnedMatters,
@@ -327,7 +328,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         {tab === "People" && <TeamEditor matterId={m.matter_id} team={team} canManage={canManage} />}
         {tab === "Arguments" && <ArgumentsTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Notes" && <MatterNotes matterId={m.matter_id} canEdit={canEdit} />}
-        {tab === "Related" && <RelatedTab matterId={m.matter_id} canEdit={canEdit} />}
+        {tab === "Related" && <RelatedTab matterId={m.matter_id} canEdit={canManage} />}
         {tab === "Access" && <MatterAccessTab matterId={m.matter_id} />}
       </div>
       {editing && <EditMatterDialog detail={detail} open onClose={() => setEditing(false)} />}
@@ -723,9 +724,22 @@ function ArgumentsTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
   );
 }
 
+/** Related matters. canEdit here means "manages this matter": only its managers link and unlink (plan 29 Q3). */
 function RelatedTab({ matterId, canEdit }: { matterId: string; canEdit: boolean }) {
   const navigate = useNavigate();
   const related = useMatterRelated(matterId);
+  const { identityKey, toast } = useApp();
+  const queryClient = useQueryClient();
+  const suggestions = useQuery({ queryKey: [identityKey, "matter", matterId, "related-suggestions"], queryFn: () => relatedSuggestions(matterId), enabled: canEdit });
+  const link = async (other: { matter_id: string; title: string }) => {
+    try {
+      await linkMatter(matterId, other.matter_id, "related", "");
+      await queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes(matterId) });
+      toast(`Linked to ${other.title}`);
+    } catch (err) {
+      toast(firmError(err));
+    }
+  };
   const [linking, setLinking] = useState(false);
   const unlinkMatter = useUnlinkMatter(matterId);
   const confirm = useConfirm();
@@ -738,6 +752,23 @@ function RelatedTab({ matterId, canEdit }: { matterId: string; canEdit: boolean 
         <Action onClick={() => setLinking(true)} icon="add_link" testId="related-add">
           Link a matter
         </Action>
+      )}
+      {canEdit && (suggestions.data?.length ?? 0) > 0 && (
+        <section className="rounded-lg border border-border bg-card p-3" data-testid="related-suggestions">
+          <h2 className="text-sm font-semibold">Matters that may belong with this one</h2>
+          <p className="mb-2 text-xs text-muted-foreground">Among the matters you can open: same client, same other side or a similar title. A link is shown only to people who can open both.</p>
+          <ul className="divide-y divide-border">
+            {suggestions.data!.map((r) => (
+              <li key={r.matter_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0">
+                  <Link to={`/matters/${encodeURIComponent(r.matter_id)}`} className="block text-sm hover:text-wine hover:underline">{r.title}</Link>
+                  <span className="block text-xs text-muted-foreground">{[r.matter_number, r.client_name, r.why].filter(Boolean).join(" · ")}</span>
+                </span>
+                <Button size="sm" variant="outline" onClick={() => void link(r)} data-testid="related-suggestion-link">Link</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <QueryState query={related} isEmpty={(r) => r.length === 0} empty={<EmptyState icon="join_inner" title="No related matters yet"
         description="Link a matter that belongs with this one, for example an appeal and the case below, or two sides of one deal." />}>
