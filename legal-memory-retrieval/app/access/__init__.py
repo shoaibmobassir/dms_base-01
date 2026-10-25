@@ -664,7 +664,7 @@ def list_requests(conn, actor: str | None, scope: str = "to_decide") -> list[dic
         return _rows(
             conn,
             """
-            SELECT r.*, m.matter_code, m.title AS matter_title FROM access_requests r
+            SELECT r.*, m.matter_code, m.matter_number, m.title AS matter_title FROM access_requests r
             JOIN matters m USING (matter_id) WHERE r.requester_id = %s ORDER BY r.created_at DESC LIMIT 100
             """,
             (actor,),
@@ -672,7 +672,7 @@ def list_requests(conn, actor: str | None, scope: str = "to_decide") -> list[dic
     rows = _rows(
         conn,
         """
-        SELECT r.*, m.matter_code, m.title AS matter_title, mb.name AS requester_name
+        SELECT r.*, m.matter_code, m.matter_number, m.title AS matter_title, mb.name AS requester_name
         FROM access_requests r JOIN matters m USING (matter_id)
         JOIN members mb ON mb.member_id = r.requester_id
         WHERE r.status = 'pending' ORDER BY r.created_at LIMIT 200

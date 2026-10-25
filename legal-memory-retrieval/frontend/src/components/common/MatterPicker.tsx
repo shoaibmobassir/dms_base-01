@@ -1,7 +1,7 @@
 import { useMatter, useMatters } from "@/api/resources";
 import { SearchPicker, type PickerOption } from "@/components/common/SearchPicker";
 
-export type MatterOption = { matter_id: string; matter_code: string; title: string };
+export type MatterOption = { matter_id: string; matter_code: string; matter_number?: string | null; title: string };
 
 /** A searchable matter field that works with any number of matters. */
 export function MatterPicker({
@@ -34,7 +34,7 @@ export function MatterPicker({
   return (
     <SearchPicker
       selectedId={value}
-      selectedLabel={current ? `${current.matter_code} · ${current.title}` : null}
+      selectedLabel={current ? `${current.matter_number || current.matter_code} · ${current.title}` : null}
       label={label}
       placeholder={placeholder}
       emptyLabel="Choose a matter"
@@ -46,8 +46,8 @@ export function MatterPicker({
         // eslint-disable-next-line react-hooks/rules-of-hooks -- called once per render by SearchPicker
         const matters = useMatters({ q: q || undefined, status, limit: 20 });
         const options: PickerOption[] = (matters.data?.items ?? []).map((m) => {
-          found.set(m.matter_id, { matter_id: m.matter_id, matter_code: m.matter_code, title: m.title });
-          return { id: m.matter_id, title: m.title, subtitle: [m.matter_code, m.client_name].filter(Boolean).join(" · ") };
+          found.set(m.matter_id, { matter_id: m.matter_id, matter_code: m.matter_code, matter_number: m.matter_number, title: m.title });
+          return { id: m.matter_id, title: m.title, subtitle: [m.matter_number || m.matter_code, m.client_name].filter(Boolean).join(" · ") };
         });
         return { options, isPending: matters.isPending };
       }}

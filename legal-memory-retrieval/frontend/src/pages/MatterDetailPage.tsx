@@ -152,9 +152,10 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   const archived = m.status === "Archived";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-8">
       <PageHeader
         compact
+        inline
         title={m.title}
         subtitle={m.client_name ? <ClientLink id={m.client_id} name={m.client_name} /> : undefined}
         actions={
@@ -166,7 +167,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             )}
             <IfFeature feature="ask">
               {/* On a phone Ask is in the bottom bar; the header keeps one row. */}
-              <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask"
+              <Action to={`/ask?scope=${encodeURIComponent(m.matter_number || m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask"
                 className={canEdit ? "max-sm:hidden" : undefined}>
                 Ask about this matter
               </Action>
@@ -226,10 +227,10 @@ function MatterView({ detail }: { detail: MatterDetail }) {
           </>
         }
       >
-        <div className="mt-4 flex flex-wrap items-center gap-4">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:mt-4 sm:gap-4">
           {m.matter_number && <MonoId className="text-sm" data-testid="matter-number">No. {m.matter_number}</MonoId>}
           {m.matter_code && m.matter_code !== m.matter_number && (
-            <MonoId className="text-sm" data-testid="matter-reference">{m.matter_number ? `Ref ${m.matter_code}` : m.matter_code}</MonoId>
+            <MonoId className="hidden text-sm sm:inline" data-testid="matter-reference">{m.matter_number ? `Ref ${m.matter_code}` : m.matter_code}</MonoId>
           )}
           <StatusLabel status={m.status || "Open"} />
           {m.restricted && (
@@ -243,12 +244,12 @@ function MatterView({ detail }: { detail: MatterDetail }) {
               </span>
             )
           )}
-          <span className="text-sm text-muted-foreground">
+          <span className="hidden text-sm text-muted-foreground sm:inline">
             {[m.practice_area, m.court || m.jurisdiction].filter(Boolean).join(" · ")}
           </span>
         </div>
         {!canEdit && !closed && !archived && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" data-testid="matter-access-line">
+          <p className="mt-2 hidden items-center gap-2 text-sm text-muted-foreground sm:mt-3 sm:flex" data-testid="matter-access-line">
             <Icon name="visibility" style={{ fontSize: 16 }} />
             <span>
               {mayEditContent
@@ -752,7 +753,7 @@ function RelatedTab({ matterId, canEdit }: { matterId: string; canEdit: boolean 
                 header: "Matter",
                 render: (r) => (
                   <div>
-                    <div className="font-mono-id text-xs text-muted-foreground">{r.matter_code}</div>
+                    <div className="font-mono-id text-xs text-muted-foreground">{r.matter_number || r.matter_code}</div>
                     <div>{r.title}</div>
                   </div>
                 ),

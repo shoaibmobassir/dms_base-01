@@ -17,6 +17,7 @@ export type CitedSource = {
   document_type?: string;
   matter_id?: string;
   matter_code?: string;
+  matter_number?: string;
   snippet?: string;
 };
 
@@ -64,6 +65,7 @@ export function citedSources(result: AskResult): CitedSource[] {
       document_type: str(raw.document_type),
       matter_id: str(raw.matter_id),
       matter_code: str(raw.matter_code),
+      matter_number: str(raw.matter_number),
       snippet: str(raw.snippet),
     });
   }
@@ -283,7 +285,7 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
   for (const src of citedSources(result)) titles.set(src.document_id.toUpperCase(), src.title);
   for (const c of spanList) if (c.document_id && c.title) titles.set(String(c.document_id).toUpperCase(), String(c.title));
   for (const m of result.matter_cards ?? []) {
-    titles.set(m.matter_id.toUpperCase(), m.matter_code);
+    titles.set(m.matter_id.toUpperCase(), m.matter_number || m.matter_code);
     for (const p of m.team ?? []) titles.set(p.member_id.toUpperCase(), p.name);
   }
   for (const p of (result.people as AnswerPerson[] | undefined) ?? []) titles.set(p.member_id.toUpperCase(), p.name);
@@ -415,7 +417,7 @@ function SourceList({
           <li key={s.document_id}>
             <button type="button" onClick={() => onOpen(s.document_id)} className="block w-full text-left" title={s.document_id}>
               <span className={`block text-sm hover:text-wine ${muted ? "text-foreground/75" : "text-foreground"}`}>{s.title}</span>
-              <span className="block text-xs text-muted-foreground">{[s.document_type, s.matter_code].filter(Boolean).join(" · ")}</span>
+              <span className="block text-xs text-muted-foreground">{[s.document_type, s.matter_number || s.matter_code].filter(Boolean).join(" · ")}</span>
             </button>
           </li>
         ))}

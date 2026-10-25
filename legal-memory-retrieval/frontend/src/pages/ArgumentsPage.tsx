@@ -88,7 +88,7 @@ function ArgumentDetail({ a }: { a: ArgumentItem }) {
 
       <div>
         <SectionLabel>Matter</SectionLabel>
-        <MatterLink id={a.matter_id} code={a.matter_code} name={a.matter_title} />
+        <MatterLink id={a.matter_id} code={a.matter_number || a.matter_code} name={a.matter_title} />
       </div>
 
       <div data-testid="argument-documents">
@@ -113,7 +113,7 @@ function ArgumentDetail({ a }: { a: ArgumentItem }) {
       {a.kind === "disputes" && <ArgumentActions a={a} />}
 
       <Link
-        to={`/ask?q=${encodeURIComponent(`What did we argue on ${a.issue}?`)}&scope=${encodeURIComponent(a.matter_code)}&scopeType=matter`}
+        to={`/ask?q=${encodeURIComponent(`What did we argue on ${a.issue}?`)}&scope=${encodeURIComponent(a.matter_number || a.matter_code)}&scopeType=matter`}
         className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium hover:bg-secondary"
       >
         <Icon name="manage_search" style={{ fontSize: 16 }} /> Ask the Firm about this argument
@@ -270,7 +270,7 @@ export function ArgumentsPage() {
                       >
                         <div className={cn("line-clamp-2 text-[14px] first-letter:uppercase", on ? "text-wine" : "text-foreground")}>{a.issue}</div>
                         <div className="mt-1 truncate text-xs text-muted-foreground">
-                          {[a.kind ? KIND_LABEL[a.kind] : null, a.court, a.matter_code].filter(Boolean).join(" · ")}
+                          {[a.kind ? KIND_LABEL[a.kind] : null, a.court, a.matter_number || a.matter_code].filter(Boolean).join(" · ")}
                         </div>
                       </button>
                     );

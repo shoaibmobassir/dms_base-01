@@ -102,6 +102,15 @@ def _validate(payload: dict, allowed: set[str]) -> dict[str, Any]:
     return {"status": status, "answer": answer, "key_finding": key, "citations": cited, "invented": invented}
 
 
+def _matter_label(row: Any) -> str:
+    """Firm file number when the row has one. The external reference stays on the matter page."""
+    if isinstance(row, dict):
+        number = str(row.get("matter_number") or "").strip()
+        return number or str(row.get("matter_code") or "")
+    number = str(getattr(row, "matter_number", None) or "").strip()
+    return number or str(getattr(row, "matter_code", "") or "")
+
+
 def _fallback(intent, cards: list[dict], people: list[dict], passages: list[dict]) -> tuple[str, str, list[str]]:
     """Deterministic answer from structured records when the LLM is unavailable."""
     parts: list[str] = []
@@ -118,7 +127,7 @@ def _fallback(intent, cards: list[dict], people: list[dict], passages: list[dict
                 f"- {p['name']} — {p['role']}, {p.get('office') or ''} ({p['member_id']})" for p in people))
             cited += [p["member_id"] for p in people]
     for c in cards[:5]:
-        line = f"{c['title']} ({c['matter_id']}) — {c['matter_code']}, client {c.get('client_name')}, status {c.get('status')}."
+        line = f"{c['title']} ({c['matter_id']}) — {_matter_label(c)}, client {c.get('client_name')}, status {c.get('status')}."
         if c.get("facts"):
             line += " " + " ".join(c["facts"][:3])
         parts.append(line)
@@ -261,7 +270,7 @@ def gather_evidence(
         if titled and docket:
             pinned = titled[0]
             sc = ScopeResolution(
-                question=q, kind="matter", method="docket", label=pinned.matter_code,
+                question=q, kind="matter", method="docket", label=_matter_label(pinned),
                 matters=[pinned],
             )
             docket_note = docket_scope_note(docket, pinned, copies)
@@ -283,7 +292,7 @@ def gather_evidence(
                 ids = [c["matter_id"] for c in resolution.resolved]
                 sc = ScopeResolution(question=q, kind="matter", method=f"resolver_{resolution.method}",
                                      matters=_refs_from_candidates(resolution.resolved),
-                                     label=", ".join(c["matter_code"] for c in resolution.resolved))
+                                     label=", ".join(_matter_label(c) for c in resolution.resolved))
                 cards = directory.matter_cards(conn, ids, member_id)
                 passages = passage_mod.scoped_passages(conn, q, ids, member_id, overview=intent.overview)
             else:
@@ -658,7 +667,8 @@ def _mentions_matter(q: str) -> bool:
 
 def _card_summary(c: dict) -> dict:
     return {
-        "matter_id": c["matter_id"], "matter_code": c["matter_code"], "title": c["title"],
+        "matter_id": c["matter_id"], "matter_code": c["matter_code"],
+        "matter_number": c.get("matter_number"), "title": c["title"],
         "client_name": c.get("client_name"), "opposing_party": c.get("opposing_party"),
         "practice_area": c.get("practice_area"), "status": c.get("status"), "court": c.get("court"),
         "matter_type": c.get("matter_type"), "jurisdiction": c.get("jurisdiction"), "office": c.get("office"),

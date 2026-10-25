@@ -238,7 +238,7 @@ export type AskScopeType = 'matter' | 'client' | 'auto'
 export const useSystemInfo = () => useScopedQuery(['system-info'], () => apiFetch<SystemInfo>('/api/system/info'))
 
 // ── Pins & recent conversations (sidebar) ─────────────────────────────────
-export type PinnedMatter = Pick<Matter, 'matter_id' | 'matter_code' | 'title' | 'client_name' | 'status' | 'restricted'>
+export type PinnedMatter = Pick<Matter, 'matter_id' | 'matter_code' | 'matter_number' | 'title' | 'client_name' | 'status' | 'restricted'>
 
 export const usePinnedMatters = () =>
   useScopedQuery(['pinned-matters'], () =>

@@ -25,7 +25,7 @@ ACL_SQL = """
 DOC_SQL = doc_acl("d")
 
 _MATTER_COLS = """
-    m.matter_id, m.matter_code, m.title, cl.name AS client_name, m.opposing_party,
+    m.matter_id, m.matter_code, m.matter_number, m.title, cl.name AS client_name, m.opposing_party,
     m.practice_area, m.status, m.jurisdiction, m.court
 """
 
@@ -48,6 +48,7 @@ class MatterRef:
     matter_id: str
     matter_code: str
     title: str
+    matter_number: str | None = None
     client_name: str | None = None
     opposing_party: str | None = None
     practice_area: str | None = None
@@ -92,6 +93,11 @@ def _fetch(conn, sql: str, params: dict[str, Any]) -> list[dict]:
         cur.execute(sql, params)
         cols = [c.name for c in cur.description]
         return [r if isinstance(r, dict) else dict(zip(cols, r)) for r in cur.fetchall()]
+
+
+def _shown(m: MatterRef) -> str:
+    """The firm number lawyers quote. The external reference stays on the matter page."""
+    return (m.matter_number or "").strip() or m.matter_code
 
 
 def _refs(rows: list[dict], method: str) -> list[MatterRef]:
@@ -219,7 +225,7 @@ def resolve_scope_value(
                 found = [m for m in found if m.score >= 0.9]
         if found:
             res.kind, res.matters, res.method = "matter", found[:1], found[0].method
-            res.label = found[0].matter_code
+            res.label = _shown(found[0])
             return res
         if kind == "matter":
             res.unresolved = True
@@ -259,7 +265,7 @@ def resolve_scope(
         if found:
             return ScopeResolution(
                 question=text, kind="matter", matters=found, method="inline_code",
-                label=", ".join(m.matter_code for m in found),
+                label=", ".join(_shown(m) for m in found),
             )
     # "what does document 85423 say about notice?": answer from the matter that document belongs to.
     named = _DOC_NUMBER_RE.search(text)
@@ -270,7 +276,7 @@ def resolve_scope(
         if doc and doc.get("matter_id"):
             found = matters_by_ids_or_codes(conn, [doc["matter_id"]], member_id)
             if found:
-                return ScopeResolution(question=text, kind="matter", matters=found, method="inline_document", label=found[0].matter_code)
+                return ScopeResolution(question=text, kind="matter", matters=found, method="inline_document", label=_shown(found[0]))
     return ScopeResolution(question=text)
 
 

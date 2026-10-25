@@ -226,7 +226,7 @@ export function CloseMatterDialog({ detail, open, onClose }: { detail: MatterDet
     if (out) onClose();
   };
   return (
-    <Shell open={open} onClose={onClose} title={`Close ${m.matter_code}`} testId="close-matter-dialog"
+    <Shell open={open} onClose={onClose} title={`Close ${m.matter_number || m.matter_code}`} testId="close-matter-dialog"
       description="Closing records the outcome and the date. The matter stays readable and can be reopened.">
       {check.isPending ? (
         <p className="text-muted-foreground">Checking what is still open…</p>
@@ -270,7 +270,7 @@ export function ReopenMatterDialog({ detail, open, onClose }: { detail: MatterDe
     if (out) onClose();
   };
   return (
-    <Shell open={open} onClose={onClose} title={`Reopen ${m.matter_code}`} testId="reopen-matter-dialog"
+    <Shell open={open} onClose={onClose} title={`Reopen ${m.matter_number || m.matter_code}`} testId="reopen-matter-dialog"
       description={m.outcome ? `It was closed with the outcome: ${m.outcome}` : undefined}>
       <Field label="Why is it being reopened?" hint="Recorded in the audit trail. Required.">
         {(f) => <textarea {...f} className={`${inputCls} min-h-20`} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="reopen-reason" />}
@@ -561,7 +561,7 @@ export function LinkMatterDialog({ matterId, open, onClose }: { matterId: string
       <Field label="Find a matter">{(f) => <input {...f} className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} data-testid="link-search" />}</Field>
       <select className={`${inputCls} h-32`} size={6} aria-label="Matters found" value={target} onChange={(e) => setTarget(e.target.value)} data-testid="link-target">
         {(matters.data?.items ?? []).filter((m) => m.matter_id !== matterId).map((m) => (
-          <option key={m.matter_id} value={m.matter_id}>{m.matter_code}, {m.title}</option>
+          <option key={m.matter_id} value={m.matter_id}>{m.matter_number || m.matter_code}, {m.title}</option>
         ))}
       </select>
       <Field label="How they relate">

@@ -61,7 +61,7 @@ export function PersonDetailPage() {
                   header: "Matter",
                   render: (m) => (
                     <div>
-                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_code}</div>
+                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_number || m.matter_code}</div>
                       <div>{m.title}</div>
                     </div>
                   ),

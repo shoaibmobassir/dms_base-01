@@ -49,6 +49,13 @@ const RECORD_KEYS: Record<string, string> = {
   projects: "project",
 };
 
+/** A raw record id is not a name. Show a placeholder until the page's title arrives. */
+function quietId(raw: string): string {
+  const s = decodeURIComponent(raw);
+  if (/^(MTR|DOC|CLI|MEM|PRJ|CAL|TPL)-/i.test(s) || /^[0-9a-f]{8}-[0-9a-f-]{20,}$/i.test(s)) return "…";
+  return s;
+}
+
 /** Title of a record the current page has already loaded (no extra request). */
 function useRecordTitle(section: string | undefined, id: string | undefined): string | undefined {
   const queryClient = useQueryClient();
@@ -113,13 +120,13 @@ function Crumbs() {
     else if (work === "firm") crumbs.push({ label: "Firm templates", to: pathname });
     else {
       crumbs.push(work === "project" ? { label: "Projects", to: "/projects" } : { label: "Matters", to: "/matters" });
-      crumbs.push({ label: recordTitle ?? decodeURIComponent(segs[2] ?? ""), to: pathname });
+      crumbs.push({ label: recordTitle ?? quietId(segs[2] ?? ""), to: pathname });
     }
   } else {
     let acc = "";
     segs.forEach((s, i) => {
       acc += `/${s}`;
-      const label = i === 1 && recordTitle ? recordTitle : LABELS[s] || decodeURIComponent(s);
+      const label = i === 1 && recordTitle ? recordTitle : LABELS[s] || (i === 1 ? quietId(s) : decodeURIComponent(s));
       crumbs.push({ label, to: acc });
     });
   }

@@ -58,7 +58,7 @@ def my_work(conn, member_id: str | None) -> dict[str, Any]:
         return {"matters": [], "due": [], "editing": [], "comments": [], "decisions": {"access_requests": [], "conflict_checks": []}}
     params = {"me": member_id, "member_id": member_id}
     matters = conn.execute(
-        f"""SELECT m.matter_id, m.matter_code, m.title, m.client_name, m.status, mm.role_on_matter,
+        f"""SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.client_name, m.status, mm.role_on_matter,
                    (SELECT min(cd.due_date) FROM court_deadlines cd WHERE cd.matter_id = m.matter_id AND cd.status = 'open'
                       AND cd.due_date >= current_date) AS next_due
             FROM matter_members mm JOIN matters m USING (matter_id)
@@ -68,7 +68,7 @@ def my_work(conn, member_id: str | None) -> dict[str, Any]:
             ORDER BY next_due NULLS LAST, m.title LIMIT 50""", params).fetchall()
     mine = [m["matter_id"] for m in matters]
     due = conn.execute(
-        f"""SELECT cd.deadline_id, cd.matter_id, m.matter_code, m.title AS matter_title, cd.title, cd.kind, cd.due_date, cd.owner_member_id,
+        f"""SELECT cd.deadline_id, cd.matter_id, m.matter_code, m.matter_number, m.title AS matter_title, cd.title, cd.kind, cd.due_date, cd.owner_member_id,
                    cd.due_date < current_date AS overdue
             FROM court_deadlines cd JOIN matters m USING (matter_id) LEFT JOIN permissions p ON p.matter_id = m.matter_id
             WHERE cd.status = 'open' AND cd.due_date <= current_date + 14

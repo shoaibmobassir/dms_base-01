@@ -120,7 +120,7 @@ function FilesTab({ matter, folder, onClose }: { matter: MatterOption | null; fo
       setOutcomes(result);
       await queryClient.invalidateQueries();
       const ok = result.filter((r) => r.status === "indexed").length;
-      toast(ok === result.length ? `${ok} ${ok === 1 ? "document" : "documents"} added to ${matter.matter_code}` : `${ok} of ${result.length} added to ${matter.matter_code}`);
+      toast(ok === result.length ? `${ok} ${ok === 1 ? "document" : "documents"} added to ${matter.matter_number || matter.matter_code}` : `${ok} of ${result.length} added to ${matter.matter_number || matter.matter_code}`);
     } catch (err) {
       if ((err as { name?: string }).name === "AbortError") setError("Upload cancelled. Files already received may still be processed.");
       else setError(err instanceof Error ? err.message : "Upload failed");
@@ -289,7 +289,7 @@ function TextTab({ matter, onClose }: { matter: MatterOption | null; onClose: ()
     try {
       const res = await ingestDocument({ title: title.trim(), matter_id: matter.matter_id, body: body.trim(), document_type: docType, visibility: priv ? "private" : "matter" });
       await queryClient.invalidateQueries();
-      toast(`Added ${res.document_id ?? "document"} to ${matter.matter_code}`);
+      toast(`Added ${res.document_id ?? "document"} to ${matter.matter_number || matter.matter_code}`);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "The document was not added");

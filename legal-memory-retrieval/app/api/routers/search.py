@@ -109,10 +109,12 @@ def search(
                         ORDER BY c.document_id, rank DESC
                     ),
                     cand AS (
-                        SELECT d.document_id, d.doc_number, d.title, d.document_type, d.matter_code, d.status, d.doc_date,
+                        SELECT d.document_id, d.doc_number, d.title, d.document_type,
+                               coalesce(m.matter_number, d.matter_code) AS matter_label, d.status, d.doc_date,
                                (d.title ILIKE %(like)s OR d.document_type ILIKE %(like)s) AS title_hit,
                                h.rank, h.text
                         FROM documents d
+                        LEFT JOIN matters m ON m.matter_id = d.matter_id
                         LEFT JOIN permissions p ON p.matter_id = d.matter_id
                         LEFT JOIN hits h ON h.document_id = d.document_id
                         WHERE (d.title ILIKE %(like)s OR d.document_type ILIKE %(like)s
@@ -122,7 +124,7 @@ def search(
                         LIMIT %(limit)s
                     )
                     SELECT 'document' AS kind, document_id AS id, doc_number::text AS code, title,
-                           document_type AS subtitle, matter_code AS meta, status,
+                           document_type AS subtitle, matter_label AS meta, status,
                            CASE WHEN title_hit THEN 'title' ELSE 'content' END AS match_kind,
                            CASE WHEN text IS NULL THEN NULL ELSE ts_headline(
                                'english', text, (SELECT tq FROM q),

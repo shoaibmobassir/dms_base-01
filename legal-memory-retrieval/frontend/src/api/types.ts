@@ -102,7 +102,7 @@ export type MatterArgument = {
 
 export type RelatedMatter = Pick<
   Matter,
-  'matter_id' | 'matter_code' | 'title' | 'client_name' | 'practice_area' | 'status' | 'outcome' | 'restricted'
+  'matter_id' | 'matter_code' | 'matter_number' | 'title' | 'client_name' | 'practice_area' | 'status' | 'outcome' | 'restricted'
 > & { relation?: string; note?: string; manual?: boolean }
 
 export type DocumentItem = {
@@ -244,6 +244,7 @@ export type ClientNote = {
   text: string
   source_matter_id: string | null
   source_matter_code: string | null
+  source_matter_number?: string | null
   author_name: string | null
 }
 
@@ -251,7 +252,7 @@ export type ClientDetail = ClientItem & import('@/components/clients/ClientExtra
   profile_sections?: import('./profileFields').ProfileSection[]
   locations: string[]
   aliases: string[]
-  matters: Pick<Matter, 'matter_id' | 'matter_code' | 'title' | 'practice_area' | 'status' | 'opened_date'>[]
+  matters: Pick<Matter, 'matter_id' | 'matter_code' | 'matter_number' | 'title' | 'practice_area' | 'status' | 'opened_date'>[]
   notes: ClientNote[]
 }
 
@@ -273,7 +274,7 @@ export type Person = {
 
 export type PersonDetail = {
   person: Person
-  matters: (Pick<Matter, 'matter_id' | 'matter_code' | 'title' | 'status' | 'practice_area'> & {
+  matters: (Pick<Matter, 'matter_id' | 'matter_code' | 'matter_number' | 'title' | 'status' | 'practice_area'> & {
     role_on_matter: string
   })[]
 }
@@ -298,6 +299,7 @@ export type Deadline = {
 export type ArgumentKind = 'disputes' | 'pcij' | 'unsc'
 
 export type ArgumentItem = MatterArgument & {
+  matter_number?: string | null
   matter_id: string
   matter_code: string
   matter_title: string
@@ -458,6 +460,7 @@ export type ChatModel = { id: string; label: string; provider: string; default: 
 export type MatterCard = {
   matter_id: string
   matter_code: string
+  matter_number?: string | null
   title: string
   client_name?: string | null
   opposing_party?: string | null
@@ -484,6 +487,7 @@ export type KmPanel = {
   matters: {
     matter_id: string
     matter_code: string
+    matter_number?: string | null
     title: string
     client_name?: string | null
     practice_area?: string | null

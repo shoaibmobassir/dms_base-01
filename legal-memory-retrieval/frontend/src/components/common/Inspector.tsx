@@ -117,7 +117,7 @@ function MatterPeek({ id, onClose }: { id: string; onClose: () => void }) {
     <QueryState query={q} loading={<Padded><DetailSkeleton /></Padded>}>
       {({ matter: m, team }) => (
         <div>
-          <Header type="Matter" title={m.title} sub={<MonoId>{m.matter_code}</MonoId>} to={`/matters/${m.matter_id}`} onClose={onClose} />
+          <Header type="Matter" title={m.title} sub={<MonoId>{m.matter_number || m.matter_code}</MonoId>} to={`/matters/${m.matter_id}`} onClose={onClose} />
           <div className="px-6 py-4">
             {m.client_name && <Row label="Client">{m.client_name}</Row>}
             <Row label="Practice">{m.practice_area}</Row>

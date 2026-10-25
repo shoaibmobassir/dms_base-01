@@ -82,7 +82,7 @@ def person_detail(
             # Only matters the caller may see — a colleague's restricted work stays hidden.
             cur.execute(
                 f"""
-                SELECT m.matter_id, m.matter_code, m.title, m.status, m.practice_area,
+                SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.status, m.practice_area,
                        mm.role_on_matter
                 FROM matter_members mm
                 JOIN matters m ON m.matter_id = mm.matter_id

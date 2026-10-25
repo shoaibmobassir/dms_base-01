@@ -449,7 +449,7 @@ export function ChatPage() {
     try {
       await updateSession(sessionId, { matter_id: choice?.matter_id ?? "" });
       void refreshSessions();
-      appToast(choice ? `Searching only ${choice.title || choice.matter_code}` : "Searching every matter you can access");
+      appToast(choice ? `Searching only ${choice.title || choice.matter_number || choice.matter_code}` : "Searching every matter you can access");
     } catch (err) {
       appToast(err instanceof Error ? err.message : "Could not change the matter");
     }

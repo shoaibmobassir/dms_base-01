@@ -9,7 +9,9 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Icon } from "@/components/common/primitives";
-import { useDocuments, useSearch } from "@/api/resources";
+import { useDocuments, usePinnedMatters, useSearch } from "@/api/resources";
+import { useRecentMatters } from "@/api/personal";
+import { firmNumber } from "@/lib/matterRef";
 import type { SearchResult } from "@/api/types";
 import { useDebounced } from "@/lib/use-debounced";
 import { useTheme } from "@/lib/theme";
@@ -96,6 +98,8 @@ export function CommandPalette({
   const surface = useSurface();
   const { toast } = useApp();
   const [input, setInput] = useState("");
+  const pinned = usePinnedMatters();
+  const recentMatters = useRecentMatters(8);
   const q = useDebounced(input.trim(), 200);
   const search = useSearch(q);
   // Firm search stays matter-only (plan 22 D3). The person's own projects and library are found separately, by title,
@@ -277,6 +281,31 @@ export function CommandPalette({
 
         {!input.trim() && (
           <>
+            {(pinned.data ?? []).length > 0 && (
+              <CommandGroup heading="Pinned">
+                {pinned.data!.slice(0, 6).map((m) => (
+                  <CommandItem key={`pin-${m.matter_id}`} value={`pinned ${m.matter_id} ${m.title}`} onSelect={() => go(`/matters/${m.matter_id}`)}>
+                    <Icon name="push_pin" className="mr-2 shrink-0 text-muted-foreground" style={{ fontSize: 18 }} />
+                    <span className="min-w-0 flex-1 truncate">{m.title}</span>
+                    <span className="ml-2 font-mono-id text-xs text-muted-foreground">{firmNumber(m)}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {(recentMatters.data ?? []).filter((m) => !(pinned.data ?? []).some((p) => p.matter_id === m.matter_id)).length > 0 && (
+              <CommandGroup heading="Recent">
+                {recentMatters.data!
+                  .filter((m) => !(pinned.data ?? []).some((p) => p.matter_id === m.matter_id))
+                  .slice(0, 6)
+                  .map((m) => (
+                    <CommandItem key={`recent-${m.matter_id}`} value={`recent ${m.matter_id} ${m.title}`} onSelect={() => go(`/matters/${m.matter_id}`)}>
+                      <Icon name="history" className="mr-2 shrink-0 text-muted-foreground" style={{ fontSize: 18 }} />
+                      <span className="min-w-0 flex-1 truncate">{m.title}</span>
+                      <span className="ml-2 font-mono-id text-xs text-muted-foreground">{firmNumber(m)}</span>
+                    </CommandItem>
+                  ))}
+              </CommandGroup>
+            )}
             <CommandGroup heading="Actions">{actions.map(row)}</CommandGroup>
             <CommandSeparator />
             <CommandGroup heading="Go to">{pages.map(row)}</CommandGroup>
