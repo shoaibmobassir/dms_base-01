@@ -234,6 +234,11 @@ def matter_detail(
                 {"matter_id": matter_id},
             )
             team = list(cur.fetchall())
+            # Each person's access on the matter, as the server applies it (plan 29 W4).
+            from app.firm.matters import team as _team_access
+
+            levels = {r["member_id"]: r["access"] for r in _team_access(conn, matter_id)}
+            team = [{**dict(t), "access": levels.get(t["member_id"], "edit")} for t in team]
             cur.execute(
                 f"""
                 SELECT d.document_id, d.title, d.document_type, d.author_name,

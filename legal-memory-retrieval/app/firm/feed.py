@@ -23,7 +23,7 @@ def events_since(conn, member_id: str | None, since: int, limit: int = 200) -> l
     """New events the member may know about (a restricted matter's events never reach outsiders)."""
     rows = conn.execute(
         "SELECT seq, topic, entity_type, entity_id, matter_id, document_id, actor, payload, occurred_at "
-        "FROM domain_events WHERE seq > %s ORDER BY seq LIMIT %s", (since, limit)).fetchall()
+        "FROM domain_events WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND seq > %s ORDER BY seq LIMIT %s", (since, limit)).fetchall()
     if not rows or member_id is None:
         return rows
     matters = _visible_matters(conn, member_id)

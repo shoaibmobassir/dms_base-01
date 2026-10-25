@@ -205,7 +205,7 @@ def default_of(setting: Setting) -> Any:
 
 
 def _stored(conn) -> dict[str, Any]:
-    return {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM firm_settings").fetchall()}
+    return {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM firm_settings WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id)").fetchall()}
 
 
 def values(conn) -> dict[str, Any]:
@@ -216,7 +216,7 @@ def values(conn) -> dict[str, Any]:
 
 def get(conn, key: str) -> Any:
     setting = BY_KEY[key]  # a KeyError here is a programming mistake, not a request error
-    row = conn.execute("SELECT value FROM firm_settings WHERE key = %s", (key,)).fetchone()
+    row = conn.execute("SELECT value FROM firm_settings WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND key = %s", (key,)).fetchone()
     return row["value"] if row else default_of(setting)
 
 
@@ -274,7 +274,7 @@ def reset(conn, member_id: str | None, key: str) -> dict:
     access.require_permission(conn, member_id, _permission_for(setting))
     old = get(conn, key)
     with conn.transaction():
-        conn.execute("DELETE FROM firm_settings WHERE key = %s", (key,))
+        conn.execute("DELETE FROM firm_settings WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND key = %s", (key,))
         emit(conn, "settings.changed", "setting", key, actor=member_id, payload={"value": default_of(setting), "reset": True})
     conn.commit()
     if old != default_of(setting):

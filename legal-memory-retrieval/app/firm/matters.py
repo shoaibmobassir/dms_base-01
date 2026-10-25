@@ -1,6 +1,8 @@
 """Matters: open, edit, close; staffing with dates; timeline events; arguments; related matters."""
 from __future__ import annotations
 
+import re
+
 from datetime import date
 from typing import Any
 
@@ -130,7 +132,7 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     """Open a matter: the creator (or the named lead) leads it; access defaults to the team."""
     access.require_permission(conn, actor, "matters.create")
     title = _text(data.get("title"), "title", required=True)
-    client = one(conn, "SELECT client_id, name, status FROM clients WHERE client_id = %s", (data.get("client_id"),))
+    client = one(conn, "SELECT client_id, name, status FROM clients WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND client_id = %s", (data.get("client_id"),))
     if client is None:
         raise FirmError(422, "Choose an existing client (new clients go through intake and a conflict check)")
     if client["status"] != "active":
@@ -152,6 +154,9 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     if not lead:
         raise FirmError(422, "A matter needs a lead")
     _member(conn, lead, "lead")
+    # Whoever leads must be someone who may open matters and change content (plan 29 W3; never a read-only role).
+    if lead != actor and actor is not None and not (access.has_permission(conn, lead, "matters.create") and access.may_edit_content(conn, lead)):
+        raise FirmError(409, "The lead must be someone who may open matters; choose another lead or lead it yourself")
     team = data.get("team") or []
     for t in team:
         _member(conn, t.get("member_id", ""))
@@ -174,7 +179,7 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     number = one(conn, "SELECT nextval('matter_number_seq') AS n")["n"]
     matter_id = f"MTR-{year}-{number:05d}"
     code = _text(data.get("matter_code"), "matter_code", limit=40) or _code(practice, data.get("office"), year, number)
-    if one(conn, "SELECT 1 AS ok FROM matters WHERE lower(matter_code) = lower(%s)", (code,)):
+    if one(conn, "SELECT 1 AS ok FROM matters WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND lower(matter_code) = lower(%s)", (code,)):
         raise FirmError(409, f"Matter code {code} is already used")
     opposing = _text(data.get("opposing_party"), "opposing_party")
     # A matter opens only against a cleared conflict check (firm setting); until then it is Pending.
@@ -523,12 +528,24 @@ def unarchive_matter(conn, actor: str | None, matter_id: str, reason: str) -> di
 
 @guard
 def set_staff(conn, actor: str | None, matter_id: str, member_id: str, role: str, started_at: str | None,
-              ended_at: str | None) -> dict:
-    """Add someone to the matter team or change their role/dates (dates control team access)."""
+              ended_at: str | None, access_level: str | None = None) -> dict:
+    """Add someone to the matter team or change their role, access and dates (plan 29 W4).
+
+    ``access_level`` is what this person may do on the matter: read, edit or manage (the lead always manages).
+    Making someone Lead is one step: the previous lead stays on the team as Counsel, with edit access.
+    Ending someone's time (``ended_at``) also ends any access granted to them by name on this matter.
+    """
     require_level(conn, actor, matter_id, "manage", frozen_ok=True)
     _member(conn, member_id)
     if role not in ROLES:
         raise FirmError(422, f"role must be one of {', '.join(ROLES)}")
+    if access_level is not None and access_level not in ("read", "edit", "manage"):
+        raise FirmError(422, "access must be read, edit or manage")
+    if role == "Lead":
+        # Only someone who may change content can lead a matter (a read-only role cannot).
+        if not access.may_edit_content(conn, member_id):
+            raise FirmError(409, "This person's roles allow reading only, so they cannot lead a matter")
+        access_level = "manage"
     if started_at and ended_at and str(ended_at) < str(started_at):
         raise FirmError(422, "ended_at is before started_at")
     if role != "Lead":
@@ -544,18 +561,40 @@ def set_staff(conn, actor: str | None, matter_id: str, member_id: str, role: str
     screened = one(conn, "SELECT 1 AS ok FROM matter_screens WHERE matter_id = %s AND member_id = %s", (matter_id, member_id))
     if screened:
         raise FirmError(409, "This person is screened from the matter and cannot be staffed on it")
-    conn.execute(
-        """INSERT INTO matter_members (matter_id, member_id, role_on_matter, started_at, ended_at)
-           VALUES (%s, %s, %s, %s, %s)
-           ON CONFLICT (matter_id, member_id) DO UPDATE SET role_on_matter = EXCLUDED.role_on_matter,
-               started_at = EXCLUDED.started_at, ended_at = EXCLUDED.ended_at""",
-        (matter_id, member_id, role, started_at, ended_at),
-    )
+    has_access_col = access._ACCESS_COL(conn) == "access"
+    if role == "Lead":
+        # The previous lead steps down to Counsel (one lead at a time; the handover is one action).
+        conn.execute(
+            f"""UPDATE matter_members SET role_on_matter = 'Counsel'{", access = 'edit'" if has_access_col else ""}
+                WHERE matter_id = %s AND member_id <> %s AND lower(role_on_matter) = 'lead'""", (matter_id, member_id))
+    if has_access_col:
+        conn.execute(
+            """INSERT INTO matter_members (matter_id, member_id, role_on_matter, started_at, ended_at, access)
+               VALUES (%s, %s, %s, %s, %s, %s)
+               ON CONFLICT (matter_id, member_id) DO UPDATE SET role_on_matter = EXCLUDED.role_on_matter,
+                   started_at = EXCLUDED.started_at, ended_at = EXCLUDED.ended_at,
+                   access = coalesce(EXCLUDED.access, matter_members.access)""",
+            (matter_id, member_id, role, started_at, ended_at, access_level),
+        )
+    else:
+        conn.execute(
+            """INSERT INTO matter_members (matter_id, member_id, role_on_matter, started_at, ended_at)
+               VALUES (%s, %s, %s, %s, %s)
+               ON CONFLICT (matter_id, member_id) DO UPDATE SET role_on_matter = EXCLUDED.role_on_matter,
+                   started_at = EXCLUDED.started_at, ended_at = EXCLUDED.ended_at""",
+            (matter_id, member_id, role, started_at, ended_at),
+        )
+    if ended_at:
+        # Their place on the team ends: so does access granted to them by name on this matter.
+        conn.execute(
+            """UPDATE matter_grants SET expires_at = %s::date + interval '1 day'
+               WHERE matter_id = %s AND principal_type = 'member' AND principal_id = %s
+                 AND (expires_at IS NULL OR expires_at > %s::date + interval '1 day')""", (ended_at, matter_id, member_id, ended_at))
     emit(conn, "matter.team", "matter", matter_id, actor=actor, matter_id=matter_id,
-         payload={"member_id": member_id, "role": role, "ended_at": ended_at})
+         payload={"member_id": member_id, "role": role, "ended_at": ended_at, "access": access_level})
     conn.commit()
     audit.record("matter.team.set", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
-                 detail={"member_id": member_id, "role": role, "started_at": started_at, "ended_at": ended_at})
+                 detail={"member_id": member_id, "role": role, "started_at": started_at, "ended_at": ended_at, "access": access_level})
     return {"matter_id": matter_id, "team": team(conn, matter_id)}
 
 
@@ -568,6 +607,9 @@ def remove_staff(conn, actor: str | None, matter_id: str, member_id: str) -> dic
     if (row["role_on_matter"] or "").lower() == "lead":
         raise FirmError(409, "Make someone else lead before removing the lead")
     conn.execute("DELETE FROM matter_members WHERE matter_id = %s AND member_id = %s", (matter_id, member_id))
+    # Removing someone also removes access granted to them by name on this matter.
+    conn.execute("UPDATE matter_grants SET expires_at = now() WHERE matter_id = %s AND principal_type = 'member' AND principal_id = %s"
+                 " AND (expires_at IS NULL OR expires_at > now())", (matter_id, member_id))
     emit(conn, "matter.team", "matter", matter_id, actor=actor, matter_id=matter_id, payload={"member_id": member_id, "removed": True})
     conn.commit()
     audit.record("matter.team.remove", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
@@ -576,11 +618,19 @@ def remove_staff(conn, actor: str | None, matter_id: str, member_id: str) -> dic
 
 
 def team(conn, matter_id: str) -> list[dict]:
-    return conn.execute(
-        """SELECT mm.member_id, mb.name, mb.role, mm.role_on_matter, mm.started_at, mm.ended_at,
+    """The team with each person's access on the matter as the server applies it (plan 29 W4)."""
+    rows = conn.execute(
+        f"""SELECT mm.member_id, mb.name, mb.role, mm.role_on_matter, mm.started_at, mm.ended_at, {access._ACCESS_COL(conn)} AS access,
                   (mm.ended_at IS NULL OR mm.ended_at >= current_date) AS active
            FROM matter_members mm JOIN members mb USING (member_id) WHERE mm.matter_id = %s
            ORDER BY (lower(mm.role_on_matter) = 'lead') DESC, active DESC, mb.name""", (matter_id,)).fetchall()
+    out = []
+    for r in rows:
+        r = dict(r)
+        level = access.LEVELS[access.staff_level(r["role_on_matter"], r["access"])]
+        r["access"] = "read" if not access.may_edit_content(conn, r["member_id"]) else level
+        out.append(r)
+    return out
 
 
 # ── timeline events ──────────────────────────────────────────────────────────
@@ -739,34 +789,85 @@ RELATIONS = ("related", "follow_up_to", "parallel_proceeding", "appeal_of", "sam
 
 @guard
 def link_matters(conn, actor: str | None, matter_id: str, related_id: str, relation: str, note: str) -> dict:
-    """Linking needs edit on both matters: a link reveals each matter to the other's readers."""
+    """Link two matters (plan 29, owner decision Q3): the person manages this matter and can open the other.
+
+    A link never reveals a matter: the Related list shows it only to people who can open both, and the other
+    matter's news says a matter was linked without naming it.
+    """
     if matter_id == related_id:
         raise FirmError(422, "A matter cannot be related to itself")
     if relation not in RELATIONS:
         raise FirmError(422, f"relation must be one of {', '.join(RELATIONS)}")
-    require_level(conn, actor, matter_id, "edit")
+    require_level(conn, actor, matter_id, "manage")
     try:
-        require_level(conn, actor, related_id, "edit")
+        require_level(conn, actor, related_id, "read", frozen_ok=True)
     except (access.AccessError, FirmError) as exc:
-        raise FirmError(404 if getattr(exc, "status", 404) == 404 else 403,
-                        "You need edit access to both matters to link them") from exc
+        raise FirmError(404, "Matter not found or access denied") from exc
     a, b = sorted((matter_id, related_id))
     conn.execute(
         """INSERT INTO matter_links (matter_id, related_matter_id, relation, note, created_by) VALUES (%s, %s, %s, %s, %s)
            ON CONFLICT (matter_id, related_matter_id) DO UPDATE SET relation = EXCLUDED.relation, note = EXCLUDED.note""",
         (a, b, relation, _text(note, "note", limit=1000) or "", actor),
     )
-    for mid in (matter_id, related_id):
-        emit(conn, "matter.related", "matter", mid, actor=actor, matter_id=mid, payload={"linked": related_id if mid == matter_id else matter_id})
+    emit(conn, "matter.related", "matter", matter_id, actor=actor, matter_id=matter_id, payload={"linked": related_id})
+    # The other matter hears that a matter was linked, not which (its readers may not be able to open this one).
+    emit(conn, "matter.related", "matter", related_id, actor=actor, matter_id=related_id, payload={"linked_from_elsewhere": True})
     conn.commit()
     audit.record("matter.link", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
                  detail={"related_matter_id": related_id, "relation": relation})
     return {"matter_id": matter_id, "related_matter_id": related_id, "relation": relation}
 
 
+def related_suggestions(conn, actor: str | None, *, client_id: str | None = None, opposing_party: str | None = None,
+                        title: str | None = None, exclude: str | None = None, limit: int = 8) -> list[dict]:
+    """Matters that may belong with this one (plan 29 W3), for intake and for the Related tab.
+
+    Only matters the person can open are considered (the matter ACL, which already keeps walls, screens and hidden
+    matters out, and this firm only), and never one already linked to ``exclude``. Each comes with why it is suggested.
+    """
+    from app.api.acl import ACL_CLAUSE
+
+    words = [w for w in re.findall(r"[a-z0-9]{4,}", (title or "").lower()) if w not in _STOP][:6]
+    opposing = (opposing_party or "").strip()
+    params: dict[str, Any] = {"member_id": actor, "client": client_id, "opp": f"%{opposing}%" if len(opposing) >= 3 else None,
+                              "exclude": exclude, "words": words or None, "limit": max(1, min(limit, 20))}
+    rows = conn.execute(f"""
+        SELECT m.matter_id, m.matter_number, m.matter_code, m.title, m.client_name, m.status, m.opposing_party,
+               (m.client_id = %(client)s) AS same_client,
+               (%(opp)s::text IS NOT NULL AND (m.opposing_party ILIKE %(opp)s OR m.title ILIKE %(opp)s)) AS same_side,
+               (SELECT count(*) FROM unnest(coalesce(%(words)s::text[], '{{}}')) w WHERE lower(m.title) LIKE '%%' || w || '%%') AS shared_words
+        FROM matters m LEFT JOIN permissions p ON p.matter_id = m.matter_id
+        WHERE {ACL_CLAUSE}
+          AND m.matter_id IS DISTINCT FROM %(exclude)s
+          AND NOT EXISTS (SELECT 1 FROM matter_links l WHERE %(exclude)s::text IS NOT NULL
+                          AND ((l.matter_id = %(exclude)s AND l.related_matter_id = m.matter_id)
+                            OR (l.related_matter_id = %(exclude)s AND l.matter_id = m.matter_id)))
+          AND ((m.client_id = %(client)s)
+               OR (%(opp)s::text IS NOT NULL AND (m.opposing_party ILIKE %(opp)s OR m.title ILIKE %(opp)s))
+               OR (%(words)s::text[] IS NOT NULL AND EXISTS (SELECT 1 FROM unnest(%(words)s::text[]) w WHERE lower(m.title) LIKE '%%' || w || '%%')))
+        ORDER BY (m.client_id = %(client)s) DESC NULLS LAST, 4 DESC, m.opened_date DESC NULLS LAST
+        LIMIT %(limit)s""", params).fetchall()
+    out = []
+    for r in rows:
+        why = []
+        if r["same_client"]:
+            why.append("same client")
+        if r["same_side"]:
+            why.append("same other side")
+        if r["shared_words"]:
+            why.append("similar title")
+        out.append({k: r[k] for k in ("matter_id", "matter_number", "matter_code", "title", "client_name", "status")} | {"why": ", ".join(why)})
+    out.sort(key=lambda x: (-(("same client" in x["why"]) * 2 + ("same other side" in x["why"]) * 2 + ("similar title" in x["why"]))))
+    return out
+
+
+_STOP = {"matter", "matters", "limited", "private", "against", "with", "from", "this", "that", "advice", "general", "review"}
+
+
 @guard
 def unlink_matters(conn, actor: str | None, matter_id: str, related_id: str) -> None:
-    require_level(conn, actor, matter_id, "edit")
+    """Undo a link: the same right as making one (manage this matter)."""
+    require_level(conn, actor, matter_id, "manage")
     a, b = sorted((matter_id, related_id))
     row = one(conn, "DELETE FROM matter_links WHERE matter_id = %s AND related_matter_id = %s RETURNING relation", (a, b))
     if row is None:

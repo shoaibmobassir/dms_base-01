@@ -31,6 +31,9 @@ import {
 import { useMatters, usePeople } from "@/api/resources";
 import type { MatterArgument, MatterDetail, TeamMember, TimelineEvent } from "@/api/types";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Icon } from "@/components/common/primitives";
 import { formatDate } from "@/lib/format";
@@ -363,112 +366,198 @@ export function EditMatterDialog({ detail, open, onClose }: { detail: MatterDeta
 
 // ── team ─────────────────────────────────────────────────────────────────────
 
+const ACCESS_TEXT: Record<"read" | "edit" | "manage", { label: string; hint: string }> = {
+  read: { label: "Read", hint: "Opens the matter and its documents; changes nothing." },
+  edit: { label: "Edit", hint: "Adds and changes documents, notes, dates and arguments." },
+  manage: { label: "Manage", hint: "Everything, plus the team, who can see the matter, and closing it." },
+};
+
+/**
+ * The matter's people (plan 29 W4). A read-only list; changing anyone is a deliberate step through one form, and
+ * ending someone's time or removing them is named and confirmed. Only the matter's managers see the actions.
+ */
 export function TeamEditor({ matterId, team, canManage }: { matterId: string; team: TeamMember[]; canManage: boolean }) {
   const { run, busy, error } = useFirmWrite(matterId);
   const confirm = useConfirm();
-  const [adding, setAdding] = useState("");
-  const [role, setRole] = useState<string>("Associate");
-  const onTeam = new Set(team.map((t) => t.member_id));
+  const [editing, setEditing] = useState<TeamMember | "new" | null>(null);
   const currentLead = team.find((t) => t.role_on_matter.toLowerCase() === "lead" && t.active !== false);
-  // Handing over the lead: the new lead first, then the old one steps down to counsel (the server always keeps a lead).
+  const current = team.filter((t) => t.active !== false);
+  const former = team.filter((t) => t.active === false);
+
   const makeLead = async (t: TeamMember) => {
-    const ok = await confirm({
+    if (!(await confirm({
       title: `Make ${t.name} the lead?`,
-      description: currentLead ? `${currentLead.name} stays on the matter as counsel.` : undefined,
+      description: `${t.name} will manage the matter: its team, who can see it, and closing it.${currentLead ? ` ${currentLead.name} stays on the team as counsel, with edit access.` : ""}`,
       confirmLabel: "Make lead",
       destructive: false,
-    });
-    if (!ok) return;
-    await run(async () => {
-      await setStaff(matterId, t.member_id, { role: "Lead", started_at: t.started_at || null, ended_at: null });
-      if (currentLead) await setStaff(matterId, currentLead.member_id, { role: "Counsel", started_at: currentLead.started_at || null, ended_at: currentLead.ended_at || null });
-    }, `${t.name} is now the lead`);
+    }))) return;
+    await run(() => setStaff(matterId, t.member_id, { role: "Lead", started_at: t.started_at || null, ended_at: null }), `${t.name} now leads the matter`);
+  };
+  const endTime = async (t: TeamMember) => {
+    if (!(await confirm({
+      title: `End ${t.name}'s time on this matter today?`,
+      description: "From tomorrow they cannot open the matter, unless they have access another way (a team or a grant). Their past work stays, and the change is recorded.",
+      confirmLabel: "End their time",
+    }))) return;
+    await run(() => setStaff(matterId, t.member_id, { role: t.role_on_matter, started_at: t.started_at || null, ended_at: todayISO() }), `${t.name} is no longer on the team from tomorrow`);
   };
   const remove = async (t: TeamMember) => {
-    if (await confirm({ title: `Remove ${t.name} from the team?`, description: "They lose team access to this matter. Their past work stays.", confirmLabel: "Remove" }))
-      await run(() => removeStaff(matterId, t.member_id), "Removed from the team");
+    if (!(await confirm({
+      title: `Remove ${t.name} from the team?`,
+      description: "For someone added by mistake: they are taken off the team and lose the access it gave. To record that someone has left the matter, end their time instead.",
+      confirmLabel: "Remove",
+    }))) return;
+    await run(() => removeStaff(matterId, t.member_id), `${t.name} removed from the team`);
   };
-  const save = (t: TeamMember, patch: Partial<Pick<TeamMember, "role_on_matter" | "started_at" | "ended_at">>) =>
-    run(() => setStaff(matterId, t.member_id, {
-      role: patch.role_on_matter ?? t.role_on_matter,
-      started_at: (patch.started_at !== undefined ? patch.started_at : t.started_at) || null,
-      ended_at: (patch.ended_at !== undefined ? patch.ended_at : t.ended_at) || null,
-    }), "Team updated");
+
+  const Rows = ({ rows }: { rows: TeamMember[] }) => (
+    <tbody>
+      {rows.map((t) => {
+        const lead = t.role_on_matter.toLowerCase() === "lead";
+        const level = t.access ?? (lead ? "manage" : "edit");
+        return (
+          <tr key={t.member_id} className={cn("border-t border-border", t.active === false && "text-muted-foreground")} data-testid="team-row">
+            <td className="px-3 py-2.5">
+              <div className="font-medium text-foreground">{t.name}</div>
+              <div className="text-xs text-muted-foreground">{[t.role, t.office].filter(Boolean).join(" · ")}</div>
+            </td>
+            <td className="px-3 py-2.5">{t.role_on_matter}</td>
+            <td className="px-3 py-2.5" data-testid="team-access">
+              <span title={ACCESS_TEXT[level].hint}>{lead ? "Lead" : ACCESS_TEXT[level].label}</span>
+            </td>
+            <td className="hidden px-3 py-2.5 text-muted-foreground sm:table-cell">
+              {t.active === false
+                ? `Until ${formatDate(t.ended_at)}`
+                : [t.started_at ? `Since ${formatDate(t.started_at)}` : null, t.ended_at ? `until ${formatDate(t.ended_at)}` : null].filter(Boolean).join(", ") || "—"}
+            </td>
+            <td className="w-12 px-2 py-2.5 text-right">
+              {canManage && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label={`Change ${t.name}'s place on the matter`} data-testid="team-row-menu">
+                      <Icon name="more_horiz" style={{ fontSize: 18 }} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-60">
+                    <DropdownMenuItem onSelect={() => setEditing(t)} data-testid="team-edit">
+                      <Icon name="edit" style={{ fontSize: 16 }} /> Edit role, access and dates…
+                    </DropdownMenuItem>
+                    {!lead && t.active !== false && (
+                      <DropdownMenuItem onSelect={() => void makeLead(t)} data-testid="team-make-lead">
+                        <Icon name="star" style={{ fontSize: 16 }} /> Make lead…
+                      </DropdownMenuItem>
+                    )}
+                    {!lead && t.active !== false && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={() => void endTime(t)} data-testid="team-end">
+                          <Icon name="event_busy" style={{ fontSize: 16 }} /> End their time on the matter…
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    {!lead && (
+                      <DropdownMenuItem onSelect={() => void remove(t)} className="text-destructive" data-testid="team-remove">
+                        <Icon name="person_remove" style={{ fontSize: 16 }} /> Remove (added by mistake)…
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  );
+
   return (
-    <div className="space-y-3" data-testid="team-editor">
-      {/* On a phone the table scrolls sideways inside its frame instead of running off the screen. */}
+    <div className="space-y-4" data-testid="team-editor">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {current.length === 1 ? "1 person" : `${current.length} people`} on the matter.
+          {!canManage && currentLead ? ` ${currentLead.name} leads it and decides who is on it.` : ""}
+        </p>
+        {canManage && (
+          <Button size="sm" onClick={() => setEditing("new")} data-testid="team-add-open">
+            <Icon name="person_add" style={{ fontSize: 16 }} /> Add a person
+          </Button>
+        )}
+      </div>
       <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full min-w-[34rem] text-sm">
+        <table className="w-full text-sm">
           <thead className="bg-secondary/50 text-left text-xs font-medium text-muted-foreground">
-            <tr><th className="px-3 py-2">Person</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">From</th><th className="px-3 py-2">Until</th><th><span className="sr-only">Actions</span></th></tr>
+            <tr>
+              <th className="px-3 py-2">Person</th><th className="px-3 py-2">Role on the matter</th><th className="px-3 py-2">Access</th>
+              <th className="hidden px-3 py-2 sm:table-cell">On the matter</th><th><span className="sr-only">Actions</span></th>
+            </tr>
           </thead>
-          <tbody>
-            {team.map((t) => (
-              <tr key={t.member_id} className={t.active === false ? "text-muted-foreground" : ""} data-testid="team-row">
-                <td className="px-3 py-2">
-                  {t.name}
-                  {t.active === false && <span className="ml-2 rounded bg-secondary px-1.5 text-xs">ended</span>}
-                </td>
-                <td className="px-3 py-2">
-                  {canManage ? (
-                    <select className="rounded border border-border bg-background px-1 py-0.5" value={t.role_on_matter}
-                      onChange={(e) => void save(t, { role_on_matter: e.target.value })} disabled={busy} aria-label={`Role of ${t.name}`}>
-                      {ROLES.map((r) => <option key={r}>{r}</option>)}
-                    </select>
-                  ) : t.role_on_matter}
-                </td>
-                <td className="px-3 py-2">
-                  {canManage ? <input type="date" className="rounded border border-border bg-background px-1" value={t.started_at ?? ""}
-                    onChange={(e) => void save(t, { started_at: e.target.value || null })} aria-label={`Start of ${t.name}`} /> : t.started_at ? formatDate(t.started_at) : "—"}
-                </td>
-                <td className="px-3 py-2">
-                  {canManage ? <input type="date" className="rounded border border-border bg-background px-1" value={t.ended_at ?? ""}
-                    onChange={async (e) => {
-                      const day = e.target.value || null;
-                      // Ending someone's time on the matter takes their access away: say so and ask first.
-                      if (day && !(await confirm({
-                        title: `End ${t.name}'s time on this matter on ${formatDate(day)}?`,
-                        description: "From that day they cannot open the matter, unless they have access another way (a team or a grant).",
-                        confirmLabel: "End on that day",
-                      }))) return;
-                      void save(t, { ended_at: day });
-                    }} aria-label={`End of ${t.name}`} data-testid="team-ended" /> : t.ended_at ? formatDate(t.ended_at) : "—"}
-                </td>
-                <td className="px-3 py-2 text-right">
-                  {canManage && t.role_on_matter.toLowerCase() !== "lead" && (
-                    <span className="inline-flex items-center gap-1">
-                      {t.active !== false && (
-                        <button type="button" className="rounded px-1.5 py-0.5 text-xs text-wine hover:bg-secondary" disabled={busy}
-                          onClick={() => void makeLead(t)} data-testid="team-make-lead">
-                          Make lead
-                        </button>
-                      )}
-                      <button type="button" aria-label={`Remove ${t.name}`} className="rounded p-1 hover:bg-secondary" onClick={() => void remove(t)}>
-                        <Icon name="close" style={{ fontSize: 16 }} />
-                      </button>
-                    </span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
+          <Rows rows={current} />
         </table>
       </div>
-      {canManage && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="w-72"><PersonPicker value={adding || null} onChange={(id) => setAdding(id ?? "")} exclude={onTeam} label="Add to the team" testId="team-add-person" /></div>
-          <select className="rounded-md border border-border bg-card px-2 py-1.5 text-sm" value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">
-            {ROLES.filter((r) => r !== "Lead").map((r) => <option key={r}>{r}</option>)}
-          </select>
-          <Button size="sm" disabled={!adding || busy} data-testid="team-add"
-            onClick={() => void run(() => setStaff(matterId, adding, { role, started_at: todayISO() }), "Added to the team").then(() => setAdding(""))}>
-            Add
-          </Button>
-          <span className="text-xs text-muted-foreground">An end date removes team access from the next day.</span>
-        </div>
+      {former.length > 0 && (
+        <details className="rounded-lg border border-border">
+          <summary className="cursor-pointer px-3 py-2 text-sm text-muted-foreground">{former.length === 1 ? "1 former member" : `${former.length} former members`}</summary>
+          <table className="w-full text-sm"><Rows rows={former} /></table>
+        </details>
       )}
       {error && <p className="text-sm text-destructive" data-testid="form-error">{error}</p>}
+      {editing && (
+        <TeamMemberDialog matterId={matterId} member={editing === "new" ? null : editing} onTeam={new Set(team.filter((t) => t.active !== false).map((t) => t.member_id))}
+          busy={busy} run={run} onClose={() => setEditing(null)} />
+      )}
     </div>
+  );
+}
+
+/** Add a person to the matter, or change someone's role, access and dates: one form, Save or Cancel. */
+function TeamMemberDialog({ matterId, member, onTeam, busy, run, onClose }: {
+  matterId: string; member: TeamMember | null; onTeam: Set<string>; busy: boolean;
+  run: ReturnType<typeof useFirmWrite>["run"]; onClose: () => void;
+}) {
+  const lead = member?.role_on_matter.toLowerCase() === "lead";
+  const [person, setPerson] = useState<string>(member?.member_id ?? "");
+  const [role, setRole] = useState<string>(member?.role_on_matter ?? "Associate");
+  const [level, setLevel] = useState<"read" | "edit" | "manage">(member?.access ?? "edit");
+  const [from, setFrom] = useState<string>(member?.started_at ?? todayISO());
+  const [until, setUntil] = useState<string>(member?.ended_at ?? "");
+  const submit = async () => {
+    const out = await run(() => setStaff(matterId, person, { role, started_at: from || null, ended_at: until || null, access: lead ? null : level }),
+      member ? "Saved" : "Added to the team");
+    if (out) onClose();
+  };
+  return (
+    <Shell open onClose={onClose} title={member ? `${member.name} on this matter` : "Add a person to the matter"} testId="team-member-dialog"
+      description={member ? undefined : "They can open the matter from the day you choose. You can change their access or end their time later."}>
+      {!member && (
+        <PersonPicker value={person || null} onChange={(id) => setPerson(id ?? "")} exclude={onTeam} label="Person" testId="team-add-person" />
+      )}
+      <Field label="Role on the matter">
+        {(f) => (
+          <select {...f} className={inputCls} value={role} onChange={(e) => setRole(e.target.value)} disabled={lead}>
+            {(lead ? ["Lead"] : ROLES.filter((r) => r !== "Lead")).map((r) => <option key={r}>{r}</option>)}
+          </select>
+        )}
+      </Field>
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-medium">What they may do</legend>
+        {lead ? (
+          <p className="text-sm text-muted-foreground">The lead manages the matter. To change that, make someone else the lead.</p>
+        ) : (["read", "edit", "manage"] as const).map((k) => (
+          <label key={k} className="flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 has-[:checked]:border-wine has-[:checked]:bg-wine-soft/40">
+            <input type="radio" name="team-access" className="mt-1 accent-[var(--wine)]" checked={level === k} onChange={() => setLevel(k)} data-testid={`team-access-${k}`} />
+            <span><span className="block text-sm font-medium">{ACCESS_TEXT[k].label}</span><span className="block text-xs text-muted-foreground">{ACCESS_TEXT[k].hint}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label="On the matter from">{(f) => <input {...f} type="date" className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)} />}</Field>
+        <Field label="Until (optional)" hint={lead ? "A lead's time cannot end; hand the lead over first." : until ? `They lose access from the day after ${formatDate(until)}.` : "Leave empty while they work on it."}>
+          {(f) => <input {...f} type="date" className={inputCls} value={until} onChange={(e) => setUntil(e.target.value)} disabled={lead} min={from || undefined} data-testid="team-ended" />}
+        </Field>
+      </div>
+      <Footer busy={busy} error={null} onCancel={onClose} onSubmit={() => void submit()} label={member ? "Save" : "Add to the team"}
+        disabled={!person || (!!until && !!from && until < from)} testId="team-member-save" />
+    </Shell>
   );
 }
 

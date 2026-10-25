@@ -10,6 +10,8 @@ import os
 # switches off (plan 21). tests/test_mvp_surface.py checks the MVP defaults separately.
 for _flag in ("ASSISTANT", "AI_REVIEW", "RESEARCH", "WORD_EDITOR", "PROJECTS", "KNOWLEDGE", "MCP", "MAIL_SYNC"):
     os.environ.setdefault(f"FEATURE_{_flag}", "true")
+# The suite runs on the owner login with several firms on purpose (it checks the explicit firm filters, plan 29 W1).
+os.environ.setdefault("ALLOW_SHARED_OWNER_DB", "1")
 
 from dataclasses import dataclass
 from pathlib import Path

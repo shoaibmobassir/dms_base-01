@@ -82,7 +82,7 @@ def member_roles(conn, member_id: str) -> list[str]:
 
 def set_member_roles(conn, actor: str | None, member_id: str, roles: list[str]) -> list[str]:
     require_permission(conn, actor, "roles.manage")
-    known = {r["role_key"] for r in _rows(conn, "SELECT role_key FROM firm_roles")}
+    known = {r["role_key"] for r in _rows(conn, "SELECT role_key FROM firm_roles WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id)")}
     unknown = sorted(set(roles) - known)
     if unknown:
         raise AccessError(422, f"Unknown roles: {', '.join(unknown)}")
@@ -90,7 +90,7 @@ def set_member_roles(conn, actor: str | None, member_id: str, roles: list[str]) 
         raise AccessError(404, "Member not found")
     before = member_roles(conn, member_id)
     if actor == member_id and "firm_admin" in before and "firm_admin" not in roles:
-        others = _one(conn, "SELECT count(*) AS n FROM member_roles WHERE role_key = 'firm_admin' AND member_id <> %s", (member_id,))
+        others = _one(conn, "SELECT count(*) AS n FROM member_roles WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND role_key = 'firm_admin' AND member_id <> %s", (member_id,))
         if not others or others["n"] == 0:
             raise AccessError(409, "You are the last firm administrator; assign another first")
     conn.execute("DELETE FROM member_roles WHERE member_id = %s AND NOT (role_key = ANY(%s))", (member_id, roles))
@@ -204,13 +204,33 @@ def _matter_level(conn, member_id: str | None, matter_id: str) -> str:
         """,
         {"m": matter_id, "u": member_id},
     )
-    staff = _one(conn, "SELECT role_on_matter FROM matter_members WHERE matter_id = %s AND member_id = %s"
+    staff = _one(conn, f"SELECT role_on_matter, {_ACCESS_COL(conn)} AS access FROM matter_members WHERE matter_id = %s AND member_id = %s"
                        " AND (ended_at IS NULL OR ended_at >= current_date)"
                        " AND (started_at IS NULL OR started_at <= current_date)", (matter_id, member_id))
     level = grant["lvl"] if grant and grant["lvl"] else 1
     if staff:
-        level = max(level, 3 if (staff["role_on_matter"] or "").lower() == "lead" else 2)
+        level = max(level, staff_level(staff["role_on_matter"], staff["access"]))
     return LEVELS[level]
+
+
+def staff_level(role_on_matter: str | None, access: str | None) -> int:
+    """A person's level from their place on the team (plan 29 W4): the lead manages; otherwise the access their lead
+    set for them (read, edit or manage), and edit when none was set."""
+    if (role_on_matter or "").lower() == "lead":
+        return 3
+    return {"read": 1, "edit": 2, "manage": 3}.get(access or "edit", 2)
+
+
+_ACCESS_COLUMN: dict[str, bool] = {}
+
+
+def _ACCESS_COL(conn) -> str:
+    """``access`` when the database has the column (migration 20261026a), else NULL: the old meaning, until migrated."""
+    key = "matter_members.access"
+    if key not in _ACCESS_COLUMN:
+        _ACCESS_COLUMN[key] = _one(conn, "SELECT 1 AS ok FROM information_schema.columns WHERE table_name = 'matter_members'"
+                                         " AND column_name = 'access'") is not None
+    return "access" if _ACCESS_COLUMN[key] else "NULL::text"
 
 
 def require_matter_level(conn, member_id: str | None, matter_id: str, needed: str, *, frozen_ok: bool = False) -> str:
@@ -835,7 +855,7 @@ def list_users(conn, actor: str | None) -> list[dict]:
                coalesce((SELECT array_agg(t.name ORDER BY t.name) FROM team_members tm JOIN teams t USING (team_id)
                          WHERE tm.member_id = mb.member_id), '{}') AS teams,
                (SELECT count(*) FROM matter_members mm WHERE mm.member_id = mb.member_id) AS matter_count
-        FROM members mb ORDER BY mb.name
+        FROM members mb WHERE mb.firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), mb.firm_id) ORDER BY mb.name
         """,
     )
 

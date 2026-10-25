@@ -45,6 +45,8 @@ export type TeamMember = {
   ended_at?: string | null
   /** False once the assignment has ended (no longer counts as the team). */
   active?: boolean
+  /** What this person may do on the matter, as the server applies it (plan 29 W4). */
+  access?: 'read' | 'edit' | 'manage'
 }
 
 export type MatterDetail = {

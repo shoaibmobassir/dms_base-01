@@ -35,20 +35,31 @@ if _problems and settings.auth_enabled:
 
 
 def _warn_if_several_firms_without_rls() -> None:
-    """Without the request login (APP_DATABASE_URL) nothing keeps firms apart: such a server is for one firm."""
-    if settings.app_database_url:
-        return
+    """Fail closed (plan 29 W1): when several firms share the database, requests must run on a login that row-level
+    security binds. A superuser, a BYPASSRLS role or the tables' owner is not bound, and one firm would see another's
+    lists, matters and documents. Checks the request login itself, not only whether APP_DATABASE_URL is set."""
     try:
         from app.db.connection import connect
 
         with connect("system") as conn:
             n = conn.execute("SELECT count(*) AS n FROM firms WHERE status = 'active'").fetchone()["n"]
+        if n <= 1:
+            return
+        with connect("firm") as conn:
+            role = conn.execute(
+                """SELECT r.rolname, r.rolsuper OR r.rolbypassrls AS bypass,
+                          EXISTS (SELECT 1 FROM pg_tables t WHERE t.tableowner = r.rolname AND t.tablename = 'documents') AS owner
+                   FROM pg_roles r WHERE r.rolname = current_user""").fetchone()
     except Exception:  # noqa: BLE001 - before migrations, or no database yet
         return
-    if n > 1:
-        logger.error("%d firms share this database but APP_DATABASE_URL is not set: row-level security is not applied "
-                     "and every firm can see every other. Run scripts/provision_roles.py and set APP_DATABASE_URL and "
-                     "AUTH_DATABASE_URL.", n)
+    if not (role["bypass"] or role["owner"]):
+        return
+    message = (f"{n} firms share this database, but requests run as '{role['rolname']}', which row-level security does not "
+               "bind: one firm's lists, matters and documents can show to another. Run scripts/provision_roles.py and set "
+               "APP_DATABASE_URL and AUTH_DATABASE_URL to the precentis_app and precentis_auth logins.")
+    if os.environ.get("ALLOW_SHARED_OWNER_DB") != "1":
+        raise RuntimeError(message + " To run like this anyway on a development machine, set ALLOW_SHARED_OWNER_DB=1.")
+    logger.error(message + " (ALLOW_SHARED_OWNER_DB=1 is set.)")
 
 
 @asynccontextmanager

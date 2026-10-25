@@ -64,7 +64,7 @@ export const getCloseCheck = (id: string) => apiFetch<CloseCheck>(`/api/matters/
 export const closeMatter = (id: string, body: { outcome: string; closed_date?: string; resolve_deadlines?: boolean; row_version?: number }) =>
   apiFetch<MatterBrief>(`/api/matters/${enc(id)}/close`, json('POST', body))
 export const reopenMatter = (id: string, reason: string) => apiFetch<MatterBrief>(`/api/matters/${enc(id)}/reopen`, json('POST', { reason }))
-export const setStaff = (id: string, memberId: string, body: { role: string; started_at?: string | null; ended_at?: string | null }) =>
+export const setStaff = (id: string, memberId: string, body: { role: string; started_at?: string | null; ended_at?: string | null; access?: 'read' | 'edit' | 'manage' | null }) =>
   apiFetch(`/api/matters/${enc(id)}/team/${enc(memberId)}`, json('PUT', body))
 export const removeStaff = (id: string, memberId: string) => apiFetch(`/api/matters/${enc(id)}/team/${enc(memberId)}`, json('DELETE'))
 

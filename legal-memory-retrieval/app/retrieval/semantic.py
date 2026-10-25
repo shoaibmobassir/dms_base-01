@@ -31,6 +31,7 @@ def semantic_search(conn, query: str, member_id: str | None, limit: int = 50) ->
         JOIN matters m ON m.matter_id = d.matter_id
         JOIN permissions p ON p.matter_id = c.matter_id
         WHERE c.embedding IS NOT NULL
+        AND c.firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), c.firm_id)  -- this firm only, whatever the login (plan 29 W1)
         AND (
             (%(member_id)s::text IS NULL)
             OR ((p.restricted = FALSE OR %(member_id)s::text = ANY (p.allowed_members))
