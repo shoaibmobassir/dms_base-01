@@ -57,7 +57,8 @@ DEFAULT_ROLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
                          "records.manage")),
     "knowledge_manager": ("Knowledge manager", "Curates arguments, precedents and taxonomies.", ("content.edit", "kb.curate", "km.publish")),
     "partner": ("Partner", "Opens matters and manages the matters they lead.", ("clients.create", "content.edit", "km.publish", "matters.create")),
-    "fee_earner": ("Fee earner", "Works on matters they can access.", ("content.edit",)),
+    # Associates open matters and lead them (owner decision, plan 29 Q2); an administrator can take it away per firm.
+    "fee_earner": ("Fee earner", "Works on matters they can access, and opens new ones.", ("content.edit", "matters.create")),
     "paralegal": ("Paralegal", "Works on matters they can access.", ("content.edit",)),
     "staff": ("Staff", "Support staff; works on matters they can access.", ("content.edit",)),
     "read_only": ("Read-only", "Can open what they are given access to; cannot add or change anything.", ()),
