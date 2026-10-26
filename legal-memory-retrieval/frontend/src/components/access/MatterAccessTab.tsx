@@ -1,6 +1,7 @@
 import { formatDate, formatDateTime } from "@/lib/format";
-import { useAskReason } from "@/components/common/Confirm";
-import { useState, type ReactNode } from "react";
+import { useAskReason, useConfirm } from "@/components/common/Confirm";
+import { StepDialog } from "@/components/common/StepDialog";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addGrant,
@@ -46,6 +47,10 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
   const askReason = useAskReason();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [granting, setGranting] = useState(false);
+  const [screening, setScreening] = useState(false);
+  const confirm = useConfirm();
 
   const refresh = () =>
     Promise.all([
@@ -71,57 +76,36 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
     return <EmptyState icon="lock" title="Access settings are available to this matter's managers" />;
   }
   const a = access.data;
+  const current = MODES.find((m) => m.mode === a.mode) ?? MODES[1];
 
   return (
     <div className="space-y-10" data-testid="matter-access">
       <section>
         <SectionLabel>Who can see this matter</SectionLabel>
-        <div className="grid gap-3 md:grid-cols-3">
-          {MODES.map((m) => (
-            <button
-              key={m.mode}
-              type="button"
-              disabled={busy || a.mode === m.mode}
-              onClick={() =>
-                void run(
-                  () => setMatterMode(matterId, { mode: m.mode, row_version: a.row_version }),
-                  `Matter is now ${m.title.toLowerCase()}`,
-                )
-              }
-              data-testid={`access-mode-${m.mode}`}
-              className={cn(
-                "rounded-lg border p-4 text-left transition-colors",
-                a.mode === m.mode ? "border-wine bg-wine-soft/40" : "border-border bg-card hover:border-wine/40",
-              )}
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Icon name={m.icon} style={{ fontSize: 18 }} className={a.mode === m.mode ? "text-wine" : "text-muted-foreground"} />
-                {m.title}
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">{m.body}</p>
-            </button>
-          ))}
+        {/* Read first: what is true now. Changing it is a separate, deliberate act in steps (plan 29). */}
+        <div className="flex flex-wrap items-start justify-between gap-4 rounded-lg border border-border bg-card p-4" data-testid="access-current">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink" data-testid="access-current-mode">
+              <Icon name={current.icon} style={{ fontSize: 18 }} className="text-wine" />
+              {current.title}
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{current.body}</p>
+            <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
+              {a.mode !== "open" && <li>{a.hide_existence ? "Its existence is hidden from people outside it." : "People outside it can see that it exists and ask for access."}</li>}
+              <li>{a.readers_view_only ? "People who can only read it cannot download its documents." : "People who can read it can download its documents."}</li>
+            </ul>
+          </div>
+          <Button variant="outline" disabled={busy} onClick={() => setChanging(true)} data-testid="access-change">
+            <Icon name="edit" style={{ fontSize: 16 }} /> Change who can see this matter…
+          </Button>
         </div>
-        {a.mode !== "open" && (
-          <label className="mt-4 flex items-center gap-3 text-sm">
-            <Switch
-              checked={a.hide_existence}
-              disabled={busy}
-              onCheckedChange={(v) => void run(() => setMatterMode(matterId, { mode: a.mode, hide_existence: v, row_version: a.row_version }))}
-              data-testid="access-hide-existence"
-            />
-            Hide that this matter exists from people outside it (no search results, counts or “request access”)
-          </label>
-        )}
-        <label className="mt-4 flex items-center gap-3 text-sm">
-          <Switch
-            checked={!!a.readers_view_only}
-            disabled={busy}
-            onCheckedChange={(v) => void run(() => setViewOnly(matterId, v), v ? "People who can only read this matter can no longer download from it" : "Downloads allowed again")}
-            data-testid="access-view-only"
-          />
-          View only: people who can read but not edit this matter cannot download its documents
-        </label>
+        <ModeDialog open={changing} onClose={() => setChanging(false)} access={a} teamSize={a.team.length}
+          onSave={async (mode, hide, viewOnly) => {
+            await setMatterMode(matterId, { mode, hide_existence: mode === "open" ? false : hide, row_version: a.row_version });
+            if (viewOnly !== !!a.readers_view_only) await setViewOnly(matterId, viewOnly);
+            await refresh();
+            toast(`Saved: ${MODES.find((m) => m.mode === mode)!.title.toLowerCase()}`);
+          }} />
         <OwnAccessDocuments matterId={matterId} busy={busy} run={run} />
         {a.compiled && (
           <p className="mt-3 text-xs text-muted-foreground" data-testid="access-summary">
@@ -153,7 +137,10 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
                     </Button>
                   ) : (
                     <>
-                      <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: true }), `${r.requester_name} can now ${r.level === "edit" ? "edit" : "read"} this matter`)}>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={async () => {
+                        if (!(await confirm({ title: `Let ${r.requester_name} ${r.level === "edit" ? "edit" : "read"} this matter?`, description: "They will be able to open it and everything in it. This is recorded.", confirmLabel: "Approve" }))) return;
+                        void run(() => decideRequest(r.request_id, { approve: true }), `${r.requester_name} can now ${r.level === "edit" ? "edit" : "read"} this matter`);
+                      }}>
                         Approve
                       </Button>
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => decideRequest(r.request_id, { approve: false }), `${r.requester_name}'s request declined`)}>
@@ -210,8 +197,11 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
                   <td className="max-w-xs truncate text-muted-foreground">{g.reason || "—"}</td>
                   <td className="text-muted-foreground">{g.expires_at ? new Date(g.expires_at).toLocaleDateString() : "—"}</td>
                   <td className="text-right">
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(() => removeGrant(matterId, g.grant_id), "Access removed")}>
-                      Remove
+                    <Button size="sm" variant="ghost" disabled={busy} onClick={async () => {
+                      if (!(await confirm({ title: `Take access away from ${g.principal_name ?? g.principal_id}?`, description: "They lose the access this grant gave them. Access they have another way (the team, a firm-open matter) is not affected.", confirmLabel: "Take access away", destructive: true }))) return;
+                      void run(() => removeGrant(matterId, g.grant_id), "Access removed");
+                    }}>
+                      Remove…
                     </Button>
                   </td>
                 </tr>
@@ -219,12 +209,15 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
             </tbody>
           </table>
         )}
-        <GrantForm
-          busy={busy}
+        <div className="mt-3">
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => setGranting(true)} data-testid="grant-open">
+            <Icon name="person_add" style={{ fontSize: 16 }} /> Give access…
+          </Button>
+        </div>
+        <GrantDialog open={granting} onClose={() => setGranting(false)}
           people={(people.data ?? []).map((p) => ({ id: p.member_id, label: `${p.name} · ${p.role}` }))}
           teams={(teams.data ?? []).map((t) => ({ id: t.team_id, label: `${t.name} (${t.member_count})` }))}
-          onAdd={(body) => run(() => addGrant(matterId, body), "Access granted")}
-        />
+          onGrant={async (body) => { await addGrant(matterId, body); await refresh(); toast("Access given"); }} />
       </section>
 
       {a.can_manage_screens && (
@@ -246,28 +239,30 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
                     <span className="text-xs text-muted-foreground" data-testid="access-screen-pending">Waiting for a second person to lift it</span>
                   ) : (
                     <Button size="sm" variant="ghost" disabled={busy} data-testid="access-screen-lift" onClick={async () => {
-                      // Two people: the one who asks says why; another approves in Admin.
+                      // Two people: the one who asks says why; another approves in Admin. Otherwise still confirm.
                       const why = a.two_person_removal
                         ? await askReason({ title: `Ask for the screen on ${s.name} to be lifted?`, description: "A second person must approve. The reason is recorded.", confirmLabel: "Ask to lift", destructive: false })
                         : "";
                       if (a.two_person_removal && !why) return;
+                      if (!a.two_person_removal && !(await confirm({ title: `Lift the screen on ${s.name}?`, description: "They will be able to see this matter again if they are otherwise allowed to.", confirmLabel: "Lift the screen" }))) return;
                       void run(async () => {
                         const out = await liftMatterScreen(matterId, s.member_id, (why ?? "").trim());
                         toast(out.lifted ? "Screen lifted" : "Asked: a second person must approve before the screen is lifted");
                       });
                     }}>
-                      Lift
+                      Lift…
                     </Button>
                   )}
                 </li>
               ))}
             </ul>
           )}
-          <ScreenForm
-            busy={busy}
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => setScreening(true)} data-testid="screen-open">
+            <Icon name="shield_person" style={{ fontSize: 16 }} /> Screen someone…
+          </Button>
+          <ScreenDialog open={screening} onClose={() => setScreening(false)}
             people={(people.data ?? []).map((p) => ({ id: p.member_id, label: `${p.name} · ${p.role}` }))}
-            onAdd={(body) => run(() => addScreen(matterId, body), "Person screened")}
-          />
+            onScreen={async (body) => { await addScreen(matterId, body); await refresh(); toast("Person screened"); }} />
         </section>
       )}
 
@@ -293,74 +288,172 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
 
 type Option = { id: string; label: string };
 
-function Row({ children }: { children: ReactNode }) {
-  return <div className="mt-3 flex flex-wrap items-end gap-2">{children}</div>;
+const selectBox = selectCls + " w-full";
+
+/** Choose who can see the matter: pick, set the options, then read what it means before it is saved. */
+function ModeDialog({ open, onClose, access, teamSize, onSave }: {
+  open: boolean; onClose: () => void; access: { mode: AccessMode; hide_existence: boolean; readers_view_only?: boolean }; teamSize: number;
+  onSave: (mode: AccessMode, hide: boolean, viewOnly: boolean) => Promise<void>;
+}) {
+  const [mode, setMode] = useState<AccessMode>(access.mode);
+  const [hide, setHide] = useState(access.hide_existence);
+  const [viewOnly, setViewOnly] = useState(!!access.readers_view_only);
+  useEffect(() => { if (open) { setMode(access.mode); setHide(access.hide_existence); setViewOnly(!!access.readers_view_only); } }, [open, access]);
+  const to = MODES.find((m) => m.mode === mode)!;
+  const from = MODES.find((m) => m.mode === access.mode)!;
+  const changed = mode !== access.mode || (mode !== "open" && hide !== access.hide_existence) || viewOnly !== !!access.readers_view_only;
+  const consequence: Record<AccessMode, string> = {
+    open: "Every lawyer in the firm will be able to find and read this matter.",
+    team: "Only the matter team, and people or teams given access, will be able to open it.",
+    restricted: `Only people and teams given access will be able to open it. The ${teamSize} on the team will need access given to them too.`,
+  };
+  return (
+    <StepDialog open={open} onClose={onClose} title="Who can see this matter" confirmLabel={changed ? `Save: ${to.title}` : "Nothing to change"}
+      destructive={mode === "open" && access.mode !== "open"} testId="access-mode-dialog"
+      onConfirm={async () => { if (changed) await onSave(mode, hide, viewOnly); }}
+      steps={[
+        { name: "Who", question: "Choose who may open this matter.", ready: true, body: (
+          <div className="grid gap-2" role="radiogroup" aria-label="Who can see this matter">
+            {MODES.map((m) => (
+              <button key={m.mode} type="button" role="radio" aria-checked={mode === m.mode} onClick={() => setMode(m.mode)} data-testid={`access-mode-${m.mode}`}
+                className={cn("rounded-lg border p-3 text-left transition-colors", mode === m.mode ? "border-wine bg-wine-soft/40" : "border-border hover:border-wine/40")}>
+                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <Icon name={m.icon} style={{ fontSize: 18 }} className={mode === m.mode ? "text-wine" : "text-muted-foreground"} /> {m.title}
+                  {m.mode === access.mode && <span className="rounded bg-secondary px-1.5 text-xs font-normal text-muted-foreground">now</span>}
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">{m.body}</p>
+              </button>
+            ))}
+          </div>
+        ) },
+        { name: "Options", question: "Set what else follows from that.", ready: true, body: (
+          <div className="space-y-4 text-sm">
+            {mode !== "open" ? (
+              <label className="flex items-start gap-3">
+                <Switch checked={hide} onCheckedChange={setHide} data-testid="access-hide-existence" />
+                <span>Hide that this matter exists from people outside it (no search results, counts or “request access”).</span>
+              </label>
+            ) : <p className="text-muted-foreground">A firm-open matter cannot be hidden: everyone can already find it.</p>}
+            <label className="flex items-start gap-3">
+              <Switch checked={viewOnly} onCheckedChange={setViewOnly} data-testid="access-view-only" />
+              <span>View only: people who can read but not edit this matter cannot download its documents.</span>
+            </label>
+          </div>
+        ) },
+        { name: "Review", question: "Check what this will do, then save.", ready: changed, body: (
+          <div className="space-y-3 text-sm" data-testid="access-review">
+            {changed ? (
+              <>
+                <p><span className="text-muted-foreground">Now:</span> <span className="font-medium">{from.title}</span> <span className="text-muted-foreground">→ After:</span> <span className="font-medium">{to.title}</span></p>
+                <ul className="list-disc space-y-1 pl-5">
+                  <li>{consequence[mode]}</li>
+                  {mode !== "open" && hide !== access.hide_existence && <li>{hide ? "People outside it will no longer see that it exists." : "People outside it will see that it exists and can ask for access."}</li>}
+                  {viewOnly !== !!access.readers_view_only && <li>{viewOnly ? "People who can only read it can no longer download from it." : "People who can only read it can download again."}</li>}
+                </ul>
+                <p className="text-xs text-muted-foreground">The change is recorded in this matter's history with your name.</p>
+              </>
+            ) : <p className="text-muted-foreground">You have not changed anything. Go back to choose, or cancel.</p>}
+          </div>
+        ) },
+      ]} />
+  );
 }
 
-function GrantForm({
-  busy,
-  people,
-  teams,
-  onAdd,
-}: {
-  busy: boolean;
-  people: Option[];
-  teams: Option[];
-  onAdd: (body: { principal_type: "member" | "team"; principal_id: string; level: AccessLevel; reason: string; expires_at: string | null }) => Promise<void>;
+/** Give a person or team access: who, how much and until when, then why — and a last look before it is given. */
+function GrantDialog({ open, onClose, people, teams, onGrant }: {
+  open: boolean; onClose: () => void; people: Option[]; teams: Option[];
+  onGrant: (body: { principal_type: "member" | "team"; principal_id: string; level: AccessLevel; reason: string; expires_at: string | null }) => Promise<void>;
 }) {
   const [type, setType] = useState<"member" | "team">("member");
   const [id, setId] = useState("");
   const [level, setLevel] = useState<AccessLevel>("read");
-  const [reason, setReason] = useState("");
   const [expires, setExpires] = useState("");
+  const [reason, setReason] = useState("");
+  useEffect(() => { if (open) { setType("member"); setId(""); setLevel("read"); setExpires(""); setReason(""); } }, [open]);
   const options = type === "member" ? people : teams;
+  const who = options.find((o) => o.id === id)?.label ?? "";
+  const meaning: Record<AccessLevel, string> = {
+    read: "read the matter and its documents",
+    edit: "read and change the matter's documents",
+    manage: "do everything, including changing the team and who can see the matter",
+  };
   return (
-    <Row>
-      <select className={selectCls} value={type} onChange={(e) => { setType(e.target.value as "member" | "team"); setId(""); }} aria-label="Grant to">
-        <option value="member">Person</option>
-        <option value="team">Team</option>
-      </select>
-      <select className={cn(selectCls, "min-w-56")} value={id} onChange={(e) => setId(e.target.value)} aria-label="Who" data-testid="grant-principal">
-        <option value="">Choose…</option>
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>{o.label}</option>
-        ))}
-      </select>
-      <select className={selectCls} value={level} onChange={(e) => setLevel(e.target.value as AccessLevel)} aria-label="Level">
-        <option value="read">Read</option>
-        <option value="edit">Edit</option>
-        <option value="manage">Manage</option>
-      </select>
-      <Input className="w-56" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-      <Input className="w-40" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} aria-label="Expires" />
-      <Button
-        disabled={busy || !id}
-        data-testid="grant-add"
-        onClick={() => void onAdd({ principal_type: type, principal_id: id, level, reason, expires_at: expires || null }).then(() => { setId(""); setReason(""); setExpires(""); })}
-      >
-        Grant access
-      </Button>
-    </Row>
+    <StepDialog open={open} onClose={onClose} title="Give access" confirmLabel="Give access" testId="grant-dialog"
+      onConfirm={() => onGrant({ principal_type: type, principal_id: id, level, reason: reason.trim(), expires_at: expires || null })}
+      steps={[
+        { name: "Who", question: "Choose the person or team.", ready: !!id, body: (
+          <div className="space-y-3">
+            <select className={selectBox} value={type} onChange={(e) => { setType(e.target.value as "member" | "team"); setId(""); }} aria-label="Give access to">
+              <option value="member">A person</option>
+              <option value="team">A team</option>
+            </select>
+            <select className={selectBox} value={id} onChange={(e) => setId(e.target.value)} aria-label="Who" data-testid="grant-principal">
+              <option value="">Choose…</option>
+              {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </div>
+        ) },
+        { name: "How much", question: "Choose how much they may do, and until when.", ready: true, body: (
+          <div className="space-y-3 text-sm">
+            <div className="grid gap-2" role="radiogroup" aria-label="Level">
+              {(["read", "edit", "manage"] as AccessLevel[]).map((l) => (
+                <label key={l} className={cn("flex cursor-pointer items-start gap-2 rounded-md border p-2.5", level === l ? "border-wine bg-wine-soft/40" : "border-border")}>
+                  <input type="radio" name="grant-level" checked={level === l} onChange={() => setLevel(l)} className="mt-1 accent-[var(--wine)]" />
+                  <span><span className="font-medium">{LEVEL_LABEL[l]}</span> <span className="text-muted-foreground">— {meaning[l]}</span></span>
+                </label>
+              ))}
+            </div>
+            <label className="block">
+              <span className="mb-1 block text-muted-foreground">Until (leave empty for no end date)</span>
+              <Input type="date" value={expires} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setExpires(e.target.value)} aria-label="Expires" className="w-48" />
+            </label>
+          </div>
+        ) },
+        { name: "Why", question: "Say why, then review. The reason is kept with the grant.", ready: reason.trim().length >= 3, body: (
+          <div className="space-y-3 text-sm">
+            <label className="block">
+              <span className="mb-1 block text-muted-foreground">Reason</span>
+              <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. covering for the lead while on leave" aria-label="Reason" />
+            </label>
+            <p data-testid="grant-review" className="rounded-md bg-secondary/60 px-3 py-2">
+              <span className="font-medium">{who}</span> will be able to {meaning[level]}{expires ? `, until ${formatDate(expires)}` : ", with no end date"}.
+            </p>
+          </div>
+        ) },
+      ]} />
   );
 }
 
-function ScreenForm({ busy, people, onAdd }: { busy: boolean; people: Option[]; onAdd: (body: { member_id: string; reason: string }) => Promise<void> }) {
+/** Screen someone from the matter: an ethical-wall exclusion needs a reason, and a last look. */
+function ScreenDialog({ open, onClose, people, onScreen }: {
+  open: boolean; onClose: () => void; people: Option[]; onScreen: (body: { member_id: string; reason: string }) => Promise<void>;
+}) {
   const [id, setId] = useState("");
   const [reason, setReason] = useState("");
+  useEffect(() => { if (open) { setId(""); setReason(""); } }, [open]);
+  const who = people.find((o) => o.id === id)?.label ?? "";
   return (
-    <Row>
-      <select className={cn(selectCls, "min-w-56")} value={id} onChange={(e) => setId(e.target.value)} aria-label="Person to screen" data-testid="screen-member">
-        <option value="">Choose a person…</option>
-        {people.map((o) => (
-          <option key={o.id} value={o.id}>{o.label}</option>
-        ))}
-      </select>
-      <Input className="w-72" placeholder="Reason (required, e.g. acted for the counterparty)" value={reason} onChange={(e) => setReason(e.target.value)} />
-      <Button variant="outline" disabled={busy || !id || reason.trim().length < 3} data-testid="screen-add"
-        onClick={() => void onAdd({ member_id: id, reason }).then(() => { setId(""); setReason(""); })}>
-        Screen
-      </Button>
-    </Row>
+    <StepDialog open={open} onClose={onClose} title="Screen someone from this matter" confirmLabel="Screen them" destructive testId="screen-dialog"
+      onConfirm={() => onScreen({ member_id: id, reason: reason.trim() })}
+      steps={[
+        { name: "Who", question: "Choose the person to keep out.", ready: !!id, body: (
+          <select className={selectBox} value={id} onChange={(e) => setId(e.target.value)} aria-label="Person to screen" data-testid="screen-member">
+            <option value="">Choose a person…</option>
+            {people.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        ) },
+        { name: "Why", question: "Give the reason, then review. A screen is an ethical-wall decision and is recorded.", ready: reason.trim().length >= 3, body: (
+          <div className="space-y-3 text-sm">
+            <label className="block">
+              <span className="mb-1 block text-muted-foreground">Reason (required)</span>
+              <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. acted for the counterparty" aria-label="Reason" />
+            </label>
+            <p data-testid="screen-review" className="rounded-md bg-secondary/60 px-3 py-2">
+              <span className="font-medium">{who}</span> will not be able to see this matter anywhere (search, Ask the Firm, the Assistant, calendar or counts), even if it is firm-open.
+            </p>
+          </div>
+        ) },
+      ]} />
   );
 }
 

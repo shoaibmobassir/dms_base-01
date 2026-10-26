@@ -60,7 +60,11 @@ test("a view-only matter takes Download away from people who can only read it", 
 
     const lead = await as(browser, partner.member_id);
     await lead.page.goto(`/ui/matters/${matter.matter_id}?tab=access`);
+    await lead.page.getByTestId("access-change").click();
+    await lead.page.getByTestId("step-next").click();
     await lead.page.getByTestId("access-view-only").click();
+    await lead.page.getByTestId("step-next").click();
+    await lead.page.getByTestId("step-confirm").click();
     await expect.poll(async () =>
       ((await (await request.get(`/api/access/matters/${matter.matter_id}`, { headers })).json()) as { readers_view_only: boolean }).readers_view_only).toBe(true);
     await lead.ctx.close();

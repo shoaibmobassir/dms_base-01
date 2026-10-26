@@ -60,8 +60,15 @@ test("lead limits a matter to the team; an outsider requests and gets access", a
     await leadPage.addInitScript((id) => localStorage.setItem("precentis.persona", id), c.lead);
     await leadPage.goto(`/ui/matters/${c.matterId}`);
     await leadPage.getByTestId("matter-tab-access").click();
+    // Nothing is editable until asked for: the current state is shown, then three steps (choose, options, review).
+    await expect(leadPage.getByTestId("access-mode-team")).toHaveCount(0);
+    await leadPage.getByTestId("access-change").click();
     await leadPage.getByTestId("access-mode-team").click();
-    await expect(leadPage.getByTestId("access-mode-team")).toHaveClass(/border-wine/);
+    await leadPage.getByTestId("step-next").click();
+    await leadPage.getByTestId("step-next").click();
+    await expect(leadPage.getByTestId("access-review")).toContainText("Team");
+    await leadPage.getByTestId("step-confirm").click();
+    await expect(leadPage.getByTestId("access-current-mode")).toContainText("Team");
 
     const outsiderPage = await (await browser.newContext()).newPage();
     await outsiderPage.addInitScript((id) => localStorage.setItem("precentis.persona", id), c.outsider);
