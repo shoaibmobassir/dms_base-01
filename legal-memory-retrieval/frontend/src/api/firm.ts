@@ -266,4 +266,6 @@ export type ArchivedDocument = { document_id: string; title: string; matter_id: 
 
 export const archiveDocument = (id: string, reason: string) => apiFetch(`/api/documents/${enc(id)}/archive`, json('POST', { reason }))
 export const restoreDocument = (id: string) => apiFetch(`/api/documents/${enc(id)}/restore`, json('POST'))
+/** Undo for adding a document by mistake: only its adder, soon after, before anyone else works on it (plan 29 W6). */
+export const withdrawDocument = (id: string) => apiFetch(`/api/documents/${enc(id)}/withdraw`, json('POST'))
 export const fetchArchived = () => apiFetch<{ items: ArchivedDocument[] }>('/api/documents/archived').then((r) => r.items)

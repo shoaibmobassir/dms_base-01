@@ -337,7 +337,7 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                     # Duplicate detection by content hash within the workspace (its home documents)
                     cur.execute(
                         """
-                        SELECT document_id FROM documents
+                        SELECT document_id, archived_at IS NOT NULL AS archived FROM documents
                         WHERE content_sha256 = %(sha)s
                           AND CASE WHEN %(kind)s = 'matter' THEN home_kind = 'matter' AND matter_id = %(hid)s
                                    ELSE home_kind = %(kind)s AND home_id = %(hid)s END
@@ -357,10 +357,12 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                             """
                             UPDATE upload_batch_files
                             SET status = 'skipped', document_id = %(did)s,
-                                error = 'duplicate content_sha256', processed_at = %(ts)s
+                                error = %(why)s, processed_at = %(ts)s
                             WHERE batch_id = %(bid)s AND relative_path = %(rel)s
                             """,
                             {
+                                # An archived copy (one taken back out, say) is still this matter's: say so, it is not readable.
+                                "why": "duplicate of an archived document" if existing.get("archived") else "duplicate content_sha256",
                                 "did": existing["document_id"],
                                 "ts": _now(),
                                 "bid": batch_id,
@@ -451,6 +453,12 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                 page_spans=extracted.pages,
                 folder_path=folder_path,
             )
+            # Who added it: the version history credits them, and only they may take it back out soon after (plan 29 W6).
+            if created_by:
+                with connect() as conn:
+                    conn.execute("UPDATE document_versions SET created_by_member_id = %s WHERE version_id = %s AND created_by_member_id IS NULL",
+                                 (created_by, version["version_id"]))
+                    conn.commit()
             # A first version marks the document a draft; a status the uploader gave (Final, Executed, Filed…) stands.
             said_status = (batch.get("profile") or {}).get("status")
             if said_status:

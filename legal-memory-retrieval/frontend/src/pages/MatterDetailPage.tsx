@@ -36,7 +36,7 @@ import { dueLabel, formatDate, isOverdue } from "@/lib/format";
 import { ClientLink } from "@/components/common/EntityLink";
 import { Action, EmptyState, Icon, MonoId, PageHeader, SectionLabel, StatusLabel, DetailSkeleton } from "@/components/common/primitives";
 import { QueryState } from "@/components/common/QueryState";
-import { UploadFlow } from "@/components/documents/UploadFlow";
+import { UploadFlow, type UploadStart } from "@/components/documents/UploadFlow";
 import { CreateDialog } from "@/pages/CalendarPage";
 import { useConfirm } from "@/components/common/Confirm";
 import { useApp } from "@/context/AppContext";
@@ -538,6 +538,7 @@ function DocumentsTab({ matter, level, adding, setAdding }: {
   const { toast } = useApp();
   // The folder open when Add documents was chosen (from the list, or the folder in the address): the files go there.
   const [folder, setFolder] = useState<string | null>(null);
+  const [how, setHow] = useState<{ start?: UploadStart; files?: File[] }>({});
   const openFolder = new URLSearchParams(useLocation().search).get("folder");
   return (
     <div className="space-y-4">
@@ -545,14 +546,16 @@ function DocumentsTab({ matter, level, adding, setAdding }: {
         <UploadFlow
           matter={{ matter_id: matter.matter_id, matter_code: matter.matter_code, title: matter.title }}
           folder={folder ?? openFolder}
-          onClose={() => { setAdding(false); setFolder(null); }}
+          start={how.start}
+          initialFiles={how.files}
+          onClose={() => { setAdding(false); setFolder(null); setHow({}); }}
         />
       )}
       <MatterDocumentBrowser
         matterId={matter.matter_id}
         title={matter.title}
         level={level}
-        onAdd={canEdit ? (f) => { setFolder(f); setAdding(true); } : undefined}
+        onAdd={canEdit ? (f, h) => { setFolder(f); setHow(h ?? {}); setAdding(true); } : undefined}
         extra={
           <button type="button" className="inline-flex items-center gap-1 font-medium text-wine hover:underline" data-testid="matter-documents-zip"
             onClick={() => { toast("Putting the zip together…"); void downloadZip(matter.matter_id).catch((err) => toast(firmError(err))); }}>

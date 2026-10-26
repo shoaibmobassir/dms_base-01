@@ -10,7 +10,13 @@ export type BatchFile = {
 }
 
 /** One per stored file. `path` is the name it was filed under; a zip gives one outcome per file inside it. */
-export type UploadOutcome = { file: File; path: string; status: 'indexed' | 'duplicate' | 'failed'; documentId: string | null; error?: string }
+export type UploadOutcome = {
+  file: File; path: string; status: 'indexed' | 'duplicate' | 'failed'; documentId: string | null; error?: string
+  /** The copy already here is archived: it cannot be opened until a firm administrator restores it. */
+  archived?: boolean
+  /** Taken back out after filing (the undo). */
+  withdrawn?: boolean
+}
 
 /** Accepted file types (the server also checks the file's signature). */
 const READ_TYPES = ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'xlsx', 'xls', 'csv', 'pptx', 'ppt', 'eml', 'msg', 'png', 'jpg', 'jpeg', 'tif', 'tiff']
@@ -223,7 +229,7 @@ async function settle(batch: Batch, files: File[], opts: { signal?: AbortSignal;
   const outcome = (file: File, path: string, row: BatchFile | undefined): UploadOutcome => {
     if (!row) return { file, path, status: 'failed', documentId: null, error: 'No result was reported for this file.' }
     if (row.status === 'indexed') return { file, path, status: 'indexed', documentId: row.document_id }
-    if (row.status === 'skipped') return { file, path, status: 'duplicate', documentId: row.document_id }
+    if (row.status === 'skipped') return { file, path, status: 'duplicate', documentId: row.document_id, archived: /archived/.test(row.error ?? '') }
     return { file, path, status: 'failed', documentId: row.document_id, error: row.error || 'The file could not be indexed.' }
   }
   const anyZip = files.some(isZip)
