@@ -152,8 +152,8 @@ def humanise(stem: str) -> str:
         lw = w.lower()
         if lw in ACRONYMS:
             out.append(lw.upper())
-        elif re.fullmatch(r"\d+[a-z]?|[a-z]\d+", lw):
-            out.append(w.upper() if re.search(r"[a-z]", lw) and len(lw) <= 3 else w)
+        elif re.fullmatch(r"\d+[a-z]?|[a-z]{1,3}\d+", lw):
+            out.append(w.upper() if re.match(r"[a-z]", lw) or (re.search(r"[a-z]", lw) and len(lw) <= 3) else w)  # FY2022, 10K
         else:
             out.append(lw.capitalize() if i == 0 else lw)
     return " ".join(out)
@@ -212,18 +212,32 @@ def profile_matter(api: Api, who: str, matter_id: str, root: Path, m: dict) -> i
     from app.db.connection import connect
     from app.db.firm_context import use_firm
     with use_firm(settings.default_firm_id), connect("system", fallback_firm=settings.default_firm_id) as conn:
-        docs = {(r["folder_path"] or "", r["title"]): r["document_id"] for r in conn.execute(
-            "SELECT document_id, folder_path, title FROM documents WHERE matter_id = %s AND archived_at IS NULL", (matter_id,))}
-    done = 0
+        # By the file each document was filed from (an email is filed under its subject, not its file name).
+        docs = {(r["folder_path"] or "", r["relative_path"].rsplit("/", 1)[-1]): r["document_id"] for r in conn.execute(
+            """SELECT DISTINCT d.document_id, d.folder_path, f.relative_path FROM documents d
+               JOIN upload_batch_files f ON f.document_id = d.document_id
+               WHERE d.matter_id = %s AND d.archived_at IS NULL""", (matter_id,))}
+    planned = []
     for f in m["files"]:
-        name = Path(f["path"]).name
-        doc = docs.get((f["folder"], name))
-        if not doc:
-            continue
-        api.call(who, "PATCH", f"/api/documents/{doc}/profile", json={"changes": profile_of(root / m["number"] / f["path"])},
-                 ok=(200, 201, 204), allow=(400, 409, 422))
-        done += 1
-    return done
+        doc = docs.get((f["folder"], Path(f["path"]).name))
+        if doc:
+            planned.append((doc, f, profile_of(root / m["number"] / f["path"])))
+    # Two papers in one folder never share a name: add what the file name says that the title does not
+    # ("Witness Preparation — Vollmer", "Annual Compliance Memorandum — FY2022"), else the date.
+    groups: dict[tuple[str, str], list] = defaultdict(list)
+    for item in planned:
+        groups[(item[1]["folder"], item[2]["title"].lower())].append(item)
+    for same in (g for g in groups.values() if len(g) > 1):
+        for _, f, prof in same:
+            have = re.findall(r"[a-z0-9]{2,}", prof["title"].lower())
+            covered = lambda w: any(h.startswith(w[:4]) or w.startswith(h[:4]) for h in have)  # noqa: E731
+            extra = [w for w in re.split(r"[-_]+", Path(f["path"]).stem) if len(w) > 1 and not covered(w.lower())
+                     and w.lower() not in {"memo", "letter", "docx", "final", "the", "of", "and", "to", "re"}]
+            tail = " ".join(x if re.search(r"\d", x) or x.isupper() else x.capitalize() for x in humanise("-".join(extra)).split())
+            prof["title"] = f"{prof['title']} — {tail}" if extra else f"{prof['title']} — {prof.get('doc_date', '')}".rstrip(" —")
+    for doc, _, prof in planned:
+        api.call(who, "PATCH", f"/api/documents/{doc}/profile", json={"changes": prof}, ok=(200, 201, 204), allow=(400, 403, 409, 422))
+    return len(planned)
 
 
 def plant_credentials(people: dict[str, str], names: dict[str, str]) -> None:
@@ -284,10 +298,18 @@ def main() -> None:
             by_code = {r["matter_code"]: r["matter_id"] for r in conn.execute("SELECT matter_code, matter_id FROM matters WHERE matter_code IS NOT NULL")}
             leads = {r["matter_id"]: r["member_id"] for r in conn.execute(
                 "SELECT matter_id, member_id FROM matter_members WHERE role_on_matter ILIKE 'lead%' AND ended_at IS NULL")}
+            closed = {r["matter_id"] for r in conn.execute("SELECT matter_id FROM matters WHERE status = 'Closed'")}
         for m in man["matters"]:
             mid = by_code.get(m["number"])
-            if mid:
-                say(f"{m['number']}: {profile_matter(api, leads[mid], mid, files_root, m)} documents profiled")
+            if not mid:
+                continue
+            if mid in closed:  # a closed file is read-only: reopen, profile, close again
+                api.call(leads[mid], "POST", f"/api/matters/{mid}/reopen", json={"reason": "Completing the closed file's document profiles"},
+                         ok=(200, 201, 204, 409))
+            say(f"{m['number']}: {profile_matter(api, leads[mid], mid, files_root, m)} documents profiled")
+            if mid in closed:
+                api.call(leads[mid], "POST", f"/api/matters/{mid}/close", json={"outcome": "Engagement completed; file closed"},
+                         ok=(200, 201, 204, 409))
         return
     if a.credentials_only:
         plant_credentials({e: member_by_email(e) for e in names if member_by_email(e)}, names)
