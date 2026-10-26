@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { keys } from "@/lib/keys";
 import { MoreHorizontal, PanelLeftClose, Pencil, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
 import type { ChatSession } from "@/api/types";
 import {
@@ -107,7 +108,7 @@ export function HistoryPane({
           <button
             type="button"
             onClick={onCollapse}
-            title="Hide history (Alt+H)"
+            title={`Hide history (${keys("⌥H")})`}
             aria-label="Hide history"
             className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
           >

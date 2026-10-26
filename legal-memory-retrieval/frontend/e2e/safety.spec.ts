@@ -70,15 +70,16 @@ test("pages set the tab title and the breadcrumb never shows a raw id", async ({
   await expect(page).toHaveTitle(/^Calendar · Precentis$/);
 });
 
-test("the question mark opens the shortcut list, but not while typing", async ({ page }) => {
+test("shortcuts are shown where they work, not on a page of their own", async ({ page }) => {
   await page.goto("/ui/");
   await expect(page.getByTestId("ask-input")).toBeVisible(); // the app has finished loading
+  await expect(page.getByTestId("sidebar-shortcuts")).toHaveCount(0);
   await page.keyboard.press("?");
-  await expect(page.getByTestId("shortcuts")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // typed into a field, "?" is just a character
   await page.getByTestId("ask-input").fill("");
   await page.getByTestId("ask-input").press("?");
-  await expect(page.getByTestId("shortcuts")).toHaveCount(0);
+  await expect(page.getByTestId("ask-input")).toHaveValue("?");
 });
 
 test("clearing Ask history asks first", async ({ page }) => {

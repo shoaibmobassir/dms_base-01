@@ -197,7 +197,10 @@ function WorkspaceFrame({
   const pageCountFromVersion = openVersion?.page_count ?? doc.page_count ?? null;
   // The page as filed (rendered pages, comments) is the default; "Text" is the plain reading view.
   // A phone shows a page at a third of its size: open on the readable text there; pages are one tap away.
-  const [viewMode, setViewMode] = useState<"pages" | "text">(() => (typeof window !== "undefined" && window.innerWidth < 640 ? "text" : "pages"));
+  // Files with no page of their own (plain text, a CSV, an email) read better laid out than as a printout (plan 29 W5).
+  const [viewMode, setViewMode] = useState<"pages" | "text">(() =>
+    (typeof window !== "undefined" && window.innerWidth < 640) || doc.email || readerLayout(doc.mime_type, doc.title) !== "text" || /\.(txt|md)$/i.test(doc.title ?? "")
+      ? "text" : "pages");
   const [pagesOff, setPagesOff] = useState(false); // the file could not be rendered as pages
   const [renderedPages, setRenderedPages] = useState<number | null>(null);
   const [jump, setJump] = useState<ViewerTarget | null>(null);
@@ -1032,6 +1035,8 @@ function Toolbar({
             variant="outline"
             size="icon"
             aria-label={`Previous ${unitLabel.toLowerCase()}`}
+            title={`Previous ${unitLabel.toLowerCase()} (← or Page Up; Home for the first)`}
+            aria-keyshortcuts="ArrowLeft PageUp Home"
             disabled={part <= 1}
             onClick={onPrev}
           >
@@ -1062,16 +1067,18 @@ function Toolbar({
             variant="outline"
             size="icon"
             aria-label={`Next ${unitLabel.toLowerCase()}`}
+            title={`Next ${unitLabel.toLowerCase()} (→ or Page Down; End for the last)`}
+            aria-keyshortcuts="ArrowRight PageDown End"
             disabled={part >= unitTotal}
             onClick={onNext}
           >
             <Icon name="chevron_right" style={{ fontSize: 20 }} />
           </Button>
-          <Button type="button" variant="ghost" size="icon" aria-label="Find in document (/)" onClick={onOpenFind} data-testid="document-find">
+          <Button type="button" variant="ghost" size="icon" aria-label="Find in document" title="Find in document (/)" aria-keyshortcuts="/" onClick={onOpenFind} data-testid="document-find">
             <Icon name="search" style={{ fontSize: 20 }} />
           </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={onOpenGo} data-testid="document-go-to">
-            Go to
+          <Button type="button" variant="ghost" size="sm" onClick={onOpenGo} title={`Go to a ${unitLabel.toLowerCase()} (G)`} aria-keyshortcuts="G" data-testid="document-go-to">
+            Go to <kbd className="ml-1 hidden rounded border border-border bg-secondary px-1 font-mono-id text-[10px] leading-4 text-muted-foreground [@media(pointer:fine)]:inline">G</kbd>
           </Button>
         </div>
 
