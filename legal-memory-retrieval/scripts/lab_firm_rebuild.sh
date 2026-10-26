@@ -16,7 +16,7 @@ export DATABASE_URL=$PG/legal_memory_lab DEFAULT_FIRM_ID=FIRM-00002 OBJECT_STORE
   AUTH_DATABASE_URL=postgresql://precentis_auth:precentis_auth@localhost:55432/legal_memory_lab
 .venv/bin/python scripts/migrate.py | tail -1
 .venv/bin/python scripts/provision_roles.py --dev > /dev/null
-.venv/bin/python scripts/create_firm.py --name "Calderwood & Harkness LLP" --slug calderwood \
+DEFAULT_FIRM_ID=FIRM-00001 .venv/bin/python scripts/create_firm.py --name "Calderwood & Harkness LLP" --slug calderwood \
   --admin-name "Nora Whitcombe" --admin-email nora.whitcombe@calderwoodharkness.com \
   --domain calderwoodharkness.com --office "New York" | tail -1
 .venv/bin/python scripts/lab_firm_extract.py "$DATA" --out var/lab/manifest.json

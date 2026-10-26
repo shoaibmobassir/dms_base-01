@@ -97,6 +97,10 @@ def create_firm(conn, *, name: str, slug: str, admin_name: str, admin_email: str
 
     firm_id = "FIRM-%05d" % conn.execute("SELECT nextval('firm_id_seq') AS n").fetchone()["n"]
     template = template_firm or settings.default_firm_id
+    # The shipped lists come from a firm that has them: not the new firm itself (DEFAULT_FIRM_ID may already name it).
+    if template == firm_id or not conn.execute("SELECT 1 FROM lookup_lists WHERE firm_id = %s AND is_system LIMIT 1", (template,)).fetchone():
+        row = conn.execute("SELECT firm_id FROM lookup_lists WHERE is_system AND firm_id <> %s ORDER BY firm_id LIMIT 1", (firm_id,)).fetchone()
+        template = row["firm_id"] if row else template
     with use_firm(firm_id):
         conn.execute("SELECT set_config('app.firm_id', %s, true)", (firm_id,))  # defaults on any row below
         conn.execute("INSERT INTO firms (firm_id, name, slug) VALUES (%s, %s, %s)", (firm_id, name, slug))

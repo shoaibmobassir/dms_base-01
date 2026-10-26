@@ -32,6 +32,11 @@ nobody in them): Nora Whitcombe (firm administrator), Gideon Marsh (conflicts co
 Helen Okafor (records manager), Simon Reyes (knowledge management). Everything else — names, titles, matters, files — is
 the dataset's.
 
+Each filed document is then given what a records clerk would type (`--profile-only` repeats just this step): its own
+title (the paper's "Re:"/"Subject:" line without the deal name, else its file name in words), the date written on it
+(an email's sent date), its class (memo, contract, pleading, correspondence…) and its status (draft for redlines and
+markups, executed for signed copies, otherwise final).
+
 ## How to build it
 
 ```bash
