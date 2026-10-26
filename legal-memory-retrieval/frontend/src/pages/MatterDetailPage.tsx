@@ -250,14 +250,17 @@ function MatterView({ detail }: { detail: MatterDetail }) {
           </span>
         </div>
         {!canEdit && !closed && !archived && (
-          <p className="mt-2 hidden items-center gap-2 text-sm text-muted-foreground sm:mt-3 sm:flex" data-testid="matter-access-line">
-            <Icon name="visibility" style={{ fontSize: 16 }} />
-            <span>
-              {mayEditContent
-                ? `You can read this matter. To add or change documents, ask ${lead ? lead.name : "the matter's lead"} to add you to the team.`
-                : "You can read this matter. Your roles allow reading only, anywhere in the firm."}
+          // One small badge, its reason on hover or focus, not a sentence on every visit (plan 29 W8).
+          <span tabIndex={0} data-testid="matter-access-line"
+            title={mayEditContent
+              ? `You can read this matter. To add or change documents, ask ${lead ? lead.name : "the matter's lead"} to add you to the team.`
+              : "You can read this matter. Your roles allow reading only, anywhere in the firm."}
+            className="mt-2 inline-flex w-fit items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground sm:mt-3">
+            <Icon name="visibility" style={{ fontSize: 13 }} aria-hidden /> Read only
+            <span className="sr-only">
+              {mayEditContent ? `: ask ${lead ? lead.name : "the matter's lead"} to add you to the team to add or change documents.` : ": your roles allow reading only."}
             </span>
-          </p>
+          </span>
         )}
       </PageHeader>
 

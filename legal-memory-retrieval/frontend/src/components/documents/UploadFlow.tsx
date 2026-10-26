@@ -40,7 +40,7 @@ export function UploadFlow({ onClose, matter: fixed, folder, start, initialFiles
       <DialogContent className="max-w-xl" data-testid="upload-flow">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Add documents</DialogTitle>
-          <DialogDescription>Documents are filed to one matter and follow its access rules.</DialogDescription>
+          <DialogDescription className={fixed ? "sr-only" : undefined}>Documents are filed to one matter and follow its access rules.</DialogDescription>
         </DialogHeader>
 
         {fixed ? (

@@ -262,7 +262,6 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
           </Link>
         )}
         {archived && <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs text-warning-ink">Archived · read only</span>}
-        {kind === "library" && <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">Yours and the people you share a file with; Risk &amp; compliance can read them (each look is recorded)</span>}
         <div className="flex-1" />
         {kind === "project" && project.data && (
           <Button variant="ghost" size="sm" onClick={() => setPeople(true)} data-testid="workbench-people">

@@ -1395,11 +1395,13 @@ function ReaderNote({ documentId, matter, owner }: { documentId: string; matter:
     );
   }
   if (!status.data || status.data.can_edit) return null;
+  // Said once, small: the badge explains itself on hover or focus instead of a sentence on every visit (plan 29 W8).
+  const why = matter ? "You can read this document. To change it, ask the matter's team for edit access." : "You can read this document; its owner has not given you edit access.";
   return (
-    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="document-access-line">
-      <Icon name="visibility" style={{ fontSize: 14 }} aria-hidden />
-      {matter ? "You can read this document. To change it, ask the matter's team for edit access." : "You can read this document; its owner has not given you edit access."}
-    </p>
+    <span tabIndex={0} title={why} aria-label={`Read only. ${why}`} data-testid="document-access-line"
+      className="mt-1 inline-flex w-fit items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
+      <Icon name="visibility" style={{ fontSize: 13 }} aria-hidden /> Read only
+    </span>
   );
 }
 

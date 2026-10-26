@@ -557,7 +557,7 @@ export function LibraryShareDialog({ documentId, title, open, onOpenChange }: {
           </DialogDescription>
         </DialogHeader>
         <ul className="divide-y divide-border rounded-md border border-border">
-          {(shares.data ?? []).length === 0 && <li className="px-3 py-2.5 text-sm text-muted-foreground">Not shared: only you work on it (and Risk &amp; compliance can read it).</li>}
+          {(shares.data ?? []).length === 0 && <li className="px-3 py-2.5 text-sm text-muted-foreground">Not shared: only you work on it.</li>}
           {(shares.data ?? []).map((x) => (
             <li key={`${x.principal_type}:${x.principal_id}`} className="flex items-center gap-3 px-3 py-2 text-sm" data-testid="library-share">
               <Icon name={x.principal_type === "team" ? "groups" : "person"} className="text-muted-foreground" style={{ fontSize: 18 }} />
