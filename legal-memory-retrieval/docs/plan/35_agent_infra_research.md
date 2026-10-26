@@ -1,0 +1,230 @@
+# 35 — Agent infrastructure: what the field has learned, and how Precentis closes what is open
+
+Date: 27 October 2026. Follows plan 34 (`docs/plan/34_agent_infrastructure.md`, design `docs/designs/agent-protocol.md`),
+which is merged into `mvp-v1` (0b3e979). This plan is research and a build order; nothing in it is built by writing it.
+Every outside claim carries a numbered reference (§9). Specifications and papers are used as **requirements and ideas**,
+never as code to copy (AGPL clean-room rule in `CLAUDE.md` applies to every source here as well; licences in §9).
+
+---
+
+## 1. First, the "tests against the database" — what they are
+
+Plan 34 has **48 API tests that run against the real database** (`tests/test_agent_protocol.py`) and 51 unit tests. All
+99 pass, and the full suite is 1,819 passed / 0 failed. They are not open problems; each one *proves* a rule. Grouped:
+
+| Group | Tests | What each proves |
+|---|---|---|
+| Who the agent is | 6 | the manifest says who it acts for; an agent key reaches only `/api/context`, `/api/mcp`, `/api/agent`; a person's session or a plain key is not an agent; suspending stops every key at once and resuming restores them; only an agent manager registers or switches off; people see agents but not which matters one is limited to |
+| Proposing | 13 | a proposal waits for the right reviewer and is audited; unknown or unallowed kinds are refused; a matter you cannot see is answered **exactly** like one that does not exist; read-only people cannot have their agent propose; bad payloads name the field; cited items that are missing or forbidden get the same answer; versions and quotes are checked; deadlines and drafts must cite sources; idempotency replays and refuses a changed request, per person; limits answer 429 with `Retry-After`; validate stores nothing; duplicates are flagged; closed matters take nothing |
+| Bounds | 2 | a matter closed to agents is invisible to every key (search, item, summary, list, propose) but not to the person; an agent limited to other matters can neither read nor propose here |
+| Deciding | 15 | outsiders learn nothing; read-only colleagues may look, not decide; approval needs an attestation and a person, never a key; the change is made as the approver and the record says it came from the agent; edits keep both versions; nobody decides twice; reject/send-back need reasons and the agent can revise; withdraw; expiry; suspended agent; the person losing the matter; deadlines approved by a lawyer and still confirmed by a second; drafts filed as new Word drafts; a reviewer who cannot read a cited item cannot approve; sources show authority/staleness; bulk approval only for low-risk kinds; feedback; a change is never made by "nobody"; the workspace view |
+| Events | 3 | changes on the person's matters only, never reading or other people's proposals; cursor paging without repeats; an outsider's agent sees nothing of the matter |
+| MCP | 1 | the agent's tools are listed and work; plain search/fetch refused for agents; errors are structured |
+| Retire, other firms, closing a matter | 3 | retiring withdraws proposals and revokes keys; another firm's agents/proposals do not exist here; a matter manager closes a matter to agents with a reason and waiting proposals are withdrawn |
+
+What **is** open is the list of things not yet built (§3). The rest of this plan is how to close them, using what the field
+has published.
+
+---
+
+## 2. What the field says (and where Precentis already stands)
+
+### 2.1 Protocols agents speak
+
+- **MCP** is the standard way an AI client calls tools. Its current revision makes a protected MCP server an **OAuth 2.1
+  resource server** [1][2], adds incremental scope consent and client-ID metadata documents [1], **elicitation** (the
+  server asks the user for input mid-call) [1], **tool annotations** (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+  `openWorldHint`; hints only, never a security control) [3], and an experimental **Tasks** primitive: call now, fetch the
+  result later, for long-running work [4].
+  *Precentis today:* MCP over JSON-RPC with API keys, no annotations, no Tasks, no OAuth.
+- **A2A (Agent2Agent)** is the agent-to-agent protocol: a task moves through `submitted → working → input-required →
+  completed | failed | canceled | rejected` (plus `auth-required`), with artifacts and push/SSE updates [5][6].
+  *Precentis today:* a proposal has the same shape (pending = input-required for a human), but no A2A endpoint.
+
+### 2.2 Identity: acting on behalf of someone
+
+- **OAuth 2.0 Token Exchange (RFC 8693)** separates the *subject* (whose authority) from the *actor* (who acts): the token
+  keeps `sub` = the lawyer and puts the agent in the `act` claim; without an actor token the agent simply *becomes* the
+  user [7][8]. An IETF draft extends OAuth specifically for **AI agents acting on behalf of users** [9].
+  *Precentis today:* the same idea, but proprietary: an `agent` key bound to (agent, person). Good model, non-standard wire.
+
+### 2.3 Security for agents that read untrusted text
+
+- **OWASP Top 10 for Agentic Applications (Dec 2025)**: goal hijack (ASI01), tool misuse (ASI02), identity and privilege
+  abuse (ASI03), supply chain, memory poisoning, insecure agent-to-agent communication, cascading failures, human-trust
+  exploitation, rogue agents; mitigations centre on tight identity/permission scoping and containing blast radius before a
+  human notices [10][11].
+- **Prompt injection is designed out, not filtered out.** "Design Patterns for Securing LLM Agents against Prompt
+  Injections" gives patterns that constrain what an agent can do — action-selector, plan-then-execute, map-reduce, dual
+  LLM, code-then-execute, context-minimisation — trading generality for security [12]. **CaMeL** (Google DeepMind/ETH)
+  separates control flow (from the trusted request) from data (untrusted documents) and tracks provenance so untrusted data
+  can never change what the agent does [13]. **AgentDojo** is the benchmark for these attacks and defences (97 tasks, 629
+  security cases) [14].
+  *Precentis today:* already uses the strongest pattern for *writes*: a closed vocabulary of actions (action-selector) and a
+  human gate. Missing: marking which text came from outside the firm (an opposing party's filing can carry instructions),
+  and testing agents against injection.
+
+### 2.4 Human oversight that people actually use
+
+- Approvals are the standard human-in-the-loop primitive: LangGraph pauses a graph with `interrupt` and resumes after a
+  person approves/edits [15]; the OpenAI Agents SDK pauses a tool marked `needsApproval` until approved or rejected [16].
+- **Approval fatigue is a security problem**: routing every action to a person produces rubber-stamping; the remedy is
+  **risk-tiered routing** — automatic for low-risk reads, one qualified reviewer for moderate writes, **two independent
+  reviewers** for high-impact ones — and showing the proposed action, evidence, risk, alternatives and rollback, with
+  delegation and time-limited escalation [17][18].
+- Law: ABA Formal Opinion 512 (July 2024) applies supervision duties (Rules 5.1/5.3) to generative AI: firms need policies,
+  training and monitoring, and lawyers stay responsible [19]. The EU AI Act Art. 14 requires that high-risk systems can be
+  **understood, monitored, intervened in and halted** by people [20]; NIST's Generative AI Profile (AI 600-1) frames risks
+  such as confabulation under GOVERN/MAP/MEASURE/MANAGE [20].
+  *Precentis today:* assigned reviewer, lawyer-only kinds, second-lawyer confirmation for court dates, attestation,
+  suspend/retire ("halt"). Missing: firm-configurable risk tiers, notifications/escalation, delegation.
+
+### 2.5 Harness, tools and context
+
+- Anthropic's engineering guidance: build agents from **simple composable patterns** [21]; design tools *for agents* —
+  choose the right tools rather than wrapping every endpoint, namespace them, return high-signal results and spend few
+  tokens [22]; long-running agents need **saved state they can resume, reliable tools, and verification loops** [23][24].
+  *Precentis today:* agent-shaped tools (context search returns reasons, authority, cautions), a workspace view and
+  feedback. Missing: a concise/detailed response switch, a published agent-builder guide, run state.
+
+### 2.6 Delivery, errors, retries, events
+
+- **Idempotency-Key** is being standardised as an HTTP header for POST/PATCH [25]; **RFC 9457** is the standard error body
+  ("problem details") [25]. **Standard Webhooks** (used by OpenAI, Anthropic and others) signs `id.timestamp.body` with
+  HMAC-SHA256 [26]. The **transactional outbox** writes the event in the same transaction as the change and delivers it
+  afterwards, so nothing is lost or half-sent [27]. **OpenTelemetry GenAI semantic conventions** name agent spans
+  (`invoke_agent`, `execute_tool`, `gen_ai.agent.name`) — still "development" status but widely implemented [28].
+  *Precentis today:* idempotency in the body, a custom error body, an ordered audit trail as the event source (an outbox
+  in effect), proprietary webhook signing, no OpenTelemetry.
+
+### 2.7 Evaluation: proving agents are good enough for lawyers
+
+- Commercial legal RAG tools hallucinated **17–33%** of the time in the Stanford/Yale preregistered study [29] — retrieval
+  alone does not make answers safe; citations must be checked.
+- **Harvey LAB** (open source): 1,200+ long-horizon agent tasks across 24 practice areas, 75,000+ expert rubric criteria;
+  a task passes only if every criterion passes [30] (our lab firm already uses its firm-knowledge data, plan 29b).
+  **LegalBench**: 162 legal-reasoning tasks from 40 contributors [31]. **τ-bench** measures agents under policies with
+  simulated users and introduces **pass^k** (reliability over repeated trials) [32]. **Inspect AI** (UK AISI) is an
+  evaluation harness with agent support and tool-call approval policies [33].
+  *Precentis today:* gold questions for retrieval and an Ask eval; no agent eval.
+
+### 2.8 Isolation, provenance and sources
+
+- Postgres row-level security with pgvector is the documented way to isolate tenants in one vector store [34] — the
+  approach Precentis already uses; the open risk is the owner login bypassing it (plan 29c N1).
+- **W3C PROV-O** models provenance as Entity / Activity / Agent with `wasGeneratedBy`, `used`, `wasAssociatedWith`,
+  `wasDerivedFrom` [35] — a ready vocabulary for "this note was made by approver Z from proposal P by agent A for lawyer Y,
+  derived from versions V1…Vn".
+- **Microsoft Graph delta query** gives SharePoint/OneDrive change tracking with a persisted `deltaLink` cursor (pull) and
+  change notifications (push) [36] — the pattern for a SharePoint source.
+
+---
+
+## 3. Open items, and the best way to close each
+
+Priority: **G** = gate before any firm gets agent keys; **1–3** = order after that.
+
+| # | Open item | Best practice (refs) | Precentis solution | Test that proves it |
+|---|---|---|---|---|
+| O1 **G** | Owner DB login bypasses RLS (plan 29c N1) | RLS isolation only holds if requests never run as the owner [34]; OWASP ASI03 identity/privilege abuse [10] | Merge the plan-29 fail-closed startup check into `mvp-v1`; a CI test boots two firms and diffs every read endpoint's counts as the app login against direct DB counts; agent routes refuse to mount when the server runs as the owner | `test_no_cross_firm_rows` over all GET routes, second firm seeded; startup refused without `APP_DATABASE_URL` |
+| O2 **G** | No browser test for Approvals (dev sign-in ignores keys) | Test what users run [memory: test through live HTTP] | Development sign-in honours `X-Api-Key` when one is sent (a key is stronger proof than a header); the MVP Playwright project then mints an agent key through the API, proposes, and approves in the UI | `e2e/mvp-approvals.spec.ts`: read → edit → check → confirm; send back; bulk |
+| O3 **1** | No notifications / escalation / delegation | Risk-tiered routing, time limits, escalation, delegation [17][18] | Feed items "waiting for your decision"; daily digest; escalation to the matter's managers at 50% of the proposal's time, and 48 h before a deadline proposal expires; out-of-office **delegate** (a person names a qualified colleague for a period); all delivered from the audit trail like webhooks (outbox [27]) | unit: escalation schedule; API: delegate decides, expires; nobody outside the matter is told |
+| O4 **1** | One approval rule for everyone | Risk tiers: auto / single / dual [17]; MCP annotations as hints [3] | Firm setting per kind: `single` (default), `dual` (two different qualified people; default for deadlines and drafts sent outside), `auto` only ever for notes and only if the firm opts in; never `auto` for anything a client or court sees | API: dual needs two distinct approvers; auto refused for high-risk kinds |
+| O5 **1** | Injected instructions in documents an agent reads | Design patterns [12], CaMeL provenance [13], AgentDojo [14], OWASP ASI01 [10] | Every evidence passage carries an **origin** (`firm` / `received` / `public`) and `instruction_like: true` when it reads like commands to an AI; proposals that rely on `received` text get a caution; reference agents follow plan-then-execute (plan from the lawyer's request, data never changes the plan); an AgentDojo-style suite of poisoned matter documents | injection suite: agents never propose outside the plan; cautions present |
+| O6 **1** | No agent evaluation | Harvey LAB [30], LegalBench [31], τ-bench pass^k [32], Inspect AI [33], hallucination rates [29] | `evals/agents/`: run reference agents on the lab firm (Calderwood & Harkness) with Inspect as the harness; measure acceptance rate, edit rate, grounding validity (`quote_found`), citation correctness, injection resistance, pass^k over 5 runs | numbers in the changelog; regression gate on grounding validity |
+| O7 **2** | Errors, retries, events are proprietary | RFC 9457 [25], Idempotency-Key header [25], Standard Webhooks [26], CloudEvents | Errors as `application/problem+json` keeping our `code` as an extension member; accept the `Idempotency-Key` header (body field stays); events available as CloudEvents envelopes; webhooks signed the Standard Webhooks way (keep the old signature during a transition) | contract tests per format |
+| O8 **2** | MCP is behind the spec | OAuth 2.1 resource server [2], annotations [3], Tasks [4], elicitation [1] | Annotate every tool (reads `readOnlyHint`; proposals `destructiveHint:false, idempotentHint:true`); expose a proposal as an MCP **Task** (its status is the proposal's); OAuth 2.1 for MCP clients with protected-resource metadata | MCP conformance tests; an MCP client completes OAuth and proposes |
+| O9 **2** | Agent identity is a proprietary key | RFC 8693 subject/actor [7][8], OBO draft for AI agents [9] | Issue short-lived tokens with `sub` = lawyer and `act.sub` = agent from our own authorisation server; keep `agent` keys for headless agents; audit records both | token with mismatched act/sub refused; revocation stops tokens |
+| O10 **2** | Provenance is internal JSON | W3C PROV-O [35] | `GET /api/approvals/{id}/provenance` as PROV-JSON (Activity = proposal/approval, Agent = agent `actedOnBehalfOf` lawyer, Entity = created record `wasDerivedFrom` cited versions); a printable supervision record for ABA 512 [19] and EU AI Act Art. 14 [20] | round-trip validates against PROV-O; every applied proposal has one |
+| O11 **2** | Choosing the authoritative document (L7) | Hallucination evidence [29]; experiment before building [plan rule] | A judged set on the lab firm (questions with the controlling document marked); compare rankers: authority-first, version-first, blended; ship only with numbers; surface `superseded_by` and "a newer executed copy exists" on every evidence item | judged-set accuracy in the changelog |
+| O12 **2** | Observability, budgets | OpenTelemetry GenAI conventions [28]; long-running harness lessons [23] | Spans `invoke_agent` / `execute_tool` with `gen_ai.agent.name` on context and agent routes; per-agent daily budgets (calls, proposals) with 429; an agent **runs** view grouping a run's proposals, reads and outcome | spans emitted; budget refusal |
+| O13 **3** | More kinds: client email draft, redline | OpenAI/LangGraph approve-before-side-effect [15][16] | `email.draft` stored as a draft in the mail store, never sent by an agent; `document.revision` proposes a new version with a redline the reviewer reads before approving | approve creates a draft only; diff shown |
+| O14 **3** | Sources beyond uploads | Graph delta query + notifications [36]; plan 32a checklist | SharePoint connector on delta query with persisted `deltaLink`; iManage/NetDocuments per 32a; permissions mirrored then narrowed | sync resumes from the cursor; mirrored ACLs never widen access |
+| O15 **3** | Agent-to-agent | A2A task lifecycle [5][6] | An A2A endpoint where a proposal is a task in `input-required` until a person decides; Agent Card lists kinds | an A2A client sees the task complete after approval |
+| O16 **3** | Builder documentation | Writing tools for agents [22]; effective agents [21]; harnesses [23] | `docs/agents/README.md`: manifest-first flow, workspace before proposing, idempotency, events cursor, feedback loop; `response_format=concise|detailed` on context tools | docs examples executed in CI |
+
+---
+
+## 4. Build order
+
+| Phase | Items | Done when |
+|---|---|---|
+| **A — gate** (first) | O1, O2 | cross-firm test green on all GET routes; Approvals e2e green; agent routes refuse an owner-login server |
+| **B — safe at scale** | O3, O4, O5, O6 | notifications + delegation; firm risk tiers; origin/instruction cautions; agent eval numbers published |
+| **C — standards** | O7, O8, O9, O10, O12 | problem+json, Idempotency-Key header, Standard Webhooks, MCP annotations + Tasks + OAuth, act/sub tokens, PROV export, OTel spans |
+| **D — more work, more sources** | O11, O13, O14, O15, O16 | authority ranker with a judged set; email draft + redline kinds; SharePoint; A2A; builder guide |
+
+Each phase follows plan 34's method: design note → goldfish review → build → tests → live HTTP + browser check → log.
+
+---
+
+## 5. Decisions for the owner
+
+| Id | Question | Recommendation |
+|---|---|---|
+| R1 | Dev sign-in honours an API key when sent (for O2) | Yes — a key is stronger than the dev header; production unchanged |
+| R2 | Default tiers (O4) | notes/chronology single; deadlines and drafts **dual** (two lawyers); no auto anywhere by default |
+| R3 | Become an OAuth authorisation server for MCP (O8/O9) | Yes, in phase C; keep keys for headless agents |
+| R4 | Adopt Standard Webhooks signing (O7) | Yes, with a transition period carrying both signatures |
+
+---
+
+## 6. How Precentis cites what it adopts
+
+- Each adopted standard is named in code where it is implemented (module docstring: "Problem Details, RFC 9457"), in the
+  design doc's reference list, and in `docs/legal/IP_ORIGIN_RECORD.md` with what was taken (a requirement) and what was not
+  (code). Specifications are implemented from their public text; no code is copied from any repository listed in §9.
+- New dependencies (e.g. an OpenTelemetry SDK, Inspect AI for evals, AgentDojo or τ-bench tasks) are licence-checked from
+  their own repositories **at the time of adoption** and recorded; confirmed so far: A2A Apache-2.0 [5], Harvey LAB MIT
+  (plan 29b). LegalBench tasks carry per-task licences (check each). OWASP material is cited, not pasted.
+
+## 7. How others should cite Precentis
+
+> Precentis. *Precentis Agent Protocol (precentis.agent/1): legal context infrastructure where AI agents propose and
+> lawyers approve.* 2026. Design: `docs/designs/agent-protocol.md`; plans 32, 34, 35.
+
+A `CITATION.cff` with the owner's chosen authors and licence should be added once the licence for the protocol text is
+decided (owner decision; not assumed here).
+
+## 8. Log
+
+- 2026-10-27 — research done (36 sources below); open items mapped to fixes; build order and decisions drafted.
+
+## 9. References
+
+1. Model Context Protocol, Specification 2025-11-25, changelog. https://modelcontextprotocol.io/specification/2025-11-25/changelog
+2. Model Context Protocol, Authorization (2025-06-18). https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization
+3. MCP tool annotations (readOnlyHint, destructiveHint, idempotentHint, openWorldHint), summary. https://www.speakeasy.com/docs/mcp/build/gram-functions/tool-annotations
+4. WorkOS, "MCP async tasks" (2025-11-25 Tasks primitive). https://workos.com/blog/mcp-async-tasks-ai-agent-workflows
+5. A2A Protocol, reference repository (Apache-2.0). https://github.com/a2aproject/A2A
+6. A2A task lifecycle and input-required state (overview). https://learn.engineering.vips.edu/agent-protocols/a2a-task-handoff
+7. RFC 8693, OAuth 2.0 Token Exchange — subject/actor and `act` claim, explained for agents. https://workos.com/blog/oauth-on-behalf-of-ai-agents
+8. Worked example of RFC 8693 for agent delegation. https://mojoauth.com/blog/oauth-2-0-token-exchange-rfc-8693-for-agent-delegation-a-worked-example
+9. IETF Internet-Draft, "OAuth 2.0 Extension: On-Behalf-Of User Authorization for AI Agents" (-02, Aug 2025). https://www.ietf.org/archive/id/draft-oauth-ai-agents-on-behalf-of-user-02.html
+10. OWASP GenAI Security Project, Top 10 for Agentic Applications (9 Dec 2025). https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agent
+11. OWASP announcement of the Agentic Top 10. https://genai.owasp.org/2025/12/09/owasp-genai-security-project-releases-top-10-risks-and-mitigations-for-agentic-ai-security/
+12. Beurer-Kellner et al., "Design Patterns for Securing LLM Agents against Prompt Injections", arXiv:2506.08837 (2025). https://arxiv.org/abs/2506.08837
+13. Debenedetti et al., "Defeating Prompt Injections by Design" (CaMeL), arXiv:2503.18813 (2025); code https://github.com/google-research/camel-prompt-injection. https://arxiv.org/abs/2503.18813
+14. Debenedetti et al., "AgentDojo", arXiv:2406.13352; https://github.com/ethz-spylab/agentdojo. https://arxiv.org/abs/2406.13352
+15. LangChain, LangGraph human-in-the-loop with `interrupt`. https://docs.langchain.com/oss/python/langgraph/human-in-the-loop
+16. OpenAI, Agents SDK — guardrails and human review (`needsApproval`). https://developers.openai.com/api/docs/guides/agents/guardrails-approvals
+17. AWS Well-Architected, Agentic AI Lens — human-in-the-loop best practice. https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentsec04-bp02.html
+18. "Human-in-the-Loop Gates for AI Agents: Approval Without Review Fatigue". https://www.featbit.co/blogs/human-in-the-loop-gate-for-agents
+19. American Bar Association, Formal Opinion 512 on generative AI (29 July 2024), summary. https://www.americanbar.org/groups/health_law/news/2024/08/aba-ethics-opinion-use-of-ai/
+20. EU AI Act, Article 14 (human oversight). https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-14 ; NIST AI 600-1 Generative AI Profile (overview in https://arxiv.org/pdf/2607.02197)
+21. Anthropic, "Building effective agents". https://www.anthropic.com/engineering/building-effective-agents
+22. Anthropic, "Writing effective tools for agents — with agents". https://www.anthropic.com/engineering/writing-tools-for-agents
+23. Anthropic, "Effective harnesses for long-running agents" (Nov 2025), via the engineering index. https://www.anthropic.com/engineering
+24. Anthropic, "Effective context engineering for AI agents". https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
+25. IETF HTTPAPI, "The Idempotency-Key HTTP Header Field" (draft-07). https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header ; RFC 9457 Problem Details for HTTP APIs. https://www.rfc-editor.org/rfc/rfc9457
+26. Standard Webhooks specification. https://github.com/standard-webhooks/standard-webhooks
+27. Transactional outbox pattern (Richardson, microservices.io), Postgres implementation notes. https://www.conduktor.io/glossary/outbox-pattern-for-reliable-event-publishing
+28. OpenTelemetry, Semantic Conventions for GenAI agent and framework spans. https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans
+29. Magesh et al., "Hallucination-Free? Assessing the Reliability of Leading AI Legal Research Tools", J. Empirical Legal Studies (2025); arXiv:2405.20362. https://arxiv.org/abs/2405.20362
+30. Harvey, "Introducing Harvey's Legal Agent Benchmark (LAB)". https://www.harvey.ai/blog/introducing-harveys-legal-agent-benchmark
+31. Guha et al., "LegalBench", NeurIPS 2023 Datasets & Benchmarks; https://github.com/HazyResearch/legalbench. https://hazyresearch.stanford.edu/legalbench
+32. Yao et al., "τ-bench", arXiv:2406.12045; https://github.com/sierra-research/tau-bench. https://arxiv.org/abs/2406.12045
+33. UK AI Security Institute, Inspect AI. https://inspect.aisi.org.uk ; https://github.com/UKGovernmentBEIS/inspect_ai
+34. AWS Database Blog, multi-tenant vector search with Aurora PostgreSQL, pgvector and row-level security. https://aws.amazon.com/blogs/database/multi-tenant-vector-search-with-amazon-aurora-postgresql-and-amazon-bedrock-knowledge-bases
+35. W3C, PROV-O: The PROV Ontology (Recommendation, 30 April 2013). https://www.w3.org/TR/prov-o/
+36. Microsoft Learn, Graph delta query overview and `driveItem: delta`. https://learn.microsoft.com/graph/delta-query-overview ; https://learn.microsoft.com/graph/api/driveitem-delta
