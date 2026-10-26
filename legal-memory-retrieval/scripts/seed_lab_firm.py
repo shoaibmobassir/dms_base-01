@@ -126,7 +126,7 @@ def file_matter(api: Api, who: str, matter_id: str, root: Path, m: dict) -> int:
     return filed
 
 
-def plant_credentials(people: dict[str, str]) -> None:
+def plant_credentials(people: dict[str, str], names: dict[str, str]) -> None:
     from app.auth import passwords, totp
     from app.auth.key_vault import get_key_vault
     from app.config import settings
@@ -149,7 +149,9 @@ def plant_credentials(people: dict[str, str]) -> None:
                             VALUES (%s, %s, %s, now(), 0)
                             ON CONFLICT (member_id) DO UPDATE SET secret_enc = EXCLUDED.secret_enc, confirmed_at = now(), last_step = 0""",
                          (mid, firm_id, vault.encrypt_key(secret)))
-            lines += [f"{email.split('@')[0]} <{email}> {mid}", f"  secret: {secret}", ""]
+            # "first.last <email> MEM-…": the UI tour picks people by first name (scripts/ui_tour/lib.cjs).
+            label = re.sub(r"[^a-z.]", "", ".".join(names.get(email, email.split("@")[0]).lower().split()[::max(1, len(names.get(email, "x").split()) - 1)]))
+            lines += [f"{label} <{email}> {mid}", f"  secret: {secret}", ""]
         conn.commit()
     out = ROOT / "var" / "lab" / "lab-firm-accounts.txt"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -165,11 +167,16 @@ def main() -> None:
     ap.add_argument("--manifest", default=str(ROOT / "var" / "lab" / "manifest.json"))
     ap.add_argument("--admin", default="MEM-00002", help="the firm administrator create_firm made")
     ap.add_argument("--structure-only", action="store_true")
+    ap.add_argument("--credentials-only", action="store_true", help="only (re)write sign-in details for the firm's people")
     a = ap.parse_args()
     refuse_wrong_db()
     api = Api(a.base)
     man = json.loads(Path(a.manifest).read_text())
     files_root = Path(a.root) / "dms" / "matters"
+    names = {f"{local}@{man['domain']}": name for local, name, _, _ in ADDED_PEOPLE} | {p["email"]: p["name"] for p in man["people"]}
+    if a.credentials_only:
+        plant_credentials({e: member_by_email(e) for e in names if member_by_email(e)}, names)
+        return
 
     people: dict[str, str] = {}
     ids: dict[str, str] = {}
@@ -210,7 +217,7 @@ def main() -> None:
             api.call(lead, "POST", f"/api/matters/{mid}/close", json={"outcome": "Engagement completed; file closed"},
                      ok=(200, 201, 204, 409))
     say(f"{len(man['matters'])} matters, {total} files filed")
-    plant_credentials(people)
+    plant_credentials(people, names)
 
 
 if __name__ == "__main__":
