@@ -12,6 +12,8 @@ walled matter only through a grant, like anyone else.
 """
 from __future__ import annotations
 
+import contextvars
+
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -372,11 +374,17 @@ _PRIVILEGED_SEEN: dict[tuple[str | None, str], float] = {}
 PRIVILEGED_READ_WINDOW = 600  # seconds: one opening of a document makes several requests, but is one look
 
 
+# Set while a request reads a document only through walls.manage: that look is audited as a privileged read, so the
+# ordinary "document.view" row is not written as well (one row per look, plan 29 W10).
+PRIVILEGED_LOOK: "contextvars.ContextVar[str | None]" = contextvars.ContextVar("privileged_look", default=None)
+
+
 def record_privileged_read(member_id: str | None, document_id: str, matter_id: str | None, via: str) -> None:
     """Every look at a private/restricted document by someone only allowed through walls.manage: one audit entry per
     person and document per ten minutes (opening the page makes several requests; they are one look)."""
     import time
 
+    PRIVILEGED_LOOK.set(document_id)
     now, key = time.monotonic(), (member_id, document_id)
     if now - _PRIVILEGED_SEEN.get(key, -PRIVILEGED_READ_WINDOW) < PRIVILEGED_READ_WINDOW:
         return

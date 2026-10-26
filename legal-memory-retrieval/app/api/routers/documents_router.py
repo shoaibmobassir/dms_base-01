@@ -33,6 +33,7 @@ from app.documents import (
     diff_versions,
 )
 from app.documents import archive as archive_svc
+from app import access
 from app.documents import numbers
 from app.firm import profile_fields
 from app.documents.anchor import AnchorTarget, resolve_anchor
@@ -359,6 +360,7 @@ def document_detail(
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     chunk = highlight_chunk or chunk_id
+    access.PRIVILEGED_LOOK.set(None)
     try:
         result = document_detail_enriched(
             document_id,
@@ -371,8 +373,18 @@ def document_detail(
         if exc.status_code == 404:
             audit.record("document.view", member_id=member_id, outcome="denied", object_type="document", object_id=document_id)
         raise
-    audit.record("document.view", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=result.get("matter_id"))
+    # One audit row per look (plan 29 W10): a read allowed only through walls.manage (Risk opening a private file) is
+    # recorded as a privileged read, once per look, and not also as an ordinary view.
+    privileged = access.PRIVILEGED_LOOK.get() is not None
+    if not privileged and member_id:
+        with connect() as conn:
+            info = access.document_access(conn, member_id, document_id)
+        if info.get("privileged"):
+            access.record_privileged_read(member_id, result.get("document_id") or document_id, result.get("matter_id"), "view")
+            privileged = True
+    if not privileged:
+        audit.record("document.view", member_id=member_id, object_type="document", object_id=document_id,
+                     matter_id=result.get("matter_id"))
     if track:
         from app import personal
 

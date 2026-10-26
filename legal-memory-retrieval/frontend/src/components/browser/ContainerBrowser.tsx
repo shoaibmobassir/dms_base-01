@@ -5,7 +5,6 @@ import { ACCEPTED_HINT } from "@/api/uploads";
 import {
   displayTitle,
   useSharedWithMe,
-  useTagSuggestions,
   useWorkspaceItems,
   workspaceHref,
   type Level,
@@ -104,6 +103,10 @@ export function ContainerBrowser({
     tag: tag || undefined,
   });
   const total = root.data?.total ?? 0;
+  // Tags offered in the filter: only those something here carries, with how many (a tag with no match is no use).
+  const tagCounts = new Map<string, number>();
+  for (const d of root.data?.documents ?? []) if (isDoc(d)) for (const t of d.tags.user) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+  const hereTags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const empty = !!root.data && root.data.total === 0 && root.data.folders.length === 0;
   const clearFilters = () => { setFilter(""); setTag(""); };
 
@@ -174,6 +177,7 @@ export function ContainerBrowser({
             onUpload={canEdit ? upload : undefined}
             label={label}
             matterFlow={!!onAdd}
+            tags={hereTags}
           />
           {selected.size > 0 && (
             <BulkBar count={selected.size} actions={actions} docs={[...selected.values()]} onClear={() => setSelected(new Map())} />
@@ -241,8 +245,11 @@ function Toolbar({
   onUpload,
   label,
   matterFlow,
+  tags,
 }: {
   label: string;
+  /** Tags on this container's documents, with counts. */
+  tags: [string, number][];
   /** The matter's own dialog takes uploads: it offers folders, emails and pasted text too. */
   matterFlow: boolean;
   canEdit: boolean;
@@ -257,7 +264,6 @@ function Toolbar({
   actions: ContainerActions;
   onUpload?: (start?: UploadStart) => void;
 }) {
-  const tags = useTagSuggestions("");
   const where = folder ? folder.split("/").join(" › ") : label;
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
@@ -278,11 +284,11 @@ function Toolbar({
             data-testid={kind === "matter" ? "matter-browser-filter" : "browser-filter"}
           />
         </label>
-        {(tags.data ?? []).length > 0 && (
+        {(tags.length > 0 || tag) && (
           <select value={tag} onChange={(e) => setTag(e.target.value)} aria-label="Filter by tag" data-testid="browser-tag-filter"
             className={cn("h-8 max-w-[9rem] rounded-md border border-border bg-background px-2 text-sm", tag && "border-wine/60 text-wine")}>
             <option value="">Any tag</option>
-            {(tags.data ?? []).map((t) => <option key={t.tag} value={t.tag}>#{t.tag}</option>)}
+            {tags.map(([t, n]) => <option key={t} value={t}>#{t} ({n})</option>)}
           </select>
         )}
         {canEdit && (
@@ -683,7 +689,15 @@ function Contents({
             <th className="w-12 py-2 pr-3"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
-        <tbody>
+        {/* ↑ / ↓ move between the rows' names (folders and documents); Enter opens (plan 29 W10). */}
+        <tbody onKeyDown={(e) => {
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+          const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-row-focus]"));
+          const at = rows.indexOf(document.activeElement as HTMLElement);
+          if (at < 0) return;
+          e.preventDefault();
+          rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
+        }}>
           {folders.map((f) => (
             <tr key={f.path} className="cursor-pointer border-b border-border/60 hover:bg-secondary/60" onClick={() => onOpenFolder(f.path)} data-testid="matter-browser-folder">
               <td className="py-2 pl-4" />
@@ -692,7 +706,8 @@ function Contents({
                 <span className="flex items-center gap-2" title={f.name}>
                   <Icon name="folder" className={f.document_count > 0 ? "text-folder" : "text-muted-foreground"}
                     style={{ fontSize: 18, fontVariationSettings: f.document_count > 0 ? "'FILL' 1" : undefined }} />
-                  <span className="truncate font-medium">{f.name}</span>
+                  <button type="button" data-row-focus onClick={(e) => { e.stopPropagation(); onOpenFolder(f.path); }}
+                    className="truncate rounded-sm text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/40">{f.name}</button>
                   <span className="shrink-0 text-xs text-muted-foreground">{f.document_count} {f.document_count === 1 ? "document" : "documents"}</span>
                 </span>
               </td>
@@ -750,7 +765,7 @@ function DocRow({ kind, doc, showFolder, checked, onToggle, actions, onOpen, onO
       <td className="px-2 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Icon name={fileIcon(doc)} className="shrink-0 text-muted-foreground" style={{ fontSize: 17 }} />
-          <Link to={`/documents/${encodeURIComponent(doc.document_id)}`} onClick={(e) => e.stopPropagation()}
+          <Link to={`/documents/${encodeURIComponent(doc.document_id)}`} onClick={(e) => e.stopPropagation()} data-row-focus
             className="min-w-0 text-foreground hover:text-wine hover:underline max-sm:break-words sm:truncate" title={doc.title}>
             {title}
           </Link>

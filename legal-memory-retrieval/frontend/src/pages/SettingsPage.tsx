@@ -12,9 +12,11 @@ import { cn } from "@/lib/utils";
 import { SecuritySection } from "@/components/settings/SecuritySection";
 import { MyAccess } from "@/components/settings/MyAccess";
 import { IfFeature } from "@/components/common/IfFeature";
+import { useSurface } from "@/api/surface";
 import { MyMailboxes } from "@/components/connectors/Mailboxes";
 
 export function SettingsPage() {
+  const surface = useSurface();
   // Deep links such as /settings#teams (the old /teams route redirects here).
   useEffect(() => {
     const id = window.location.hash.slice(1);
@@ -36,7 +38,8 @@ export function SettingsPage() {
       {/* A long page: an index to jump to each part. */}
       <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-4 text-sm" data-testid="settings-index">
         {[["profile", "Profile"], ["access", "What you may do"], ["security", "Password and authenticator"], ["sessions", "Where you are signed in"],
-          ["keys", "Keys"], ["appearance", "Appearance"], ["firm", "Firm"], ["teams", "Teams"]].map(([id, label]) => (
+          ["keys", "Keys"], ...(surface.mail_sync ? [["mailboxes", "Mailboxes"]] : []), ["appearance", "Appearance"], ["firm", "Firm"], ["teams", "Teams"]]
+          .map(([id, label]) => (
           <a key={id} href={`#${id}`} className="text-wine hover:underline"
             onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{label}</a>
         ))}

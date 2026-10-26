@@ -51,7 +51,7 @@ export type CalItem = {
 }
 
 const SCOPES: { key: Scope; label: string }[] = [
-  { key: "mine", label: "Mine" },
+  { key: "mine", label: "My dates" },
   { key: "team", label: "My team" },
   { key: "matter", label: "Matter" },
   { key: "firm", label: "Firm" },

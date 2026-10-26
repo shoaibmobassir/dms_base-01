@@ -187,6 +187,20 @@ def test_auditor_reads_are_audited(client, cast, doc):
                  "AND member_id = %s", (doc, cast["author"]))[0]["n"] == 0
 
 
+def test_an_auditors_look_is_one_audit_row(client, cast, doc):
+    """A privileged read is recorded as such; the ordinary view row is not written beside it (plan 29 W10)."""
+    assert _privacy(client, doc, cast["author"], "private").status_code == 200
+    count = "SELECT count(*) AS n FROM audit_events WHERE object_id = %s AND member_id = %s AND action = %s"
+    views = _rows(count, (doc, cast["auditor"], "document.view"))[0]["n"]
+    assert client.get(f"/api/documents/{doc}", headers=as_member(cast["auditor"])).status_code == 200
+    assert _rows(count, (doc, cast["auditor"], "document.view"))[0]["n"] == views
+    assert _rows(count, (doc, cast["auditor"], "document.privileged_read"))[0]["n"] >= 1
+    # Someone reading by right still gets the ordinary row.
+    own = _rows(count, (doc, cast["author"], "document.view"))[0]["n"]
+    assert client.get(f"/api/documents/{doc}", headers=as_member(cast["author"])).status_code == 200
+    assert _rows(count, (doc, cast["author"], "document.view"))[0]["n"] == own + 1
+
+
 def test_who_may_change_privacy(client, cast, doc):
     # A fee earner who did not write it cannot make someone else's document private.
     assert _privacy(client, doc, cast["stranger"], "private").status_code in (403, 404)
