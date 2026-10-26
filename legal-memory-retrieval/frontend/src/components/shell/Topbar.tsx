@@ -100,7 +100,13 @@ function useRecordTitle(section: string | undefined, id: string | undefined): st
       }
     }
     // The page asked for this record and was told it is not there: say so, rather than showing its raw id.
-    if (key && queryClient.getQueryCache().findAll({ predicate: (q) => q.queryKey.includes(id) && q.state.status === "error" }).length) return "Not found";
+    // Only a real "not there" (404) is said as such; a network or server failure is a temporary problem (F16), so the
+    // breadcrumb keeps its neutral name instead of claiming the record does not exist.
+    const failed = queryClient.getQueryCache().findAll({ predicate: (q) => q.queryKey.includes(id) && q.state.status === "error" });
+    if (key && failed.length) {
+      const missing = failed.some((q) => (q.state.error as { status?: number } | null)?.status === 404);
+      return missing ? "Not found" : undefined;
+    }
     return undefined;
   }, [queryClient, identityKey, key, id, section]);
   // Re-render when the page's query resolves.

@@ -136,7 +136,7 @@ const lines = (text: string) => text.split("\n").map((s) => s.trim()).filter(Boo
 // ── new matter ───────────────────────────────────────────────────────────────
 
 export function NewMatterDialog({ open, onClose, onCreated, defaultClientId }: { open: boolean; onClose: () => void; onCreated: (id: string) => void; defaultClientId?: string }) {
-  const { me } = useApp();
+  const { me, toast } = useApp();
   const people = usePeople();
   const { run, busy, error } = useFirmWrite();
   const [form, setForm] = useState<MatterInput>({ title: "", client_id: defaultClientId ?? "", practice_area: "", access_mode: "team" });
@@ -174,13 +174,19 @@ export function NewMatterDialog({ open, onClose, onCreated, defaultClientId }: {
       });
       for (const other of linkTo) await linkMatter(made.matter_id, other, "related", "Linked when the matter was opened");
       return made;
-    }, linkTo.length ? `Matter opened and linked to ${linkTo.length === 1 ? "1 related matter" : `${linkTo.length} related matters`}` : "Matter opened");
-    if (out) onCreated(out.matter_id);
+    });
+    if (out) {
+      // Say what happened (F09): a matter waiting for its conflict check is created, not opened.
+      const pending = out.status === "Pending";
+      const linked = linkTo.length ? ` and linked to ${linkTo.length === 1 ? "1 related matter" : `${linkTo.length} related matters`}` : "";
+      toast(pending ? `Matter created${linked}. It opens once its conflict check is cleared.` : `Matter opened${linked}`);
+      onCreated(out.matter_id);
+    }
   };
 
   return (
     <Shell open={open} onClose={onClose} title="New matter" testId="new-matter-dialog"
-      description="You lead it unless you name another lead. A client that is new to the firm goes through intake first: Risk checks it for conflicts before work starts.">
+      description="You will lead it, and can hand it over from its People tab. A client that is new to the firm goes through intake first: Risk checks it for conflicts before work starts.">
       <Field label="Title (required)">{(f) => <input {...f} required className={inputCls} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Acme — Series B financing" data-testid="new-matter-title" />}</Field>
       <ClientPicker value={form.client_id || null} onChange={(id) => set({ client_id: id ?? "" })} testId="new-matter-client" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

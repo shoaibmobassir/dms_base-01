@@ -137,7 +137,16 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
         raise FirmError(422, "Choose an existing client (new clients go through intake and a conflict check)")
     if client["status"] != "active":
         raise FirmError(422, f"{client['name']} is {client['status']}: clear the conflict check before opening matters")
-    practice = _text(data.get("practice_area"), "practice_area", required=True)
+    practice = _canonical_practice(conn, _text(data.get("practice_area"), "practice_area", required=True))
+    # The same person sending the same matter again within moments (a double click, a retry after a dropped
+    # connection) gets the matter they already made, not a second one (F04).
+    again = one(conn, """SELECT matter_id FROM matters
+                         WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id)
+                           AND created_by_member_id IS NOT DISTINCT FROM %s AND client_id = %s AND lower(title) = lower(%s)
+                           AND lower(practice_area) = lower(%s) AND created_at > now() - interval '2 minutes'
+                         ORDER BY created_at DESC LIMIT 1""", (actor, client["client_id"], title, practice))
+    if again:
+        return {**get_matter_brief(conn, again["matter_id"]), "replayed": True}
     # The template (if one is chosen) supplies the folder tree and starting values; what the person typed wins.
     template = None
     if data.get("template_id"):
@@ -159,6 +168,9 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
         raise FirmError(409, "The lead must be someone who may open matters; choose another lead or lead it yourself")
     team = data.get("team") or []
     for t in team:
+        # One lead, named once (F02): the lead is chosen with lead_member_id, never by a second "Lead" in the team.
+        if str(t.get("role") or "").strip().lower() == "lead" and t.get("member_id") != lead:
+            raise FirmError(422, "A matter has one lead: choose the lead on its own, and give everyone else another role")
         _member(conn, t.get("member_id", ""))
         if (t.get("role") or "Associate") not in ROLES:
             raise FirmError(422, f"role must be one of {', '.join(ROLES)}")
@@ -241,6 +253,22 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     return get_matter_brief(conn, matter_id)
 
 
+def _canonical_practice(conn, typed: str) -> str:
+    """A practice area is spelled once per firm (F05): "corporate", "Corporate " and "CORPORATE" are the spelling the
+    firm already uses most; a genuinely new area is kept as typed, with its spaces tidied."""
+    tidy = " ".join(typed.split())
+    row = one(conn, """SELECT practice_area FROM matters
+                       WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id)
+                         AND lower(btrim(practice_area)) = lower(%s)
+                       GROUP BY practice_area ORDER BY count(*) DESC, practice_area LIMIT 1""", (tidy,))
+    if row:
+        return row["practice_area"]
+    row = one(conn, """SELECT label FROM lookup_values
+                       WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id)
+                         AND list_key = 'practice_area' AND active AND lower(label) = lower(%s) LIMIT 1""", (tidy,))
+    return row["label"] if row else tidy
+
+
 def get_matter_brief(conn, matter_id: str) -> dict:
     row = one(conn, """SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.client_id, m.client_name, m.practice_area,
                               m.matter_type, m.status, m.opened_date, m.closed_date, m.outcome, m.row_version,
@@ -255,6 +283,11 @@ def get_matter_brief(conn, matter_id: str) -> dict:
 def update_matter(conn, actor: str | None, matter_id: str, changes: dict, row_version: int | None) -> dict:
     require_level(conn, actor, matter_id, "manage")
     before = _matter(conn, matter_id)
+    # A save always says which version of the matter it was made from (F03): without that, a stale screen silently
+    # overwrites someone else's change.
+    if row_version is None:
+        raise FirmError(428, "Reload the matter and save again: the save did not say which version it was made from",
+                        {"row_version": before["row_version"]})
     check_version(before["row_version"], row_version, "matter")
     changes = dict(changes)
     # Profile fields arrive as {field: value}; only the fields named change, the rest keep their values.

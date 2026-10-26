@@ -325,3 +325,4 @@ def test_a_deleted_matters_number_is_not_given_to_the_next_matter(client, cast, 
         conn.execute("DELETE FROM matter_tombstones WHERE matter_id = %s", (first["matter_id"],))  # leave the seeded client's numbering as it was
         conn.commit()
     assert left == {"matter_number": first["matter_number"], "reason": "duplicate", "deleted_by": cast["admin"]}
+

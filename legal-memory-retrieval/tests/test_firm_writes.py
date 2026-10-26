@@ -410,3 +410,32 @@ def test_each_person_on_a_matter_has_their_own_access_and_the_lead_hands_over_in
     team = {t["member_id"]: t for t in r.json()["team"]}
     assert team[other]["role_on_matter"] == "Lead" and team[other]["access"] == "manage"
     assert team[cast["partner"]]["role_on_matter"] == "Counsel" and team[cast["partner"]]["access"] == "edit"
+
+
+def test_one_lead_one_version_one_matter_one_spelling(client, cast, cleanup):
+    """The product-quality findings F02–F05: a second "Lead" in the team is refused; a save must say which version it was
+    made from; sending the same new matter again at once returns the one already made; a practice area is spelled once."""
+    h = as_member(cast["partner"])
+    # F02: the lead is named once.
+    second_lead = client.post("/api/matters", headers=h, json={
+        "title": f"Two leads {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate",
+        "team": [{"member_id": cast["associate"], "role": "Lead"}]})
+    assert second_lead.status_code == 422 and "one lead" in second_lead.text
+    # F04: the same matter sent twice in a moment is one matter.
+    body = {"title": f"Sent twice {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate"}
+    first = client.post("/api/matters", headers=h, json=body)
+    assert first.status_code == 201, first.text
+    cleanup["matters"].append(first.json()["matter_id"])
+    again = client.post("/api/matters", headers=h, json=body)
+    assert again.status_code == 201 and again.json()["matter_id"] == first.json()["matter_id"] and again.json().get("replayed") is True
+    # F05: another spelling of an area the firm already uses resolves to the firm's own spelling.
+    spelled = client.post("/api/matters", headers=h, json={**body, "title": f"Spelled {uuid.uuid4().hex[:6]}", "practice_area": "  corporate "})
+    assert spelled.status_code == 201, spelled.text
+    cleanup["matters"].append(spelled.json()["matter_id"])
+    assert spelled.json()["practice_area"] == "Corporate"
+    # F03: a save with no version is refused and says what to do; with the current version it goes through.
+    url = f"/api/matters/{first.json()['matter_id']}"
+    refused = client.patch(url, headers=h, json={"changes": {"title": "Renamed"}}, no_version=True)
+    assert refused.status_code == 428 and "version" in refused.text
+    saved = client.patch(url, headers=h, json={"changes": {"title": "Renamed"}})
+    assert saved.status_code == 200, saved.text

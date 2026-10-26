@@ -530,8 +530,12 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
         except Exception as exc:  # noqa: BLE001 — isolate per file
             log.exception("upload batch file failed: %s", rel)
             failed += 1
-            err = str(exc)[:500]
-            errors.append({"relative_path": rel, "error": err})
+            # What a person is told (F12): plain words and what to do, never a parser's own message. The exception itself
+            # is in the server log under this batch's id, for support.
+            err = ("This file could not be read: it may be damaged, protected, or not a valid "
+                   f"{(Path(rel).suffix.lstrip('.') or 'document').upper()} file. Open it in its own program, save a fresh copy and upload that. "
+                   f"(Reference {batch_id})")
+            errors.append({"relative_path": rel, "error": err, "code": "unreadable_file"})
             with connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
@@ -546,12 +550,15 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                 mark_item(conn, job_id, uri, "failed", error=err)
 
     # Vectors for the new chunks, so uploads are found by semantic retrieval too.
+    semantic_pending = False
     if indexed_docs:
         try:
             from app.embeddings.pending import embed_pending_chunks
 
             embed_pending_chunks(indexed_docs)
         except Exception:  # noqa: BLE001 — keyword search still works; embed.py can backfill
+            # Not hidden (F15): the files are filed and found by their words, but search by meaning is not ready for them.
+            semantic_pending = True
             log.exception("embedding uploaded chunks failed for batch %s", batch_id)
 
     status = "completed" if failed == 0 else ("completed_with_errors" if indexed else "failed")
@@ -583,5 +590,8 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
         "skipped": skipped,
         "failed": failed,
         "errors": errors[:20],
+        # True when the documents are filed and searchable by their words but not yet by meaning (the embedding step
+        # failed); they are picked up by the next embedding run. The caller should say so rather than "all done".
+        "semantic_pending": semantic_pending,
         "batch": get_upload_batch(batch_id),
     }

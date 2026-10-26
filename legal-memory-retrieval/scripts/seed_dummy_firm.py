@@ -358,8 +358,10 @@ def ensure_matter(api: Api, creator: str, lead_id: str, team_ids: list[tuple[str
                  json={"mode": "restricted", "hide_existence": True}, ok=(200, 201, 204))
 
     if spec.stage == "On hold":
+        current = api.call(lead_id, "GET", f"/api/matters/{mid}")
+        version = ((current or {}).get("matter") or current or {}).get("row_version")
         api.call(lead_id, "PATCH", f"/api/matters/{mid}",
-                 json={"changes": {"status": "On hold"}}, ok=(200, 201, 204, 409))
+                 json={"changes": {"status": "On hold"}, "row_version": version}, ok=(200, 201, 204, 409))
     elif spec.stage == "Closed":
         api.call(lead_id, "POST", f"/api/matters/{mid}/close",
                  json={"outcome": "Completed — file closed"}, ok=(200, 201, 204, 409))

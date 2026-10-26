@@ -41,9 +41,29 @@ class Wall:
 DEFAULT_TEST_MEMBER = os.environ.get("TEST_DEFAULT_MEMBER", "MEM-00011")
 
 
+class _VersionedClient(TestClient):
+    """A matter save always says which version it was made from (the screen does). Tests that are not about that
+    send the current version for them; ``test_matter_saves_say_their_version`` sends none and expects a refusal."""
+
+    def patch(self, url, *args, **kwargs):  # noqa: D102
+        import re
+
+        body = kwargs.get("json")
+        if (isinstance(url, str) and re.fullmatch(r"/api/matters/[^/]+", url) and isinstance(body, dict)
+                and "changes" in body and "row_version" not in body and not kwargs.pop("no_version", False)):
+            got = self.get(url, headers=kwargs.get("headers"))
+            if got.status_code == 200:
+                data = got.json()
+                version = (data.get("matter") or data).get("row_version")
+                if version is not None:
+                    kwargs["json"] = {**body, "row_version": version}
+        kwargs.pop("no_version", None)
+        return super().patch(url, *args, **kwargs)
+
+
 @pytest.fixture(scope="session")
 def client() -> TestClient:
-    return TestClient(app, headers={"X-Member-Id": DEFAULT_TEST_MEMBER})
+    return _VersionedClient(app, headers={"X-Member-Id": DEFAULT_TEST_MEMBER})
 
 
 # The seeded firm. Requests learn their firm from the caller; test code that reads or writes the database
