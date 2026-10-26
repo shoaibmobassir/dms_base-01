@@ -31,13 +31,14 @@ SCOPES = {
     "mcp": "The AI-client endpoint only",
     "context": "AI agents: find, fetch and explain context (no editing)",
     "sync": "The practice-system sync only",
+    "agent": "A registered AI agent acting for its holder: read context, propose changes for a person to approve (plan 34)",
 }
 PERSON_SCOPES = ("full", "read", "mcp", "context")
 SERVICE_PURPOSES = {
     # purpose: (scope, role, what the account is called)
     "sync": ("sync", "integration", "Practice-system sync"),
 }
-SCOPE_PATHS = {"mcp": ("/api/mcp",), "context": ("/api/context/", "/api/mcp"), "sync": ("/api/integrations/practice/",)}
+SCOPE_PATHS = {"mcp": ("/api/mcp",), "context": ("/api/context/", "/api/mcp"), "agent": ("/api/context/", "/api/mcp", "/api/agent/"), "sync": ("/api/integrations/practice/",)}
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 MAX_DAYS = 365
 _TOUCH_EVERY = timedelta(minutes=1)
@@ -117,15 +118,15 @@ def _expiry(days: int | None) -> datetime | None:
 
 
 def _insert(conn, *, member_id: str, label: str, kind: str, scopes: list[str], expires_at: datetime | None,
-            created_by: str | None) -> dict[str, Any]:
+            created_by: str | None, agent_id: str | None = None) -> dict[str, Any]:
     secret = f"prc_{secrets.token_urlsafe(32)}"
     key_id = "KEY-" + secrets.token_hex(6).upper()
     conn.execute(
-        """INSERT INTO api_keys (key_id, member_id, key_hash, label, kind, scopes, prefix, expires_at, created_by)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (key_id, member_id, _sha(secret), label, kind, scopes, secret[:10], expires_at, created_by))
+        """INSERT INTO api_keys (key_id, member_id, key_hash, label, kind, scopes, prefix, expires_at, created_by, agent_id)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (key_id, member_id, _sha(secret), label, kind, scopes, secret[:10], expires_at, created_by, agent_id))
     return {"key_id": key_id, "secret": secret, "label": label, "kind": kind, "scopes": scopes, "prefix": secret[:10],
-            "expires_at": expires_at, "member_id": member_id}
+            "expires_at": expires_at, "member_id": member_id, "agent_id": agent_id}
 
 
 def _personal_keys_allowed(conn) -> bool:
@@ -207,7 +208,7 @@ def rotate(conn, actor: str | None, key_id: str) -> dict[str, Any]:
     _may_manage(conn, actor, row)
     conn.execute("UPDATE api_keys SET revoked_at = now(), revoked_by = %s WHERE key_id = %s", (actor, key_id))
     made = _insert(conn, member_id=row["member_id"], label=row["label"], kind=row["kind"], scopes=list(row["scopes"]),
-                   expires_at=row["expires_at"], created_by=actor)
+                   expires_at=row["expires_at"], created_by=actor, agent_id=row.get("agent_id"))
     conn.commit()
     audit.record("apikey.rotate", member_id=actor, object_type="api_key", object_id=made["key_id"],
                  detail={"replaces": key_id, "holder": row["member_id"]})
@@ -222,7 +223,7 @@ def revoke_all_for(conn, actor: str | None, member_id: str) -> int:
 
 
 _PUBLIC = ("key_id", "member_id", "label", "kind", "scopes", "prefix", "created_at", "created_by", "expires_at", "revoked_at",
-           "last_used_at")
+           "last_used_at", "agent_id")
 
 
 def list_keys(conn, actor: str | None, *, everyone: bool = False, include_revoked: bool = False) -> list[dict[str, Any]]:
@@ -253,6 +254,8 @@ def issue(conn, member_id: str, *, scope: str, days: int | None, label: str = ""
     the caller is the operator). In the app, people use ``issue_own`` and administrators service accounts."""
     if scope not in SCOPES:
         raise KeyError_(422, "scope must be one of " + ", ".join(SCOPES))
+    if scope == "agent":
+        raise KeyError_(422, "An agent key is made by connecting a registered agent (app.agents.registry.connect)")
     made = _insert(conn, member_id=member_id, label=_clean_label(label or f"{scope} key"), kind="person", scopes=[scope],
                    expires_at=_expiry(days), created_by=actor)
     conn.commit()

@@ -31,6 +31,7 @@ const LibraryPage = lazy(() => import("@/pages/LibraryPage").then((m) => ({ defa
 const TemplatesPage = lazy(() => import("@/pages/TemplatesPage").then((m) => ({ default: m.TemplatesPage })));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const WorkbenchPage = lazy(() => import("@/pages/WorkbenchPage").then((m) => ({ default: m.WorkbenchPage })));
+const ApprovalsPage = lazy(() => import("@/pages/ApprovalsPage").then((m) => ({ default: m.ApprovalsPage })));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
 function ToDocument() {
@@ -77,6 +78,7 @@ function App() {
         {surface.knowledge && <Route path="/arguments" element={<ArgumentsPage />} />}
         <Route path="/teams" element={<Navigate to="/settings#teams" replace />} />
         <Route path="/updates" element={<UpdatesPage />} />
+        {surface.agent_protocol && <Route path="/approvals" element={<ApprovalsPage />} />}
         <Route path="/search" element={<SearchPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminPage />} />

@@ -19,6 +19,7 @@ from datetime import date
 from typing import Any
 
 from app import clock, search_query
+from app.agents import runtime as agent_runtime
 from app.api.acl import ACL_CLAUSE, doc_acl
 from app.context import nl_filters, permits
 from app.km.passages import MIN_PASSAGE_CHARS, _collapse, _cross_encode, _embed, _is_heading
@@ -60,8 +61,9 @@ def candidate_documents(conn, member_id: str | None, parsed: search_query.Parsed
     """The documents the filters allow and the person may read; None when there is nothing to narrow by."""
     if not (parsed.filters or parsed.excluded or parsed.flags or matter_id):
         return None
-    params: dict[str, Any] = {"member_id": member_id, "cap": MAX_CANDIDATE_DOCUMENTS + 1}
-    wheres = [ACL_CLAUSE, doc_acl("d"), "d.archived_at IS NULL", "d.status IS DISTINCT FROM 'Deleted'", "d.home_kind = 'matter'"]
+    # (An agent's bounds are applied in every query below as well, so a None here never widens what it sees.)
+    params: dict[str, Any] = {"member_id": member_id, "cap": MAX_CANDIDATE_DOCUMENTS + 1, **agent_runtime.params()}
+    wheres = [ACL_CLAUSE + agent_runtime.clause("m"), doc_acl("d"), "d.archived_at IS NULL", "d.status IS DISTINCT FROM 'Deleted'", "d.home_kind = 'matter'"]
     wheres += search_query.document_clauses(parsed, params)
     if matter_id:
         wheres.append("d.matter_id = %(matter_id)s")
@@ -74,10 +76,10 @@ def candidate_documents(conn, member_id: str | None, parsed: search_query.Parsed
 
 
 def _channels(conn, words: str, member_id: str | None, ids: list[str] | None) -> list[dict]:
-    base: dict[str, Any] = {"member_id": member_id}
-    scope = ""
+    base: dict[str, Any] = {"member_id": member_id, **agent_runtime.params()}
+    scope = agent_runtime.clause("m")
     if ids is not None:
-        scope = "AND c.document_id = ANY(%(ids)s)"
+        scope += " AND c.document_id = ANY(%(ids)s)"
         base["ids"] = ids
     found: list[dict] = []
     tsq = chunk_or_tsquery(words)
@@ -100,9 +102,9 @@ def _opening_passages(conn, member_id: str | None, ids: list[str], limit: int) -
     return _fetch(conn, f"""
         SELECT * FROM (
           SELECT {_SELECT}, row_number() OVER (PARTITION BY c.document_id ORDER BY c.chunk_index) AS rn {_FROM}
-           WHERE {_READABLE} AND c.document_id = ANY(%(ids)s) AND length(c.text) >= {MIN_PASSAGE_CHARS}
+           WHERE {_READABLE}{agent_runtime.clause("m")} AND c.document_id = ANY(%(ids)s) AND length(c.text) >= {MIN_PASSAGE_CHARS}
         ) x WHERE rn = 1 ORDER BY doc_date DESC NULLS LAST, document_id LIMIT %(limit)s""",
-        {"member_id": member_id, "ids": ids[:limit * 3], "limit": limit})
+        {"member_id": member_id, "ids": ids[:limit * 3], "limit": limit, **agent_runtime.params()})
 
 
 def _matched_by(r: dict) -> list[str]:

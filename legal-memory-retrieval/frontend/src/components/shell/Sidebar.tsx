@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { useFeedSummary } from "@/api/feed";
+import { useApprovalsCount } from "@/api/agents";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/common/primitives";
@@ -24,6 +25,7 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
       { to: "/updates", icon: "notifications", label: "Updates", hint: "Waiting on you, and what you follow" },
       { to: "/chat", icon: "edit_note", label: "Assistant", hint: "Draft and review documents", feature: "assistant" },
       { to: "/ask", icon: "manage_search", label: "Ask the Firm", hint: "Find what the firm already knows", feature: "ask" },
+      { to: "/approvals", icon: "fact_check", label: "Approvals", hint: "What AI agents propose on your matters, for you to decide", feature: "agent_protocol" },
       { to: "/matters", icon: "gavel", label: "Matters", caption: "matters" },
       { to: "/calendar", icon: "event", label: "Calendar" },
     ],
@@ -78,12 +80,26 @@ function NavItem({ item, collapsed }: { item: NavItemConfig; collapsed?: boolean
             className={cn(isActive ? "text-wine" : "text-muted-foreground group-hover:text-foreground")}
           />
           {item.to === "/updates" && <UpdatesCount collapsed={collapsed} />}
+          {item.to === "/approvals" && <ApprovalsCount collapsed={collapsed} />}
           {!collapsed && (
             <span className="min-w-0 truncate">{text}</span>
           )}
         </>
       )}
     </NavLink>
+  );
+}
+
+/** Agents' proposals waiting for this person, beside Approvals. Nothing when there is nothing. */
+function ApprovalsCount({ collapsed }: { collapsed?: boolean }) {
+  const count = useApprovalsCount(true);
+  const n = count.data ?? 0;
+  if (!n) return null;
+  return (
+    <span data-testid="approvals-count" aria-label={`${n} waiting for your decision`}
+      className={cn("absolute rounded-full bg-wine-fill px-1.5 text-xs font-semibold leading-4 text-white", collapsed ? "right-1 top-1" : "right-2 top-1/2 -translate-y-1/2")}>
+      {n > 99 ? "99+" : n}
+    </span>
   );
 }
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from app import search_query
+from app.agents import runtime as agent_runtime
 from app.api.acl import ACL_CLAUSE
 from app.context import permits
 from app.context.search import find_context
@@ -41,7 +42,7 @@ def resolve_matter(conn, member_id: str | None, ref: str) -> str:
     row = conn.execute(
         f"""SELECT m.matter_id FROM matters m LEFT JOIN permissions p ON p.matter_id = m.matter_id
             WHERE (upper(m.matter_id) = upper(%(ref)s) OR lower(m.matter_number) = lower(%(ref)s) OR lower(m.matter_code) = lower(%(ref)s))
-              AND {ACL_CLAUSE} LIMIT 1""", {"ref": (ref or "").strip(), "member_id": member_id}).fetchone()
+              AND {ACL_CLAUSE}{agent_runtime.clause("m")} LIMIT 1""", {"ref": (ref or "").strip(), "member_id": member_id, **agent_runtime.params()}).fetchone()
     if row is None:
         raise ContextError(404, "No matter with that number, or you cannot open it.")
     return row["matter_id"]
@@ -58,6 +59,10 @@ def resolve_document(conn, member_id: str | None, ref: str) -> str:
     document_id = found["document_id"] if found else ref.upper()
     if not permits.may_read(conn, member_id, document_id):
         raise ContextError(404, NOT_FOUND)
+    if agent_runtime.current().via_key:
+        home = conn.execute("SELECT matter_id FROM documents WHERE document_id = %s", (document_id,)).fetchone()
+        if not agent_runtime.allows_matter(conn, home["matter_id"] if home else None):
+            raise ContextError(404, NOT_FOUND)          # outside the agent's bounds: exactly as if it did not exist
     return document_id
 
 
@@ -143,8 +148,8 @@ def explain(conn, member_id: str | None, ref: str) -> dict:
 def list_matters(conn, member_id: str | None, args: dict) -> dict:
     query = str(args.get("query") or "").strip()[:200]
     limit = max(1, min(int(args.get("limit") or 20), 50))
-    params: dict[str, Any] = {"member_id": member_id, "limit": limit}
-    wheres = [ACL_CLAUSE]
+    params: dict[str, Any] = {"member_id": member_id, "limit": limit, **agent_runtime.params()}
+    wheres = [ACL_CLAUSE + agent_runtime.clause("m")]
     parsed = search_query.parse(query, "matter")
     wheres += search_query.matter_clauses(parsed, params)
     words = search_query.text_clause(

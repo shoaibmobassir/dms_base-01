@@ -11,6 +11,7 @@ export type Surface = {
   knowledge: boolean
   mcp: boolean
   context_api: boolean
+  agent_protocol: boolean
   workbench: boolean
 }
 
@@ -27,6 +28,7 @@ export const MVP_SURFACE: Surface = {
   knowledge: false,
   mcp: false,
   context_api: true,
+  agent_protocol: true,
   workbench: true,
 }
 

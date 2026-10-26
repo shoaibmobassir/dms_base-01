@@ -1,0 +1,145 @@
+import { useQuery } from '@tanstack/react-query'
+import { apiFetch } from './client'
+import { useApp } from '@/context/AppContext'
+
+/** The agent protocol, people's side (plan 34): the register of agents, and agents' proposals waiting for a decision. */
+
+export type Person = { member_id: string; name: string }
+
+export type Grounding = {
+  item_id: string
+  title: string
+  matter_id: string | null
+  version_id: string | null
+  version_number: number | null
+  chunk_id: string | null
+  page: number | null
+  quote: string | null
+  quote_found: boolean | null
+  supports: string | null
+  authority: string | null
+  current_version_number: number | null
+  stale: boolean
+  other_matter: boolean
+  other_client: boolean
+}
+
+export type Warning = { code: string; text: string; item_id?: string; existing?: { kind: string; id: string }[] }
+
+export type Proposal = {
+  proposal_id: string
+  kind: 'matter.note' | 'matter.deadline' | 'matter.timeline_event' | 'document.draft' | string
+  status: 'pending' | 'applying' | 'applied' | 'failed' | 'rejected' | 'changes_requested' | 'withdrawn' | 'expired'
+  matter: { matter_id: string; number: string | null; title: string | null; status: string | null }
+  summary: string
+  rationale: string
+  payload: Record<string, unknown>
+  warnings: Warning[]
+  run_id: string | null
+  revises: string | null
+  reviewer: Person | null
+  created_at: string
+  expires_at: string
+  decision: null | { by: Person | null; at: string; reason_code: string | null; note: string | null; applied_payload: Record<string, unknown> | null; edited_fields: string[] }
+  result: Record<string, unknown> | null
+  error: null | { code: string; message: string }
+  row_version: number
+  grounding: Grounding[]
+  grounding_complete: boolean
+  agent: { agent_id: string; name: string | null; status: string | null }
+  on_behalf_of: Person | null
+  risk: 'low' | 'high' | null
+  lawyer_approves: boolean
+  assigned_to_me: boolean
+  may_decide: boolean
+}
+
+export type Agent = {
+  agent_id: string
+  name: string
+  description: string
+  owner_member_id: string | null
+  status: 'active' | 'suspended' | 'retired'
+  status_reason: string | null
+  allowed_actions: string[]
+  matter_ids?: string[] | null
+  created_at: string
+  row_version: number
+  connected: boolean
+}
+
+export const KIND_LABEL: Record<string, string> = {
+  'matter.note': 'Note on the matter',
+  'matter.deadline': 'Deadline in the diary',
+  'matter.timeline_event': 'Entry in the chronology',
+  'document.draft': 'New draft document',
+}
+
+export const REASONS: { value: string; label: string }[] = [
+  { value: 'wrong_facts', label: 'The facts are wrong' },
+  { value: 'wrong_source', label: 'It relies on the wrong or an old source' },
+  { value: 'out_of_scope', label: 'Not for this matter' },
+  { value: 'duplicate', label: 'Already done' },
+  { value: 'style', label: 'Wording or style' },
+  { value: 'not_needed', label: 'Not needed' },
+  { value: 'other', label: 'Something else (say what)' },
+]
+
+const enc = encodeURIComponent
+const post = (body: unknown) => ({ method: 'POST', body: JSON.stringify(body) })
+
+export function useApprovals(status: string, mine: boolean) {
+  const { identityKey } = useApp()
+  return useQuery({
+    queryKey: [identityKey, 'approvals', status, mine],
+    queryFn: () => apiFetch<{ proposals: Proposal[]; waiting_for_me: number }>(`/api/approvals?status=${enc(status)}${mine ? '&mine=true' : ''}`),
+    enabled: Boolean(identityKey),
+  })
+}
+
+export function useApprovalsCount(enabled: boolean) {
+  const { identityKey } = useApp()
+  return useQuery({
+    queryKey: [identityKey, 'approvals-count'],
+    queryFn: () => apiFetch<{ waiting_for_me: number }>('/api/approvals/count').then((r) => r.waiting_for_me),
+    enabled: Boolean(identityKey) && enabled,
+    refetchInterval: 60_000,
+  })
+}
+
+export const getProposal = (id: string) => apiFetch<Proposal>(`/api/approvals/${enc(id)}`)
+export const approveProposal = (p: Proposal, changes: Record<string, unknown> | null, sourcesOpened: string[], note: string) =>
+  apiFetch<Proposal>(`/api/approvals/${enc(p.proposal_id)}/approve`,
+    post({ row_version: p.row_version, attest: true, changes: changes ?? undefined, sources_opened: sourcesOpened, note: note || undefined }))
+export const rejectProposal = (p: Proposal, reason_code: string, note: string) =>
+  apiFetch<Proposal>(`/api/approvals/${enc(p.proposal_id)}/reject`, post({ row_version: p.row_version, reason_code, note: note || undefined }))
+export const sendBackProposal = (p: Proposal, reason_code: string, note: string) =>
+  apiFetch<Proposal>(`/api/approvals/${enc(p.proposal_id)}/send-back`, post({ row_version: p.row_version, reason_code, note }))
+export const bulkApprove = (items: Proposal[]) =>
+  apiFetch<{ results: { proposal_id: string; status: string; error: { message: string } | null }[] }>(
+    '/api/approvals/bulk-approve', post({ attest: true, items: items.map((p) => ({ proposal_id: p.proposal_id, row_version: p.row_version })) }))
+
+export function useAgents() {
+  const { identityKey } = useApp()
+  return useQuery({ queryKey: [identityKey, 'agents'], queryFn: () => apiFetch<{ agents: Agent[] }>('/api/agents').then((r) => r.agents), enabled: Boolean(identityKey) })
+}
+
+export const registerAgent = (body: { name: string; description: string; allowed_actions: string[] }) => apiFetch<Agent>('/api/agents', post(body))
+export const updateAgent = (a: Agent, changes: Record<string, unknown>) =>
+  apiFetch<Agent>(`/api/agents/${enc(a.agent_id)}`, { method: 'PATCH', body: JSON.stringify({ ...changes, row_version: a.row_version }) })
+export const connectAgent = (a: Agent) =>
+  apiFetch<{ key_id: string; secret: string; agent_name: string; expires_at: string | null }>(`/api/agents/${enc(a.agent_id)}/connect`, post({}))
+
+export type MatterAgentPolicy = { matter_id: string; agents_allowed: boolean; may_change: boolean; pending_proposals: number }
+
+export function useMatterAgentPolicy(matterId: string, enabled: boolean) {
+  const { identityKey } = useApp()
+  return useQuery({
+    queryKey: [identityKey, 'matter-agents', matterId],
+    queryFn: () => apiFetch<MatterAgentPolicy>(`/api/agents/matters/${enc(matterId)}`),
+    enabled: Boolean(identityKey) && enabled,
+  })
+}
+
+export const setMatterAgentPolicy = (matterId: string, allowed: boolean, reason?: string) =>
+  apiFetch<MatterAgentPolicy>(`/api/agents/matters/${enc(matterId)}`, { method: 'PUT', body: JSON.stringify({ allowed, reason }) })

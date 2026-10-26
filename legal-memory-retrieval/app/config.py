@@ -91,6 +91,7 @@ class Settings(BaseSettings):
     feature_word_editor: bool = False  # in-browser editing (drafts, save, AI review markup)
     feature_projects: bool = False     # ad-hoc projects, personal library, firm templates
     feature_knowledge: bool = False    # arguments knowledge base page
+    feature_agent_protocol: bool = True  # /api/agent, /api/agents, /api/approvals: registered agents propose, people approve (plan 34)
     feature_context_api: bool = True   # /api/context: find, fetch and explain context for AI agents, under the key holder's access
     nl_filters_llm: bool = False       # plain-language search may ask the model to read a request the rules could not (words and date only)
     feature_mcp: bool = False          # /api/mcp: search and fetch for a person's own AI client, under their access

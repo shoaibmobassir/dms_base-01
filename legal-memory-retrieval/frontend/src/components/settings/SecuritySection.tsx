@@ -1,3 +1,5 @@
+import { MyAgents } from "@/components/admin/AgentsAdmin";
+import { IfFeature } from "@/components/common/IfFeature";
 import { formatDateTime } from "@/lib/format";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -41,6 +43,7 @@ export function SecuritySection() {
       <PasswordAndCode />
       <Sessions />
       <MyKeys />
+      <IfFeature feature="agent_protocol"><MyAgents /></IfFeature>
     </>
   );
 }

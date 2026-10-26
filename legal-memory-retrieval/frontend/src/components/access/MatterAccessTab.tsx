@@ -1,3 +1,5 @@
+import { MatterAgents } from "@/components/admin/AgentsAdmin";
+import { IfFeature } from "@/components/common/IfFeature";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useAskReason } from "@/components/common/Confirm";
 import { useState, type ReactNode } from "react";
@@ -130,6 +132,8 @@ export function MatterAccessTab({ matterId }: { matterId: string }) {
           </p>
         )}
       </section>
+
+      <IfFeature feature="agent_protocol"><MatterAgents matterId={matterId} /></IfFeature>
 
       {a.pending_requests.length > 0 && (
         <section>
