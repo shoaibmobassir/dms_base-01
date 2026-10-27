@@ -218,6 +218,30 @@ def waiting(conn, member_id: str | None) -> list[dict]:
 
         add("screen_removal", sum(1 for r in walls.removals(conn, me) if r["can_decide"]),
             "A request to lift a screen is waiting for you as the second person", "{n} requests to lift a screen are waiting for a second person", "/admin?section=walls")
+    # Agents' proposals waiting for this person (assigned, standing in, or escalated), and court dates made from an
+    # agent's proposal that need a second lawyer to confirm them (plan 35 B3: two-lawyer review needs the second told).
+    try:
+        from app.agents import proposals as agent_proposals
+
+        add("agent_proposal", agent_proposals.waiting_count(conn, me), "An AI agent's proposal is waiting for your decision",
+            "{n} proposals from AI agents are waiting for your decision", "/approvals")
+        lawyer = conn.execute("SELECT is_lawyer FROM members WHERE member_id = %s", (me,)).fetchone()
+        if lawyer and lawyer["is_lawyer"]:
+            from app.firm.calendar import CONFIRM_KINDS
+
+            unconfirmed = [d for d in conn.execute(
+                """SELECT c.deadline_id, c.title, c.kind, c.due_date, c.matter_id, m.title AS matter_title FROM court_deadlines c
+                     JOIN matters m USING (matter_id)
+                    WHERE c.via_proposal IS NOT NULL AND c.confirmed_at IS NULL AND c.status = 'open' AND c.kind = ANY(%s)
+                      AND c.created_by_member_id IS DISTINCT FROM %s AND c.owner_member_id IS DISTINCT FROM %s
+                    ORDER BY c.due_date LIMIT 50""", (list(CONFIRM_KINDS), me, me)).fetchall()
+                if access.matter_level(conn, me, d["matter_id"]) in ("edit", "manage")]
+            add("confirm_court_date", len(unconfirmed), "A court date from an AI agent's proposal needs your confirmation",
+                "{n} court dates from AI agents' proposals need your confirmation", "/calendar",
+                [{"title": _deadline_title(d), "date": d["due_date"], "detail": d["matter_title"], "link": f"/matters/{d['matter_id']}?tab=deadlines"}
+                 for d in unconfirmed])
+    except Exception:  # noqa: BLE001 — the feed never fails because of the agent tables (an older database)
+        conn.rollback()
     if has("records.manage"):
         add("disposal", count("SELECT count(*) AS n FROM dispositions WHERE status = 'proposed' AND proposed_by <> %s", (me,)),
             "A disposal is waiting for your approval", "{n} disposals are waiting for approval", "/admin?section=records")

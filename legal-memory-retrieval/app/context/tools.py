@@ -89,6 +89,9 @@ def _card(conn, member_id: str | None, document_id: str) -> dict:
     why = permits.explain(conn, member_id, document_id)
     if why is None:
         raise ContextError(404, NOT_FOUND)
+    from app.agents.origin import origin_sql
+
+    origin = conn.execute(f"SELECT {origin_sql('d')} AS o FROM documents d WHERE d.document_id = %s", (document_id,)).fetchone()["o"]
     return {
         "item_id": row["item_id"], "title": row["title"], "document_type": row["document_type"],
         "date": row["doc_date"].isoformat() if row["doc_date"] else None, "author": row["author_name"],
@@ -96,6 +99,7 @@ def _card(conn, member_id: str | None, document_id: str) -> dict:
         "client": row["client_name"],
         "source": {"kind": row["source_kind"], "system": row["source_system"], "ref": row["source_ref"], "url": row["source_url"]},
         "authority": row["authority"], "authority_meaning": AUTHORITY_MEANING.get(row["authority"], ""),
+        "origin": origin,
         "version": {"version_id": row["version_id"], "number": row["version_number"]},
         "permitted_because": why["reasons"],
     }

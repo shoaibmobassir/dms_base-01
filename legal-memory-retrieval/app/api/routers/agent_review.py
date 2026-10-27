@@ -10,7 +10,7 @@ from typing import Any
 
 from fastapi import APIRouter, Body, Depends, Query, Request
 
-from app.agents import AgentError, http, proposals, registry
+from app.agents import AgentError, http, proposals, registry, standins
 from app.auth.deps import resolve_member
 from app.config import settings
 from app.db.connection import connect
@@ -90,6 +90,21 @@ def list_proposals(status: str = Query(default="pending", max_length=30), matter
 @approvals_router.get("/count")
 def waiting(member_id: str | None = Depends(resolve_member)) -> dict:
     return {"waiting_for_me": _run(proposals.waiting_count, member_id)}
+
+
+@approvals_router.get("/stand-in")
+def get_stand_in(member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(standins.get, member_id)
+
+
+@approvals_router.put("/stand-in")
+def put_stand_in(request: Request, body: dict[str, Any] = Body(...), member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(standins.set_stand_in, _person(request, member_id), body.get("member_id"), body.get("until"), body.get("reason"))
+
+
+@approvals_router.delete("/stand-in")
+def delete_stand_in(request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(standins.clear, _person(request, member_id))
 
 
 @approvals_router.post("/bulk-approve")

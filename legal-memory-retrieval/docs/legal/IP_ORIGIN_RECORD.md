@@ -460,3 +460,22 @@ lists as the signed-in person may see them; a floor on relevance so "nothing rel
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plans 34–35 — agent protocol (agents propose, people approve), risk levels, passage origin, agent evaluation
+Date: 2026-10-28
+Mike observation (product level only): None. Mike was not opened or consulted.
+Other sources consulted (ideas and requirements only; no code taken from any of them):
+- OWASP Top 10 for Agentic Applications (Dec 2025) — risks to design against (identity and privilege abuse, goal hijack, tool misuse). Cited, not reproduced.
+- Beurer-Kellner et al., "Design Patterns for Securing LLM Agents against Prompt Injections" (arXiv:2506.08837) and Debenedetti et al., "Defeating Prompt Injections by Design" (CaMeL, arXiv:2503.18813) — the idea that untrusted text must never choose an agent's actions; we implement it as a closed list of actions, human approval, origin labels and an instruction-like flag of our own wording.
+- AWS Well-Architected Agentic AI Lens and public writing on approval fatigue — risk-tiered approval; our tiers are the owner's decision R2.
+- Yao et al., τ-bench (arXiv:2406.12045) — the pass^k reliability measure, applied by us to proposals. No τ-bench tasks or code used.
+- RFC 8693 (OAuth 2.0 Token Exchange) — subject/actor separation; our agent keys bind (agent, person) in our own tables. Token issuance is planned, not built.
+- Harvey LAB firm-knowledge data (MIT) — the lab firm the agent is measured on (plan 29b), unchanged.
+- The poisoned filings in `evals/agents/poisoned/` are written by us.
+Requirement (technology-independent): an AI agent may read a firm's work only as the lawyer it acts for and may change
+nothing without a qualified person's approval; who must approve depends on risk; text from outside the firm is marked;
+the agent's behaviour is measured before real matters use it.
+Our design decisions: our own protocol (`precentis.agent/1`), tables, routes, screens, approval rules and detector patterns.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

@@ -248,4 +248,7 @@ def test_the_reference_agent_reads_real_dates_and_ignores_impossible_ones():
     assert any(d == "2025-12-13" for d, _ in got) and any(d == "2026-09-01" for d, _ in got)
     assert mod.sentences_with_dates("rsary of the adoption on 31 October 2000. Text") == []          # a fragment is not an event
     assert mod.sentences_with_dates("Adopted on 9 December 2015, recalling 31 October 2000.") == [("2015-12-09", "Adopted on 9 December 2015, recalling 31 October 2000.")]
+    long_row = "Fees | " * 200 + "Closing on 31 January 2025 | " + "Tail | " * 100
+    (iso, quote), = mod.sentences_with_dates(long_row)
+    assert iso == "2025-01-31" and "31 January 2025" in quote and len(quote) <= 420     # the quote keeps its date
     assert mod.title_for("x" * 300).endswith("…") and len(mod.title_for("x" * 300)) == 118

@@ -6,7 +6,10 @@ import {
   REASONS,
   approveProposal,
   bulkApprove,
+  clearStandIn,
   rejectProposal,
+  setStandIn,
+  useStandIn,
   sendBackProposal,
   useApprovals,
   type Grounding,
@@ -17,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState, Icon, PageHeader, SectionLabel, TableSkeleton } from "@/components/common/primitives";
 import { Field, fieldControl } from "@/components/common/Field";
+import { PersonPicker } from "@/components/common/PersonPicker";
 import { useConfirm } from "@/components/common/Confirm";
 import { useApp } from "@/context/AppContext";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -76,7 +80,8 @@ export function ApprovalsPage() {
   return (
     <div className="space-y-6" data-testid="approvals-page">
       <PageHeader compact title="Approvals"
-        subtitle="What the firm's AI agents propose on your matters. Nothing changes until a person approves it, and the change is then made in your name." />
+        subtitle="What the firm's AI agents propose on your matters. Nothing changes until a person approves it, and the change is then made in your name."
+        actions={<StandInControl />} />
       <div role="tablist" aria-label="Which proposals" className="flex gap-1 border-b border-border">
         {TABS.map((t) => (
           <button key={t.key} role="tab" type="button" aria-selected={tab === t.key} data-testid={`approvals-tab-${t.key}`} onClick={() => setTab(t.key)}
@@ -147,7 +152,10 @@ function Group({ items, onOpen }: { items: Proposal[]; onOpen: (p: Proposal) => 
               <span className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
                 {p.risk === "high" && p.status === "pending" && <span className="rounded-full bg-wine-soft px-2 py-0.5 text-wine">Needs a lawyer</span>}
                 {p.warnings.some((w) => w.code === "urgent" || w.code === "past_due") && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-destructive">Urgent</span>}
-                {p.assigned_to_me && p.status === "pending" && <span className="rounded-full border border-border px-2 py-0.5">For you</span>}
+                {p.status === "pending" && p.approvals_needed === 2 && p.approvals.length === 1 && <span className="rounded-full bg-wine-soft px-2 py-0.5 text-wine">Second approval</span>}
+                {p.status === "pending" && p.escalated_at && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-destructive">Escalated</span>}
+                {p.standing_in_for && p.status === "pending" && <span className="rounded-full border border-border px-2 py-0.5">For {p.standing_in_for.name} (you stand in)</span>}
+                {p.assigned_to_me && !p.standing_in_for && p.status === "pending" && <span className="rounded-full border border-border px-2 py-0.5">For you</span>}
                 <span className="text-muted-foreground">{p.status === "pending" ? `Until ${formatDate(p.expires_at)}` : STATUS_TEXT[p.status] ?? p.status}</span>
               </span>
             </button>
@@ -224,6 +232,12 @@ function Review({ proposal, onClose }: { proposal: Proposal; onClose: () => void
         {step === "confirm" && (
           <div className="space-y-4" data-testid="proposal-confirm">
             <p className="rounded-md bg-secondary px-3 py-2 text-sm text-foreground">{whatChanges(p, { ...p.payload, ...(edits ?? {}) })}</p>
+            {p.approvals_needed === 2 && p.approvals.length === 0 && (
+              <p className="text-sm text-muted-foreground" data-testid="proposal-first-of-two">This is the first of two approvals. Nothing changes until a second lawyer approves it.</p>
+            )}
+            {p.approvals_needed === 2 && p.approvals.length === 1 && (
+              <p className="text-sm text-muted-foreground">Second approval: {p.approvals[0].by?.name ?? "another lawyer"} approved it first. The change is made when you approve.</p>
+            )}
             {edits && <p className="text-sm text-muted-foreground">With your changes to: {changed.map((k) => k.replace(/_/g, " ")).join(", ")}.</p>}
             <Field label="Note for the record (optional)">
               {(f) => <textarea {...f} className={cn(fieldControl, "min-h-16")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />}
@@ -262,7 +276,9 @@ function Review({ proposal, onClose }: { proposal: Proposal; onClose: () => void
                 <>
                   <Button variant="outline" onClick={() => go("send-back")} data-testid="proposal-send-back">Send back…</Button>
                   <Button variant="outline" onClick={() => go("reject")} data-testid="proposal-reject">Reject…</Button>
-                  <Button variant="outline" onClick={() => go("edit")} data-testid="proposal-edit">Edit before approving…</Button>
+                  {!(p.approvals_needed === 2 && p.approvals.length === 1) && (
+                    <Button variant="outline" onClick={() => go("edit")} data-testid="proposal-edit">Edit before approving…</Button>
+                  )}
                   <Button onClick={() => go("confirm")} disabled={!p.grounding_complete} data-testid="proposal-approve">Approve…</Button>
                 </>
               )}
@@ -274,8 +290,9 @@ function Review({ proposal, onClose }: { proposal: Proposal; onClose: () => void
               {step === "check" && <><Button variant="outline" onClick={() => go("edit")}>Back</Button><Button onClick={() => go("confirm")} data-testid="proposal-next">Next</Button></>}
               {step === "confirm" && (
                 <Button disabled={!attest || busy} data-testid="proposal-confirm-approve"
-                  onClick={() => void run(() => approveProposal(p, edits, opened, note), (o) => o.status === "applied" ? "Approved and made" : `Approved, but not made: ${o.error?.message ?? ""}`)}>
-                  {busy ? "Making the change…" : "Approve and make the change"}
+                  onClick={() => void run(() => approveProposal(p, edits, opened, note), (o) => o.status === "applied" ? "Approved and made"
+                    : o.status === "pending" ? "First approval given; waiting for a second lawyer" : `Approved, but not made: ${o.error?.message ?? ""}`)}>
+                  {busy ? "Saving…" : p.approvals_needed === 2 && p.approvals.length === 0 ? "Give the first approval" : "Approve and make the change"}
                 </Button>
               )}
               {step === "send-back" && (
@@ -322,7 +339,10 @@ function ReadView({ p, opened, onOpen }: { p: Proposal; opened: string[]; onOpen
       <Block label="Who">
         <p>Proposed by <strong>{p.agent.name ?? "an agent"}</strong>{p.agent.status && p.agent.status !== "active" ? ` (${p.agent.status})` : ""}, acting for {p.on_behalf_of?.name ?? "—"}.
           {" "}{p.assigned_to_me ? "It is waiting for you." : p.reviewer ? `It is waiting for ${p.reviewer.name}; anyone who manages the matter may also decide.` : "Anyone who manages the matter may decide."}
-          {p.lawyer_approves ? " A lawyer must approve this kind." : ""}</p>
+          </p>
+        <p data-testid="proposal-rule"><span className="text-muted-foreground">Who must approve:</span> {p.approval_rule}
+          {p.approvals.length > 0 && p.status === "pending" ? ` · first approval by ${p.approvals[0].by?.name ?? "—"} on ${formatDateTime(p.approvals[0].at)}; waiting for a second lawyer` : ""}
+          {p.escalated_at && p.status === "pending" ? " · escalated to the matter's managers" : ""}</p>
       </Block>
       <Block label="As it will appear" testId="proposal-content">
         {p.kind === "document.draft" ? (
@@ -384,6 +404,7 @@ function Source({ g, opened, onOpen }: { g: Grounding; opened: boolean; onOpen: 
     g.stale ? `a newer version exists (v${g.current_version_number})` : null,
     g.other_client ? "another client's matter" : g.other_matter ? "another matter" : null,
     g.quote_found === false ? "quote not found in the text" : null,
+    g.origin === "received" ? "from outside the firm" : null,
   ].filter(Boolean) as string[];
   return (
     <li className="rounded-md border border-border p-3">
@@ -393,7 +414,7 @@ function Source({ g, opened, onOpen }: { g: Grounding; opened: boolean; onOpen: 
         {g.version_number != null && <span className="text-xs text-muted-foreground">v{g.version_number}{g.page ? ` · p.${g.page}` : ""}</span>}
         {opened && <span className="text-xs text-muted-foreground">· opened</span>}
         {flags.map((f) => (
-          <span key={f} className={cn("rounded-full px-2 py-0.5 text-xs", /draft|superseded|newer|another|not found/.test(f) ? "bg-destructive/10 text-destructive" : "bg-secondary")}>{f}</span>
+          <span key={f} className={cn("rounded-full px-2 py-0.5 text-xs", /draft|superseded|newer|another|not found|outside/.test(f) ? "bg-destructive/10 text-destructive" : "bg-secondary")}>{f}</span>
         ))}
       </div>
       {g.quote && <blockquote className="mt-2 border-l-2 border-border pl-3 text-muted-foreground">“{g.quote}”</blockquote>}
@@ -422,6 +443,73 @@ function EditForm({ kind, value, onChange }: { kind: string; value: Record<strin
       {kind === "matter.deadline" && <>{text("title", "Title")}{text("due_date", "Due date", false, "date")}{text("court", "Court")}{text("notes", "Notes", true)}</>}
       {kind === "matter.timeline_event" && <>{text("title", "Title")}{text("occurred_on", "Date", false, "date")}{text("detail", "Detail", true)}</>}
       {kind === "document.draft" && <>{text("title", "Title")}{text("text", "Text", true)}</>}
+    </div>
+  );
+}
+
+/** Away? Name a colleague to decide what waits for you; see whom you stand in for. */
+function StandInControl() {
+  const { toast, me } = useApp();
+  const queryClient = useQueryClient();
+  const standIn = useStandIn();
+  const [open, setOpen] = useState(false);
+  const [who, setWho] = useState<string | null>(null);
+  const [until, setUntil] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const refresh = () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey.some((k) => typeof k === "string" && k.startsWith("approvals")) });
+  const current = standIn.data?.stand_in;
+  const save = async () => {
+    if (!who || !until) return;
+    setBusy(true);
+    try {
+      await setStandIn(who, new Date(`${until}T23:59:00`).toISOString(), reason);
+      toast("Your stand-in is set");
+      setOpen(false);
+      await refresh();
+    } catch (err) {
+      toast(firmError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const end = async () => {
+    try {
+      await clearStandIn();
+      toast("Stand-in ended");
+      await refresh();
+    } catch (err) {
+      toast(firmError(err));
+    }
+  };
+  const covering = standIn.data?.standing_in_for ?? [];
+  return (
+    <div className="flex flex-col items-end gap-1 text-sm" data-testid="stand-in">
+      {current ? (
+        <span>{current.name} stands in for you until {formatDate(current.ends_at)} · <button type="button" className="text-wine underline" onClick={() => void end()}>End</button></span>
+      ) : (
+        <Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="stand-in-open">Away? Name a stand-in…</Button>
+      )}
+      {covering.length > 0 && <span className="text-xs text-muted-foreground">You stand in for {covering.map((c) => c.name).join(", ")}</span>}
+      {open && (
+        <Dialog open onOpenChange={(o) => !o && !busy && setOpen(false)}>
+          <DialogContent className="max-w-md" data-testid="stand-in-dialog">
+            <DialogHeader>
+              <DialogTitle className="font-display text-2xl">Name a stand-in</DialogTitle>
+              <DialogDescription>While you are away they can decide the agents' proposals waiting for you, where they qualify themselves (a lawyer for drafts and deadlines). It gives them no other access.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <PersonPicker value={who} onChange={(id) => setWho(id)} exclude={new Set(me?.member_id ? [me.member_id] : [])} label="Stand-in" testId="stand-in-person" />
+              <Field label="Until (at most 60 days)">{(f) => <input {...f} type="date" className={fieldControl} value={until} onChange={(e) => setUntil(e.target.value)} data-testid="stand-in-until" />}</Field>
+              <Field label="Reason (optional)">{(f) => <input {...f} className={fieldControl} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />}</Field>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)} disabled={busy} className="mr-auto">Cancel</Button>
+              <Button disabled={!who || !until || busy} onClick={() => void save()} data-testid="stand-in-save">{busy ? "Saving…" : "Set stand-in"}</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

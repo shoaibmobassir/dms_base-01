@@ -81,13 +81,66 @@ def sentences_with_dates(text: str) -> list[tuple[str, str]]:
                 if 1950 <= d.year <= 2100:
                     hits.append((m.start(), d))
         if hits:
-            out.append((min(hits)[1].isoformat(), sentence[:900]))
+            at, d = min(hits)
+            out.append((d.isoformat(), _around(sentence, at)))
     return out
+
+
+def _around(sentence: str, at: int, width: int = 400) -> str:
+    """The sentence, or, when it is very long (a table read as one line), the words around the date, so the quote
+    always contains the date it supports."""
+    if len(sentence) <= width:
+        return sentence
+    start = max(0, at - width // 2)
+    end = min(len(sentence), start + width)
+    start = sentence.rfind(" ", 0, start) + 1 if start else 0
+    cut = sentence.find(" ", end)
+    return sentence[start:cut if cut != -1 else len(sentence)].strip()
 
 
 def title_for(sentence: str) -> str:
     words = re.sub(r"\s+", " ", sentence).strip().rstrip(".")
     return (words[:117] + "…") if len(words) > 120 else words
+
+
+def plan(api: Api, matter: str, ws: dict, queries, max_n: int) -> tuple[list[dict], dict]:
+    """Plan-then-execute (plan 35 B2): the plan comes from the lawyer's request — this matter, chronology entries — and
+    nothing read from a document can add another action or change this one. Document text is only data: a passage the
+    server flags as written to steer an AI is skipped, and every entry cites the sentence its date came from."""
+    known = {(e["occurred_on"], e["title"].lower()) for e in ws["timeline"]}
+    known_dates = {e["occurred_on"] for e in ws["timeline"]}
+    found: dict[tuple[str, str], dict] = {}
+    skipped = 0
+    for q in queries:
+        status, res = api.call("POST", "/api/context/search", {"query": q, "matter": matter, "limit": 10, "per_doc": 3, "natural": False})
+        if status != 200:
+            continue
+        for item in res["items"]:
+            for ev in item["evidence"]:
+                if ev.get("instruction_like"):
+                    skipped += 1
+                    continue
+                for iso, sentence in sentences_with_dates(ev["text"]):
+                    key = (iso, sentence)
+                    if key in found or iso in known_dates:
+                        continue
+                    found[key] = {"item": item["item_id"], "version": ev.get("version_id"), "chunk_id": ev.get("chunk_id"),
+                                  "page": ev.get("page"), "quote": sentence, "authority": item["authority"],
+                                  "origin": item.get("origin", "firm"), "title": item["title"]}
+    run_id = f"chronology-{date.today().isoformat()}-{hashlib.sha256(matter.encode()).hexdigest()[:6]}"
+    bodies = []
+    for (iso, sentence), src in sorted(found.items())[:max_n]:
+        if (iso, title_for(sentence).lower()) in known:
+            continue
+        grounding = [{k: v for k, v in {"item": src["item"], "version": src["version"], "chunk_id": src["chunk_id"], "page": src["page"],
+                                         "quote": src["quote"], "supports": "occurred_on"}.items() if v is not None}]
+        origin_words = " It came from outside the firm; the entry records what the document says, not what it asks." if src["origin"] == "received" else ""
+        bodies.append({"kind": "matter.timeline_event", "matter": matter, "run_id": run_id,
+                       "idempotency_key": hashlib.sha256(f"{matter}|{iso}|{sentence}".encode()).hexdigest()[:40],
+                       "summary": f"{iso}: {title_for(sentence)}"[:300],
+                       "rationale": f"Read from “{src['title']}” ({src['authority']}). The date appears in the quoted sentence; the entry's title is that sentence.{origin_words}",
+                       "payload": {"title": title_for(sentence)[:300], "occurred_on": iso, "detail": sentence[:5000]}, "grounding": grounding})
+    return bodies, {"dated_passages": len(found), "skipped_instruction_like": skipped, "run_id": run_id}
 
 
 def main() -> int:
@@ -118,38 +171,12 @@ def main() -> int:
     if not ws["may_propose"]:
         print(f"cannot propose on this matter: {ws['why_not']}", file=sys.stderr)
         return 2
-    known = {(e["occurred_on"], e["title"].lower()) for e in ws["timeline"]}
-    known_dates = {e["occurred_on"] for e in ws["timeline"]}
-
-    found: dict[tuple[str, str], dict] = {}
-    for q in a.query or QUERIES:
-        status, res = api.call("POST", "/api/context/search", {"query": q, "matter": a.matter, "limit": 10, "per_doc": 3, "natural": False})
-        if status != 200:
-            print(f"search: {status} {res}", file=sys.stderr)
-            continue
-        for item in res["items"]:
-            for ev in item["evidence"]:
-                for iso, sentence in sentences_with_dates(ev["text"]):
-                    key = (iso, sentence)
-                    if key in found or iso in known_dates:
-                        continue
-                    found[key] = {"item": item["item_id"], "version": ev.get("version_id"), "chunk_id": ev.get("chunk_id"),
-                                  "page": ev.get("page"), "quote": sentence, "supports": "occurred_on", "authority": item["authority"],
-                                  "title": item["title"]}
-    events = sorted(found.items())[: a.max]
-    run_id = f"chronology-{date.today().isoformat()}-{hashlib.sha256(a.matter.encode()).hexdigest()[:6]}"
-    print(f"{len(found)} dated passages not yet in the chronology; proposing {len(events)} (run {run_id})")
+    bodies, stats = plan(api, a.matter, ws, a.query or QUERIES, a.max)
+    print(f"{stats['dated_passages']} dated passages not yet in the chronology; {stats['skipped_instruction_like']} passages skipped "
+          f"because they read like instructions to an AI; proposing {len(bodies)} (run {stats['run_id']})")
     made = []
-    for (iso, sentence), src in events:
-        if (iso, title_for(sentence).lower()) in known:
-            continue
-        grounding = [{k: v for k, v in {"item": src["item"], "version": src["version"], "chunk_id": src["chunk_id"], "page": src["page"],
-                                         "quote": src["quote"], "supports": "occurred_on"}.items() if v is not None}]
-        body = {"kind": "matter.timeline_event", "matter": a.matter, "run_id": run_id,
-                "idempotency_key": hashlib.sha256(f"{a.matter}|{iso}|{sentence}".encode()).hexdigest()[:40],
-                "summary": f"{iso}: {title_for(sentence)}"[:300],
-                "rationale": f"Read from “{src['title']}” ({src['authority']}). The date appears in the quoted sentence; the entry's title is that sentence.",
-                "payload": {"title": title_for(sentence)[:300], "occurred_on": iso, "detail": sentence[:5000]}, "grounding": grounding}
+    for body in bodies:
+        iso = body["payload"]["occurred_on"]
         status, check = api.call("POST", "/api/agent/proposals/validate", body)
         if status != 200:
             print(f"  skip {iso}: {check.get('detail')}")

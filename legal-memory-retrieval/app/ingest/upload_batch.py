@@ -398,13 +398,13 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                             author_id, author_name, doc_date,
                             status, version, content_sha256, mime_type, folder_id,
                             folder_path, ingest_job_id, ingested_at, source_uri,
-                            home_kind, home_id, profile
+                            home_kind, home_id, profile, origin
                         ) VALUES (
                             %(did)s, %(mid)s, %(mcode)s, %(cid)s, %(title)s, %(dtype)s, %(body)s,
                             %(author_id)s, %(author)s, coalesce(%(doc_date)s::date, CURRENT_DATE),
                             %(status)s, 'v1.0', %(sha)s, %(mime)s, %(fid)s,
                             %(fpath)s, %(jid)s, %(ts)s, %(uri)s,
-                            %(home_kind)s, %(home_id)s, %(profile)s::jsonb
+                            %(home_kind)s, %(home_id)s, %(profile)s::jsonb, %(origin)s
                         )
                         """,
                         {
@@ -417,6 +417,7 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                             "doc_date": start["doc_date"],
                             "status": start["status"],
                             "profile": json.dumps(start["profile"], default=str),
+                            "origin": start.get("origin"),
                             "did": doc_id,
                             "mid": matter_id,
                             "title": title,

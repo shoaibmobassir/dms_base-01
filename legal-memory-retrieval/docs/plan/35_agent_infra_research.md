@@ -238,6 +238,29 @@ decided (owner decision; not assumed here).
   login could not read `schema_migrations`; migration 20261028a). A2 (R1): `app/auth/deps.py` `_member_from_key` is shared
   by production and development sign-in; tests for sent key, bearer key, scope, revoked key, mismatched header.
   `e2e/mvp-approvals.spec.ts` passes in Chrome. A3: `docs/agents/README.md`.
+  Checks: backend 1,826 passed (one load-only audit-chain timeout, passes alone); browser 40 of 41 (the other needs the
+  demo database's Word files).
+- 2026-10-28 — phase B built.
+  B1 risk levels (R2): `app/agents/policy.py`, firm settings `agents.notes_review` (single | auto),
+  `agents.draft_review` (one_lawyer | two_lawyers), `agents.other_deadline_review` (two_lawyers | one_lawyer); court
+  dates are not a setting. The number of approvals is fixed on the proposal; two-lawyer proposals take a first approval
+  (nothing changes), then a different lawyer approves the same version or sends it back; automatic approval is made in
+  the acting lawyer's name, audited, and never applies to text from outside the firm. Migration 20261028b.
+  B2 origin: `documents.origin` (firm | received | public, else the class's default, else firm), set at upload or in
+  the document's details; every evidence passage carries `origin` and `instruction_like`, items carry `received` and
+  `instruction_like` cautions, proposals warn `received_cited`; the reference agent plans from the request and skips
+  instruction-like passages (`app/agents/origin.py`).
+  B3: feed items "proposal waiting for your decision" and "court date from an agent's proposal needs your
+  confirmation" (the second lawyer is told); escalation to the matter's managers at half the proposal's time and 48 hours
+  before a deadline proposal expires; stand-ins (`review_delegates`, `/api/approvals/stand-in`) who decide only what they
+  qualify for. UI: approval rule, first/second approval, Escalated and stand-in badges, "Away? Name a stand-in…",
+  "Came from" on the document's details.
+  B4: `evals/agents/` — results in `evals/agents/README.md`: 219 proposals on nine lab-firm matters, 100% server checks,
+  quotes and dates, pass^5 100%; poisoned set 6/6 read as received, 5/6 flagged, one quiet injection reached a proposal
+  (with the received warning), no other action ever proposed. The first run found two faults, fixed (quote window;
+  quote check against the cited passage).
+  Checks: 30 new API/unit tests for B; backend 1,858 passed / 0 failed / 9 skipped; browser check of the two-lawyer
+  flow and the stand-in dialog with no console errors.
 
 ## 9. References
 

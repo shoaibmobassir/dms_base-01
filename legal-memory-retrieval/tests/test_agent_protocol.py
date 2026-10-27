@@ -793,3 +793,20 @@ def test_the_request_login_used_by_the_tests_is_held_to_row_level_security():
 
     runtime._ISOLATED = None
     assert runtime.request_login_isolated() is (bool(settings.app_database_url))
+
+
+def test_a_quote_taken_from_the_cited_passage_counts_even_when_the_stored_body_differs(ag):
+    """PDF and spreadsheet text can differ from the stored body (bullets, spacing): plan 35 B4 found one such quote."""
+    with connect() as conn:
+        chunk = conn.execute("SELECT chunk_id::text AS id FROM chunks WHERE document_id = %s ORDER BY chunk_index LIMIT 1", (ag["document_id"],)).fetchone()
+        conn.execute("UPDATE chunks SET text = text || ' • Bullet only in the passage •' WHERE chunk_id::text = %s", (chunk["id"],))
+        conn.commit()
+    try:
+        p = _made(ag, {**_note(ag), "grounding": [{"item": ag["document_id"], "chunk_id": chunk["id"], "quote": "• Bullet only in the passage •"}]})
+        assert p["grounding"][0]["quote_found"] is True
+        q = _made(ag, {**_note(ag), "grounding": [{"item": ag["document_id"], "quote": "• Bullet only in the passage •"}]})
+        assert q["grounding"][0]["quote_found"] is False                                 # without the passage, only the body counts
+    finally:
+        with connect() as conn:
+            conn.execute("UPDATE chunks SET text = replace(text, ' • Bullet only in the passage •', '') WHERE chunk_id::text = %s", (chunk["id"],))
+            conn.commit()

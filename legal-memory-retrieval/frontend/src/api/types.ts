@@ -118,6 +118,7 @@ export type DocumentItem = {
   title: string
   document_type: string
   author_name: string | null
+  origin?: 'firm' | 'received' | 'public' | null
   doc_date: string | null
   status: string | null
   version: string | null

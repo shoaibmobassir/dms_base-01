@@ -22,6 +22,7 @@ export type Grounding = {
   stale: boolean
   other_matter: boolean
   other_client: boolean
+  origin?: 'firm' | 'received' | 'public'
 }
 
 export type Warning = { code: string; text: string; item_id?: string; existing?: { kind: string; id: string }[] }
@@ -52,6 +53,11 @@ export type Proposal = {
   lawyer_approves: boolean
   assigned_to_me: boolean
   may_decide: boolean
+  approvals_needed: number
+  approvals: { by: Person | null; at: string; note: string | null }[]
+  approval_rule: string
+  escalated_at: string | null
+  standing_in_for: Person | null
 }
 
 export type Agent = {
@@ -143,3 +149,17 @@ export function useMatterAgentPolicy(matterId: string, enabled: boolean) {
 
 export const setMatterAgentPolicy = (matterId: string, allowed: boolean, reason?: string) =>
   apiFetch<MatterAgentPolicy>(`/api/agents/matters/${enc(matterId)}`, { method: 'PUT', body: JSON.stringify({ allowed, reason }) })
+
+export type StandIn = {
+  stand_in: { delegate_member_id: string; name: string; ends_at: string; reason: string } | null
+  standing_in_for: { member_id: string; name: string; ends_at: string }[]
+}
+
+export function useStandIn() {
+  const { identityKey } = useApp()
+  return useQuery({ queryKey: [identityKey, 'approvals-stand-in'], queryFn: () => apiFetch<StandIn>('/api/approvals/stand-in'), enabled: Boolean(identityKey) })
+}
+
+export const setStandIn = (memberId: string, until: string, reason: string) =>
+  apiFetch<StandIn>('/api/approvals/stand-in', { method: 'PUT', body: JSON.stringify({ member_id: memberId, until, reason }) })
+export const clearStandIn = () => apiFetch<StandIn>('/api/approvals/stand-in', { method: 'DELETE' })

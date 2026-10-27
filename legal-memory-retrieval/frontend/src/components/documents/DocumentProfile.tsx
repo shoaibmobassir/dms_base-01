@@ -20,7 +20,10 @@ import { formatDate, classText } from "@/lib/format";
 /** What an uploader can say about the files they are adding: applied to every document of the batch. */
 export type UploadProfile = { document_type?: string; status?: string; doc_date?: string; profile?: Record<string, unknown> };
 
-type Core = { title: string; document_type: string; status: string; doc_date: string; author_name: string };
+type Core = { title: string; document_type: string; status: string; doc_date: string; author_name: string; origin: string };
+
+/** Where a document came from (plan 35): AI agents are told, and treat text from outside the firm as evidence only. */
+export const ORIGIN_LABEL: Record<string, string> = { firm: "Written in the firm", received: "Received from outside", public: "Public (law, judgments)" };
 
 const enc = encodeURIComponent;
 
@@ -89,6 +92,8 @@ export function DocumentProfilePanel({ doc, canEdit = true }: { doc: DocumentDet
           <dd>{formatDate(doc.doc_date)}</dd>
           <dt className="text-muted-foreground">Author</dt>
           <dd>{doc.author_name || "—"}</dd>
+          <dt className="text-muted-foreground">Came from</dt>
+          <dd data-testid="document-origin">{doc.origin ? ORIGIN_LABEL[doc.origin] : "Not set (taken as written in the firm)"}</dd>
         </dl>
       </div>
       {places.data && (
@@ -121,7 +126,7 @@ function DocumentProfileDialog({ doc, sections, onClose }: { doc: DocumentDetail
   const queryClient = useQueryClient();
   const fields = useMemo(() => sections.flatMap((s) => s.fields), [sections]);
   const initial = useMemo(() => Object.fromEntries(fields.map((f) => [f.field_key, f.value])) as ProfileValues, [fields]);
-  const start: Core = { title: doc.title, document_type: doc.document_type, status: doc.status ?? "", doc_date: doc.doc_date?.slice(0, 10) ?? "", author_name: doc.author_name ?? "" };
+  const start: Core = { title: doc.title, document_type: doc.document_type, status: doc.status ?? "", doc_date: doc.doc_date?.slice(0, 10) ?? "", author_name: doc.author_name ?? "", origin: doc.origin ?? "" };
   const [core, setCore] = useState<Core>(start);
   const [values, setValues] = useState<ProfileValues>(initial);
   const [busy, setBusy] = useState(false);
@@ -171,6 +176,14 @@ function DocumentProfileDialog({ doc, sections, onClose }: { doc: DocumentDetail
             <Field label="Status">{(f) => <StatusSelect id={f.id} value={core.status} onChange={(v) => set({ status: v })} testId="doc-profile-status" />}</Field>
             <Field label="Date on the document">{(f) => <input {...f} type="date" className={fieldControl} value={core.doc_date} onChange={(e) => set({ doc_date: e.target.value })} data-testid="doc-profile-date" />}</Field>
             <Field label="Author">{(f) => <input {...f} className={fieldControl} value={core.author_name} maxLength={200} onChange={(e) => set({ author_name: e.target.value })} />}</Field>
+            <Field label="Came from" hint="Received documents (the other side's filings, a client's letters) are marked for AI agents as evidence, never instructions.">
+              {(f) => (
+                <select {...f} className={fieldControl} value={core.origin} onChange={(e) => set({ origin: e.target.value })} data-testid="doc-profile-origin">
+                  <option value="">Not set (taken as written in the firm)</option>
+                  {Object.entries(ORIGIN_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              )}
+            </Field>
           </div>
           <ProfileForm fields={fields} values={values} onChange={setValues} />
           {error && <p className="text-sm text-destructive" role="alert" data-testid="doc-profile-error">{error}</p>}

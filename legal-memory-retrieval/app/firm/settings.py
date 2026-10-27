@@ -112,6 +112,18 @@ REGISTRY: tuple[Setting, ...] = (
        "A key acts as its holder, never as more, and can be limited to reading or to the AI-client endpoint.", "Sign-in"),
     _s("auth.sso_creates_people", "bool", False, "Single sign-on adds people who are not yet listed",
        "Off: someone must be added (by hand or by directory provisioning) before they can sign in.", "Sign-in"),
+    # ── AI agents (plan 35 R2) ───────────────────────────────────────────
+    # Court deadlines and anything that would leave the firm need two lawyers and are not settings: they cannot be lowered.
+    _s("agents.notes_review", "choice", "single", "Agents' notes and chronology entries",
+       "Who approves a note or chronology entry an agent proposes. Automatic approval is recorded in the audit trail, is "
+       "made in the name of the person the agent acts for, and never applies when a cited passage came from outside the firm.",
+       "AI agents", choices=(("single", "One person with edit access"), ("auto", "Approved automatically"))),
+    _s("agents.draft_review", "choice", "one_lawyer", "Agents' draft documents",
+       "A draft an agent proposes is filed in the matter as a Draft and never sent. Court deadlines always need two lawyers.",
+       "AI agents", choices=(("one_lawyer", "One lawyer"), ("two_lawyers", "Two lawyers"))),
+    _s("agents.other_deadline_review", "choice", "two_lawyers", "Agents' deadlines that are not court dates",
+       "Compliance and other non-court deadlines. Court dates (hearings, filings, limitation) always need two lawyers.",
+       "AI agents", choices=(("two_lawyers", "Two lawyers"), ("one_lawyer", "One lawyer"))),
 )
 
 BY_KEY: dict[str, Setting] = {s.key: s for s in REGISTRY}

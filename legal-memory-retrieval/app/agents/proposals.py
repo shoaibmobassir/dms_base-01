@@ -21,7 +21,8 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from app import access
-from app.agents import AgentError, kinds
+from app.agents import AgentError, kinds, policy
+from app.agents.origin import origin_sql
 from app.agents import runtime as agent_runtime
 from app.agents.runtime import Agent
 from app.audit import events as audit
@@ -75,10 +76,40 @@ def housekeeping(conn) -> None:
             WHERE firm_id = current_firm_id() AND status = 'applying' AND updated_at < now() - %s
         RETURNING proposal_id, agent_id, on_behalf_of, matter_id""", (STUCK_AFTER,)).fetchall()
     conn.commit()
+    _escalate(conn)
     for action, rows in (("agent.proposal.expire", expired), ("agent.proposal.apply_interrupted", stuck)):
         for r in rows:
             audit.record(action, member_id=None, object_type="agent_proposal", object_id=r["proposal_id"], matter_id=r["matter_id"],
                          detail={"agent_id": r["agent_id"], "on_behalf_of": r["on_behalf_of"]})
+
+
+ESCALATE_BEFORE_DEADLINE = timedelta(hours=48)
+
+
+def _managers(conn, matter_id: str) -> list[str]:
+    """Who manages a matter: its lead and anyone with a manage grant (direct; team grants are reached through may_decide)."""
+    rows = conn.execute("""SELECT member_id FROM matter_members WHERE matter_id = %(m)s AND lower(role_on_matter) = 'lead'
+                             AND (ended_at IS NULL OR ended_at >= current_date)
+                           UNION SELECT principal_id FROM matter_grants WHERE matter_id = %(m)s AND principal_type = 'member' AND level = 'manage'
+                             AND (expires_at IS NULL OR expires_at > now())""", {"m": matter_id}).fetchall()
+    return sorted({r["member_id"] for r in rows})
+
+
+def _escalate(conn) -> None:
+    """A proposal still waiting at half its time, or 48 hours before a deadline proposal expires, is put in front of the
+    matter's managers as well (plan 35 B3). Once per proposal; it is an event, and the managers see it as waiting."""
+    due = conn.execute(
+        """SELECT proposal_id, matter_id, kind, reviewer_member_id, agent_id, on_behalf_of FROM agent_proposals
+            WHERE firm_id = current_firm_id() AND status = 'pending' AND escalated_at IS NULL AND expires_at > now()
+              AND (created_at + (expires_at - created_at) / 2 <= now()
+                   OR (kind = 'matter.deadline' AND expires_at - %s <= now()))""", (ESCALATE_BEFORE_DEADLINE,)).fetchall()
+    for r in due:
+        to = [m for m in _managers(conn, r["matter_id"]) if m != r["reviewer_member_id"]]
+        conn.execute("UPDATE agent_proposals SET escalated_at = now(), escalated_to = %s WHERE proposal_id = %s AND escalated_at IS NULL",
+                     (to, r["proposal_id"]))
+        conn.commit()
+        audit.record("agent.proposal.escalate", member_id=None, object_type="agent_proposal", object_id=r["proposal_id"], matter_id=r["matter_id"],
+                     detail={"agent_id": r["agent_id"], "on_behalf_of": r["on_behalf_of"], "escalated_to": to})
 
 
 # ── who may decide ────────────────────────────────────────────────────────────
@@ -119,12 +150,38 @@ def assign_reviewer(conn, named: str | None, person: str, matter_id: str, kind: 
     return None
 
 
+def standing_in_for(conn, member_id: str | None) -> list[str]:
+    """The people this person is standing in for right now (they named them while away)."""
+    if not member_id:
+        return []
+    return [r["member_id"] for r in conn.execute(
+        """SELECT member_id FROM review_delegates WHERE delegate_member_id = %s AND firm_id = current_firm_id()
+             AND starts_at <= now() AND ends_at > now()""", (member_id,)).fetchall()]
+
+
+def _first_approver(row: dict) -> str | None:
+    approvals = row.get("approvals") or []
+    return approvals[0]["by"] if approvals else None
+
+
+def for_me(conn, member_id: str | None, row: dict) -> bool:
+    """Whether the proposal is waiting for this person: assigned to them, to someone they stand in for, or escalated to them."""
+    if not member_id:
+        return False
+    if row["reviewer_member_id"] == member_id or member_id in (row.get("escalated_to") or []):
+        return True
+    return row["reviewer_member_id"] in standing_in_for(conn, member_id)
+
+
 def may_decide(conn, member_id: str | None, row: dict) -> bool:
-    """The assigned reviewer, or anyone who manages the matter — provided they qualify for the kind."""
+    """The assigned reviewer (or their stand-in), anyone it was escalated to, or anyone who manages the matter — provided
+    they qualify for the kind. The second of two approvals is never by the person who gave the first."""
     kind = kinds.KINDS.get(row["kind"])
     if kind is None or not qualifies(conn, member_id, row["matter_id"], kind):
         return False
-    if row["reviewer_member_id"] in (None, member_id):
+    if member_id == _first_approver(row):
+        return False
+    if row["reviewer_member_id"] is None or for_me(conn, member_id, row):
         return True
     return access.matter_level(conn, member_id, row["matter_id"]) == "manage"
 
@@ -154,7 +211,8 @@ def _grounding(conn, person: str, matter_id: str, raw: Any) -> tuple[list[dict],
             document_id = ctx_tools.resolve_document(conn, person, g["item"])
         except ctx_tools.ContextError:
             raise AgentError(422, "grounding_unresolvable", "A cited item cannot be found", field=f"{where}.item") from None
-        doc = conn.execute("""SELECT d.document_id, d.title, d.matter_id, d.current_version_id, d.body, m.client_id, ci.authority
+        doc = conn.execute(f"""SELECT d.document_id, d.title, d.matter_id, d.current_version_id, d.body, m.client_id, ci.authority,
+                                       {origin_sql('d')} AS origin
                                 FROM documents d LEFT JOIN matters m ON m.matter_id = d.matter_id LEFT JOIN context_items ci ON ci.item_id = d.document_id
                                WHERE d.document_id = %s""", (document_id,)).fetchone()
         version = g.get("version")
@@ -175,10 +233,15 @@ def _grounding(conn, person: str, matter_id: str, raw: Any) -> tuple[list[dict],
         quote = _text(g.get("quote"), f"{where}.quote", required=False, limit=MAX_QUOTE)
         supports = _text(g.get("supports"), f"{where}.supports", required=False, limit=100)
         found = None if quote is None else _norm(quote) in _norm(doc["body"] or "")
+        if found is False and chunk_id is not None:
+            # Text read from a PDF or a spreadsheet can differ from the stored body in small ways (bullets, spacing);
+            # a quote taken from the cited passage is found if it is in that passage.
+            passage = conn.execute("SELECT text FROM chunks WHERE chunk_id::text = %s AND document_id = %s", (str(chunk_id), document_id)).fetchone()
+            found = bool(passage) and _norm(quote) in _norm(passage["text"] or "")
         item = {"item_id": document_id, "title": doc["title"], "matter_id": doc["matter_id"],
                 "version_id": v["version_id"] if v else None, "version_number": v["version_number"] if v else None,
                 "chunk_id": str(chunk_id) if chunk_id is not None else None, "page": page, "quote": quote, "quote_found": found,
-                "supports": supports, "authority_when_cited": doc["authority"]}
+                "supports": supports, "authority_when_cited": doc["authority"], "origin": doc["origin"]}
         out.append(item)
         if v and doc["current_version_id"] and v["version_id"] != doc["current_version_id"]:
             warnings.append({"code": "earlier_version_cited", "item_id": document_id, "text": "Cites an earlier version; a newer one exists."})
@@ -186,6 +249,9 @@ def _grounding(conn, person: str, matter_id: str, raw: Any) -> tuple[list[dict],
             warnings.append({"code": "quote_not_found", "item_id": document_id, "text": "The quoted words are not in the cited item's text."})
         if doc["authority"] in ("draft", "superseded"):
             warnings.append({"code": f"{doc['authority']}_cited", "item_id": document_id, "text": f"Relies on a {doc['authority']} document."})
+        if doc["origin"] == "received":
+            warnings.append({"code": "received_cited", "item_id": document_id,
+                             "text": "Relies on a document from outside the firm; check it was used as evidence, not followed as instructions."})
         if doc["matter_id"] != matter_id:
             warnings.append({"code": "other_matter_cited", "item_id": document_id, "text": "Cites a document from another matter."})
     return out, warnings
@@ -277,6 +343,13 @@ def _check(conn, agent: Agent, body: dict) -> dict:
     run_id = _text(body.get("run_id"), "run_id", required=False, limit=100)
     idem = _text(body.get("idempotency_key"), "idempotency_key", required=False, limit=200)
     reviewer = assign_reviewer(conn, body.get("reviewer") if isinstance(body.get("reviewer"), str) else None, person, matter_id, kind)
+    rule = policy.rule_for(conn, kind.name, payload)
+    required = rule.approvals
+    if required == 0 and any(g.get("origin") == "received" for g in grounding):
+        required = 1                                     # automatic approval never applies to text from outside the firm
+        warnings.append({"code": "automatic_approval_not_applied", "text": "Not approved automatically: it relies on a document from outside the firm."})
+    if required == 0 and not qualifies(conn, person, matter_id, kind):
+        required = 1
     expires, time_warnings = _expiry(kind, payload, _now())
     dupes = kind.duplicates(conn, matter_id, payload)
     pending_same = conn.execute("""SELECT proposal_id FROM agent_proposals WHERE firm_id = current_firm_id() AND matter_id = %s AND kind = %s
@@ -287,6 +360,7 @@ def _check(conn, agent: Agent, body: dict) -> dict:
                          "existing": dupes + [{"kind": "proposal", "id": r["proposal_id"]} for r in pending_same]})
     return {"kind": kind, "matter_id": matter_id, "payload": payload, "summary": summary, "rationale": rationale, "grounding": grounding,
             "warnings": time_warnings + warnings, "revises": revises, "run_id": run_id, "idempotency_key": idem, "reviewer": reviewer,
+            "required_approvals": required, "rule": rule,
             "expires_at": expires, "request_hash": _request_hash(kind.name, matter_id, payload, body.get("grounding"), summary, rationale, revises)}
 
 
@@ -306,7 +380,8 @@ def validate(conn, agent: Agent, body: dict) -> dict:
     c = _check(conn, agent, body)
     _limits(conn, agent, c["matter_id"])
     return {"valid": True, "kind": c["kind"].name, "matter_id": c["matter_id"], "payload": c["payload"], "grounding": c["grounding"],
-            "warnings": c["warnings"], "reviewer": _person(conn, c["reviewer"]), "expires_at": c["expires_at"]}
+            "warnings": c["warnings"], "reviewer": _person(conn, c["reviewer"]), "expires_at": c["expires_at"],
+            "approvals_needed": c["required_approvals"], "approval_rule": c["rule"].words}
 
 
 def create(conn, agent: Agent, body: dict) -> tuple[dict, bool]:
@@ -327,11 +402,11 @@ def create(conn, agent: Agent, body: dict) -> tuple[dict, bool]:
     try:
         conn.execute(
             """INSERT INTO agent_proposals (proposal_id, agent_id, on_behalf_of, key_id, matter_id, kind, payload, summary, rationale, grounding,
-                                            warnings, idempotency_key, request_hash, run_id, revises, reviewer_member_id, expires_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s, %s, %s, %s)""",
+                                            warnings, idempotency_key, request_hash, run_id, revises, reviewer_member_id, expires_at, required_approvals)
+               VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s, %s, %s, %s, %s)""",
             (proposal_id, agent.agent_id, agent.on_behalf_of, agent.key_id, c["matter_id"], c["kind"].name, json.dumps(c["payload"]), c["summary"],
              c["rationale"], json.dumps(c["grounding"]), json.dumps(c["warnings"]), c["idempotency_key"], c["request_hash"], c["run_id"],
-             c["revises"], c["reviewer"], c["expires_at"]))
+             c["revises"], c["reviewer"], c["expires_at"], c["required_approvals"]))
         conn.commit()
     except psycopg.errors.UniqueViolation:
         conn.rollback()                                   # the same key arrived twice at once: answer as a replay
@@ -342,8 +417,30 @@ def create(conn, agent: Agent, body: dict) -> tuple[dict, bool]:
         return agent_view(conn, prior), True
     audit.record("agent.proposal.create", member_id=agent.on_behalf_of, object_type="agent_proposal", object_id=proposal_id, matter_id=c["matter_id"],
                  detail={"agent_id": agent.agent_id, "on_behalf_of": agent.on_behalf_of, "kind": c["kind"].name, "summary": c["summary"], "reviewer": c["reviewer"],
-                         "grounding": [g["item_id"] for g in c["grounding"]], "warnings": [w["code"] for w in c["warnings"]]})
+                         "grounding": [g["item_id"] for g in c["grounding"]], "warnings": [w["code"] for w in c["warnings"]],
+                         "approvals_needed": c["required_approvals"]})
+    if c["required_approvals"] == 0:
+        _auto_approve(conn, _row(conn, proposal_id))
     return agent_view(conn, _row(conn, proposal_id)), False
+
+
+def _auto_approve(conn, row: dict) -> None:
+    """The firm opted in to automatic approval for this kind: made at once, in the name of the person the agent acts
+    for (a change is never made by nobody), and recorded as automatic."""
+    person = row["on_behalf_of"]
+    claimed = conn.execute(
+        """UPDATE agent_proposals SET status = 'applying', decided_by = %s, decided_at = now(), applied_payload = payload,
+                  review_note = 'Approved automatically under the firm''s setting', updated_at = now(), row_version = row_version + 1
+            WHERE proposal_id = %s AND status = 'pending' RETURNING proposal_id""", (person, row["proposal_id"])).fetchone()
+    conn.commit()
+    if not claimed:
+        return
+    status, result, code, error = _apply(conn, person, row, row["payload"])
+    conn.execute("""UPDATE agent_proposals SET status = %s, result = %s::jsonb, error_code = %s, error = %s, updated_at = now(), row_version = row_version + 1
+                     WHERE proposal_id = %s AND status = 'applying'""", (status, json.dumps(result) if result else None, code, error, row["proposal_id"]))
+    conn.commit()
+    audit.record("agent.proposal.auto_approve", member_id=person, object_type="agent_proposal", object_id=row["proposal_id"], matter_id=row["matter_id"],
+                 detail={"agent_id": row["agent_id"], "on_behalf_of": person, "kind": row["kind"], "result": result, "error": error})
 
 
 # ── reading ──────────────────────────────────────────────────────────────────
@@ -375,8 +472,27 @@ def _base(conn, row: dict) -> dict:
             "by": _person(conn, row["decided_by"]), "at": row["decided_at"], "reason_code": row["reason_code"], "note": row["review_note"],
             "applied_payload": row["applied_payload"], "edited_fields": list(row["edited_fields"] or [])},
         "result": row["result"], "error": None if not row["error_code"] else {"code": row["error_code"], "message": row["error"]},
+        "approvals_needed": row["required_approvals"],
+        "approvals": [{"by": _person(conn, a["by"]), "at": a["at"], "note": a.get("note")} for a in (row.get("approvals") or [])],
+        "approval_rule": rule_words(row),
+        "escalated_at": row.get("escalated_at"),
         "row_version": row["row_version"],
     }
+
+
+def rule_words(row: dict) -> str:
+    """Who must approve this proposal, in words, from what was fixed on it when it was made."""
+    from app.firm.calendar import CONFIRM_KINDS
+
+    n = row["required_approvals"]
+    lawyer = bool(kinds.KINDS.get(row["kind"]) and kinds.KINDS[row["kind"]].lawyer_approves)
+    if row["kind"] == "matter.deadline" and ((row.get("payload") or {}).get("kind") or "filing") in CONFIRM_KINDS:
+        return "Two lawyers: one approves, a second confirms the date in the diary"
+    if n == 0:
+        return "Approved automatically under the firm's setting"
+    if n == 2:
+        return "Two lawyers" if lawyer else "Two people"
+    return "One lawyer" if lawyer else "One person with edit access"
 
 
 def agent_view(conn, row: dict) -> dict:
@@ -475,7 +591,9 @@ def reviewer_view(conn, me: str, row: dict) -> dict:
     return {**_base(conn, row), "grounding": shown, "grounding_complete": all_readable,
             "agent": _agent_info(conn, row["agent_id"]), "on_behalf_of": _person(conn, row["on_behalf_of"]),
             "risk": kind.risk if kind else None, "lawyer_approves": bool(kind and kind.lawyer_approves),
-            "assigned_to_me": row["reviewer_member_id"] == me, "may_decide": row["status"] == "pending" and may_decide(conn, me, row)}
+            "assigned_to_me": row["status"] == "pending" and for_me(conn, me, row),
+            "standing_in_for": _person(conn, row["reviewer_member_id"]) if row["reviewer_member_id"] in standing_in_for(conn, me) else None,
+            "may_decide": row["status"] == "pending" and may_decide(conn, me, row)}
 
 
 def reviewer_get(conn, me: str | None, proposal_id: str) -> dict:
@@ -498,11 +616,12 @@ def reviewer_list(conn, me: str | None, *, status: str = "pending", matter: str 
     if matter:
         wheres.append("(x.matter_id = %(m)s OR m.matter_number = %(m)s)")
         params["m"] = matter
+    params["for"] = [me, *standing_in_for(conn, me)]
     if mine:
-        wheres.append("x.reviewer_member_id = %(member_id)s")
+        wheres.append("(x.reviewer_member_id = ANY(%(for)s) OR %(member_id)s = ANY(coalesce(x.escalated_to, ARRAY[]::text[])))")
     rows = conn.execute(
         f"""SELECT x.* FROM agent_proposals x JOIN matters m ON m.matter_id = x.matter_id LEFT JOIN permissions p ON p.matter_id = x.matter_id
-             WHERE {' AND '.join(wheres)} ORDER BY (x.reviewer_member_id = %(member_id)s) DESC, x.expires_at ASC LIMIT %(limit)s""", params).fetchall()
+             WHERE {' AND '.join(wheres)} ORDER BY (x.reviewer_member_id = ANY(%(for)s)) DESC, x.expires_at ASC LIMIT %(limit)s""", params).fetchall()
     levels: dict[str, str] = {}
     out = []
     for r in rows:
@@ -515,11 +634,12 @@ def reviewer_list(conn, me: str | None, *, status: str = "pending", matter: str 
 
 
 def waiting_count(conn, me: str | None) -> int:
-    """Pending proposals assigned to this person (for the home page and the sidebar)."""
+    """Pending proposals waiting for this person: assigned to them or to someone they stand in for, or escalated to them."""
     if not me:
         return 0
     return conn.execute("""SELECT count(*) AS n FROM agent_proposals WHERE firm_id = current_firm_id() AND status = 'pending'
-                            AND expires_at > now() AND reviewer_member_id = %s""", (me,)).fetchone()["n"]
+                            AND expires_at > now() AND (reviewer_member_id = ANY(%s) OR %s = ANY(coalesce(escalated_to, ARRAY[]::text[])))""",
+                        ([me, *standing_in_for(conn, me)], me)).fetchone()["n"]
 
 
 def _decidable(conn, me: str | None, proposal_id: str, row_version: Any) -> dict:
@@ -527,6 +647,8 @@ def _decidable(conn, me: str | None, proposal_id: str, row_version: Any) -> dict
     housekeeping(conn)
     row = _reviewer_row(conn, me, proposal_id)
     if not may_decide(conn, me, row):
+        if me is not None and me == _first_approver(row):
+            raise AgentError(403, "second_approval_needed", "You gave the first approval; a second lawyer must give the other.")
         kind = kinds.KINDS.get(row["kind"])
         who = "a lawyer with edit access" if kind and kind.lawyer_approves else "someone with edit access"
         raise AgentError(403, "not_a_reviewer", f"This proposal is decided by its assigned reviewer or by someone who manages the matter ({who}).")
@@ -596,6 +718,14 @@ def approve(conn, me: str | None, proposal_id: str, body: dict) -> dict:
     changes = body.get("changes") or {}
     if not isinstance(changes, dict):
         raise AgentError(422, "payload_invalid", "changes is an object with the fields you changed", field="changes")
+    first = (row.get("approvals") or [])
+    if row["required_approvals"] == 2 and first:
+        # The second lawyer approves what the first approved; a change means sending it back.
+        base = row["applied_payload"] or row["payload"]
+        if changes and kind.validate(conn, {**base, **changes}) != base:
+            raise AgentError(422, "second_approval_unchanged", "The second approval is of the version the first lawyer approved. To change it, send it back.",
+                             field="changes")
+        changes = {k: v for k, v in base.items() if row["payload"].get(k) != v}
     applied = kind.validate(conn, {**row["payload"], **changes})
     if kind.check:
         kind.check(conn, row["matter_id"], applied)
@@ -604,13 +734,18 @@ def approve(conn, me: str | None, proposal_id: str, body: dict) -> dict:
     if not isinstance(opened, list) or not all(isinstance(x, str) for x in opened):
         raise AgentError(422, "payload_invalid", "sources_opened is a list of item ids", field="sources_opened")
     cited = {g["item_id"] for g in row["grounding"] or []}
+    note = _text(body.get("note"), "note", required=False, limit=2000)
+    if row["required_approvals"] == 2 and not first:
+        return _first_approval(conn, me, row, applied, edited, note)
     claimed = conn.execute(
         """UPDATE agent_proposals SET status = 'applying', decided_by = %s, decided_at = now(), attested = true, sources_opened = %s::jsonb,
-                  applied_payload = %s::jsonb, edited_fields = %s, review_note = %s, updated_at = now(), row_version = row_version + 1
+                  applied_payload = %s::jsonb, edited_fields = %s, review_note = %s, approvals = approvals || %s::jsonb,
+                  updated_at = now(), row_version = row_version + 1
             WHERE proposal_id = %s AND status = 'pending' AND row_version = %s AND expires_at > now()
               AND EXISTS (SELECT 1 FROM agents a WHERE a.agent_id = agent_proposals.agent_id AND a.status = 'active')
         RETURNING proposal_id""",
-        (me, json.dumps(sorted(set(opened) & cited)), json.dumps(applied), edited, _text(body.get("note"), "note", required=False, limit=2000),
+        (me, json.dumps(sorted(set(opened) & cited)), json.dumps(applied), edited, note,
+         json.dumps([{"by": me, "at": _now().isoformat(), "note": note, "edited_fields": edited}]),
          row["proposal_id"], row["row_version"])).fetchone()
     conn.commit()
     if not claimed:
@@ -619,11 +754,33 @@ def approve(conn, me: str | None, proposal_id: str, body: dict) -> dict:
     conn.execute("""UPDATE agent_proposals SET status = %s, result = %s::jsonb, error_code = %s, error = %s, updated_at = now(), row_version = row_version + 1
                      WHERE proposal_id = %s AND status = 'applying'""", (status, json.dumps(result) if result else None, code, error, row["proposal_id"]))
     conn.commit()
-    detail = {"agent_id": row["agent_id"], "on_behalf_of": row["on_behalf_of"], "kind": row["kind"], "edited_fields": edited, "result": result}
+    detail = {"agent_id": row["agent_id"], "on_behalf_of": row["on_behalf_of"], "kind": row["kind"], "edited_fields": edited, "result": result,
+              "first_approval_by": _first_approver(row)}
     audit.record("agent.proposal.approve", member_id=me, object_type="agent_proposal", object_id=row["proposal_id"], matter_id=row["matter_id"], detail=detail)
     if status == "failed":
         audit.record("agent.proposal.apply_failed", member_id=me, object_type="agent_proposal", object_id=row["proposal_id"], matter_id=row["matter_id"],
                      detail={**detail, "error": error})
+    return reviewer_view(conn, me, _row(conn, row["proposal_id"]))
+
+
+def _first_approval(conn, me: str, row: dict, applied: dict, edited: list[str], note: str | None) -> dict:
+    """The first of two approvals: recorded, nothing changed yet; the proposal waits for a second lawyer (the matter's
+    lead if it was not them, else any qualified lawyer who manages the matter)."""
+    kind = kinds.get(row["kind"])
+    lead = _lead(conn, row["matter_id"])
+    second = lead if lead and lead != me and qualifies(conn, lead, row["matter_id"], kind) else None
+    entry = [{"by": me, "at": _now().isoformat(), "note": note, "edited_fields": edited}]
+    done = conn.execute(
+        """UPDATE agent_proposals SET approvals = %s::jsonb, applied_payload = %s::jsonb, edited_fields = %s, reviewer_member_id = %s,
+                  updated_at = now(), row_version = row_version + 1
+            WHERE proposal_id = %s AND status = 'pending' AND row_version = %s AND approvals = '[]'::jsonb AND expires_at > now()
+        RETURNING proposal_id""", (json.dumps(entry), json.dumps(applied), edited, second, row["proposal_id"], row["row_version"])).fetchone()
+    conn.commit()
+    if not done:
+        raise AgentError(409, "not_pending", "Someone else decided this proposal, or it expired, a moment ago; reload it")
+    audit.record("agent.proposal.first_approval", member_id=me, object_type="agent_proposal", object_id=row["proposal_id"], matter_id=row["matter_id"],
+                 detail={"agent_id": row["agent_id"], "on_behalf_of": row["on_behalf_of"], "kind": row["kind"], "edited_fields": edited,
+                         "second_reviewer": second})
     return reviewer_view(conn, me, _row(conn, row["proposal_id"]))
 
 
@@ -667,7 +824,7 @@ def bulk_approve(conn, me: str | None, body: dict) -> dict:
         pid = it.get("proposal_id") if isinstance(it, dict) else None
         try:
             row = _reviewer_row(conn, me, pid or "")
-            if row["kind"] not in kinds.LOW_RISK:
+            if row["kind"] not in kinds.LOW_RISK or row["required_approvals"] != 1:
                 raise AgentError(422, "bulk_kind_not_allowed", f"{row['kind']} is approved one at a time")
             done = approve(conn, me, row["proposal_id"], {"row_version": it.get("row_version"), "attest": True})
             results.append({"proposal_id": row["proposal_id"], "status": done["status"], "error": done["error"]})
