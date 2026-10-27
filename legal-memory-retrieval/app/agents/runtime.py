@@ -89,6 +89,37 @@ def allows_matter(conn, matter_id: str | None) -> bool:
     return bool(row and row["agents_allowed"])
 
 
+# ── the release gate (plan 35 A1): no agent route on a login that ignores row-level security ──────────────────
+
+_ISOLATED: bool | None = None
+OWNER_LOGIN = ("Agent routes are off: this server is connected to the database as a login that ignores row-level "
+               "security (the owner), so one firm's records could reach another's agents. Set APP_DATABASE_URL and "
+               "AUTH_DATABASE_URL (scripts/provision_roles.py).")
+
+
+def request_login_isolated() -> bool:
+    """Whether the request login is held to row-level security: not a superuser, not BYPASSRLS, and not (a member of)
+    the owner of the agent tables. Asked once per process; a server's login does not change while it runs."""
+    global _ISOLATED
+    if _ISOLATED is None:
+        from app.db.connection import connect
+
+        with connect() as conn:
+            row = conn.execute(
+                """SELECT r.rolsuper OR r.rolbypassrls OR pg_has_role(current_user, c.relowner, 'MEMBER') AS bypass
+                     FROM pg_roles r, pg_class c WHERE r.rolname = current_user AND c.relname = 'agent_proposals'""").fetchone()
+        _ISOLATED = bool(row) and not row["bypass"]
+    return _ISOLATED
+
+
+async def require_isolated() -> None:
+    """Router dependency for /api/agent, /api/agents and /api/approvals: refuse on an owner-login server (503)."""
+    from starlette.concurrency import run_in_threadpool
+
+    if not await run_in_threadpool(request_login_isolated):
+        raise http(AgentError(503, "owner_login", OWNER_LOGIN))
+
+
 def load(conn, key_id: str | None, member_id: str | None) -> Bounds:
     """The bounds for a request made with ``key_id`` (None: a person's own session)."""
     if not key_id:
@@ -122,7 +153,10 @@ async def bind(request: Request, member_id: str | None = Depends(resolve_member)
             return load(conn, key_id, member_id)
 
     try:
-        _bounds.set(await run_in_threadpool(_load))
+        bounds = await run_in_threadpool(_load)
+        if bounds.agent is not None and not await run_in_threadpool(request_login_isolated):
+            raise AgentError(503, "owner_login", OWNER_LOGIN)
+        _bounds.set(bounds)
     except AgentError as exc:
         raise http(exc) from exc
 

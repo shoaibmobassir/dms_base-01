@@ -230,9 +230,10 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     # The agent protocol (plan 34): agents propose, people approve.
     from app.api.routers import agent_review, agent_runtime as agent_runtime_routes
 
-    mount("agent", agent_runtime_routes.router, listed=False, extra=agent_bounds)
-    mount("agents", agent_review.agents_router)
-    mount("approvals", agent_review.approvals_router)
+    isolated = [Depends(agent_runtime.require_isolated)]      # plan 35 A1: never on a login that ignores RLS
+    mount("agent", agent_runtime_routes.router, listed=False, extra=agent_bounds + isolated)
+    mount("agents", agent_review.agents_router, extra=isolated)
+    mount("approvals", agent_review.approvals_router, extra=isolated)
     from app.auth import public_firm
 
     # The link names its firm; it is looked up first, so the handlers read that firm's rows only.

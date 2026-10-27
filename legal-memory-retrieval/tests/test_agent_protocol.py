@@ -746,3 +746,50 @@ def test_a_matter_manager_closes_the_matter_to_agents_with_a_reason_and_waiting_
     finally:
         r = client.put(f"/api/agents/matters/{mid}", json={"allowed": True}, headers=as_member(ag["lead"]))
         assert r.status_code == 200 and r.json()["agents_allowed"] is True
+
+
+# ── plan 35: development sign-in reads a key that is sent; no agent routes on the owner login ──────────────
+
+def test_with_sign_in_off_a_sent_key_is_checked_exactly_as_in_production(ag, client):
+    assert settings.auth_enabled is False
+    plain = TestClient(app)                                                       # no X-Member-Id at all
+    key = ag["secrets"]["member"]
+    m = plain.get("/api/agent/manifest", headers={"X-Api-Key": key})
+    assert m.status_code == 200 and m.json()["acting_as"]["member_id"] == ag["member"]
+    assert plain.get("/api/matters", headers={"X-Api-Key": key}).status_code == 403          # scope still applies
+    assert plain.get("/api/agent/manifest", headers={"Authorization": f"Bearer {key}"}).status_code == 200
+    same = plain.get("/api/agent/manifest", headers={"X-Api-Key": key, "X-Member-Id": ag["member"]})
+    assert same.status_code == 200
+    other = plain.get("/api/agent/manifest", headers={"X-Api-Key": key, "X-Member-Id": ag["lead"]})
+    assert other.status_code == 403                                                          # two different people
+    assert plain.get("/api/agent/manifest", headers={"X-Api-Key": "prc_not_a_real_key"}).status_code == 401
+    # no key: the development header works as before
+    assert client.get("/api/agents", headers=as_member(ag["member"])).status_code == 200
+
+
+def test_with_sign_in_off_a_revoked_agent_key_stops(ag, client):
+    made = ag["connect_for"](ag["agent"]["agent_id"], ag["reader"])
+    plain = TestClient(app)
+    assert plain.get("/api/agent/manifest", headers={"X-Api-Key": made["secret"]}).status_code == 200
+    assert client.delete(f"/api/keys/{made['key_id']}", headers=as_member(ag["reader"])).status_code in (200, 204)
+    assert plain.get("/api/agent/manifest", headers={"X-Api-Key": made["secret"]}).status_code == 401
+
+
+def test_agent_routes_refuse_a_server_on_the_owner_login(ag, client, monkeypatch):
+    from app.agents import runtime
+
+    monkeypatch.setattr(runtime, "_ISOLATED", False)
+    for r in (_as_agent(ag["secrets"]["member"], "GET", "/api/agent/manifest"),
+              client.get("/api/approvals", headers=as_member(ag["member"])),
+              client.get("/api/agents", headers=as_member(ADMIN)),
+              _as_agent(ag["secrets"]["member"], "POST", "/api/context/search", json={"query": "quarrymaster"})):
+        assert r.status_code == 503 and _code(r) == "owner_login", r.text
+    # a person's own search is not an agent's and still works
+    assert client.post("/api/context/search", json={"query": "quarrymaster"}, headers=as_member(ag["member"])).status_code == 200
+
+
+def test_the_request_login_used_by_the_tests_is_held_to_row_level_security():
+    from app.agents import runtime
+
+    runtime._ISOLATED = None
+    assert runtime.request_login_isolated() is (bool(settings.app_database_url))

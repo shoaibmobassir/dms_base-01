@@ -145,29 +145,69 @@ Priority: **G** = gate before any firm gets agent keys; **1–3** = order after 
 
 ---
 
-## 4. Build order
+## 4. Build order (as decided by the owner, 28 Oct 2026)
 
-| Phase | Items | Done when |
+**A — before any firm gets an agent key**
+1. Close the cross-firm leak (29c N1): agent routes refuse an owner-login server; a CI test seeds a second firm and asks
+   every read route.
+2. R1, then the Approvals browser test (read, edit, check, confirm, send back, bulk; Approve disabled until attested).
+3. A short builder page with five rules (manifest first; propose, never write; idempotency key; event cursor; a suspended
+   agent stops at once).
+
+**B — before real matters use it**
+1. Risk levels as in R2.
+2. Passage origin `firm` / `received` / `public`, and a flag for text that reads like instructions to an AI; the reference
+   agent plans from the lawyer's request, document text cannot add an action.
+3. Notifications; escalation at half the proposal's time and 48 hours before a deadline proposal expires; an out-of-office
+   stand-in qualified for that kind. (Two-lawyer review does not work until the second lawyer is told.)
+4. Measure the reference agents on the lab firm: grounding, citation correctness, edit rate, pass rate over five repeats,
+   and our own poisoned-document set (written by us, not imported). Publish the numbers; check each benchmark's licence
+   before adopting its tasks.
+
+**C — standards, in this order**: problem-details errors and the `Idempotency-Key` header → provenance export per
+approval (ABA 512 / EU AI Act Art. 14 supervision record) → daily cap per agent → MCP tool labels and proposals as
+long-running tasks → OAuth resource server (R3) → webhook signatures (R4) → tracing spans (after the SDK licence is
+recorded).
+
+**D — after A–C**: the authoritative-version ranker first (only after a judged set and a baseline number in the changelog)
+→ client-email drafts and redlines once the mail store is on this branch (an agent may store a draft, never send) →
+SharePoint resuming from a saved cursor (mirrored permissions only narrow) → agent-to-agent last, once a second agent
+exists (proposal states are named so they map onto A2A later).
+
+Each phase: design note → hostile review → build → tests → live HTTP and browser check → log line.
+
+## 5. Decisions (owner, 28 Oct 2026)
+
+**R1 — Yes.** With sign-in off, a key that is actually sent is resolved by the production key path (hash, expiry,
+revocation, scope, the agent switch-off). No key: today's `X-Member-Id` behaviour. Both sent naming different people:
+refused. The loopback limit stays; `AUTH_ENABLED=true` is untouched. The browser test server stays on localhost without
+the any-host flag.
+
+**R2 — Risk levels.**
+
+| Kind | Default | A firm may change it to |
 |---|---|---|
-| **A — gate** (first) | O1, O2 | cross-firm test green on all GET routes; Approvals e2e green; agent routes refuse an owner-login server |
-| **B — safe at scale** | O3, O4, O5, O6 | notifications + delegation; firm risk tiers; origin/instruction cautions; agent eval numbers published |
-| **C — standards** | O7, O8, O9, O10, O12 | problem+json, Idempotency-Key header, Standard Webhooks, MCP annotations + Tasks + OAuth, act/sub tokens, PROV export, OTel spans |
-| **D — more work, more sources** | O11, O13, O14, O15, O16 | authority ranker with a judged set; email draft + redline kinds; SharePoint; A2A; builder guide |
+| Note, chronology entry | One reviewer | Automatic, by an audited opt-in |
+| Draft Word file that stays in the matter as a Draft | One lawyer | Two lawyers |
+| Court deadline | Two lawyers, locked | Cannot be lowered |
+| Other deadlines | Two lawyers | One lawyer, never automatic |
+| Anything that would leave the firm (later: client email, a filing) | Two lawyers, locked | Cannot be lowered |
 
-Each phase follows plan 34's method: design note → goldfish review → build → tests → live HTTP + browser check → log.
+The second lawyer on a court deadline is the confirmation the diary already requires. Automatic approval, where a firm
+opted in, never applies when a cited passage came from outside the firm. Internal drafts stay at one lawyer: two on every
+first draft is the rubber-stamping the research warns about.
 
----
+**R3 — Precentis becomes an OAuth resource server in phase C, not a full sign-in server.** Browser sign-in stays with the
+firm's identity provider; MCP clients use it. Precentis issues short-lived tokens with subject = lawyer and actor = agent
+(RFC 8693). Clients are registered in advance; open self-registration stays off. Headless agents keep scoped keys
+(suspend, expiry). The IETF "on behalf of" draft waits until it is a finished standard.
 
-## 5. Decisions for the owner
+**R4 — Yes: both signatures for one released version, then only the standard.** `X-Precentis-Signature` stays beside
+`webhook-id`, `webhook-timestamp`, `webhook-signature`; receivers reject timestamps older than five minutes and repeated
+delivery ids; rotation uses the standard's multi-signature form; implemented in the existing sender, no signing library;
+the agent feed stays pull-only. Phase C.
 
-| Id | Question | Recommendation |
-|---|---|---|
-| R1 | Dev sign-in honours an API key when sent (for O2) | Yes — a key is stronger than the dev header; production unchanged |
-| R2 | Default tiers (O4) | notes/chronology single; deadlines and drafts **dual** (two lawyers); no auto anywhere by default |
-| R3 | Become an OAuth authorisation server for MCP (O8/O9) | Yes, in phase C; keep keys for headless agents |
-| R4 | Adopt Standard Webhooks signing (O7) | Yes, with a transition period carrying both signatures |
-
----
+**Citation file:** none until the owner names authors and a licence; the paragraph in §7 is the public line.
 
 ## 6. How Precentis cites what it adopts
 
@@ -189,6 +229,15 @@ decided (owner decision; not assumed here).
 ## 8. Log
 
 - 2026-10-27 — research done (36 sources below); open items mapped to fixes; build order and decisions drafted.
+- 2026-10-28 — owner decided R1–R4 and the order (§4, §5).
+- 2026-10-28 — phase A built. A1: agent routes (and agent keys on context/MCP) answer 503 `owner_login` on a server whose
+  request login ignores RLS (`app.agents.runtime.request_login_isolated`); `tests/test_cross_firm_routes.py` has the second
+  firm's admin ask every GET route (with this firm's ids where a route takes one) and scans for this firm's ids and names.
+  The sweep found two real faults, both fixed: a new firm inherited the template firm's seeded **court names** (now a
+  firm-own list, `app/firms.py` FIRM_OWN_LISTS), and `/api/system/ready` reported "not ready" on every RLS server (the app
+  login could not read `schema_migrations`; migration 20261028a). A2 (R1): `app/auth/deps.py` `_member_from_key` is shared
+  by production and development sign-in; tests for sent key, bearer key, scope, revoked key, mismatched header.
+  `e2e/mvp-approvals.spec.ts` passes in Chrome. A3: `docs/agents/README.md`.
 
 ## 9. References
 
