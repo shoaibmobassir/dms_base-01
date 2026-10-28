@@ -469,7 +469,7 @@ Other sources consulted (ideas and requirements only; no code taken from any of 
 - Beurer-Kellner et al., "Design Patterns for Securing LLM Agents against Prompt Injections" (arXiv:2506.08837) and Debenedetti et al., "Defeating Prompt Injections by Design" (CaMeL, arXiv:2503.18813) — the idea that untrusted text must never choose an agent's actions; we implement it as a closed list of actions, human approval, origin labels and an instruction-like flag of our own wording.
 - AWS Well-Architected Agentic AI Lens and public writing on approval fatigue — risk-tiered approval; our tiers are the owner's decision R2.
 - Yao et al., τ-bench (arXiv:2406.12045) — the pass^k reliability measure, applied by us to proposals. No τ-bench tasks or code used.
-- RFC 8693 (OAuth 2.0 Token Exchange) — subject/actor separation; our agent keys bind (agent, person) in our own tables. Token issuance is planned, not built.
+- RFC 8693 (OAuth 2.0 Token Exchange) — subject/actor separation; our agent keys bind (agent, person) in our own tables. Token issuance was built in phase C (see the plan 35 phase C entry below).
 - Harvey LAB firm-knowledge data (MIT) — the lab firm the agent is measured on (plan 29b), unchanged.
 - The poisoned filings in `evals/agents/poisoned/` are written by us.
 Requirement (technology-independent): an AI agent may read a firm's work only as the lawyer it acts for and may change

@@ -207,6 +207,19 @@ firm's identity provider; MCP clients use it. Precentis issues short-lived token
 delivery ids; rotation uses the standard's multi-signature form; implemented in the existing sender, no signing library;
 the agent feed stays pull-only. Phase C.
 
+**R5 — A desktop-client door, as its own reviewed step (owner, 28 Oct 2026).** Off-the-shelf desktop clients (Claude
+Desktop, Cursor and the like) only know authorization code + PKCE, so Precentis adds a redirect broker — a second way to
+mint the token already issued by token exchange; the firm's identity provider stays the sign-in server. Rules:
+Precentis never asks for a password and never creates an account (the browser goes to the firm's IdP and back);
+clients stay registered in advance, no self-registration endpoint; a completed sign-in does not create permission — the
+per-lawyer Allow grant is required, and without it the redirect stops on a page saying so and no code is issued; PKCE
+S256 only; exact redirect match, loopback addresses allowed, custom URL schemes not; the code lives at most 60 seconds,
+works once, and is bound to client, redirect, PKCE challenge and lawyer; the code exchange issues the same 15-minute
+token; this grant (only) also gets a refresh token — stored hashed, rotated on every use, reuse of an old one revokes
+the whole chain, absolute life 12 hours (the browser session length), killed at once by withdrawing Allow, revoking the
+client, suspending the agent or deactivating the lawyer. The token-exchange grant gets no refresh token. Needs its own
+design note and hostile review (open redirects, code mix-up). Until it exists, discovery advertises token exchange only.
+
 **Citation file:** none until the owner names authors and a licence; the paragraph in §7 is the public line.
 
 ## 6. How Precentis cites what it adopts
@@ -281,6 +294,25 @@ decided (owner decision; not assumed here).
   (the lawyer's "Allow" toggle lives in Settings → Security, which is hidden with sign-in off — checked by API only).
   Open: authorisation-code front door for desktop MCP clients (owner call), webhook secrets at rest, old signature
   header removal next release, expired-token clean-up.
+
+## 10. Follow-up tracker (kept current; newest decisions first)
+
+Status: **open** / **done** (with commit). Every item here was named in a review, a phase log or an owner decision.
+
+| # | Item | Source | When / gate | Status |
+|---|---|---|---|---|
+| F1 | Desktop-client door: authorization code + PKCE redirect broker with refresh tokens, under R5 | owner R5 | Own step: design note → hostile review → build → tests → live and browser check | open |
+| F2 | One signed-in browser pass of Settings → Allow / Stop: Allow, see a token issue, Withdraw, see the next exchange refused and the live token die | phase C check gap | **Before any real firm sets `FEATURE_AGENT_OAUTH`** | open |
+| F3 | Encrypt webhook endpoint secrets (and `previous_secret`) at rest with the key vault; data migration of existing rows | security review S10 | **Before a firm points a webhook at the internet**; outranks F5 | open |
+| F4 | Drop `X-Precentis-Signature`: set `WEBHOOKS_LEGACY_SIGNATURE=false`, then remove the header code | owner R4 | The release after phase C | open |
+| F5 | Daily sweep deleting expired `kind='oauth'` rows from `api_keys` (hidden, short-lived, accumulate) | phase C as-built | Next maintenance pass; not a correctness bug | open |
+| F6 | Correct the plan 34–35 entry in `docs/legal/IP_ORIGIN_RECORD.md` ("token issuance is planned, not built") | owner | Next edit of that file | done (this commit) |
+| F7 | Apply migration `20261028c` to the shared database | phase C | Only on purpose, with the owner's go-ahead; shared DB stays without it until then | open |
+| F8 | Phase D: authority ranker (judged set + baseline first) → email drafts/redlines once the mail store is on the branch → SharePoint from a saved cursor → A2A | §4 | After F2/F3 are scheduled | open |
+| F9 | Edit rate of the reference agent (needs lawyers' decisions on the lab firm) | phase B eval | When lawyers decide the lab proposals | open |
+| F10 | The quiet poisoned note (06) still reaches one proposal with a received warning; detector deliberately not tuned to it | phase B eval | Revisit with a held-out set, never by tuning to 06 | open |
+| F11 | OTel GenAI/MCP conventions are "development" status; re-check span names when they stabilise | phase C | On each OTel semconv release | open |
+| F12 | Pushes: phases A–C on `precentis/mvp-v1` at 0ffad68 | owner | 28 Oct 2026 | done |
 
 ## 9. References
 
