@@ -20,6 +20,7 @@ PUBLIC = {
     "/api/auth/": "creates the identity; session, logout and revocation check the caller themselves",
     "/api/shared/": "the link's long random address is the credential",
     "/api/share/": "the link's long random address is the credential",
+    "/api/oauth/": "an agent's OAuth client authenticates itself with its id and secret (RFC 6749 §2.3.1), checked first (plan 35 C5)",
     "/api/calendar-feed/": "the feed token is the credential",
 }
 HTTP = ("get", "post", "put", "patch", "delete")

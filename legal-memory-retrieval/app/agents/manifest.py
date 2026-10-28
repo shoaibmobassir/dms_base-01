@@ -6,6 +6,7 @@ sources), the firm's own vocabularies it will need to fill a payload, the limits
 from __future__ import annotations
 
 from app.agents import PROTOCOL, kinds, proposals
+from app.agents import runtime as agent_runtime
 from app.agents.runtime import Agent
 
 NEVER = ("delete anything", "change who can see a matter or a document, or any wall", "send anything outside the firm",
@@ -40,11 +41,18 @@ def build(conn, agent: Agent) -> dict:
                            "chunk_id": "a passage id from search evidence", "page": "page number", "quote": f"at most {proposals.MAX_QUOTE} characters, checked against the text",
                            "supports": "which payload field this source supports, e.g. due_date"},
         "limits": {"pending_per_matter": proposals.MAX_PENDING_PER_MATTER, "pending_total": proposals.MAX_PENDING, "grounding_items": proposals.MAX_GROUNDING,
-                   "expires_after_days": proposals.TTL_DAYS},
+                   "expires_after_days": proposals.TTL_DAYS, "daily_calls": agent.daily_calls, "daily_proposals": agent.daily_proposals,
+                   "daily_proposals_per_person": agent.daily_proposals_per_person, "day_resets": "00:00 UTC"},
+        "usage_today": agent_runtime.usage_today(conn, agent),
+        "conventions": {"errors": "precentis.agent/1 body {detail: {code, message, field?, retry_after?}}; send Accept: application/problem+json "
+                                  "for RFC 9457 problem documents (codes: GET /api/agent/problems)",
+                        "idempotency": "idempotency_key in the body, or the Idempotency-Key header (draft-ietf-httpapi-idempotency-key-header)",
+                        "provenance": "a person reads GET /api/approvals/{id}/provenance (W3C PROV-JSON, or format=html)"},
         "never": list(NEVER),
         "endpoints": {"read": "/api/context/*", "propose": "POST /api/agent/proposals", "validate": "POST /api/agent/proposals/validate",
                       "proposals": "GET /api/agent/proposals[/{id}]", "withdraw": "POST /api/agent/proposals/{id}/withdraw",
-                      "events": "GET /api/agent/events?after=", "workspace": "GET /api/agent/matters/{matter}/workspace", "feedback": "GET /api/agent/feedback"},
+                      "events": "GET /api/agent/events?after=", "workspace": "GET /api/agent/matters/{matter}/workspace", "feedback": "GET /api/agent/feedback",
+                      "problems": "GET /api/agent/problems"},
     }
 
 

@@ -77,9 +77,10 @@ def delete_webhook(endpoint_id: str, member_id: str | None = Depends(resolve_mem
 
 
 @router.post("/webhooks/{endpoint_id}/secret")
-def post_webhook_secret(endpoint_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
-    """Replace the signing secret. The old one stops working at once."""
-    return _run(webhooks.replace_secret, member_id, endpoint_id)
+def post_webhook_secret(endpoint_id: str, overlap: bool = Query(default=True), member_id: str | None = Depends(resolve_member)) -> dict:
+    """Replace the signing secret. By default the old one still signs beside the new for 24 hours while the receiver
+    switches; ``overlap=false`` (a leaked secret) stops it at once."""
+    return _run(webhooks.replace_secret, member_id, endpoint_id, overlap=overlap)
 
 
 @router.post("/webhooks/{endpoint_id}/test")

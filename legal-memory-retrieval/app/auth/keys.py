@@ -118,13 +118,13 @@ def _expiry(days: int | None) -> datetime | None:
 
 
 def _insert(conn, *, member_id: str, label: str, kind: str, scopes: list[str], expires_at: datetime | None,
-            created_by: str | None, agent_id: str | None = None) -> dict[str, Any]:
+            created_by: str | None, agent_id: str | None = None, oauth_client_id: str | None = None) -> dict[str, Any]:
     secret = f"prc_{secrets.token_urlsafe(32)}"
     key_id = "KEY-" + secrets.token_hex(6).upper()
     conn.execute(
-        """INSERT INTO api_keys (key_id, member_id, key_hash, label, kind, scopes, prefix, expires_at, created_by, agent_id)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (key_id, member_id, _sha(secret), label, kind, scopes, secret[:10], expires_at, created_by, agent_id))
+        """INSERT INTO api_keys (key_id, member_id, key_hash, label, kind, scopes, prefix, expires_at, created_by, agent_id, oauth_client_id)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (key_id, member_id, _sha(secret), label, kind, scopes, secret[:10], expires_at, created_by, agent_id, oauth_client_id))
     return {"key_id": key_id, "secret": secret, "label": label, "kind": kind, "scopes": scopes, "prefix": secret[:10],
             "expires_at": expires_at, "member_id": member_id, "agent_id": agent_id}
 
@@ -206,6 +206,9 @@ def rotate(conn, actor: str | None, key_id: str) -> dict[str, Any]:
     if row is None or row["revoked_at"] is not None:
         raise KeyError_(404, "Key not found")
     _may_manage(conn, actor, row)
+    if row.get("kind") == "oauth":
+        # A token from the OAuth exchange is short-lived and tied to its client; a new one comes from the exchange (plan 35 §R S5).
+        raise KeyError_(409, "A token issued to an agent's OAuth client cannot be rotated; revoke it, and the client asks for a new one")
     conn.execute("UPDATE api_keys SET revoked_at = now(), revoked_by = %s WHERE key_id = %s", (actor, key_id))
     made = _insert(conn, member_id=row["member_id"], label=row["label"], kind=row["kind"], scopes=list(row["scopes"]),
                    expires_at=row["expires_at"], created_by=actor, agent_id=row.get("agent_id"))
@@ -231,7 +234,8 @@ def list_keys(conn, actor: str | None, *, everyone: bool = False, include_revoke
     if everyone:
         _access().require_permission(conn, actor, "apikeys.manage")
     # Filtered by firm as well as by row-level security (a development server running as the owner has none).
-    where = ["k.firm_id = current_firm_id()", "TRUE" if everyone else "k.member_id = %(me)s"]
+    # Short-lived tokens from the OAuth exchange are not listed as keys: they end within the hour (plan 35 C5).
+    where = ["k.firm_id = current_firm_id()", "k.kind <> 'oauth'", "TRUE" if everyone else "k.member_id = %(me)s"]
     if not include_revoked:
         where.append("k.revoked_at IS NULL")
     rows = conn.execute(

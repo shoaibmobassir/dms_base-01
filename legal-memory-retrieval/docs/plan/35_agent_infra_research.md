@@ -262,6 +262,26 @@ decided (owner decision; not assumed here).
   Checks: 30 new API/unit tests for B; backend 1,858 passed / 0 failed / 9 skipped; browser check of the two-lawyer
   flow and the stand-in dialog with no console errors.
 
+- 2026-10-28 — phase C built (design `docs/designs/agent-standards.md`; two goldfish reviewers — security, standards —
+  28 findings, decisions in its §R). C1 RFC 9457 problem documents on request (the /1 body unchanged) and the
+  `Idempotency-Key` header. C2 `GET /api/approvals/{id}/provenance` as W3C PROV-JSON or a printable supervision record
+  (ids and decisions only; sources the reader cannot open are counted, not named; automatic approval attributed to the
+  firm's setting, not a person). C3 daily caps per agent and per person (calls and proposals, UTC, advisory lock, fails
+  closed). C4 MCP tool annotations and proposals as MCP 2025-11-25 tasks (`tasks/result` answers at once — documented
+  deviation). C5 (R3) OAuth token exchange behind `FEATURE_AGENT_OAUTH`: clients registered in advance, each lawyer's own
+  grant required, subject token from the firm's IdP for an app registered to that client, under five minutes old and
+  single-use; 15-minute tokens with subject = lawyer, actor = agent; introspection, revocation, RFC 9728/8414 metadata,
+  401 challenge. C6 (R4) Standard Webhooks signatures beside `X-Precentis-Signature`, random `webhook-id`, 24-hour
+  two-signature rotation or "secret leaked" replace-now, receiver `verify`. C7 OTel spans (`tools/call <tool>`,
+  `precentis.agent …`, `precentis.approval …`), ids only, no exception text; SDK licence recorded first.
+  Checks: 63 new API/unit tests + 18 webhook-signature tests; backend 1,936 passed / 0 failed / 9 skipped (three exact
+  surface/guard lists updated for the new switch and the client-authenticated `/api/oauth`); live HTTP 25/25 on a dev
+  server with a local test IdP (one real fault found and fixed: a revoked client kept its IdP app, blocking a
+  replacement); browser: supervision record, daily limits, sign-in clients, no console errors, no phone-width overflow
+  (the lawyer's "Allow" toggle lives in Settings → Security, which is hidden with sign-in off — checked by API only).
+  Open: authorisation-code front door for desktop MCP clients (owner call), webhook secrets at rest, old signature
+  header removal next release, expired-token clean-up.
+
 ## 9. References
 
 1. Model Context Protocol, Specification 2025-11-25, changelog. https://modelcontextprotocol.io/specification/2025-11-25/changelog

@@ -479,3 +479,29 @@ Our design decisions: our own protocol (`precentis.agent/1`), tables, routes, sc
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 35 phase C — the agent protocol on public standards
+Date: 2026-10-28
+Mike observation (product level only): None. Mike was not opened or consulted.
+Standards implemented from their public texts (requirements taken; no code copied from any implementation or library):
+- RFC 9457 Problem Details for HTTP APIs — `app/agents/problems.py` (offered on request; precentis.agent/1 body unchanged).
+- draft-ietf-httpapi-idempotency-key-header, with RFC 8941 sf-string parsing — `POST /api/agent/proposals`.
+- W3C PROV-O / PROV-JSON (W3C member submission) — `app/agents/provenance.py`; ABA Formal Opinion 512 and EU AI Act
+  Art. 14 cited as the reason for a supervision record, not reproduced.
+- Model Context Protocol 2025-11-25: tool annotations, Tasks (experimental), authorization — `app/agents/mcp_tools.py`,
+  `app/agents/mcp_tasks.py`, `app/api/routers/mcp.py`. Deviation recorded: `tasks/result` does not block.
+- RFC 6749 §2.3.1/§5, RFC 8693, RFC 8707, RFC 7662, RFC 7009, RFC 8414, RFC 9728, OIDC Core §2 (`azp`) —
+  `app/agents/oauth.py`, `app/api/routers/agent_oauth.py`.
+- Standard Webhooks specification — `app/integrations/webhooks.py` (HMAC from the standard library; no signing library).
+- OpenTelemetry semantic conventions for GenAI and MCP (development status) — `app/agents/telemetry.py`.
+Requirement (technology-independent): agents and other systems use the firm's agent infrastructure through published
+standards; a firm can show who supervised each AI-made change; an agent's use is bounded per day.
+Our design decisions: our own names, tables (migration 20261028c), routes and the decisions in
+`docs/designs/agent-standards.md` §R (goldfish review).
+Mike source used as coding basis: NO
+New dependencies introduced: none. Licences of dependencies this phase relies on, checked 2026-10-28 from the installed
+package metadata: opentelemetry-api / opentelemetry-sdk 1.44.0 — Apache-2.0 (already a dependency, used by
+`app/observability/tracing.py`; recorded here before the agent spans were added, as the owner required);
+opentelemetry-instrumentation-fastapi 0.65b0 — Apache-2.0; python-jose 3.5.0 — MIT (already used for sign-in);
+cryptography 50.0.1 — Apache-2.0 OR BSD-3-Clause (already a dependency; used by tests to make a test signing key).
+IP notes: Not legal advice.

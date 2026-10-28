@@ -75,6 +75,8 @@ def housekeeping(conn) -> None:
                   error = 'The change was interrupted while it was being made. Check the matter before asking for it again.'
             WHERE firm_id = current_firm_id() AND status = 'applying' AND updated_at < now() - %s
         RETURNING proposal_id, agent_id, on_behalf_of, matter_id""", (STUCK_AFTER,)).fetchall()
+    conn.execute("DELETE FROM agent_usage WHERE firm_id = current_firm_id() AND day < current_date - 90")
+    conn.execute("DELETE FROM agent_oauth_redeemed WHERE firm_id = current_firm_id() AND expires_at < now()")
     conn.commit()
     _escalate(conn)
     for action, rows in (("agent.proposal.expire", expired), ("agent.proposal.apply_interrupted", stuck)):
@@ -364,7 +366,19 @@ def _check(conn, agent: Agent, body: dict) -> dict:
             "expires_at": expires, "request_hash": _request_hash(kind.name, matter_id, payload, body.get("grounding"), summary, rationale, revises)}
 
 
+def _daily(conn, agent: Agent) -> None:
+    """The agent's proposals today (UTC), across its people and for this person (plan 35 C3)."""
+    made = agent_runtime.usage_today(conn, agent)
+    if made["proposals"] >= agent.daily_proposals:
+        raise AgentError(429, "daily_cap", f"This agent has made its {agent.daily_proposals} proposals for today (UTC).",
+                         retry_after=agent_runtime.seconds_to_midnight())
+    if made["proposals_for_this_person"] >= agent.daily_proposals_per_person:
+        raise AgentError(429, "daily_cap", f"This agent has made its {agent.daily_proposals_per_person} proposals for this person today (UTC).",
+                         retry_after=agent_runtime.seconds_to_midnight())
+
+
 def _limits(conn, agent: Agent, matter_id: str) -> None:
+    _daily(conn, agent)
     row = conn.execute("""SELECT count(*) FILTER (WHERE matter_id = %s) AS here, count(*) AS total FROM agent_proposals
                            WHERE firm_id = current_firm_id() AND agent_id = %s AND on_behalf_of = %s AND status = 'pending'""",
                        (matter_id, agent.agent_id, agent.on_behalf_of)).fetchone()
@@ -395,7 +409,14 @@ def create(conn, agent: Agent, body: dict) -> tuple[dict, bool]:
             if prior["request_hash"] != c["request_hash"]:
                 raise AgentError(409, "idempotency_conflict", "That idempotency key was used for a different request", field="idempotency_key")
             return agent_view(conn, prior), True
-    _limits(conn, agent, c["matter_id"])
+    conn.rollback()
+    # One agent's creates are counted and inserted one at a time, so concurrent requests cannot overshoot a cap.
+    conn.execute("SELECT pg_advisory_xact_lock(hashtext('agent_proposals:' || %s))", (agent.agent_id,))
+    try:
+        _limits(conn, agent, c["matter_id"])
+    except AgentError:
+        conn.rollback()
+        raise
     proposal_id = f"PROP-{uuid.uuid4().hex[:12].upper()}"
     import psycopg
 

@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  downloadProvenance, openSupervisionRecord,
   KIND_LABEL,
   REASONS,
   approveProposal,
@@ -385,7 +386,28 @@ function ReadView({ p, opened, onOpen }: { p: Proposal; opened: string[]; onOpen
           {p.result && "document_id" in p.result && <Link className="text-wine underline" to={`/documents/${encodeURIComponent(s(p.result.document_id))}`}>Open the draft</Link>}
         </Block>
       )}
+      {p.status !== "pending" && (
+        <Block label="Supervision record" testId="proposal-supervision">
+          <SupervisionRecord proposalId={p.proposal_id} />
+        </Block>
+      )}
     </div>
+  );
+}
+
+/** Who supervised this AI-made change (plan 35 C2): a printable record, and the same facts as W3C PROV-JSON. */
+function SupervisionRecord({ proposalId }: { proposalId: string }) {
+  const { toast } = useApp();
+  const run = (fn: (id: string) => Promise<void>) => fn(proposalId).catch((err) => toast(firmError(err)));
+  return (
+    <p className="flex flex-wrap gap-3 text-xs">
+      <button type="button" className="text-wine underline" onClick={() => void run(openSupervisionRecord)} data-testid="supervision-record">
+        Supervision record
+      </button>
+      <button type="button" className="text-muted-foreground underline" onClick={() => void run(downloadProvenance)} data-testid="provenance-download">
+        Download provenance (PROV-JSON)
+      </button>
+    </p>
   );
 }
 

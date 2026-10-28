@@ -20,7 +20,9 @@ from app.audit import events as audit
 PERMISSION = "agents.manage"
 STATUSES = ("active", "suspended", "retired")
 _FIELDS = ("agent_id", "name", "description", "owner_member_id", "status", "status_reason", "allowed_actions", "matter_ids",
-           "created_by", "created_at", "updated_at", "row_version")
+           "daily_calls", "daily_proposals", "daily_proposals_per_person", "created_by", "created_at", "updated_at", "row_version")
+# The daily caps (plan 35 C3): field -> (lowest, highest).
+CAPS = {"daily_calls": (100, 100_000), "daily_proposals": (1, 5000), "daily_proposals_per_person": (1, 5000)}
 
 
 def _manager(conn, actor: str | None) -> None:
@@ -106,6 +108,15 @@ def update(conn, actor: str | None, agent_id: str, data: dict, row_version: int 
         sets["matter_ids"] = _clean_matters(conn, data["matter_ids"])
     if "description" in data:
         sets["description"] = str(data.get("description") or "").strip()[:1000]
+    for cap, (low, high) in CAPS.items():
+        if cap in data:
+            v = data[cap]
+            if not isinstance(v, int) or isinstance(v, bool) or not low <= v <= high:
+                raise AgentError(422, "payload_invalid", f"{cap} is a whole number from {low} to {high}", field=cap)
+            sets[cap] = v
+    per, total = sets.get("daily_proposals_per_person", row["daily_proposals_per_person"]), sets.get("daily_proposals", row["daily_proposals"])
+    if per > total:
+        raise AgentError(422, "payload_invalid", "The cap per person cannot be above the agent's daily cap", field="daily_proposals_per_person")
     if not sets:
         return _public(row)
     assign = ", ".join(f"{k} = %({k})s" for k in sets)
@@ -116,6 +127,9 @@ def update(conn, actor: str | None, agent_id: str, data: dict, row_version: int 
                                      row_version = row_version + 1 WHERE agent_id = %s AND status = 'pending'""", (agent_id,)).rowcount
         revoked = conn.execute("UPDATE api_keys SET revoked_at = now(), revoked_by = %s WHERE agent_id = %s AND revoked_at IS NULL",
                                (actor, agent_id)).rowcount
+        from app.agents import oauth
+
+        oauth.revoke_clients_of(conn, actor, agent_id)
     conn.commit()
     audit.record("agent.update", member_id=actor, object_type="agent", object_id=agent_id,
                  detail={**{k: v for k, v in sets.items()}, "proposals_withdrawn": withdrawn, "keys_revoked": revoked})

@@ -13,6 +13,7 @@ type Endpoint = {
   endpoint_id: string; name: string; url: string; events: string[]; include_detail: boolean; active: boolean; paused_reason: string | null
   consecutive_failures: number; last_success_at: string | null; last_failure_at: string | null; created_at: string
   secret_hint: string; secret?: string; waiting: number; dead: number
+  secret_format?: "standard" | "legacy"; previous_secret_until?: string | null
 };
 type Delivery = {
   delivery_id: number; event_type: string; status: "pending" | "delivered" | "dead"; attempts: number; next_attempt_at: string
@@ -49,8 +50,10 @@ function SecretOnce({ secret, onDone }: { secret: string; onDone: () => void }) 
       <p className="font-medium">Copy the signing secret now. It is not shown again.</p>
       <Input readOnly value={secret} className="h-9 font-mono text-xs" aria-label="Signing secret" onFocus={(e) => e.target.select()} data-testid="webhook-secret-value" />
       <p className="text-xs text-muted-foreground">
-        Each message carries <span className="font-mono">X-Precentis-Signature: t=…,v1=…</span>. The receiver checks that <span className="font-mono">v1</span> is
-        the HMAC-SHA256, keyed with this secret, of the timestamp, a full stop and the body exactly as received.
+        Messages are signed the Standard Webhooks way: <span className="font-mono">webhook-id</span>, <span className="font-mono">webhook-timestamp</span> and{" "}
+        <span className="font-mono">webhook-signature</span> (<span className="font-mono">v1,</span> then the base64 HMAC-SHA256 of id, timestamp and body, keyed with
+        this secret). Any Standard Webhooks library checks them. Reject timestamps more than five minutes old and ids you have already seen. For this release
+        messages also carry the older <span className="font-mono">X-Precentis-Signature</span>.
       </p>
       <Button size="sm" onClick={onDone}>I have copied it</Button>
     </div>
@@ -154,6 +157,8 @@ function EndpointRow({ endpoint, onSecret }: { endpoint: Endpoint; onSecret: (se
           <p className="truncate font-mono text-xs text-muted-foreground">{endpoint.url}</p>
           <p className="text-xs text-muted-foreground">
             {endpoint.events.join(", ")}{endpoint.include_detail ? " · with detail" : ""} · secret {endpoint.secret_hint}
+            {endpoint.secret_format === "legacy" ? " (older format: replace it to use a Standard Webhooks library)" : ""}
+            {endpoint.previous_secret_until ? ` · the previous secret also signs until ${formatDate(endpoint.previous_secret_until)}` : ""}
             {endpoint.last_success_at ? ` · last delivered ${formatDate(endpoint.last_success_at)}` : " · nothing delivered yet"}
             {endpoint.waiting ? ` · ${endpoint.waiting} waiting` : ""}{endpoint.dead ? ` · ${endpoint.dead} given up` : ""}
           </p>
@@ -169,8 +174,12 @@ function EndpointRow({ endpoint, onSecret }: { endpoint: Endpoint; onSecret: (se
           </Button>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => setOpen(!open)} data-testid="webhook-log">{open ? "Hide log" : "Log"}</Button>
           <Button size="sm" variant="ghost" disabled={busy} data-testid="webhook-new-secret"
-            onClick={async () => { if (await confirm({ title: "Replace the signing secret?", description: "The old one stops working at once.", confirmLabel: "Replace secret" })) void act(() => apiFetch<Endpoint>(`${at}/secret`, json("POST")).then((r) => onSecret(r.secret ?? ""))); }}>
+            onClick={async () => { if (await confirm({ title: "Replace the signing secret?", description: "For the next 24 hours messages are signed with both the old and the new secret, so the receiver can switch without missing any.", confirmLabel: "Replace secret" })) void act(() => apiFetch<Endpoint>(`${at}/secret`, json("POST")).then((r) => onSecret(r.secret ?? ""))); }}>
             New secret
+          </Button>
+          <Button size="sm" variant="ghost" disabled={busy} data-testid="webhook-new-secret-now"
+            onClick={async () => { if (await confirm({ title: "Replace the secret and stop the old one now?", description: "Use this if the secret may have leaked. The receiver rejects every message until it has the new secret.", confirmLabel: "Replace now", destructive: true })) void act(() => apiFetch<Endpoint>(`${at}/secret?overlap=false`, json("POST")).then((r) => onSecret(r.secret ?? ""))); }}>
+            Secret leaked…
           </Button>
           <Button size="sm" variant="ghost" disabled={busy} data-testid="webhook-delete"
             onClick={async () => { if (await confirm({ title: `Remove ${endpoint.name}?`, description: "Its delivery log goes with it.", confirmLabel: "Remove endpoint" })) void act(() => apiFetch(at, json("DELETE")).then(() => "Endpoint removed")); }}>

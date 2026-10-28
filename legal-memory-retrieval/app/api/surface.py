@@ -21,7 +21,7 @@ FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "projects": ("projects",),
     "knowledge": ("knowledge",),
     "context_api": ("context",),
-    "agent_protocol": ("agent", "agents", "approvals"),
+    "agent_protocol": ("agent", "agents", "approvals", "oauth"),
 }
 
 # The editor service also carries check-out locks, version compare, restore and history,
@@ -56,6 +56,7 @@ def surface(s: Settings) -> dict[str, bool]:
         "mcp": s.feature_mcp,
         "context_api": s.feature_context_api,
         "agent_protocol": s.feature_agent_protocol,
+        "agent_oauth": s.feature_agent_protocol and s.feature_agent_oauth,
         "workbench": s.workbench_enabled,
     }
 
@@ -234,6 +235,12 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     mount("agent", agent_runtime_routes.router, listed=False, extra=agent_bounds + isolated)
     mount("agents", agent_review.agents_router, extra=isolated)
     mount("approvals", agent_review.approvals_router, extra=isolated)
+    # OAuth for agents (plan 35 C5, R3): token exchange, introspection, revocation, discovery. A client authenticates itself.
+    from app.api.routers import agent_oauth
+
+    mount("oauth", agent_oauth.router, authed=False, listed=False, extra=isolated)
+    if "oauth" not in off:
+        app.include_router(agent_oauth.well_known, prefix="/.well-known")
     from app.auth import public_firm
 
     # The link names its firm; it is looked up first, so the handlers read that firm's rows only.

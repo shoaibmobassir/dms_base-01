@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     # ── Integrations ─────────────────────────────────────────────────────
     # Webhooks go to public HTTPS addresses only. True (development, tests) also allows http and private addresses.
     webhooks_allow_private: bool = False
+    webhooks_legacy_signature: bool = True   # X-Precentis-Signature beside the Standard Webhooks headers, for one release (plan 35 R4)
     max_upload_batch_mb: int = 1024
     max_upload_files: int = 500
     # inline: process upload batches inside the request (development, tests)
@@ -92,6 +93,8 @@ class Settings(BaseSettings):
     feature_projects: bool = False     # ad-hoc projects, personal library, firm templates
     feature_knowledge: bool = False    # arguments knowledge base page
     feature_agent_protocol: bool = True  # /api/agent, /api/agents, /api/approvals: registered agents propose, people approve (plan 34)
+    feature_agent_oauth: bool = False    # /api/oauth + /.well-known metadata: short-lived agent tokens by token exchange (plan 35 C5, R3)
+    agent_token_minutes: int = 15        # lifetime of a token issued by /api/oauth/token (5–60)
     feature_context_api: bool = True   # /api/context: find, fetch and explain context for AI agents, under the key holder's access
     nl_filters_llm: bool = False       # plain-language search may ask the model to read a request the rules could not (words and date only)
     feature_mcp: bool = False          # /api/mcp: search and fetch for a person's own AI client, under their access

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { KIND_LABEL, connectAgent, registerAgent, setMatterAgentPolicy, updateAgent, useAgents, useMatterAgentPolicy, type Agent } from "@/api/agents";
+import {
+  KIND_LABEL, connectAgent, createOAuthClient, grantOAuthClient, registerAgent, revokeOAuthClient, setIdpApps, setMatterAgentPolicy, updateAgent,
+  useAgents, useMatterAgentPolicy, useOAuthClients, withdrawOAuthGrant, type Agent, type OAuthClient,
+} from "@/api/agents";
 import { firmError } from "@/api/firm";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,6 +12,7 @@ import { Field, fieldControl } from "@/components/common/Field";
 import { OneTimeSecret } from "@/components/common/OneTimeSecret";
 import { useAskReason, useConfirm } from "@/components/common/Confirm";
 import { useApp } from "@/context/AppContext";
+import { useSurface } from "@/api/surface";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +59,9 @@ export function AgentsSection() {
 
 function AgentRow({ a, onEdit }: { a: Agent; onEdit: () => void }) {
   const { toast } = useApp();
+  const [limits, setLimits] = useState(false);
+  const [clients, setClients] = useState(false);
+  const oauthOn = useSurface().agent_oauth;
   const confirm = useConfirm();
   const askReason = useAskReason();
   const refresh = useRefresh();
@@ -80,7 +87,7 @@ function AgentRow({ a, onEdit }: { a: Agent; onEdit: () => void }) {
   };
   return (
     <li className="flex flex-wrap items-start gap-3 px-4 py-3" data-testid={`agent-${a.agent_id}`}>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[16rem] flex-1 basis-80">
         <div className="flex items-center gap-2 text-sm font-medium">{a.name}
           <span className={cn("rounded-full px-2 py-0.5 text-xs", a.status === "active" ? "bg-secondary" : "bg-destructive/10 text-destructive")}>{STATUS[a.status]}</span>
         </div>
@@ -89,16 +96,191 @@ function AgentRow({ a, onEdit }: { a: Agent; onEdit: () => void }) {
           May propose: {a.allowed_actions.map((k) => KIND_LABEL[k] ?? k).join(", ") || "nothing"} · {a.matter_ids ? `${a.matter_ids.length} matters only` : "any matter its person may change"} · registered {formatDate(a.created_at)}
           {a.status_reason ? ` · ${a.status_reason}` : ""}
         </p>
+        {a.daily_proposals !== undefined && (
+          <p className="text-xs text-muted-foreground" data-testid="agent-limits">
+            Each day (UTC): up to {a.daily_proposals} proposals, {a.daily_proposals_per_person} for any one person, {a.daily_calls?.toLocaleString()} requests.
+          </p>
+        )}
       </div>
       {a.status !== "retired" && (
         <div className="flex flex-wrap gap-2">
           {a.status === "active" && <Button size="sm" variant="outline" onClick={onEdit}>Change what it may propose…</Button>}
+          <Button size="sm" variant="outline" onClick={() => setLimits(true)} data-testid="agent-limits-edit">Daily limits…</Button>
+          {oauthOn && (
+            <Button size="sm" variant="ghost" onClick={() => setClients((v) => !v)} aria-expanded={clients} data-testid="agent-oauth-toggle">
+              {clients ? "Hide sign-in clients" : "Sign-in clients"}
+            </Button>
+          )}
           {a.status === "active" ? <Button size="sm" variant="outline" onClick={() => void suspend()} data-testid="agent-suspend">Switch off…</Button>
             : <Button size="sm" variant="outline" onClick={() => void resume()}>Switch on…</Button>}
           <Button size="sm" variant="ghost" onClick={() => void retire()}>Retire…</Button>
         </div>
       )}
+      {clients && <div className="w-full"><OAuthClients agent={a} /></div>}
+      {limits && <LimitsDialog agent={a} onClose={() => setLimits(false)} />}
     </li>
+  );
+}
+
+const LIMITS = [
+  { key: "daily_proposals", label: "Proposals a day", min: 1, max: 5000, hint: "Across everyone the agent acts for." },
+  { key: "daily_proposals_per_person", label: "Proposals a day for one person", min: 1, max: 5000, hint: "So one person's runaway script cannot use up the agent for the firm." },
+  { key: "daily_calls", label: "Requests a day", min: 100, max: 100000, hint: "Every read and proposal counts. Past the limit it is refused until midnight UTC." },
+] as const;
+
+/** How much an agent may do in a day (plan 35 C3). */
+function LimitsDialog({ agent, onClose }: { agent: Agent; onClose: () => void }) {
+  const { toast } = useApp();
+  const refresh = useRefresh();
+  const [values, setValues] = useState<Record<string, string>>({
+    daily_proposals: String(agent.daily_proposals ?? 200), daily_proposals_per_person: String(agent.daily_proposals_per_person ?? 100),
+    daily_calls: String(agent.daily_calls ?? 5000),
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await updateAgent(agent, Object.fromEntries(LIMITS.map((l) => [l.key, Number(values[l.key])])));
+      toast(`${agent.name}'s daily limits changed`);
+      await refresh();
+      onClose();
+    } catch (err) {
+      setError(firmError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent className="max-w-md" data-testid="agent-limits-dialog">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">Daily limits for {agent.name}</DialogTitle>
+          <DialogDescription>The day starts again at midnight UTC.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          {LIMITS.map((l) => (
+            <Field key={l.key} label={l.label} hint={l.hint}>
+              {(f) => <input {...f} type="number" inputMode="numeric" min={l.min} max={l.max} className={fieldControl} value={values[l.key]}
+                onChange={(e) => setValues((v) => ({ ...v, [l.key]: e.target.value }))} data-testid={`limit-${l.key}`} />}
+            </Field>
+          ))}
+        </div>
+        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={busy} className="mr-auto">Cancel</Button>
+          <Button onClick={() => void save()} disabled={busy} data-testid="limits-save">{busy ? "Saving…" : "Save"}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** An agent's OAuth clients (plan 35 C5): registered here, never by the client itself. A lawyer still has to allow each
+ *  one under Settings before it can act for them. */
+function OAuthClients({ agent }: { agent: Agent }) {
+  const { identityKey, toast } = useApp();
+  const queryClient = useQueryClient();
+  const clients = useOAuthClients(agent.agent_id);
+  const confirm = useConfirm();
+  const askReason = useAskReason();
+  const [made, setMade] = useState<OAuthClient | null>(null);
+  const reload = () => queryClient.invalidateQueries({ queryKey: [identityKey, "agents", "oauth", agent.agent_id] });
+  const run = async (fn: () => Promise<unknown>, done: string) => {
+    try {
+      await fn();
+      toast(done);
+    } catch (err) {
+      toast(firmError(err));
+    }
+    await reload();
+  };
+  const add = async () => {
+    try {
+      setMade(await createOAuthClient(agent.agent_id, `${agent.name} client`));
+    } catch (err) {
+      toast(firmError(err));
+    }
+    await reload();
+  };
+  const apps = async (c: OAuthClient) => {
+    const value = await askReason({
+      title: "Identity-provider apps for this client",
+      description: "The app ids, at the firm's identity provider, that this client signs people in with. Separate several with commas. This is sign-in configuration: it needs 'Manage sign-in'.",
+      label: "App ids", confirmLabel: "Save",
+    });
+    if (value) await run(() => setIdpApps(c.client_id, value.split(",").map((x) => x.trim()).filter(Boolean)), "Apps saved");
+  };
+  const revoke = async (c: OAuthClient) => {
+    if (await confirm({ title: "Revoke this client?", description: "Its tokens stop at once and it can get no more. This cannot be undone.", confirmLabel: "Revoke", destructive: true }))
+      await run(() => revokeOAuthClient(c.client_id), "Client revoked");
+  };
+  return (
+    <div className="space-y-2 rounded-md border border-border p-3" data-testid="agent-oauth-clients">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">For AI clients that sign people in through the firm's identity provider and exchange that sign-in for a short-lived token.</p>
+        <Button size="sm" variant="outline" onClick={() => void add()} data-testid="oauth-client-add">Add a client…</Button>
+      </div>
+      {made?.client_secret && (
+        <OneTimeSecret title={`Client ${made.client_id}`} value={made.client_secret}
+          note={`Client id: ${made.client_id}. Give the id and this secret to the AI client now; the secret cannot be shown again.`} onDone={() => setMade(null)} />
+      )}
+      {(clients.data ?? []).length === 0 ? <p className="text-xs text-muted-foreground">No clients.</p> : (
+        <ul className="divide-y divide-border text-xs">
+          {(clients.data ?? []).map((c) => (
+            <li key={c.client_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span>
+                <span className="font-mono">{c.client_id}</span> · {c.label}
+                {c.revoked_at ? <span className="text-destructive"> · revoked {formatDate(c.revoked_at)}</span>
+                  : <> · {c.idp_client_ids?.length ? `apps: ${c.idp_client_ids.join(", ")}` : "no identity-provider app yet"} · allowed by {c.grants ?? 0} people</>}
+              </span>
+              {!c.revoked_at && (
+                <span className="flex gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => void apps(c)}>Apps…</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void revoke(c)}>Revoke…</Button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Under an agent in Settings: the sign-in clients the person may allow to act for them. */
+function MyClientGrants({ agent }: { agent: Agent }) {
+  const { identityKey, toast } = useApp();
+  const queryClient = useQueryClient();
+  const clients = useOAuthClients(agent.agent_id, useSurface().agent_oauth);
+  const confirm = useConfirm();
+  if (!clients.data?.length) return null;
+  const toggle = async (c: OAuthClient) => {
+    try {
+      if (c.granted_by_me) {
+        if (!(await confirm({ title: `Stop ${c.label}?`, description: "It can no longer act for you, and the tokens it holds stop at once.", confirmLabel: "Stop", destructive: true }))) return;
+        await withdrawOAuthGrant(c.client_id);
+        toast(`${c.label} can no longer act for you`);
+      } else {
+        if (!(await confirm({ title: `Allow ${c.label} to act for you?`, description: "When you sign in through it, it gets a token that lasts minutes. It reads what you may read and proposes changes for a person to approve; it can never do more than you.", confirmLabel: "Allow" }))) return;
+        await grantOAuthClient(c.client_id);
+        toast(`${c.label} may act for you`);
+      }
+    } catch (err) {
+      toast(firmError(err));
+    }
+    await queryClient.invalidateQueries({ queryKey: [identityKey, "agents", "oauth", agent.agent_id] });
+  };
+  return (
+    <ul className="mt-1 space-y-1">
+      {clients.data.map((c) => (
+        <li key={c.client_id} className="flex items-center justify-between gap-2 text-xs">
+          <span className="text-muted-foreground">Sign-in client {c.label}: {c.granted_by_me ? "allowed" : "not allowed"}</span>
+          <Button size="sm" variant="ghost" onClick={() => void toggle(c)} data-testid={`oauth-grant-${c.client_id}`}>{c.granted_by_me ? "Stop…" : "Allow…"}</Button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -207,9 +389,12 @@ export function MyAgents() {
       {made && <OneTimeSecret title={`Key for ${made.name}`} value={made.secret} note="Give this to the agent now. It cannot be shown again; if it is lost, connect the agent again." onDone={() => setMade(null)} />}
       <ul className="divide-y divide-border rounded-lg border border-border">
         {usable.map((a) => (
-          <li key={a.agent_id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-            <span className="min-w-0"><span className="font-medium">{a.name}</span>{a.description ? <span className="block truncate text-muted-foreground">{a.description}</span> : null}</span>
-            <Button size="sm" variant="outline" onClick={() => void connect(a)} data-testid={`agent-connect-${a.agent_id}`}>{a.connected ? "Connect again…" : "Connect…"}</Button>
+          <li key={a.agent_id} className="px-3 py-2 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0"><span className="font-medium">{a.name}</span>{a.description ? <span className="block truncate text-muted-foreground">{a.description}</span> : null}</span>
+              <Button size="sm" variant="outline" onClick={() => void connect(a)} data-testid={`agent-connect-${a.agent_id}`}>{a.connected ? "Connect again…" : "Connect…"}</Button>
+            </div>
+            <MyClientGrants agent={a} />
           </li>
         ))}
       </ul>

@@ -37,17 +37,42 @@ _SIMPLE = {
 }
 
 
-def tool_defs(agent: Agent) -> list[dict[str, Any]]:
-    out = [{"name": n, "description": d, "inputSchema": {"type": "object", "properties": p, "required": r}} for n, (d, p, r) in _SIMPLE.items()]
+# Tool annotations (MCP 2025-03-26 onwards): hints for the client, not security — the server enforces everything itself.
+READ = {"readOnlyHint": True, "openWorldHint": False}
+_TITLES = {"get_manifest": "What this agent may do", "get_matter_workspace": "A matter, before proposing", "get_proposal": "One of my proposals",
+           "list_proposals": "My proposals", "withdraw_proposal": "Withdraw a proposal", "list_events": "What changed"}
+
+
+def _annotations(name: str) -> dict[str, Any]:
+    if name == "withdraw_proposal":
+        return {"title": _TITLES[name], "readOnlyHint": False, "destructiveHint": True, "idempotentHint": True, "openWorldHint": False}
+    return {"title": _TITLES[name], **READ}
+
+
+def tool_defs(agent: Agent, *, tasks: bool = False) -> list[dict[str, Any]]:
+    """The protocol's tools for this agent. ``tasks``: the client negotiated MCP 2025-11-25, so each tool says whether it
+    may run as a task (``execution.taskSupport``): proposals may, nothing else."""
+    out = [{"name": n, "description": d, "inputSchema": {"type": "object", "properties": p, "required": r}, "annotations": _annotations(n),
+            **({"execution": {"taskSupport": "forbidden"}} if tasks else {})} for n, (d, p, r) in _SIMPLE.items()]
     for name in agent.allowed_actions:
         k = kinds.KINDS.get(name)
         if not k:
             continue
         props = {"payload": k.schema, **_COMMON}
         required = ["matter", "summary", "payload"] + (["grounding"] if k.grounding_required else [])
-        out.append({"name": "propose_" + name.split(".")[1], "description": f"Propose: {k.description} A person decides; nothing changes until then.",
-                    "inputSchema": {"type": "object", "properties": props, "required": required}})
+        out.append({"name": "propose_" + name.split(".")[1],
+                    "description": f"Propose: {k.description} A person decides; nothing changes until then. Send an idempotency_key so a retry "
+                                   "returns the same proposal." + (" May run as a task: poll tasks/get until a person decides." if tasks else ""),
+                    "inputSchema": {"type": "object", "properties": props, "required": required},
+                    # Not idempotent unless the caller sends a key, so the hint says false (plan 35 §R D6).
+                    "annotations": {"title": f"Propose {k.name.split('.')[1].replace('_', ' ')}", "readOnlyHint": False, "destructiveHint": False,
+                                    "idempotentHint": False, "openWorldHint": False},
+                    **({"execution": {"taskSupport": "optional"}} if tasks else {})})
     return out
+
+
+def supports_task(agent: Agent, name: str) -> bool:
+    return name.startswith("propose_") and name in names(agent)
 
 
 def names(agent: Agent) -> set[str]:

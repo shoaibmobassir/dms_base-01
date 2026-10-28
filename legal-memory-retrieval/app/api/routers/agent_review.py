@@ -10,7 +10,7 @@ from typing import Any
 
 from fastapi import APIRouter, Body, Depends, Query, Request
 
-from app.agents import AgentError, http, proposals, registry, standins
+from app.agents import AgentError, http, oauth, proposals, provenance, registry, standins, telemetry
 from app.auth.deps import resolve_member
 from app.config import settings
 from app.db.connection import connect
@@ -74,6 +74,39 @@ def connect_agent(agent_id: str, request: Request, body: dict[str, Any] = Body(d
     return _run(registry.connect, _person(request, member_id), agent_id, label=body.get("label"), expires_in_days=days)
 
 
+# ── OAuth clients for an agent, and each person's grant (plan 35 C5) ─────────
+
+@agents_router.get("/{agent_id}/oauth-clients")
+def oauth_clients(agent_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    return {"clients": _run(oauth.list_clients, member_id, agent_id)}
+
+
+@agents_router.post("/{agent_id}/oauth-clients", status_code=201)
+def new_oauth_client(agent_id: str, request: Request, body: dict[str, Any] = Body(default={}), member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(oauth.create_client, _person(request, member_id), agent_id, body.get("label"))
+
+
+@agents_router.put("/oauth-clients/{client_id}/idp-apps")
+def oauth_idp_apps(client_id: str, request: Request, body: dict[str, Any] = Body(...), member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(oauth.set_idp_apps, _person(request, member_id), client_id, body.get("idp_client_ids"))
+
+
+@agents_router.post("/oauth-clients/{client_id}/revoke")
+def revoke_oauth_client(client_id: str, request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(oauth.revoke_client, _person(request, member_id), client_id)
+
+
+@agents_router.put("/oauth-clients/{client_id}/grant")
+def grant_oauth_client(client_id: str, request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    """The signed-in person lets this client act for them (and only them)."""
+    return _run(oauth.grant, _person(request, member_id), client_id)
+
+
+@agents_router.delete("/oauth-clients/{client_id}/grant")
+def withdraw_oauth_grant(client_id: str, request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(oauth.withdraw_grant, _person(request, member_id), client_id)
+
+
 # ── proposals waiting for decision ───────────────────────────────────────────
 
 @approvals_router.get("/health")
@@ -109,7 +142,8 @@ def delete_stand_in(request: Request, member_id: str | None = Depends(resolve_me
 
 @approvals_router.post("/bulk-approve")
 def bulk(request: Request, body: dict[str, Any] = Body(...), member_id: str | None = Depends(resolve_member)) -> dict:
-    return _run(proposals.bulk_approve, _person(request, member_id), body)
+    with telemetry.span("precentis.approval bulk_approve"):
+        return _run(proposals.bulk_approve, _person(request, member_id), body)
 
 
 @approvals_router.get("/{proposal_id}")
@@ -117,16 +151,35 @@ def get_proposal(proposal_id: str, member_id: str | None = Depends(resolve_membe
     return _run(proposals.reviewer_get, member_id, proposal_id)
 
 
+@approvals_router.get("/{proposal_id}/provenance")
+def get_provenance(proposal_id: str, format: str = Query(default="prov", max_length=10), member_id: str | None = Depends(resolve_member)):
+    """The supervision record (plan 35 C2): W3C PROV-JSON, or a printable page (``format=html``)."""
+    from fastapi.responses import HTMLResponse, JSONResponse
+
+    from app.audit import events as audit
+
+    media, body = _run(provenance.export, member_id, proposal_id, format)
+    audit.record("agent.proposal.provenance", member_id=member_id, object_type="agent_proposal", object_id=proposal_id.upper(),
+                 detail={"format": format})
+    if format == "html":
+        return HTMLResponse(body, headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+                                           "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+    return JSONResponse(body, headers={"Cache-Control": "no-store"})
+
+
 @approvals_router.post("/{proposal_id}/approve")
 def approve(proposal_id: str, request: Request, body: dict[str, Any] = Body(...), member_id: str | None = Depends(resolve_member)) -> dict:
-    return _run(proposals.approve, _person(request, member_id), proposal_id, body)
+    with telemetry.span("precentis.approval approve", {"precentis.proposal.id": proposal_id.upper()}):
+        return _run(proposals.approve, _person(request, member_id), proposal_id, body)
 
 
 @approvals_router.post("/{proposal_id}/reject")
 def reject(proposal_id: str, request: Request, body: dict[str, Any] = Body(...), member_id: str | None = Depends(resolve_member)) -> dict:
-    return _run(proposals.reject, _person(request, member_id), proposal_id, body)
+    with telemetry.span("precentis.approval reject", {"precentis.proposal.id": proposal_id.upper()}):
+        return _run(proposals.reject, _person(request, member_id), proposal_id, body)
 
 
 @approvals_router.post("/{proposal_id}/send-back")
 def send_back(proposal_id: str, request: Request, body: dict[str, Any] = Body(...), member_id: str | None = Depends(resolve_member)) -> dict:
-    return _run(proposals.send_back, _person(request, member_id), proposal_id, body)
+    with telemetry.span("precentis.approval send_back", {"precentis.proposal.id": proposal_id.upper()}):
+        return _run(proposals.send_back, _person(request, member_id), proposal_id, body)

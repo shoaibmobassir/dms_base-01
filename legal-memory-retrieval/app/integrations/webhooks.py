@@ -15,11 +15,18 @@ What is sent is deliberately thin: what happened, to which record, when, by whom
 record itself through the API under its own key, so access rules apply there too. An endpoint can ask for the
 audit entry's detail as well (titles, reasons); that is a choice the administrator makes per endpoint.
 
+Signatures (plan 35 C6, owner decision R4): every delivery carries the Standard Webhooks headers — ``webhook-id`` (the
+same on every retry), ``webhook-timestamp`` and ``webhook-signature`` (``v1,<base64 HMAC-SHA256 of id.timestamp.body>``,
+two of them, space-separated, while a replaced secret is still honoured) — and, for one released version, the older
+``X-Precentis-Signature`` beside them (``WEBHOOKS_LEGACY_SIGNATURE``). ``verify`` is the receiver's side, for our tests
+and the documentation. Implemented from the Standard Webhooks specification's text; no signing library.
+
 Things people read or ask (document views, searches, questions and answers, sign-ins) are never announced.
 Addresses on private networks are refused, so an endpoint cannot be pointed at the firm's own servers.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import http.client
@@ -62,7 +69,7 @@ _GROUP_KEYS = {g for g, _ in GROUPS}
 # Never announced, whatever an endpoint asks for: these are people reading and asking, not changes to the record.
 PRIVATE_PREFIXES = ("auth.", "chat.", "audit.", "admin.", "calendar.feed.", "tabular.", "playbook.", "mcp.", "retrieval", "ask")
 PRIVATE_ACTIONS = {"document.view", "document.download", "document.download.zip", "document.privileged_read", "share.download",
-                   "access.report", "records.export", "export.bundle", "import.archive.plan"}
+                   "access.report", "records.export", "export.bundle", "import.archive.plan", "agent.proposal.provenance"}
 RETRY_AFTER = (30, 120, 600, 3600, 6 * 3600, 18 * 3600)   # seconds before attempts 2, 3, ... ; then dead
 PAUSE_AFTER = 25                                           # consecutive failures before an endpoint is paused
 TIMEOUT = 8
@@ -137,10 +144,76 @@ class _PinnedPlain(http.client.HTTPConnection):
 
 
 def sign(secret: str, stamp: int, body: bytes) -> str:
+    """The older signature (X-Precentis-Signature), kept for one released version."""
     return hmac.new(secret.encode(), f"{stamp}.".encode() + body, hashlib.sha256).hexdigest()
 
 
-def _post(url: str, secret: str, event_type: str, delivery_id: int | str, body: bytes) -> tuple[int | None, str | None]:
+TOLERANCE = 300            # seconds a receiver accepts between webhook-timestamp and its own clock, either way
+ROTATION = timedelta(hours=24)
+
+
+def new_secret() -> str:
+    """``whsec_`` + standard base64 of 32 random bytes, the Standard Webhooks form."""
+    return "whsec_" + base64.b64encode(secrets.token_bytes(32)).decode()
+
+
+def key_bytes(secret: str, fmt: str = "standard") -> bytes:
+    """The HMAC key a secret stands for. Secrets made before plan 35 used the URL-safe alphabet without padding."""
+    body = secret.removeprefix("whsec_")
+    padded = body + "=" * (-len(body) % 4)
+    return base64.urlsafe_b64decode(padded) if fmt == "legacy" else base64.b64decode(padded, validate=True)
+
+
+def standard_signature(key: bytes, message_id: str, stamp: int, body: bytes) -> str:
+    return "v1," + base64.b64encode(hmac.new(key, f"{message_id}.{stamp}.".encode() + body, hashlib.sha256).digest()).decode()
+
+
+def signing_keys(row: dict, now: datetime | None = None) -> list[bytes]:
+    """The keys a delivery is signed with: the current secret, and the previous one while receivers switch."""
+    now = now or datetime.now(timezone.utc)
+    out = [key_bytes(row["secret"], row.get("secret_format") or "legacy")]
+    if row.get("previous_secret") and row.get("previous_secret_until") and row["previous_secret_until"] > now:
+        out.append(key_bytes(row["previous_secret"], row.get("previous_secret_format") or "legacy"))
+    return out
+
+
+class VerifyError(Exception):
+    pass
+
+
+def verify(secrets_: list[str], headers: dict[str, str], body: bytes, *, now: float | None = None, seen: set[str] | None = None,
+           tolerance: int = TOLERANCE) -> str:
+    """A receiver's check of a delivery (Standard Webhooks): the timestamp within ``tolerance`` seconds of now, the id
+    not seen before (keep ``seen`` for at least the tolerance window), and one ``v1`` signature matching one of the
+    secrets, compared in constant time. Returns the message id; raises VerifyError."""
+    h = {k.lower(): v for k, v in headers.items()}
+    message_id, stamp, signatures = h.get("webhook-id"), h.get("webhook-timestamp"), h.get("webhook-signature")
+    if not message_id or not stamp or not signatures:
+        raise VerifyError("missing webhook headers")
+    try:
+        ts = int(stamp)
+    except ValueError:
+        raise VerifyError("bad timestamp") from None
+    if abs((now if now is not None else time.time()) - ts) > tolerance:
+        raise VerifyError("timestamp outside the tolerance")
+    if seen is not None and message_id in seen:
+        raise VerifyError("repeated delivery id")
+    given = [s for s in signatures.split(" ") if s.startswith("v1,")]
+    for secret in secrets_:
+        try:
+            key = key_bytes(secret)
+        except ValueError:
+            key = key_bytes(secret, "legacy")
+        expected = standard_signature(key, message_id, ts, body)
+        if any(hmac.compare_digest(expected, g) for g in given):
+            if seen is not None:
+                seen.add(message_id)
+            return message_id
+    raise VerifyError("no signature matches")
+
+
+def _post(url: str, keys: list[bytes], legacy_secret: str, event_type: str, delivery_id: int | str, message_id: str,
+          body: bytes) -> tuple[int | None, str | None]:
     """Send one delivery. Returns (HTTP status, error). Redirects are not followed."""
     try:
         host, port, path, secure, found = _addresses(url)
@@ -148,7 +221,10 @@ def _post(url: str, secret: str, event_type: str, delivery_id: int | str, body: 
         return None, exc.detail
     stamp = int(time.time())
     headers = {"Content-Type": "application/json", "User-Agent": "Precentis-Webhooks/1", "X-Precentis-Event": event_type,
-               "X-Precentis-Delivery": str(delivery_id), "X-Precentis-Signature": f"t={stamp},v1={sign(secret, stamp, body)}"}
+               "X-Precentis-Delivery": str(delivery_id), "webhook-id": message_id, "webhook-timestamp": str(stamp),
+               "webhook-signature": " ".join(standard_signature(k, message_id, stamp, body) for k in keys)}
+    if settings.webhooks_legacy_signature:
+        headers["X-Precentis-Signature"] = f"t={stamp},v1={sign(legacy_secret, stamp, body)}"
     conn = (_Pinned if secure else _PinnedPlain)(host, found[0], port, TIMEOUT)
     try:
         conn.request("POST", path, body=body, headers=headers)
@@ -192,6 +268,9 @@ def _view(row: dict, *, with_secret: bool = False) -> dict[str, Any]:
     out = {k: row[k] for k in ("endpoint_id", "name", "url", "events", "include_detail", "active", "paused_reason", "consecutive_failures",
                                "last_success_at", "last_failure_at", "created_at")}
     out["secret_hint"] = "…" + row["secret"][-4:]
+    out["secret_format"] = row.get("secret_format") or "legacy"
+    until = row.get("previous_secret_until")
+    out["previous_secret_until"] = until if until and until > datetime.now(timezone.utc) else None
     if with_secret:
         out["secret"] = row["secret"]      # shown once, when made or replaced
     return out
@@ -224,8 +303,9 @@ def create(conn, actor: str | None, data: dict) -> dict[str, Any]:
     if conn.execute("SELECT count(*) AS n FROM webhook_endpoints").fetchone()["n"] >= MAX_ENDPOINTS:
         raise WebhookError(409, f"At most {MAX_ENDPOINTS} endpoints")
     endpoint_id = "WHK-" + uuid.uuid4().hex[:12].upper()
-    conn.execute("INSERT INTO webhook_endpoints (endpoint_id, name, url, secret, events, include_detail, created_by) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                 (endpoint_id, name, url, "whsec_" + secrets.token_urlsafe(32), events, bool(data.get("include_detail")), actor))
+    conn.execute("""INSERT INTO webhook_endpoints (endpoint_id, name, url, secret, secret_format, events, include_detail, created_by)
+                    VALUES (%s, %s, %s, %s, 'standard', %s, %s, %s)""",
+                 (endpoint_id, name, url, new_secret(), events, bool(data.get("include_detail")), actor))
     conn.commit()
     audit.record("integration.webhook.create", member_id=actor, object_type="webhook", object_id=endpoint_id,
                  detail={"name": name, "url": url, "events": events, "include_detail": bool(data.get("include_detail"))})
@@ -263,12 +343,21 @@ def update(conn, actor: str | None, endpoint_id: str, data: dict) -> dict[str, A
     return _view(_get(conn, endpoint_id))
 
 
-def replace_secret(conn, actor: str | None, endpoint_id: str) -> dict[str, Any]:
+def replace_secret(conn, actor: str | None, endpoint_id: str, *, overlap: bool = True) -> dict[str, Any]:
+    """A new secret. With ``overlap`` the old one still signs, beside the new, for 24 hours while the receiver switches
+    (the multi-signature form); without it (a leaked secret) the old one stops at once."""
     _may(conn, actor)
     row = _get(conn, endpoint_id, lock=True)
-    conn.execute("UPDATE webhook_endpoints SET secret = %s, updated_at = now() WHERE endpoint_id = %s", ("whsec_" + secrets.token_urlsafe(32), endpoint_id))
+    if overlap:
+        conn.execute("""UPDATE webhook_endpoints SET previous_secret = secret, previous_secret_format = secret_format, previous_secret_until = %s,
+                               secret = %s, secret_format = 'standard', updated_at = now() WHERE endpoint_id = %s""",
+                     (datetime.now(timezone.utc) + ROTATION, new_secret(), endpoint_id))
+    else:
+        conn.execute("""UPDATE webhook_endpoints SET previous_secret = NULL, previous_secret_format = NULL, previous_secret_until = NULL,
+                               secret = %s, secret_format = 'standard', updated_at = now() WHERE endpoint_id = %s""", (new_secret(), endpoint_id))
     conn.commit()
-    audit.record("integration.webhook.secret_replaced", member_id=actor, object_type="webhook", object_id=endpoint_id, detail={"name": row["name"]})
+    audit.record("integration.webhook.secret_replaced", member_id=actor, object_type="webhook", object_id=endpoint_id,
+                 detail={"name": row["name"], "overlap_hours": 24 if overlap else 0})
     return _view(_get(conn, endpoint_id), with_secret=True)
 
 
@@ -296,7 +385,8 @@ def send_test(conn, actor: str | None, endpoint_id: str) -> dict[str, Any]:
     payload = {"id": f"test-{uuid.uuid4().hex[:12]}", "type": "webhook.test", "occurred_at": datetime.now(timezone.utc).isoformat(),
                "actor": actor, "object": {"type": "webhook", "id": endpoint_id}, "matter_id": None, "outcome": "success"}
     conn.commit()
-    status, error = _post(row["url"], row["secret"], "webhook.test", payload["id"], json.dumps(payload).encode())
+    status, error = _post(row["url"], signing_keys(row), row["secret"], "webhook.test", payload["id"], "msg_" + uuid.uuid4().hex,
+                          json.dumps(payload).encode())
     return {"ok": error is None, "response_status": status, "error": error}
 
 
@@ -358,9 +448,11 @@ def deliver_due(limit: int = 50) -> int:
             WHERE d.delivery_id IN (SELECT x.delivery_id FROM webhook_deliveries x JOIN webhook_endpoints e USING (endpoint_id)
                                     WHERE x.status = 'pending' AND x.next_attempt_at <= now() AND e.active
                                     ORDER BY x.delivery_id LIMIT %s FOR UPDATE OF x SKIP LOCKED)
-            RETURNING d.delivery_id, d.endpoint_id, d.event_type, d.payload, d.attempts""", (limit,)).fetchall()
+            RETURNING d.delivery_id, d.endpoint_id, d.event_type, d.payload, d.attempts, d.message_id""", (limit,)).fetchall()
         conn.commit()
-        endpoints = {r["endpoint_id"]: r for r in conn.execute("SELECT endpoint_id, url, secret FROM webhook_endpoints WHERE endpoint_id = ANY(%s)",
+        endpoints = {r["endpoint_id"]: r for r in conn.execute(
+            """SELECT endpoint_id, url, secret, secret_format, previous_secret, previous_secret_format, previous_secret_until
+                 FROM webhook_endpoints WHERE endpoint_id = ANY(%s)""",
                                                                ([d["endpoint_id"] for d in due],)).fetchall()} if due else {}
         conn.commit()
     sent = 0
@@ -368,7 +460,8 @@ def deliver_due(limit: int = 50) -> int:
         e = endpoints.get(d["endpoint_id"])
         if e is None:
             continue
-        status, error = _post(e["url"], e["secret"], d["event_type"], d["delivery_id"], json.dumps(d["payload"], default=str).encode())
+        status, error = _post(e["url"], signing_keys(e), e["secret"], d["event_type"], d["delivery_id"], d["message_id"],
+                              json.dumps(d["payload"], default=str).encode())
         with connect() as conn:
             if error is None:
                 conn.execute("UPDATE webhook_deliveries SET status = 'delivered', delivered_at = now(), response_status = %s, last_error = NULL WHERE delivery_id = %s",

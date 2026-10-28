@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { apiFetch } from './client'
+import { ApiError, apiFetch, authHeaders } from './client'
 import { useApp } from '@/context/AppContext'
 
 /** The agent protocol, people's side (plan 34): the register of agents, and agents' proposals waiting for a decision. */
@@ -72,6 +72,9 @@ export type Agent = {
   created_at: string
   row_version: number
   connected: boolean
+  daily_calls?: number
+  daily_proposals?: number
+  daily_proposals_per_person?: number
 }
 
 export const KIND_LABEL: Record<string, string> = {
@@ -163,3 +166,59 @@ export function useStandIn() {
 export const setStandIn = (memberId: string, until: string, reason: string) =>
   apiFetch<StandIn>('/api/approvals/stand-in', { method: 'PUT', body: JSON.stringify({ member_id: memberId, until, reason }) })
 export const clearStandIn = () => apiFetch<StandIn>('/api/approvals/stand-in', { method: 'DELETE' })
+
+// ── OAuth clients for an agent, and each person's grant (plan 35 C5) ─────────
+
+export type OAuthClient = {
+  client_id: string
+  agent_id: string
+  agent_name: string
+  label: string
+  created_at: string
+  revoked_at: string | null
+  idp_client_ids?: string[]
+  grants?: number
+  granted_by_me?: boolean
+  client_secret?: string
+}
+
+export function useOAuthClients(agentId: string, enabled = true) {
+  const { identityKey } = useApp()
+  return useQuery({
+    queryKey: [identityKey, 'agents', 'oauth', agentId],
+    queryFn: () => apiFetch<{ clients: OAuthClient[] }>(`/api/agents/${enc(agentId)}/oauth-clients`).then((r) => r.clients),
+    enabled: Boolean(identityKey) && enabled,
+  })
+}
+export const createOAuthClient = (agentId: string, label: string) => apiFetch<OAuthClient>(`/api/agents/${enc(agentId)}/oauth-clients`, post({ label }))
+export const setIdpApps = (clientId: string, ids: string[]) =>
+  apiFetch<OAuthClient>(`/api/agents/oauth-clients/${enc(clientId)}/idp-apps`, { method: 'PUT', body: JSON.stringify({ idp_client_ids: ids }) })
+export const revokeOAuthClient = (clientId: string) => apiFetch<OAuthClient>(`/api/agents/oauth-clients/${enc(clientId)}/revoke`, post({}))
+export const grantOAuthClient = (clientId: string) => apiFetch<OAuthClient>(`/api/agents/oauth-clients/${enc(clientId)}/grant`, { method: 'PUT' })
+export const withdrawOAuthGrant = (clientId: string) => apiFetch<OAuthClient>(`/api/agents/oauth-clients/${enc(clientId)}/grant`, { method: 'DELETE' })
+
+// ── the supervision record (plan 35 C2) ──────────────────────────────────────
+
+/** Open the printable supervision record in a new tab. Fetched with the app's own sign-in headers, then shown from a blob. */
+export async function openSupervisionRecord(proposalId: string) {
+  const win = window.open('', '_blank')
+  const res = await fetch(`/api/approvals/${enc(proposalId)}/provenance?format=html`, { headers: authHeaders(), credentials: 'same-origin' })
+  if (!res.ok) {
+    win?.close()
+    throw new ApiError(res.status, await res.text())
+  }
+  const url = URL.createObjectURL(new Blob([await res.text()], { type: 'text/html' }))
+  if (win) win.location.href = url
+  else window.location.href = url
+}
+
+/** Download the W3C PROV-JSON record. */
+export async function downloadProvenance(proposalId: string) {
+  const body = await apiFetch<unknown>(`/api/approvals/${enc(proposalId)}/provenance`)
+  const url = URL.createObjectURL(new Blob([JSON.stringify(body, null, 2)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${proposalId}-provenance.json`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

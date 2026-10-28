@@ -215,7 +215,9 @@ approval, when the bounds changed after the proposal), `matter_read_only`, `matt
 (with `field`), `grounding_required`, `grounding_unresolvable`, `grounding_unreadable`, `idempotency_conflict`,
 `rate_limited` (with `retry_after`), `proposal_not_found`, `not_pending`, `expired`, `stale_version`,
 `key_not_allowed`, `not_a_reviewer`, `attest_required`, `reason_required`, `proposer_lost_access`, `key_revoked`,
-`apply_failed`, `apply_interrupted`, `bulk_kind_not_allowed`.
+`apply_failed`, `apply_interrupted`, `bulk_kind_not_allowed`. Phase C (plan 35, `docs/designs/agent-standards.md`) adds
+`idempotency_mismatch`, `idempotency_key_reused`, `daily_cap`, `usage_unavailable`; the full list with statuses is
+`GET /api/agent/problems`.
 
 ## 14. As built (27 Oct 2026)
 

@@ -10,6 +10,23 @@ The firm's administrator registers your agent (Admin → AI agents) and chooses 
 it for themselves (Settings → AI agents acting for you → Connect) and gives you the key, which is shown once. The key acts
 as that lawyer and never as more. Send it as `X-Api-Key: prc_…` or `Authorization: Bearer prc_…`.
 
+**Or sign people in (OAuth, where the firm switched it on).** For an AI client that signs a lawyer in through the firm's
+identity provider: the firm registers a client for your agent (client id and secret) and the app id you use at its
+identity provider; each lawyer allows your client once (Settings). Then exchange the lawyer's fresh ID token (under five
+minutes old, each token once) for a 15-minute Precentis token — RFC 8693 token exchange:
+
+```
+POST /api/oauth/token            (HTTP Basic: client_id:client_secret)
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+subject_token=<the ID token>&subject_token_type=urn:ietf:params:oauth:token-type:id_token
+resource=https://<server>/api/mcp
+```
+
+Discovery: `/.well-known/oauth-protected-resource` (and `/api/mcp` appended) and
+`/.well-known/oauth-authorization-server`. A 401 from `/api/mcp` or `/api/agent/*` names the metadata in
+`WWW-Authenticate`. Introspect and revoke at `/api/oauth/introspect` and `/api/oauth/revoke`. There are no refresh
+tokens and no self-registration.
+
 ## Five rules
 
 **1. Read the manifest first.** `GET /api/agent/manifest` says who you act for, which kinds you may propose (each with a
@@ -24,7 +41,8 @@ lawyer approves it as is, edits it, sends it back with a reason, or rejects it. 
 
 **3. Send an idempotency key.** Give each intended change an `idempotency_key` that stays the same when you retry. The same
 key with the same request returns the first proposal (`replayed: true`), never a second one; the same key with a different
-request is refused (`idempotency_conflict`). Keys never expire; use a new one for a new intention.
+request is refused (`idempotency_conflict`). Keys never expire; use a new one for a new intention. The standard
+`Idempotency-Key: "…"` header works too (reusing it for a different request is 422 `idempotency_key_reused`).
 
 **4. Follow the event cursor.** `GET /api/agent/events?after=<n>` returns what changed on matters your lawyer can see,
 oldest first, including how your own proposals were decided. Store `next_after` and pass it next time; start with
@@ -35,16 +53,33 @@ oldest first, including how your own proposals were decided. Store `next_after` 
 (or 401 if your key was revoked). Stop, do not retry, and tell the person running you. A matter the firm has closed to AI
 agents, or one outside your limits, does not exist for you (404, the same as a missing one).
 
-## Errors
+## Errors and limits
 
 Every refusal is `{"detail": {"code", "message", "field"?, "retry_after"?}}`. Act on `code`; show `message` to a person.
-429 `rate_limited` carries `Retry-After`. The list of codes is in the design, §13.
+Send `Accept: application/problem+json` to get RFC 9457 problem documents instead (`type`, `title`, `status`, `detail`,
+`instance`, plus `code`). `GET /api/agent/problems` lists every code.
+
+Each agent has daily limits (UTC): requests, proposals, and proposals for any one person. The manifest shows the limits
+and today's use. Past a limit you get 429 `daily_cap` with `Retry-After` until midnight UTC; 429 `rate_limited` means
+too many proposals are already waiting.
 
 ## MCP
 
 With MCP switched on, `POST /api/mcp` lists the context tools and one `propose_<kind>` tool per kind you may propose, plus
 `get_manifest`, `get_matter_workspace`, `get_proposal`, `list_proposals`, `withdraw_proposal` and `list_events`.
-Approving is never a tool.
+Approving is never a tool. Every tool carries annotations (`readOnlyHint` and so on).
+
+With protocol version `2025-11-25` (send `MCP-Protocol-Version`), a `propose_*` call may carry `"task": {}`: the answer is
+a task whose id is the proposal's. Poll `tasks/get` (every 30 s) until a person decides: `completed` when approved and
+made; `failed` when rejected, sent back, failed or expired (`tasks/result` says which, with `revisable: true` when you may
+revise and propose again); `cancelled` when withdrawn (`tasks/cancel` withdraws it). `tasks/result` answers at once —
+before a decision it is error `-32001`; keep polling.
+
+## Provenance
+
+Once a proposal is decided, the firm can export who supervised it: `GET /api/approvals/{id}/provenance` (W3C PROV-JSON,
+or `format=html` for a printable record). It names your agent, the lawyer you acted for, the sources, each approval and
+what was made — never the text itself.
 
 ## A worked example
 

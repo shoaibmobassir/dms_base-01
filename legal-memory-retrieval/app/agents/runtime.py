@@ -31,6 +31,9 @@ class Agent:
     matter_ids: tuple[str, ...] | None
     key_id: str
     on_behalf_of: str
+    daily_calls: int = 5000
+    daily_proposals: int = 200
+    daily_proposals_per_person: int = 100
 
 
 @dataclass(frozen=True)
@@ -125,15 +128,20 @@ def load(conn, key_id: str | None, member_id: str | None) -> Bounds:
     if not key_id:
         return _NONE
     row = conn.execute(
-        """SELECT a.agent_id, a.name, a.status, a.allowed_actions, a.matter_ids
-             FROM api_keys k JOIN agents a ON a.agent_id = k.agent_id AND a.firm_id = k.firm_id
+        """SELECT k.agent_id AS key_agent, a.agent_id, a.name, a.status, a.allowed_actions, a.matter_ids,
+                  a.daily_calls, a.daily_proposals, a.daily_proposals_per_person
+             FROM api_keys k LEFT JOIN agents a ON a.agent_id = k.agent_id AND a.firm_id = k.firm_id
             WHERE k.key_id = %s""", (key_id,)).fetchone()
-    if row is None:
+    if row is None or row["key_agent"] is None:
         return Bounds(via_key=True)
+    if row["agent_id"] is None:
+        # A key made for an agent whose row cannot be read: refuse, never act as a key with no agent's limits (plan 35 §R S5).
+        raise AgentError(403, "agent_not_found", "This key's agent cannot be found. Ask the firm's administrator.")
     if row["status"] != "active":
         raise AgentError(403, f"agent_{row['status']}", f"This agent is {row['status']}. Ask the firm's administrator.")
     agent = Agent(agent_id=row["agent_id"], name=row["name"], status=row["status"], allowed_actions=tuple(row["allowed_actions"] or ()),
-                  matter_ids=tuple(row["matter_ids"]) if row["matter_ids"] is not None else None, key_id=key_id, on_behalf_of=member_id or "")
+                  matter_ids=tuple(row["matter_ids"]) if row["matter_ids"] is not None else None, key_id=key_id, on_behalf_of=member_id or "",
+                  daily_calls=row["daily_calls"], daily_proposals=row["daily_proposals"], daily_proposals_per_person=row["daily_proposals_per_person"])
     return Bounds(via_key=True, matter_ids=agent.matter_ids, agent=agent)
 
 
@@ -150,7 +158,10 @@ async def bind(request: Request, member_id: str | None = Depends(resolve_member)
 
     def _load() -> Bounds:
         with connect() as conn:
-            return load(conn, key_id, member_id)
+            bounds = load(conn, key_id, member_id)
+            if bounds.agent is not None:
+                count_call(conn, bounds.agent)
+            return bounds
 
     try:
         bounds = await run_in_threadpool(_load)
@@ -159,6 +170,43 @@ async def bind(request: Request, member_id: str | None = Depends(resolve_member)
         _bounds.set(bounds)
     except AgentError as exc:
         raise http(exc) from exc
+
+
+# ── daily caps (plan 35 C3) ──────────────────────────────────────────────────
+
+def seconds_to_midnight(now=None) -> int:
+    """Seconds until the next UTC midnight, when the day's counts start again."""
+    from datetime import datetime, timedelta, timezone
+
+    now = now or datetime.now(timezone.utc)
+    tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return max(1, int((tomorrow - now).total_seconds()))
+
+
+def count_call(conn, agent: Agent) -> int:
+    """Count one request by the agent today (UTC) and refuse it past the agent's daily cap. A request refused for the
+    cap still counts. If the count cannot be written the request is refused (503), never let through uncounted."""
+    try:
+        row = conn.execute(
+            """INSERT INTO agent_usage (agent_id, day, calls) VALUES (%s, (now() AT TIME ZONE 'UTC')::date, 1)
+               ON CONFLICT (firm_id, agent_id, day) DO UPDATE SET calls = agent_usage.calls + 1 RETURNING calls""",
+            (agent.agent_id,)).fetchone()
+        conn.commit()
+    except Exception as exc:  # noqa: BLE001 — fail closed
+        conn.rollback()
+        raise AgentError(503, "usage_unavailable", "The agent's usage could not be recorded; try again shortly.", retry_after=30) from exc
+    if row["calls"] > agent.daily_calls:
+        raise AgentError(429, "daily_cap", f"This agent has made its {agent.daily_calls} requests for today (UTC). The count starts again at midnight UTC.",
+                         retry_after=seconds_to_midnight())
+    return row["calls"]
+
+
+def usage_today(conn, agent: Agent) -> dict[str, int]:
+    calls = conn.execute("SELECT calls FROM agent_usage WHERE agent_id = %s AND day = (now() AT TIME ZONE 'UTC')::date", (agent.agent_id,)).fetchone()
+    made = conn.execute("""SELECT count(*) AS total, count(*) FILTER (WHERE on_behalf_of = %s) AS mine FROM agent_proposals
+                            WHERE firm_id = current_firm_id() AND agent_id = %s AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'""",
+                        (agent.on_behalf_of, agent.agent_id)).fetchone()
+    return {"calls": calls["calls"] if calls else 0, "proposals": made["total"], "proposals_for_this_person": made["mine"]}
 
 
 def require_agent() -> Agent:

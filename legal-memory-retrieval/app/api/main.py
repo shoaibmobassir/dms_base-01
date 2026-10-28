@@ -3,9 +3,11 @@ import logging
 import os
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.security_headers import SecurityHeadersMiddleware
@@ -117,6 +119,24 @@ app.add_middleware(RequestIDMiddleware)
 
 # Which services exist is decided by the feature switches (plan 21, P0).
 SERVICE_CATALOG = register_routers(app, settings)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_errors(request: Request, exc: StarletteHTTPException):
+    """Agent routes answer RFC 9457 problem documents to a client that asks for them (plan 35 C1), and a refusal for
+    want of credentials on the agent and AI-client routes names the OAuth metadata (RFC 9728 §5.1, plan 35 C5)."""
+    from app.agents import oauth, problems
+
+    path = request.url.path
+    headers = dict(exc.headers or {})
+    if exc.status_code == 401 and oauth.challenged(path):
+        headers.setdefault("WWW-Authenticate", oauth.challenge(path))
+    if (path == "/api/agent" or path.startswith("/api/agent/")) and problems.wants_problem(request.headers.get("accept")):
+        return JSONResponse(problems.document(exc.status_code, exc.detail), status_code=exc.status_code,
+                            media_type=problems.MEDIA_TYPE, headers=headers or None)
+    if headers != dict(exc.headers or {}):
+        exc = StarletteHTTPException(exc.status_code, exc.detail, headers)
+    return await http_exception_handler(request, exc)
 
 
 _static_dir = Path(__file__).resolve().parents[2] / "static"
