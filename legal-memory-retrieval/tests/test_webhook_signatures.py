@@ -149,3 +149,39 @@ def test_the_older_header_can_be_switched_off(client, world, monkeypatch):
     made = world["endpoint"]()
     sent = _delivered(world, client, made)
     assert "x-precentis-signature" not in sent["headers"] and webhooks.verify([made["secret"]], sent["headers"], sent["body"])
+
+
+# ── F3: secrets at rest ──────────────────────────────────────────────────────
+
+def test_a_secret_is_stored_encrypted_and_still_signs(client, world):
+    made = world["endpoint"]()
+    with connect() as conn:
+        stored = conn.execute("SELECT secret FROM webhook_endpoints WHERE endpoint_id = %s", (made["endpoint_id"],)).fetchone()["secret"]
+    assert stored.startswith(webhooks.SEALED) and made["secret"] not in stored
+    assert webhooks.unseal(stored) == made["secret"]
+    listed = next(e for e in client.get(W, headers=as_member(world["admin"])).json()["items"] if e["endpoint_id"] == made["endpoint_id"])
+    assert listed["secret_hint"] == "…" + made["secret"][-4:] and "secret" not in listed
+    sent = _delivered(world, client, made)
+    assert webhooks.verify([made["secret"]], sent["headers"], sent["body"])
+
+
+def test_secrets_saved_in_the_clear_are_sealed_without_breaking_delivery(client, world):
+    made = world["endpoint"]()
+    replaced = client.post(f"{W}/{made['endpoint_id']}/secret", headers=as_member(world["admin"])).json()   # previous kept 24 h
+    with connect() as conn:       # as an endpoint made before encryption would look
+        conn.execute("UPDATE webhook_endpoints SET secret = %s, previous_secret = %s WHERE endpoint_id = %s",
+                     (replaced["secret"], made["secret"], made["endpoint_id"]))
+        conn.commit()
+    assert webhooks.seal_existing() >= 1
+    assert webhooks.seal_existing() == 0                                     # idempotent
+    with connect() as conn:
+        row = conn.execute("SELECT secret, previous_secret FROM webhook_endpoints WHERE endpoint_id = %s", (made["endpoint_id"],)).fetchone()
+    assert row["secret"].startswith(webhooks.SEALED) and row["previous_secret"].startswith(webhooks.SEALED)
+    sent = _delivered(world, client, made)
+    assert webhooks.verify([replaced["secret"]], sent["headers"], sent["body"]) and webhooks.verify([made["secret"]], sent["headers"], sent["body"])
+
+
+def test_seal_and_unseal_round_trip():
+    assert webhooks.unseal(webhooks.seal(SECRET)) == SECRET
+    assert webhooks.seal(webhooks.seal(SECRET)) == webhooks.seal(SECRET) or webhooks.unseal(webhooks.seal(webhooks.seal(SECRET))) == SECRET
+    assert webhooks.seal(None) is None and webhooks.unseal("whsec_plain") == "whsec_plain"

@@ -808,3 +808,20 @@ def test_agent_routes_and_decisions_have_spans_with_ids_only(ag, client, spans):
     assert bad.status_code == 404
     miss = [x for x in spans.get_finished_spans() if x.name == "precentis.agent agent_get"][-1]
     assert miss.attributes["error.type"] == "proposal_not_found"
+
+
+def test_ended_tokens_are_swept_a_day_later_and_live_ones_stay(client, ag, oc, idp):
+    from app.auth import housekeeping
+
+    old = _exchange(client, oc, _id_token(idp, oc["subjects"]["member"])).json()["access_token"]
+    live = _exchange(client, oc, _id_token(idp, oc["subjects"]["member"])).json()["access_token"]
+    import hashlib
+
+    with system_connect() as conn:
+        conn.execute("UPDATE api_keys SET expires_at = now() - interval '2 days', created_at = now() - interval '2 days' WHERE key_hash = %s",
+                     (hashlib.sha256(old.encode()).hexdigest(),))
+        conn.commit()
+    assert housekeeping.prune()["api_keys"] >= 1
+    with system_connect() as conn:
+        left = {r["key_hash"] for r in conn.execute("SELECT key_hash FROM api_keys WHERE oauth_client_id = %s", (oc["client_id"],))}
+    assert hashlib.sha256(live.encode()).hexdigest() in left and hashlib.sha256(old.encode()).hexdigest() not in left

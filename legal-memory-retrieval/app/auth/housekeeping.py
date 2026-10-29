@@ -2,7 +2,9 @@
 
 Sessions, one-time tickets, the step between password and code, password links and login requests are kept
 only as long as they could matter: an ended session stays 30 days (who was signed in, from where, is useful to
-look back on); the rest go once they have expired or been spent. Keys and the audit trail are never removed here.
+look back on); the rest go once they have expired or been spent. Keys and the audit trail are never removed here — except
+the short-lived tokens an agent's OAuth client gets by token exchange (plan 35 F5): they last minutes, are never listed
+as keys, and go a day after they ended. The audit trail keeps each one's issue and use under its key id.
 """
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ RULES = (
     ("auth_mfa_challenges", "expires_at < now() - interval '1 day'"),
     ("password_tokens", "coalesce(used_at, expires_at) < now() - interval '7 days'"),
     ("oidc_login_requests", "expires_at < now() - interval '1 day'"),
+    ("api_keys", "kind = 'oauth' AND coalesce(revoked_at, expires_at) < now() - interval '1 day'"),
 )
 
 

@@ -148,6 +148,41 @@ def sign(secret: str, stamp: int, body: bytes) -> str:
     return hmac.new(secret.encode(), f"{stamp}.".encode() + body, hashlib.sha256).hexdigest()
 
 
+# Secrets at rest (plan 35 F3): the signing secret must be recoverable to sign, so it is encrypted with the key vault
+# (AES-256-GCM) rather than hashed. A stored value starting with SEALED is a ciphertext; anything else is a secret
+# saved before this change, still read as it is until ``seal_existing`` rewrites it.
+SEALED = "enc:v1:"
+
+
+def seal(secret: str | None) -> str | None:
+    from app.auth.key_vault import get_key_vault
+
+    if not secret or secret.startswith(SEALED):
+        return secret
+    return SEALED + get_key_vault().encrypt_key(secret)
+
+
+def unseal(stored: str | None) -> str | None:
+    from app.auth.key_vault import get_key_vault
+
+    if not stored or not stored.startswith(SEALED):
+        return stored
+    return get_key_vault().decrypt_key(stored[len(SEALED):])
+
+
+def seal_existing() -> int:
+    """Encrypt any secret still stored in the clear (endpoints made before plan 35 F3). Idempotent; run per firm."""
+    with connect() as conn:
+        rows = conn.execute(f"""SELECT endpoint_id, secret, previous_secret FROM webhook_endpoints
+                                 WHERE secret NOT LIKE '{SEALED}%%' OR (previous_secret IS NOT NULL AND previous_secret NOT LIKE '{SEALED}%%')
+                                 FOR UPDATE""").fetchall()
+        for r in rows:
+            conn.execute("UPDATE webhook_endpoints SET secret = %s, previous_secret = %s WHERE endpoint_id = %s",
+                         (seal(r["secret"]), seal(r["previous_secret"]), r["endpoint_id"]))
+        conn.commit()
+        return len(rows)
+
+
 TOLERANCE = 300            # seconds a receiver accepts between webhook-timestamp and its own clock, either way
 ROTATION = timedelta(hours=24)
 
@@ -171,9 +206,9 @@ def standard_signature(key: bytes, message_id: str, stamp: int, body: bytes) -> 
 def signing_keys(row: dict, now: datetime | None = None) -> list[bytes]:
     """The keys a delivery is signed with: the current secret, and the previous one while receivers switch."""
     now = now or datetime.now(timezone.utc)
-    out = [key_bytes(row["secret"], row.get("secret_format") or "legacy")]
+    out = [key_bytes(unseal(row["secret"]), row.get("secret_format") or "legacy")]
     if row.get("previous_secret") and row.get("previous_secret_until") and row["previous_secret_until"] > now:
-        out.append(key_bytes(row["previous_secret"], row.get("previous_secret_format") or "legacy"))
+        out.append(key_bytes(unseal(row["previous_secret"]), row.get("previous_secret_format") or "legacy"))
     return out
 
 
@@ -267,12 +302,13 @@ def _clean_events(events: list[str] | None) -> list[str]:
 def _view(row: dict, *, with_secret: bool = False) -> dict[str, Any]:
     out = {k: row[k] for k in ("endpoint_id", "name", "url", "events", "include_detail", "active", "paused_reason", "consecutive_failures",
                                "last_success_at", "last_failure_at", "created_at")}
-    out["secret_hint"] = "…" + row["secret"][-4:]
+    secret = unseal(row["secret"]) or ""
+    out["secret_hint"] = "…" + secret[-4:]
     out["secret_format"] = row.get("secret_format") or "legacy"
     until = row.get("previous_secret_until")
     out["previous_secret_until"] = until if until and until > datetime.now(timezone.utc) else None
     if with_secret:
-        out["secret"] = row["secret"]      # shown once, when made or replaced
+        out["secret"] = secret             # shown once, when made or replaced
     return out
 
 
@@ -305,7 +341,7 @@ def create(conn, actor: str | None, data: dict) -> dict[str, Any]:
     endpoint_id = "WHK-" + uuid.uuid4().hex[:12].upper()
     conn.execute("""INSERT INTO webhook_endpoints (endpoint_id, name, url, secret, secret_format, events, include_detail, created_by)
                     VALUES (%s, %s, %s, %s, 'standard', %s, %s, %s)""",
-                 (endpoint_id, name, url, new_secret(), events, bool(data.get("include_detail")), actor))
+                 (endpoint_id, name, url, seal(new_secret()), events, bool(data.get("include_detail")), actor))
     conn.commit()
     audit.record("integration.webhook.create", member_id=actor, object_type="webhook", object_id=endpoint_id,
                  detail={"name": name, "url": url, "events": events, "include_detail": bool(data.get("include_detail"))})
@@ -351,10 +387,10 @@ def replace_secret(conn, actor: str | None, endpoint_id: str, *, overlap: bool =
     if overlap:
         conn.execute("""UPDATE webhook_endpoints SET previous_secret = secret, previous_secret_format = secret_format, previous_secret_until = %s,
                                secret = %s, secret_format = 'standard', updated_at = now() WHERE endpoint_id = %s""",
-                     (datetime.now(timezone.utc) + ROTATION, new_secret(), endpoint_id))
+                     (datetime.now(timezone.utc) + ROTATION, seal(new_secret()), endpoint_id))
     else:
         conn.execute("""UPDATE webhook_endpoints SET previous_secret = NULL, previous_secret_format = NULL, previous_secret_until = NULL,
-                               secret = %s, secret_format = 'standard', updated_at = now() WHERE endpoint_id = %s""", (new_secret(), endpoint_id))
+                               secret = %s, secret_format = 'standard', updated_at = now() WHERE endpoint_id = %s""", (seal(new_secret()), endpoint_id))
     conn.commit()
     audit.record("integration.webhook.secret_replaced", member_id=actor, object_type="webhook", object_id=endpoint_id,
                  detail={"name": row["name"], "overlap_hours": 24 if overlap else 0})
@@ -385,7 +421,7 @@ def send_test(conn, actor: str | None, endpoint_id: str) -> dict[str, Any]:
     payload = {"id": f"test-{uuid.uuid4().hex[:12]}", "type": "webhook.test", "occurred_at": datetime.now(timezone.utc).isoformat(),
                "actor": actor, "object": {"type": "webhook", "id": endpoint_id}, "matter_id": None, "outcome": "success"}
     conn.commit()
-    status, error = _post(row["url"], signing_keys(row), row["secret"], "webhook.test", payload["id"], "msg_" + uuid.uuid4().hex,
+    status, error = _post(row["url"], signing_keys(row), unseal(row["secret"]), "webhook.test", payload["id"], "msg_" + uuid.uuid4().hex,
                           json.dumps(payload).encode())
     return {"ok": error is None, "response_status": status, "error": error}
 
@@ -460,7 +496,7 @@ def deliver_due(limit: int = 50) -> int:
         e = endpoints.get(d["endpoint_id"])
         if e is None:
             continue
-        status, error = _post(e["url"], signing_keys(e), e["secret"], d["event_type"], d["delivery_id"], d["message_id"],
+        status, error = _post(e["url"], signing_keys(e), unseal(e["secret"]), d["event_type"], d["delivery_id"], d["message_id"],
                               json.dumps(d["payload"], default=str).encode())
         with connect() as conn:
             if error is None:
@@ -522,6 +558,7 @@ def _loop() -> None:
             if passes % 720 == 1:      # on starting, then about once an hour
                 from app.db.firm_context import for_each_firm
 
+                for_each_firm(seal_existing)
                 for_each_firm(tidy)
         except Exception:  # noqa: BLE001 - a failed pass is retried on the next tick
             log.exception("webhook pass failed")
