@@ -31,8 +31,8 @@ whole sign-in). The sign-in lasts at most 12 hours. Details: `docs/designs/agent
 
 Discovery: `/.well-known/oauth-protected-resource` (and `/api/mcp` appended) and
 `/.well-known/oauth-authorization-server`. A 401 from `/api/mcp` or `/api/agent/*` names the metadata in
-`WWW-Authenticate`. Introspect and revoke at `/api/oauth/introspect` and `/api/oauth/revoke`. There are no refresh
-tokens and no self-registration.
+`WWW-Authenticate`. Introspect and revoke at `/api/oauth/introspect` and `/api/oauth/revoke`. Token exchange issues no
+refresh token (exchange again with a fresh ID token); only the desktop-client door above does. There is no self-registration.
 
 ## Five rules
 

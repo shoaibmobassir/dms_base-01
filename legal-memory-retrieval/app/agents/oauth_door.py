@@ -573,3 +573,28 @@ def metadata_additions() -> dict[str, Any]:
             "token_endpoint_auth_methods_supported": ["client_secret_basic", "client_secret_post", "none"],
             "revocation_endpoint_auth_methods_supported": ["client_secret_basic", "client_secret_post", "none"]}
 
+
+
+# ── a person's own live sign-ins (Settings → AI tools signed in as you) ──────
+
+def my_sign_ins(conn, me: str | None) -> list[dict[str, Any]]:
+    if not me:
+        return []
+    rows = conn.execute("""SELECT f.family_id, f.created_at, f.expires_at, c.label, c.client_id, a.name AS agent_name,
+                                  (SELECT max(k.last_used_at) FROM api_keys k WHERE k.oauth_family = f.family_id) AS last_used_at
+                             FROM agent_oauth_families f JOIN agent_oauth_clients c USING (client_id)
+                             JOIN agents a ON a.agent_id = c.agent_id AND a.firm_id = c.firm_id
+                            WHERE f.member_id = %s AND f.revoked_at IS NULL AND f.expires_at > now() AND f.firm_id = current_firm_id()
+                            ORDER BY f.created_at DESC""", (me,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def end_sign_in(conn, me: str | None, family_id: str) -> dict[str, Any]:
+    """The person ends one of their own desktop sign-ins: its refresh chain and live tokens stop at once."""
+    row = conn.execute("SELECT member_id FROM agent_oauth_families WHERE family_id = %s AND firm_id = current_firm_id()", (family_id,)).fetchone()
+    if row is None or row["member_id"] != me:
+        raise AgentError(404, "not_found", "No such sign-in")
+    kill_family(conn, family_id, "ended_by_person")
+    conn.commit()
+    audit.record("agent.oauth.sign_in_ended", member_id=me, detail={"family_id": family_id})
+    return {"family_id": family_id, "ended": True}

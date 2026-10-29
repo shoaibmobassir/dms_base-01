@@ -267,7 +267,13 @@ def _call(member_id: str | None, name: str, args: dict, key_id: str | None = Non
         if name in mcp_tools.names(agent):
             return _protocol_call(agent, name, args)
         if name in ("search", "fetch"):
-            return {"content": [{"type": "text", "text": f"An agent uses {'search_context' if name == 'search' else 'get_item'} instead."}], "isError": True}
+            # Clients built around the two plain names (ChatGPT-style connectors) get them, answered by the bounded agent
+            # tools, so a matter closed to agents or outside the agent's limits stays invisible (plan 36).
+            if name == "search":
+                name, args = "search_context", {"query": args.get("query"), "matter": args.get("matter"), "limit": args.get("limit")}
+            else:
+                name, args = "get_item", {"item": args.get("document") or args.get("id"), "text": True, "offset": args.get("offset")}
+            args = {k: v for k, v in args.items() if v is not None}
     try:
         if name in ("search_context", "get_item", "explain_access", "list_matters", "get_matter_summary"):
             done = _agent_tool(member_id, name, args, key_id)
@@ -333,7 +339,9 @@ def _answer(message: Any, member_id: str | None, key_id: str | None = None, vers
         # An agent's key: the context tools and the protocol's; not the plain search and fetch, which know nothing of its bounds.
         tasks_on = _tasks_on(version)
         context_tools = [{**t, "execution": {"taskSupport": "forbidden"}} for t in AGENT_TOOLS] if tasks_on else AGENT_TOOLS
-        result = {"tools": context_tools + mcp_tools.tool_defs(agent, tasks=tasks_on)} if agent else {"tools": TOOLS}
+        plain = [{**t, "description": t["description"] + " (Answered within this agent's limits.)",
+                  **({"execution": {"taskSupport": "forbidden"}} if tasks_on else {})} for t in TOOLS if t["name"] in ("search", "fetch")]
+        result = {"tools": context_tools + plain + mcp_tools.tool_defs(agent, tasks=tasks_on)} if agent else {"tools": TOOLS}
     elif method == "tools/call":
         if not isinstance(params.get("name"), str) or not isinstance(params.get("arguments") or {}, dict):
             return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": "tools/call needs a tool name and an arguments object"}}

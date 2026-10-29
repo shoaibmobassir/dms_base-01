@@ -510,3 +510,15 @@ def test_f17_no_grace_for_another_client_or_after_a_kill_switch(door, client):
     client.delete(f"/api/agents/oauth-clients/{c['client_id']}/grant", headers=as_member(door["ag"]["member"]))
     inside = _refresh(t["refresh_token"], c)                                  # still inside the 10 seconds
     assert inside.status_code == 400 and inside.json()["error"] == "invalid_grant"
+
+
+def test_a_lawyer_sees_their_live_sign_ins_and_ends_one(door, client):
+    t, c = _live_chain(door)
+    mine = client.get("/api/agents/sign-ins", headers=as_member(door["ag"]["member"])).json()["sign_ins"]
+    row = next(s for s in mine if s["client_id"] == c["client_id"])
+    assert row["label"] == "VS Code" and row["agent_name"] == door["ag"]["agent"]["name"]
+    others = client.get("/api/agents/sign-ins", headers=as_member(door["ag"]["lead"])).json()["sign_ins"]
+    assert all(x["family_id"] != row["family_id"] for x in others)
+    assert client.delete(f"/api/agents/sign-ins/{row['family_id']}", headers=as_member(door["ag"]["lead"])).status_code == 404
+    assert client.delete(f"/api/agents/sign-ins/{row['family_id']}", headers=as_member(door["ag"]["member"])).status_code == 200
+    assert _dead(t, c)

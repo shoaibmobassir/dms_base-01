@@ -670,15 +670,17 @@ def test_mcp_offers_the_agent_its_tools_and_proposes_through_them(ag):
         pytest.skip("MCP is switched off")
     names = {t["name"] for t in listed.json()["result"]["tools"]}
     assert {"search_context", "propose_note", "propose_deadline", "get_manifest", "list_events"} <= names
-    assert "search" not in names and "fetch" not in names
+    assert "search" in names and "fetch" in names            # the plain names, answered within the agent's bounds (plan 36)
     r = _rpc(s, "tools/call", {"name": "propose_note", "arguments": {"matter": ag["mref"], "summary": "Via MCP", "payload": {"text": "From MCP"}}})
     res = r.json()["result"]
     assert res["isError"] is False and res["structuredContent"]["status"] == "pending"
     pid = res["structuredContent"]["proposal_id"]
     got = _rpc(s, "tools/call", {"name": "get_proposal", "arguments": {"proposal_id": pid}}).json()["result"]
     assert got["structuredContent"]["proposal_id"] == pid
-    refused = _rpc(s, "tools/call", {"name": "search", "arguments": {"query": "x"}}).json()["result"]
-    assert refused["isError"] is True
+    found = _rpc(s, "tools/call", {"name": "search", "arguments": {"query": f"quarrymaster {ag['tag']}"}}).json()["result"]
+    assert found["isError"] is False and found["structuredContent"]["items"]
+    read = _rpc(s, "tools/call", {"name": "fetch", "arguments": {"document": ag["document_id"]}}).json()["result"]
+    assert read["isError"] is False and "quarrymaster" in read["content"][0]["text"].lower()
     bad = _rpc(s, "tools/call", {"name": "propose_note", "arguments": {"matter": "NO-SUCH-1", "summary": "x", "payload": {"text": "y"}}}).json()["result"]
     assert bad["isError"] is True and bad["structuredContent"]["error"]["code"] == "matter_not_found"
 
@@ -810,3 +812,18 @@ def test_a_quote_taken_from_the_cited_passage_counts_even_when_the_stored_body_d
         with connect() as conn:
             conn.execute("UPDATE chunks SET text = replace(text, ' • Bullet only in the passage •', '') WHERE chunk_id::text = %s", (chunk["id"],))
             conn.commit()
+
+
+def test_plain_search_and_fetch_respect_a_matter_closed_to_agents(ag, client):
+    s = ag["secrets"]["member"]
+    if _rpc(s, "tools/list").status_code == 404:
+        pytest.skip("MCP is switched off")
+    r = client.put(f"/api/agents/matters/{ag['matter_id']}", json={"allowed": False, "reason": "client guidelines"}, headers=as_member(ag["lead"]))
+    assert r.status_code == 200, r.text
+    try:
+        found = _rpc(s, "tools/call", {"name": "search", "arguments": {"query": f"quarrymaster {ag['tag']}"}}).json()["result"]
+        assert not any(i["matter"]["matter_id"] == ag["matter_id"] for i in (found.get("structuredContent") or {}).get("items", []))
+        read = _rpc(s, "tools/call", {"name": "fetch", "arguments": {"document": ag["document_id"]}}).json()["result"]
+        assert read["isError"] is True
+    finally:
+        client.put(f"/api/agents/matters/{ag['matter_id']}", json={"allowed": True}, headers=as_member(ag["lead"]))

@@ -114,6 +114,21 @@ def withdraw_oauth_grant(client_id: str, request: Request, member_id: str | None
     return _run(oauth.withdraw_grant, _person(request, member_id), client_id)
 
 
+@agents_router.get("/sign-ins")
+def my_sign_ins(member_id: str | None = Depends(resolve_member)) -> dict:
+    """AI tools signed in as the caller through the desktop-client door, still live (plan 36)."""
+    from app.agents import oauth_door
+
+    return {"sign_ins": _run(oauth_door.my_sign_ins, member_id)}
+
+
+@agents_router.delete("/sign-ins/{family_id}")
+def end_my_sign_in(family_id: str, request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app.agents import oauth_door
+
+    return _run(oauth_door.end_sign_in, _person(request, member_id), family_id)
+
+
 # ── proposals waiting for decision ───────────────────────────────────────────
 
 @approvals_router.get("/health")

@@ -227,3 +227,13 @@ export async function downloadProvenance(proposalId: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+// ── a person's live desktop sign-ins (plan 36) ───────────────────────────────
+
+export type SignIn = { family_id: string; created_at: string; expires_at: string; label: string; client_id: string; agent_name: string; last_used_at: string | null }
+export function useMySignIns(enabled = true) {
+  const { identityKey } = useApp()
+  return useQuery({ queryKey: [identityKey, 'agents', 'sign-ins'], queryFn: () => apiFetch<{ sign_ins: SignIn[] }>('/api/agents/sign-ins').then((r) => r.sign_ins),
+    enabled: Boolean(identityKey) && enabled })
+}
+export const endSignIn = (familyId: string) => apiFetch(`/api/agents/sign-ins/${enc(familyId)}`, { method: 'DELETE' })
