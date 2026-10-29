@@ -122,12 +122,16 @@ def _safe_next(next_path: str | None) -> str:
     return "/ui/"
 
 
+LOGIN_COOKIE = "precentis_login"
+
+
 def begin_login(next_path: str | None, firm_id: str | None = None, login_hint: str | None = None,
-                oauth_request: str | None = None, idp_client_id: str | None = None) -> str:
+                oauth_request: str | None = None, idp_client_id: str | None = None, binding: str | None = None) -> str:
     """Create a single-use login request for a firm; return its IdP's authorization URL. ``oauth_request`` marks it as a
     sign-in through the desktop-client door (plan 35 F1): the callback then never links, creates or signs anyone in.
     ``idp_client_id``: the door signs in with the agent client's own app at the IdP (owner decision F16), so the firm's
-    conditional access for that app applies; the return address is still Precentis's callback."""
+    conditional access for that app applies; the return address is still Precentis's callback. ``binding``: a one-time
+    value the caller sets as a cookie in this browser (plan 35 F13); the callback must bring it back."""
     firm_id = firm_id or settings.default_firm_id
     cfg = config_for(firm_id)
     if cfg is None:
@@ -141,10 +145,12 @@ def begin_login(next_path: str | None, firm_id: str | None = None, login_hint: s
             conn.execute("DELETE FROM oidc_login_requests WHERE expires_at < now()")
         conn.execute(
             """
-            INSERT INTO oidc_login_requests (state_hash, code_verifier, nonce, next_path, expires_at, firm_id, oauth_request, idp_client_id)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO oidc_login_requests (state_hash, code_verifier, nonce, next_path, expires_at, firm_id, oauth_request, idp_client_id,
+                                             binding_hash)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
-            (_sha(state), verifier, nonce, _safe_next(next_path), datetime.now(UTC) + LOGIN_TTL, firm_id, oauth_request, idp_client_id),
+            (_sha(state), verifier, nonce, _safe_next(next_path), datetime.now(UTC) + LOGIN_TTL, firm_id, oauth_request, idp_client_id,
+             _sha(binding) if binding else None),
         )
         conn.commit()
     params = {
@@ -183,9 +189,18 @@ def door_request(state: str | None) -> dict | None:
     return dict(row) if row and row["oauth_request"] else None
 
 
-def _redeem(code: str, state: str, *, door: bool) -> tuple[dict, dict, IdpConfig]:
+def _redeem(code: str, state: str, *, door: bool, binding: str | None = None) -> tuple[dict, dict, IdpConfig]:
     """Consume the login row, exchange the IdP code and verify the ID token. A door login can only be redeemed by the
-    door, and a browser login only by the browser path."""
+    door, and a browser login only by the browser path. A browser login must come back in the browser that started it
+    (its binding cookie, plan 35 F13), checked before the row is spent so a stranger's attempt cannot burn it."""
+    if not door:
+        with connect("auth") as conn:
+            pending = conn.execute("SELECT binding_hash FROM oidc_login_requests WHERE state_hash = %s AND expires_at > now() AND oauth_request IS NULL",
+                                   (_sha(state),)).fetchone()
+        if pending is None:
+            raise OIDCError("unknown or expired login state")
+        if not pending["binding_hash"] or not binding or not secrets.compare_digest(_sha(binding), pending["binding_hash"]):
+            raise OIDCError("this sign-in was started in another browser")
     with connect("auth") as conn:
         row = conn.execute(
             "DELETE FROM oidc_login_requests WHERE state_hash = %s AND expires_at > now() AND (oauth_request IS NOT NULL) = %s RETURNING *",
@@ -240,9 +255,9 @@ def complete_door_login(code: str, state: str) -> tuple[str, dict, str]:
     return linked["member_id"], dict(row), str(claims["iss"])
 
 
-def complete_login(code: str, state: str) -> SignedIn:
-    """Exchange the code, verify the ID token, and map it to a member."""
-    row, claims, cfg = _redeem(code, state, door=False)
+def complete_login(code: str, state: str, binding: str | None = None) -> SignedIn:
+    """Exchange the code, verify the ID token, and map it to a member. ``binding``: the login cookie this browser holds."""
+    row, claims, cfg = _redeem(code, state, door=False, binding=binding)
     firm_id = row["firm_id"] or settings.default_firm_id
     member_id, email, created = link_member(claims, cfg, firm_id)
     return SignedIn(member_id=member_id, email=email, subject=str(claims["sub"]), next_path=row["next_path"],

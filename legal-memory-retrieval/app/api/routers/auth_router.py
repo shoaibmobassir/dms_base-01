@@ -6,6 +6,8 @@ for a signed-in person resolve the caller themselves.
 """
 from __future__ import annotations
 
+import secrets
+
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -115,7 +117,12 @@ def login(next: str | None = Query(default=None), firm: str | None = Query(defau
         raise HTTPException(status_code=404, detail="No organization signs in with that email address")
     if oidc.config_for(firm_id) is None:
         raise HTTPException(status_code=404, detail="Firm sign-in is not configured")
-    return RedirectResponse(oidc.begin_login(next, firm_id=firm_id, login_hint=email), status_code=302)
+    # Tie the sign-in to this browser (plan 35 F13, login CSRF): only the browser holding this cookie can finish it.
+    binding = secrets.token_urlsafe(32)
+    response = RedirectResponse(oidc.begin_login(next, firm_id=firm_id, login_hint=email, binding=binding), status_code=302)
+    response.set_cookie(oidc.LOGIN_COOKIE, binding, max_age=int(oidc.LOGIN_TTL.total_seconds()), httponly=True,
+                        secure=settings.cookies_secure, samesite="lax", path="/api/auth")
+    return response
 
 
 @router.get("/callback")
@@ -131,12 +138,13 @@ def callback(request: Request, code: str | None = None, state: str | None = None
         audit.record("auth.sign_in", member_id=None, outcome="denied", detail={"reason": error or "missing code/state"})
         return RedirectResponse("/ui/?signin=failed", status_code=302)
     try:
-        who = oidc.complete_login(code, state)
+        who = oidc.complete_login(code, state, request.cookies.get(oidc.LOGIN_COOKIE))
     except oidc.OIDCError as exc:
         log.warning("sign-in failed: %s", exc)
         audit.record("auth.sign_in", member_id=None, outcome="denied", detail={"reason": str(exc)})
         return RedirectResponse("/ui/?signin=failed", status_code=302)
     response = RedirectResponse(who.next_path, status_code=302)
+    response.delete_cookie(oidc.LOGIN_COOKIE, path="/api/auth")
     sessions.create(response, who.member_id, subject=who.subject, ip=current_client_ip() or None,
                     user_agent=request.headers.get("user-agent"), amr="sso")
     with use_firm(who.firm_id):
