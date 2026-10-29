@@ -132,7 +132,7 @@ def pinned_matters(member_id: str | None = Depends(resolve_member)) -> dict:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 f"""
-                SELECT m.matter_id, m.matter_code, m.title, m.client_name, m.status,
+                SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.client_name, m.status,
                        COALESCE(p.restricted, FALSE) AS restricted, mp.pinned_at
                 FROM member_pins mp
                 JOIN matters m ON m.matter_id = mp.matter_id
@@ -204,6 +204,11 @@ def matter_detail(
                 {"matter_id": matter_id},
             )
             team = list(cur.fetchall())
+            # Each person's access on the matter, as the server applies it (plan 29 W4).
+            from app.firm.matters import team as _team_access
+
+            levels = {r["member_id"]: r["access"] for r in _team_access(conn, matter_id)}
+            team = [{**dict(t), "access": levels.get(t["member_id"], "edit")} for t in team]
             cur.execute(
                 f"""
                 SELECT d.document_id, d.title, d.document_type, d.author_name,
@@ -287,7 +292,7 @@ def matter_related(
     """
     # Links people made (matter_links) come first, then generated relationships.
     sql = f"""
-        SELECT DISTINCT ON (m.matter_id) m.matter_id, m.matter_code, m.title, m.client_name,
+        SELECT DISTINCT ON (m.matter_id) m.matter_id, m.matter_code, m.matter_number, m.title, m.client_name,
                m.practice_area, m.status, m.outcome,
                COALESCE(p2.restricted, FALSE) AS restricted, x.relation, x.note, x.manual
         FROM (
@@ -423,7 +428,7 @@ def matter_graph(
 ) -> dict:
     params = {"matter_id": matter_id, "member_id": member_id}
     access_sql = f"""
-        SELECT m.matter_id, m.matter_code, m.title, m.client_name
+        SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.client_name
         FROM matters m
         LEFT JOIN permissions p ON p.matter_id = m.matter_id
         WHERE m.matter_id = %(matter_id)s AND {ACL_CLAUSE}
@@ -453,7 +458,7 @@ def matter_graph(
             )
             team = cur.fetchall()
 
-    nodes = [{"id": m["matter_id"], "label": m["matter_code"], "type": "matter", "title": m["title"]}]
+    nodes = [{"id": m["matter_id"], "label": m.get("matter_number") or m["matter_code"], "type": "matter", "title": m["title"]}]
     nodes.append({"id": f"cli-{m['matter_id']}", "label": m["client_name"], "type": "client"})
     edges = [{"source": m["matter_id"], "target": f"cli-{m['matter_id']}"}]
 

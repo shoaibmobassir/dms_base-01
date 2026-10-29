@@ -28,7 +28,7 @@ test("a matter opened as Litigation gets the litigation folders, and optional on
   await page.getByTestId("new-matter-title").fill(title);
   await page.getByTestId("new-matter-client").click();
   await page.getByTestId("new-matter-client-option").first().click();
-  await page.getByTestId("new-matter-practice").fill("Disputes");
+  await (async () => { const el = page.getByTestId("new-matter-practice"); if ((await el.evaluate((e) => e.tagName)) === "SELECT") { await el.selectOption({ label: "Disputes" }).catch(async () => el.selectOption({ index: 1 })); } else { await el.fill("Disputes"); } })();
   await page.getByTestId("new-matter-type").fill("Litigation");
   // The template for the type is suggested without being asked for.
   await expect(page.getByTestId("new-matter-template")).toHaveValue(litigation.template_id);

@@ -177,10 +177,11 @@ function Sessions() {
             <li key={s.session_ref} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
               <div>
                 <div>
-                  {SIGN_IN_WORDS[s.amr]} {s.current && <span className="ml-1 rounded bg-wine-soft px-1.5 text-xs text-wine">this browser</span>}
+                  <span className="font-medium" data-testid="session-device">{deviceOf(s.user_agent)}</span>
+                  {s.current && <span className="ml-1.5 rounded bg-wine-soft px-1.5 text-xs text-wine">this browser</span>}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  Last used {when(s.last_seen_at)}
+                  {SIGN_IN_WORDS[s.amr]} · signed in {when(s.created_at)} · last used {when(s.last_seen_at)}
                   {s.ip ? ` · ${s.ip}` : ""}
                 </div>
               </div>
@@ -296,4 +297,15 @@ function MyKeys() {
       )}
     </section>
   );
+}
+
+/** "Chrome on macOS", "Safari on iPhone", "Outlook add-in": enough to tell one sign-in from another (plan 29 W10). */
+export function deviceOf(ua: string | null): string {
+  if (!ua) return "Unknown device";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox"
+    : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /Outlook|Microsoft Office/.test(ua) ? "Outlook add-in"
+    : /python|httpx|curl/i.test(ua) ? "A program" : "A browser";
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android"
+    : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
+  return os ? `${browser} on ${os}` : browser;
 }

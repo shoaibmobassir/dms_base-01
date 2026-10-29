@@ -1,3 +1,4 @@
+import { joinChunks, reflow, sheets, splitEmail } from "@/lib/reflow";
 import { NotFoundState } from "@/components/common/WayOn";
 import { DocumentProfilePanel } from "@/components/documents/DocumentProfile";
 import { useSurface } from "@/api/surface";
@@ -194,10 +195,11 @@ function WorkspaceFrame({
   const chunkCount = doc.chunk_count ?? 0;
   const pageCountFromVersion = openVersion?.page_count ?? doc.page_count ?? null;
   // The page as filed (rendered pages, comments) is the default; "Text" is the plain reading view.
-  // A phone shows a page at a third of its size, and a plain text file reads better as text than as a typewritten
-  // page: open on the readable text there; pages are one tap away.
+  // A phone shows a page at a third of its size: open on the readable text there; pages are one tap away.
+  // Files with no page of their own (plain text, a CSV) read better laid out than as a printout (plan 29 W5).
   const [viewMode, setViewMode] = useState<"pages" | "text">(() =>
-    (typeof window !== "undefined" && window.innerWidth < 640) || /^text\/plain/i.test(doc.mime_type ?? "") || /\.(txt|md)$/i.test(doc.title) ? "text" : "pages");
+    (typeof window !== "undefined" && window.innerWidth < 640) || readerLayout(doc.mime_type, doc.title) !== "text" || /\.(txt|md)$/i.test(doc.title ?? "")
+      ? "text" : "pages");
   const [pagesOff, setPagesOff] = useState(false); // the file could not be rendered as pages
   // An extracted-text reading copy is not a faithful legal-document preview. For
   // paginated originals, keep the page viewer's explicit error instead of silently
@@ -637,6 +639,9 @@ function WorkspaceFrame({
             unitTotal={unitTotal}
             highlightChunk={highlightChunk}
             highlightBlock={address.blockId}
+            hasOriginal={Boolean(doc.has_original)}
+            layout={readerLayout(doc.mime_type, doc.title)}
+            onDownload={doc.has_original && doc.can_download !== false ? () => void downloadDocument(doc.document_id, openVersionId).catch(() => undefined) : undefined}
           />
         )}
 
@@ -1033,6 +1038,8 @@ function Toolbar({
             variant="outline"
             size="icon"
             aria-label={`Previous ${unitLabel.toLowerCase()}`}
+            title={`Previous ${unitLabel.toLowerCase()} (← or Page Up; Home for the first)`}
+            aria-keyshortcuts="ArrowLeft PageUp Home"
             disabled={part <= 1}
             onClick={onPrev}
           >
@@ -1063,16 +1070,18 @@ function Toolbar({
             variant="outline"
             size="icon"
             aria-label={`Next ${unitLabel.toLowerCase()}`}
+            title={`Next ${unitLabel.toLowerCase()} (→ or Page Down; End for the last)`}
+            aria-keyshortcuts="ArrowRight PageDown End"
             disabled={part >= unitTotal}
             onClick={onNext}
           >
             <Icon name="chevron_right" style={{ fontSize: 20 }} />
           </Button>
-          <Button type="button" variant="ghost" size="icon" aria-label="Find in document (/)" onClick={onOpenFind} data-testid="document-find">
+          <Button type="button" variant="ghost" size="icon" aria-label="Find in document" title="Find in document (/)" aria-keyshortcuts="/" onClick={onOpenFind} data-testid="document-find">
             <Icon name="search" style={{ fontSize: 20 }} />
           </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={onOpenGo} data-testid="document-go-to">
-            Go to
+          <Button type="button" variant="ghost" size="sm" onClick={onOpenGo} title={`Go to a ${unitLabel.toLowerCase()} (G)`} aria-keyshortcuts="G" data-testid="document-go-to">
+            Go to <kbd className="ml-1 hidden rounded border border-border bg-secondary px-1 font-mono-id text-[10px] leading-4 text-muted-foreground [@media(pointer:fine)]:inline">G</kbd>
           </Button>
         </div>
 
@@ -1108,6 +1117,9 @@ function ReaderCanvas({
   unitTotal,
   highlightChunk,
   highlightBlock,
+  hasOriginal,
+  layout = "text",
+  onDownload,
 }: {
   documentId: string;
   versionId?: string;
@@ -1118,6 +1130,9 @@ function ReaderCanvas({
   unitTotal: number;
   highlightChunk?: string;
   highlightBlock?: string;
+  hasOriginal?: boolean;
+  layout?: ReaderLayout;
+  onDownload?: () => void;
 }) {
   const blocksQuery = useDocumentBlocks(documentId, versionId, {
     from: usePages ? 0 : (part - 1) * partSize,
@@ -1136,19 +1151,28 @@ function ReaderCanvas({
   const blocks = blocksQuery.data?.blocks ?? [];
   const pageBlocks = usePages ? blocks.filter((b) => (b.page_number ?? 1) === part) : blocks;
   const useBlockView = Boolean(versionId) && blockTotal > 0;
-  const passages = useBlockView
-    ? pageBlocks.map((b) => ({
-        id: b.block_id,
-        text: b.text,
-        heading: b.block_type === "heading",
-        title: b.section_title,
-      }))
-    : (chunksQuery.data?.chunks ?? []).map((c) => ({
-        id: c.chunk_id,
-        text: c.text,
-        heading: false,
-        title: undefined as string | undefined,
-      }));
+  // Typeset for reading (plan 29 W5): blocks keep their ids (anchors, comments, highlights); within a block, and across
+  // the overlapping retrieval chunks, hard-wrapped lines become paragraphs, items and headings. Display only.
+  type Shown =
+    | { id: string; anchor: string; kind: "heading" | "para" | "item"; text: string; marker?: string }
+    | { id: string; anchor: string; kind: "email"; headers: [string, string][] }
+    | { id: string; anchor: string; kind: "sheet"; name?: string; rows: string[][] };
+  // One source passage (a block, or the joined chunks) laid out as the file's kind reads: a message with its header,
+  // a spreadsheet as tables, anything else as typeset text.
+  const lay = (text: string, id: string, anchor: string, first: boolean, heading: boolean): Shown[] => {
+    if (heading) return [{ id, anchor, kind: "heading", text: text.replace(/\s+/g, " ").trim() }];
+    if (layout === "table") return sheets(text).map((sh, i) => ({ id: `${id}-${i}`, anchor, kind: "sheet" as const, name: sh.name, rows: sh.rows }));
+    const mail = layout === "email" && first ? splitEmail(text) : null;
+    const body = reflow(mail ? mail.body : text).map((p, i) => ({ ...p, id: `${id}-${i}`, anchor }));
+    return mail ? [{ id: `${id}-h`, anchor, kind: "email" as const, headers: mail.headers }, ...body] : body;
+  };
+  const passages: Shown[] = useBlockView
+    ? pageBlocks.flatMap((b, i) => lay(b.text, b.block_id, b.block_id, part === 1 && i === 0, b.block_type === "heading"))
+    : (() => {
+        const chunks = [...(chunksQuery.data?.chunks ?? [])].sort((a, b) => a.chunk_index - b.chunk_index);
+        const first = chunks[0]?.chunk_id ?? "c";
+        return lay(joinChunks(chunks.map((c) => c.text)), first, first, part === 1, false);
+      })();
 
   const loading = useBlockView ? blocksQuery.isPending : chunksQuery.isPending;
   const highlightId = highlightBlock ?? highlightChunk;
@@ -1160,37 +1184,79 @@ function ReaderCanvas({
       aria-label={`${unitLabel} ${part} of ${unitTotal}`}
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <article className="mx-auto my-6 max-w-3xl rounded-lg border border-border bg-card px-8 py-10 shadow-sm lg:px-12">
-          <div className="mb-6 flex items-center justify-between text-xs text-muted-foreground">
-            <span>
+        <article lang="en" className="mx-auto my-6 max-w-[52rem] rounded-sm border border-border bg-card px-6 py-10 shadow-md sm:px-14 sm:py-16">
+          {unitTotal > 1 && (
+            <p className="mb-6 text-right text-xs text-muted-foreground">
               {unitLabel} {part.toLocaleString()} of {unitTotal.toLocaleString()}
-            </span>
-            {!usePages && <span>Text view</span>}
-          </div>
+            </p>
+          )}
 
           {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
           {!loading && passages.length === 0 && (
             <p className="text-sm text-muted-foreground">No text for this {unitLabel.toLowerCase()}.</p>
           )}
-          <div className="space-y-5" data-testid="document-body">
-            {passages.map((p) => (
-              <div
-                key={p.id}
-                id={`passage-${p.id}`}
-                ref={(el) => {
-                  if (el && p.id === highlightId) el.scrollIntoView({ block: "center" });
-                }}
-                className={cn(
-                  p.heading && "font-display text-xl text-ink",
-                  p.id === highlightId && "-mx-3 rounded-md bg-wine-soft px-3 py-2",
-                )}
-              >
-                {p.heading && p.title && !p.text.toLowerCase().includes(p.title.toLowerCase()) && (
-                  <div className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">{p.title}</div>
-                )}
-                <p className="whitespace-pre-wrap text-[15px] leading-[1.8] text-foreground/90">{p.text}</p>
-              </div>
-            ))}
+          {/* A rendering, not the file: say so, with the original one click away (plan 29, Goldfish review). */}
+          <p className="-mt-3 mb-6 text-xs text-muted-foreground" data-testid="document-rendering-note">
+            {layout === "table" ? "Shown as tables from the file's values." : layout === "email" ? "Shown as the message was filed." : "Shown as text from the record, laid out for reading."}{" "}
+            {hasOriginal
+              ? onDownload ? <button type="button" className="font-medium text-wine hover:underline" onClick={onDownload}>Open the original file</button> : "The original file is held."
+              : "No original file is held for this document."}
+          </p>
+          <div className="document-page space-y-[0.9em] font-serif text-[15.5px] leading-[1.7] text-foreground/90" data-testid="document-body">
+            {passages.map((p, i) => {
+              const anchorHere = i === 0 || passages[i - 1].anchor !== p.anchor;
+              const hit = p.anchor === highlightId;
+              return (
+                <div
+                  key={p.id}
+                  id={anchorHere ? `passage-${p.anchor}` : undefined}
+                  ref={(el) => {
+                    if (el && anchorHere && hit) el.scrollIntoView({ block: "center" });
+                  }}
+                  className={cn(hit && "-mx-3 rounded-md bg-wine-soft px-3 py-1")}
+                >
+                  {p.kind === "email" ? (
+                    <dl className="mb-2 grid grid-cols-[4.5rem_1fr] gap-x-3 sm:grid-cols-[5.5rem_1fr] gap-y-1 border-b border-border pb-4 font-sans text-sm" data-testid="email-header">
+                      {p.headers.map(([k, v], j) => (
+                        <div key={j} className="contents">
+                          <dt className="text-muted-foreground">{k}</dt>
+                          <dd className={cn("min-w-0 break-words", k === "Subject" && "font-semibold text-ink")}>{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : p.kind === "sheet" ? (
+                    <figure className="font-sans" data-testid="sheet-table">
+                      {p.name && <figcaption className="mb-2 text-sm font-semibold text-ink">{p.name}</figcaption>}
+                      <div className="overflow-x-auto rounded-sm border border-border">
+                        <table className="w-full border-collapse text-[13px]">
+                          <tbody>
+                            {p.rows.map((r, ri) => (
+                              <tr key={ri} className={cn(ri === 0 ? "bg-secondary font-semibold text-ink" : "border-t border-border")}>
+                                {r.map((c, ci) => {
+                                  const num = ri > 0 && /^-?[\d,.]+%?$/.test(c.trim());
+                                  return (
+                                    <td key={ci} className={cn("whitespace-nowrap px-3 py-1.5 align-top", num && "text-right tabular-nums", ci > 0 && "border-l border-border")}>{c}</td>
+                                  );
+                                })}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </figure>
+                  ) : p.kind === "heading" ? (
+                    <h3 className={cn("pt-2 font-sans text-[15px] font-semibold text-ink", p.text === p.text.toUpperCase() && p.text.length < 40 && "text-center tracking-wide")}>{p.text}</h3>
+                  ) : p.kind === "item" ? (
+                    <p className="flex gap-3 text-justify [hyphens:auto]">
+                      <span className="w-10 shrink-0 text-right tabular-nums">{p.marker}</span>
+                      <span className="min-w-0 flex-1">{p.text}</span>
+                    </p>
+                  ) : (
+                    <p className="whitespace-pre-line text-justify [hyphens:auto]">{p.text}</p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </article>
       </div>
@@ -1332,11 +1398,13 @@ function ReaderNote({ documentId, matter, owner }: { documentId: string; matter:
     );
   }
   if (!status.data || status.data.can_edit) return null;
+  // Said once, small: the badge explains itself on hover or focus instead of a sentence on every visit (plan 29 W8).
+  const why = matter ? "You can read this document. To change it, ask the matter's team for edit access." : "You can read this document; its owner has not given you edit access.";
   return (
-    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="document-access-line">
-      <Icon name="visibility" style={{ fontSize: 14 }} aria-hidden />
-      {matter ? "You can read this document. To change it, ask the matter's team for edit access." : "You can read this document; its owner has not given you edit access."}
-    </p>
+    <span tabIndex={0} title={why} aria-label={`Read only. ${why}`} data-testid="document-access-line"
+      className="mt-1 inline-flex w-fit items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
+      <Icon name="visibility" style={{ fontSize: 13 }} aria-hidden /> Read only
+    </span>
   );
 }
 
@@ -1466,9 +1534,6 @@ function InfoPanel({
           )}
         </div>
       )}
-      {!doc.has_original && (
-        <p className="text-xs text-muted-foreground">There is no original file for this document: you can read its text here, not download it.</p>
-      )}
       <DocumentPlacesPanel documentId={doc.document_id} title={doc.title} />
     </div>
   );
@@ -1579,4 +1644,14 @@ function RailTab({
       {children}
     </button>
   );
+}
+
+type ReaderLayout = "text" | "email" | "table";
+
+/** How a file reads when shown as text: a message with its header, a spreadsheet as tables, the rest as a page. */
+function readerLayout(mime?: string | null, title?: string | null): ReaderLayout {
+  const m = (mime ?? "").toLowerCase();
+  if (/rfc822|ms-outlook/.test(m) || /\.(eml|msg)$/i.test(title ?? "")) return "email";
+  if (/csv|tab-separated|spreadsheetml|ms-excel/.test(m) || /\.(csv|tsv|xlsx?)$/i.test(title ?? "")) return "table";
+  return "text";
 }

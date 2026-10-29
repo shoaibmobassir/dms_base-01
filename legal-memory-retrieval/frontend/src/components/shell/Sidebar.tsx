@@ -155,7 +155,7 @@ function ShortcutList({
   );
 }
 
-export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: boolean; onNavigate?: () => void; onShortcuts?: () => void }) {
+export function Sidebar({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const { firm } = useApp();
   const pinned = usePinnedMatters();
   const recent = useRecentConversations();
@@ -238,21 +238,6 @@ export function Sidebar({ collapsed, onNavigate, onShortcuts }: { collapsed?: bo
         )}
       </div>
 
-      {!collapsed && onShortcuts && (
-        <div className="border-t border-border px-3 py-2 [@media(pointer:coarse)]:hidden">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onShortcuts();
-            }}
-            data-testid="sidebar-shortcuts"
-            className="flex w-full items-center gap-2.5 rounded-md py-1.5 pl-3 pr-2 text-[13px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            <Icon name="keyboard" style={{ fontSize: 16 }} /> Keyboard shortcuts
-          </button>
-        </div>
-      )}
     </nav>
   );
 }

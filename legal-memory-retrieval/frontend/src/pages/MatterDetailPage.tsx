@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { can, useMyAccess } from "@/api/access";
 import { MatterNotes, downloadZip } from "@/components/matter/MatterNotes";
 import { MatterDocumentBrowser } from "@/components/matter/MatterDocumentBrowser";
@@ -5,7 +6,7 @@ import { FollowButton } from "@/pages/UpdatesPage";
 import { ExportMatterItem, MatterRecordBanner } from "@/components/matter/RecordStatus";
 import { MatterTemplateDialog } from "@/components/matter/MatterTemplate";
 import { apiFetch } from "@/api/client";
-import { firmError, updateMatter } from "@/api/firm";
+import { firmError, updateMatter, relatedSuggestions, linkMatter } from "@/api/firm";
 import { useFirmWrite } from "@/components/matter/MatterEditors";
 import { ProfileCard, ProfileDialog } from "@/components/profile/ProfileFields";
 import { ArchiveMatterAction, ArchivedMatterBanner, PendingMatterBanner } from "@/components/matter/MatterLifecycle";
@@ -16,7 +17,7 @@ import { LockedMatter } from "@/components/access/LockedMatter";
 import { MatterAccessTab } from "@/components/access/MatterAccessTab";
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import {
   setPinned,
   usePinnedMatters,
@@ -34,7 +35,7 @@ import { dueLabel, formatDate, isOverdue } from "@/lib/format";
 import { ClientLink } from "@/components/common/EntityLink";
 import { Action, EmptyState, Icon, MonoId, PageHeader, SectionLabel, StatusLabel, DetailSkeleton } from "@/components/common/primitives";
 import { QueryState } from "@/components/common/QueryState";
-import { UploadFlow } from "@/components/documents/UploadFlow";
+import { UploadFlow, type UploadStart } from "@/components/documents/UploadFlow";
 import { CreateDialog } from "@/pages/CalendarPage";
 import { useConfirm } from "@/components/common/Confirm";
 import { useApp } from "@/context/AppContext";
@@ -151,9 +152,10 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   const archived = m.status === "Archived";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-8">
       <PageHeader
         compact
+        inline
         title={m.title}
         subtitle={m.client_name ? <ClientLink id={m.client_id} name={m.client_name} /> : undefined}
         actions={
@@ -165,7 +167,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             )}
             <IfFeature feature="ask">
               {/* On a phone Ask is in the bottom bar; the header keeps one row. */}
-              <Action to={`/ask?scope=${encodeURIComponent(m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask"
+              <Action to={`/ask?scope=${encodeURIComponent(m.matter_number || m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask"
                 className={canEdit ? "max-sm:hidden" : undefined}>
                 Ask about this matter
               </Action>
@@ -225,10 +227,10 @@ function MatterView({ detail }: { detail: MatterDetail }) {
           </>
         }
       >
-        <div className="mt-4 flex flex-wrap items-center gap-4">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:mt-4 sm:gap-4">
           {m.matter_number && <MonoId className="text-sm" data-testid="matter-number">No. {m.matter_number}</MonoId>}
           {m.matter_code && m.matter_code !== m.matter_number && (
-            <MonoId className="text-sm" data-testid="matter-reference">{m.matter_number ? `Ref ${m.matter_code}` : m.matter_code}</MonoId>
+            <MonoId className="hidden text-sm sm:inline" data-testid="matter-reference">{m.matter_number ? `Ref ${m.matter_code}` : m.matter_code}</MonoId>
           )}
           <StatusLabel status={m.status || "Open"} />
           {m.restricted && (
@@ -242,19 +244,22 @@ function MatterView({ detail }: { detail: MatterDetail }) {
               </span>
             )
           )}
-          <span className="text-sm text-muted-foreground">
+          <span className="hidden text-sm text-muted-foreground sm:inline">
             {[m.practice_area, m.court || m.jurisdiction].filter(Boolean).join(" · ")}
           </span>
         </div>
         {!canEdit && !closed && !archived && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" data-testid="matter-access-line">
-            <Icon name="visibility" style={{ fontSize: 16 }} />
-            <span>
-              {mayEditContent
-                ? `You can read this matter. To add or change documents, ask ${lead ? lead.name : "the matter's lead"} to add you to the team.`
-                : "You can read this matter. Your roles allow reading only, anywhere in the firm."}
+          // One small badge, its reason on hover or focus, not a sentence on every visit (plan 29 W8).
+          <span tabIndex={0} data-testid="matter-access-line"
+            title={mayEditContent
+              ? `You can read this matter. To add or change documents, ask ${lead ? lead.name : "the matter's lead"} to add you to the team.`
+              : "You can read this matter. Your roles allow reading only, anywhere in the firm."}
+            className="mt-2 inline-flex w-fit items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground sm:mt-3">
+            <Icon name="visibility" style={{ fontSize: 13 }} aria-hidden /> Read only
+            <span className="sr-only">
+              {mayEditContent ? `: ask ${lead ? lead.name : "the matter's lead"} to add you to the team to add or change documents.` : ": your roles allow reading only."}
             </span>
-          </p>
+          </span>
         )}
       </PageHeader>
 
@@ -324,7 +329,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
         {tab === "People" && <TeamEditor matterId={m.matter_id} team={team} canManage={canManage} />}
         {tab === "Arguments" && <ArgumentsTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Notes" && <MatterNotes matterId={m.matter_id} canEdit={canEdit} />}
-        {tab === "Related" && <RelatedTab matterId={m.matter_id} canEdit={canEdit} />}
+        {tab === "Related" && <RelatedTab matterId={m.matter_id} canEdit={canManage} />}
         {tab === "Access" && <MatterAccessTab matterId={m.matter_id} />}
       </div>
       {editing && <EditMatterDialog detail={detail} open onClose={() => setEditing(false)} />}
@@ -534,6 +539,7 @@ function DocumentsTab({ matter, level, adding, setAdding }: {
   const { toast } = useApp();
   // The folder open when Add documents was chosen (from the list, or the folder in the address): the files go there.
   const [folder, setFolder] = useState<string | null>(null);
+  const [how, setHow] = useState<{ start?: UploadStart; files?: File[] }>({});
   const openFolder = new URLSearchParams(useLocation().search).get("folder");
   return (
     <div className="space-y-4">
@@ -541,14 +547,16 @@ function DocumentsTab({ matter, level, adding, setAdding }: {
         <UploadFlow
           matter={{ matter_id: matter.matter_id, matter_code: matter.matter_code, title: matter.title }}
           folder={folder ?? openFolder}
-          onClose={() => { setAdding(false); setFolder(null); }}
+          start={how.start}
+          initialFiles={how.files}
+          onClose={() => { setAdding(false); setFolder(null); setHow({}); }}
         />
       )}
       <MatterDocumentBrowser
         matterId={matter.matter_id}
         title={matter.title}
         level={level}
-        onAdd={canEdit ? (f) => { setFolder(f); setAdding(true); } : undefined}
+        onAdd={canEdit ? (f, h) => { setFolder(f); setHow(h ?? {}); setAdding(true); } : undefined}
         extra={
           <button type="button" className="inline-flex items-center gap-1 font-medium text-wine hover:underline" data-testid="matter-documents-zip"
             onClick={() => { toast("Putting the zip together…"); void downloadZip(matter.matter_id).catch((err) => toast(firmError(err))); }}>
@@ -720,9 +728,22 @@ function ArgumentsTab({ matterId, canEdit }: { matterId: string; canEdit: boolea
   );
 }
 
+/** Related matters. canEdit here means "manages this matter": only its managers link and unlink (plan 29 Q3). */
 function RelatedTab({ matterId, canEdit }: { matterId: string; canEdit: boolean }) {
   const navigate = useNavigate();
   const related = useMatterRelated(matterId);
+  const { identityKey, toast } = useApp();
+  const queryClient = useQueryClient();
+  const suggestions = useQuery({ queryKey: [identityKey, "matter", matterId, "related-suggestions"], queryFn: () => relatedSuggestions(matterId), enabled: canEdit });
+  const link = async (other: { matter_id: string; title: string }) => {
+    try {
+      await linkMatter(matterId, other.matter_id, "related", "");
+      await queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes(matterId) });
+      toast(`Linked to ${other.title}`);
+    } catch (err) {
+      toast(firmError(err));
+    }
+  };
   const [linking, setLinking] = useState(false);
   const unlinkMatter = useUnlinkMatter(matterId);
   const confirm = useConfirm();
@@ -735,6 +756,23 @@ function RelatedTab({ matterId, canEdit }: { matterId: string; canEdit: boolean 
         <Action onClick={() => setLinking(true)} icon="add_link" testId="related-add">
           Link a matter
         </Action>
+      )}
+      {canEdit && (suggestions.data?.length ?? 0) > 0 && (
+        <section className="rounded-lg border border-border bg-card p-3" data-testid="related-suggestions">
+          <h2 className="text-sm font-semibold">Matters that may belong with this one</h2>
+          <p className="mb-2 text-xs text-muted-foreground">Among the matters you can open: same client, same other side or a similar title. A link is shown only to people who can open both.</p>
+          <ul className="divide-y divide-border">
+            {suggestions.data!.map((r) => (
+              <li key={r.matter_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0">
+                  <Link to={`/matters/${encodeURIComponent(r.matter_id)}`} className="block text-sm hover:text-wine hover:underline">{r.title}</Link>
+                  <span className="block text-xs text-muted-foreground">{[r.matter_number, r.client_name, r.why].filter(Boolean).join(" · ")}</span>
+                </span>
+                <Button size="sm" variant="outline" onClick={() => void link(r)} data-testid="related-suggestion-link">Link</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <QueryState query={related} isEmpty={(r) => r.length === 0} empty={<EmptyState icon="join_inner" title="No related matters yet"
         description="Link a matter that belongs with this one, for example an appeal and the case below, or two sides of one deal." />}>
@@ -750,7 +788,7 @@ function RelatedTab({ matterId, canEdit }: { matterId: string; canEdit: boolean 
                 header: "Matter",
                 render: (r) => (
                   <div>
-                    <div className="font-mono-id text-xs text-muted-foreground">{r.matter_code}</div>
+                    <div className="font-mono-id text-xs text-muted-foreground">{r.matter_number || r.matter_code}</div>
                     <div>{r.title}</div>
                   </div>
                 ),

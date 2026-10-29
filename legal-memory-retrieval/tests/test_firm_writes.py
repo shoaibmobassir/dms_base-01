@@ -29,7 +29,8 @@ def cast(seeded):
         def holders(role):
             return [r["member_id"] for r in conn.execute("SELECT member_id FROM member_roles WHERE role_key = %s ORDER BY member_id", (role,))]
         partners = [m for m in holders("partner") if not access.has_permission(conn, m, "walls.manage")]
-        earners = [m for m in holders("fee_earner") if not access.has_permission(conn, m, "matters.create")]
+        # Plain fee earners (associates): no firm-wide powers beyond opening matters (they may open them, plan 29 Q2).
+        earners = [m for m in holders("fee_earner") if not access.has_permission(conn, m, "walls.manage") and not access.has_permission(conn, m, "roles.manage") and access.member_roles(conn, m) == ["fee_earner"]]
         risk = [m for m in holders("risk_compliance")]
         admins = [m for m in holders("firm_admin")]
     if len(partners) < 2 or len(earners) < 3 or not risk or not admins:
@@ -75,8 +76,20 @@ def _can_open(client, member, matter_id) -> bool:
 # ── matters ──────────────────────────────────────────────────────────────────
 
 def test_open_a_matter(client, cast, cleanup):
-    assert client.post("/api/matters", headers=as_member(cast["associate"]), json={
-        "title": "x", "client_id": CLIENT, "practice_area": "Corporate"}).status_code == 403
+    # Associates open matters and lead the ones they open (plan 29 Q2); a read-only person cannot open one.
+    mine = client.post("/api/matters", headers=as_member(cast["associate"]), json={
+        "title": f"Associate's matter {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate"})
+    assert mine.status_code == 201, mine.text
+    cleanup["matters"].append(mine.json()["matter_id"])
+    team = client.get(f"/api/matters/{mine.json()['matter_id']}", headers=as_member(cast["associate"])).json()["team"]
+    assert [t["member_id"] for t in team if t["role_on_matter"] == "Lead"] == [cast["associate"]]
+    with connect() as conn:
+        reader = conn.execute("SELECT mr.member_id FROM member_roles mr JOIN members m USING (member_id) WHERE mr.role_key = 'read_only'"
+                              " AND m.active AND NOT EXISTS (SELECT 1 FROM member_roles x WHERE x.member_id = mr.member_id AND x.role_key <> 'read_only')"
+                              " LIMIT 1").fetchone()
+    if reader:
+        assert client.post("/api/matters", headers=as_member(reader["member_id"]), json={
+            "title": "x", "client_id": CLIENT, "practice_area": "Corporate"}).status_code == 403
     m = _new_matter(client, cast, cleanup)
     assert m["access_mode"] == "team" and m["status"] == "Open" and m["matter_code"].startswith("CORP/BEN/")
     detail = client.get(f"/api/matters/{m['matter_id']}", headers=as_member(cast["partner"])).json()
@@ -200,6 +213,26 @@ def test_linking_needs_edit_on_both_and_respects_walls(client, cast, cleanup):
     assert client.post(f"/api/matters/{c['matter_id']}/related", json={"related_matter_id": b["matter_id"]},
                        headers=as_member(cast["other"])).status_code in (403, 404)
     assert client.delete(f"/api/matters/{a['matter_id']}/related/{b['matter_id']}", headers=as_member(cast["partner"])).status_code == 204
+
+
+def test_linking_needs_manage_here_and_never_names_a_matter_to_those_who_cannot_open_it(client, cast, cleanup):
+    """Plan 29 Q3: the lead links any matter they can open; an editor cannot; the other matter's news does not name it;
+    suggestions only offer matters the person can open."""
+    a = _new_matter(client, cast, cleanup)
+    b = _new_matter(client, cast, cleanup, access_mode="restricted")
+    body = {"related_matter_id": b["matter_id"], "relation": "related"}
+    # The associate edits A (on its team) but does not manage it: no link.
+    assert client.post(f"/api/matters/{a['matter_id']}/related", json=body, headers=as_member(cast["associate"])).status_code == 403
+    assert client.post(f"/api/matters/{a['matter_id']}/related", json=body, headers=as_member(cast["partner"])).status_code == 201
+    with connect() as conn:
+        ev = conn.execute("SELECT payload FROM domain_events WHERE matter_id = %s AND topic = 'matter.related' ORDER BY seq DESC LIMIT 1",
+                          (b["matter_id"],)).fetchone()
+    assert ev and a["matter_id"] not in str(ev["payload"]), "B's news names A"
+    # Suggestions: the outsider sees nothing of B (walled/restricted), the partner sees A as same client.
+    out = client.post("/api/matters/related-suggestions", json={"client_id": CLIENT}, headers=as_member(cast["outsider"])).json()["items"]
+    assert b["matter_id"] not in {x["matter_id"] for x in out}
+    mine = client.get(f"/api/matters/{b['matter_id']}/related/suggestions", headers=as_member(cast["partner"])).json()["items"]
+    assert a["matter_id"] not in {x["matter_id"] for x in mine}, "already linked: not suggested again"
 
 
 # ── conflicts and client intake ──────────────────────────────────────────────
@@ -352,3 +385,57 @@ def test_a_creator_reads_their_new_matter_even_when_the_app_clock_is_a_day_ahead
     assert client.get(f"/api/matters/{mid}", headers=as_member(cast["partner"])).status_code == 200
     started = _rows("SELECT started_at, current_date AS today FROM matter_members WHERE matter_id = %s", (mid,))[0]
     assert started["started_at"] <= started["today"]
+
+
+def test_each_person_on_a_matter_has_their_own_access_and_the_lead_hands_over_in_one_step(client, cast, cleanup):
+    """Plan 29 W4: the lead sets each person's access (read, edit, manage); making someone lead demotes the old one;
+    ending someone's time also ends access granted to them by name."""
+    import pytest
+    from app.db.connection import connect
+
+    with connect() as conn:
+        if conn.execute("SELECT 1 FROM information_schema.columns WHERE table_name = 'matter_members' AND column_name = 'access'").fetchone() is None:
+            pytest.skip("migration 20261026a not applied to this database")
+    m = _new_matter(client, cast, cleanup)
+    mid, lead, other = m["matter_id"], as_member(cast["partner"]), cast["associate"]
+    r = client.put(f"/api/matters/{mid}/team/{other}", json={"role": "Associate", "access": "read"}, headers=lead)
+    assert r.status_code == 200, r.text
+    row = next(t for t in r.json()["team"] if t["member_id"] == other)
+    assert row["access"] == "read"
+    # read access: may open, may not change
+    assert client.patch(f"/api/matters/{mid}", json={"changes": {"court": "x"}}, headers=as_member(other)).status_code in (403, 404)
+    # handover: the associate becomes lead, the partner stays as Counsel with edit
+    r = client.put(f"/api/matters/{mid}/team/{other}", json={"role": "Lead"}, headers=lead)
+    assert r.status_code == 200, r.text
+    team = {t["member_id"]: t for t in r.json()["team"]}
+    assert team[other]["role_on_matter"] == "Lead" and team[other]["access"] == "manage"
+    assert team[cast["partner"]]["role_on_matter"] == "Counsel" and team[cast["partner"]]["access"] == "edit"
+
+
+def test_one_lead_one_version_one_matter_one_spelling(client, cast, cleanup):
+    """The product-quality findings F02–F05: a second "Lead" in the team is refused; a save must say which version it was
+    made from; sending the same new matter again at once returns the one already made; a practice area is spelled once."""
+    h = as_member(cast["partner"])
+    # F02: the lead is named once.
+    second_lead = client.post("/api/matters", headers=h, json={
+        "title": f"Two leads {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate",
+        "team": [{"member_id": cast["associate"], "role": "Lead"}]})
+    assert second_lead.status_code == 422 and "one lead" in second_lead.text
+    # F04: the same matter sent twice in a moment is one matter.
+    body = {"title": f"Sent twice {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate"}
+    first = client.post("/api/matters", headers=h, json=body)
+    assert first.status_code == 201, first.text
+    cleanup["matters"].append(first.json()["matter_id"])
+    again = client.post("/api/matters", headers=h, json=body)
+    assert again.status_code == 201 and again.json()["matter_id"] == first.json()["matter_id"] and again.json().get("replayed") is True
+    # F05: another spelling of an area the firm already uses resolves to the firm's own spelling.
+    spelled = client.post("/api/matters", headers=h, json={**body, "title": f"Spelled {uuid.uuid4().hex[:6]}", "practice_area": "  corporate "})
+    assert spelled.status_code == 201, spelled.text
+    cleanup["matters"].append(spelled.json()["matter_id"])
+    assert spelled.json()["practice_area"] == "Corporate"
+    # F03: a save with no version is refused and says what to do; with the current version it goes through.
+    url = f"/api/matters/{first.json()['matter_id']}"
+    refused = client.patch(url, headers=h, json={"changes": {"title": "Renamed"}}, no_version=True)
+    assert refused.status_code == 428 and "version" in refused.text
+    saved = client.patch(url, headers=h, json={"changes": {"title": "Renamed"}})
+    assert saved.status_code == 200, saved.text

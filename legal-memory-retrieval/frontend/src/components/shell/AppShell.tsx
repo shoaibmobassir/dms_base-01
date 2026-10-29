@@ -1,12 +1,11 @@
 import { onSurface, useSurface, type Feature } from "@/api/surface";
-import { useCallback, useEffect, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Toaster } from "@/components/ui/sonner";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
 import { CommandPalette } from "@/components/shell/CommandPalette";
-import { ShortcutsDialog } from "@/components/shell/ShortcutsDialog";
 import { ConfirmProvider } from "@/components/common/Confirm";
 import { InspectorProvider } from "@/components/common/Inspector";
 import { ErrorState, Icon } from "@/components/common/primitives";
@@ -120,7 +119,6 @@ function BottomNav() {
 function Shell({ children }: { children: ReactNode }) {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
-  const [shortcuts, setShortcuts] = useState(false);
   const [collapsed, setCollapsedState] = useState(() => {
     try {
       return localStorage.getItem(COLLAPSED_KEY) === "1";
@@ -140,18 +138,6 @@ function Shell({ children }: { children: ReactNode }) {
     });
   const sidebar = useSidebarWidth();
 
-  // "?" opens the shortcut list, unless the person is typing.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
-      e.preventDefault();
-      setShortcuts(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
   const { pathname } = useLocation();
   // Remount (and fade) per section, not per URL: moving within a section keeps state.
   const section = pathname.split("/")[1] ?? "";
@@ -175,7 +161,7 @@ function Shell({ children }: { children: ReactNode }) {
           className="relative hidden shrink-0 border-r border-border lg:block"
           style={{ width: sidebarCollapsed ? 68 : sidebar.width }}
         >
-          <Sidebar collapsed={sidebarCollapsed} onShortcuts={() => setShortcuts(true)} />
+          <Sidebar collapsed={sidebarCollapsed} />
           {!sidebarCollapsed && (
             <div
               role="separator"
@@ -191,7 +177,7 @@ function Shell({ children }: { children: ReactNode }) {
 
         <Sheet open={mobileNav} onOpenChange={setMobileNav}>
           <SheetContent side="left" className="w-[256px] p-0">
-            <Sidebar onNavigate={() => setMobileNav(false)} onShortcuts={() => setShortcuts(true)} />
+            <Sidebar onNavigate={() => setMobileNav(false)} />
           </SheetContent>
         </Sheet>
 
@@ -223,7 +209,6 @@ function Shell({ children }: { children: ReactNode }) {
       <BottomNav />
       <LiveUpdates />
       <CommandPalette open={cmdOpen} setOpen={setCmdOpen} />
-      <ShortcutsDialog open={shortcuts} onOpenChange={setShortcuts} />
       <Toaster position="bottom-right" />
       </ConfirmProvider>
     </InspectorProvider>

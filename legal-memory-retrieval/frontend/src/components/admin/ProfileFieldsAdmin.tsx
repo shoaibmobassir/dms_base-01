@@ -161,6 +161,7 @@ function FieldRow({ field, busy, lists, onPatch, onDelete, onUp, onDown }: {
   field: ProfileField; busy: boolean; lists: { list_key: string; name: string }[];
   onPatch: (changes: Partial<ProfileField>, done?: string) => void; onDelete: () => void; onUp: () => void; onDown: () => void;
 }) {
+  const confirm = useConfirm();
   const [draft, setDraft] = useState(field.label);
   useEffect(() => setDraft(field.label), [field.label]);
   const rename = () => {
@@ -179,7 +180,16 @@ function FieldRow({ field, busy, lists, onPatch, onDelete, onUp, onDown }: {
         }} />
       <span className="w-44 shrink-0 text-xs text-muted-foreground">{KIND_LABELS[field.kind]}{list ? `: ${list}` : ""}</span>
       <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Switch checked={field.required} disabled={busy} onCheckedChange={(v) => onPatch({ required: v }, v ? "Now required" : "No longer required")}
+        <Switch checked={field.required} disabled={busy} onCheckedChange={async (v) => {
+          // Changes what every person must fill in from now on: ask first, and say what it does and does not do.
+          if (!(await confirm({
+            title: v ? `Make “${field.label}” required?` : `Stop requiring “${field.label}”?`,
+            description: v ? "Everyone opening or saving a record will have to give a value for it. Records already saved are not changed."
+              : "People may leave it empty. Values already saved are kept.",
+            confirmLabel: v ? "Make it required" : "Stop requiring it",
+          }))) return;
+          onPatch({ required: v }, v ? "Now required" : "No longer required");
+        }}
           aria-label={`${field.label} is required`} data-testid={`field-required-${field.field_key}`} />
         Required
       </label>
@@ -189,7 +199,10 @@ function FieldRow({ field, busy, lists, onPatch, onDelete, onUp, onDown }: {
       <Button size="sm" variant="ghost" className="px-1.5" disabled={busy} onClick={onDown} aria-label={`Move ${field.label} down`}>
         <Icon name="arrow_downward" style={{ fontSize: 16 }} />
       </Button>
-      <Button size="sm" variant="ghost" disabled={busy} onClick={() => onPatch({ active: false }, "Retired")} data-testid={`field-retire-${field.field_key}`}>
+      <Button size="sm" variant="ghost" disabled={busy} onClick={async () => {
+        if (!(await confirm({ title: `Retire “${field.label}”?`, description: "It disappears from forms. Values already saved on records are kept, and it can be brought back.", confirmLabel: "Retire the field", destructive: true }))) return;
+        onPatch({ active: false }, "Retired");
+      }} data-testid={`field-retire-${field.field_key}`}>
         Retire
       </Button>
       {!field.is_system && (

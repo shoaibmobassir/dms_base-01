@@ -36,7 +36,7 @@ export function MyWork() {
                   )}
                   {items.map((d) => (
                     <Link key={d.deadline_id} to={`/matters/${d.matter_id}?tab=deadlines`} className="flex items-baseline justify-between gap-3 py-1 text-sm hover:text-wine">
-                      <span className="truncate" title={`${kindTitle(d)} · ${d.matter_title ?? d.matter_code}`}>{kindTitle(d)} <span className="text-xs text-muted-foreground">{d.matter_title ?? d.matter_code}</span></span>
+                      <span className="truncate" title={`${kindTitle(d)} · ${d.matter_title ?? d.matter_number ?? d.matter_code}`}>{kindTitle(d)} <span className="text-xs text-muted-foreground">{d.matter_title ?? d.matter_number ?? d.matter_code}</span></span>
                       <span className={cn("whitespace-nowrap text-xs tabular-nums", d.overdue ? "text-destructive" : "text-muted-foreground")}>
                         {formatDate(d.due_date)}
                       </span>
@@ -84,7 +84,7 @@ export function MyWork() {
           <Card title="Waiting for your decision" icon="how_to_reg">
             {w.decisions.access_requests.map((r) => (
               <Link key={r.request_id} to={`/matters/${r.matter_id}`} className="block py-1 text-sm hover:text-wine">
-                {r.requester_name ?? "Someone"} asks for {r.level} access to {r.matter_title ?? r.matter_code}
+                {r.requester_name ?? "Someone"} asks for {r.level} access to {r.matter_title ?? r.matter_number ?? r.matter_code}
               </Link>
             ))}
             {w.decisions.conflict_checks.map((c) => (

@@ -40,14 +40,14 @@ def _public(f: dict) -> dict:
 
 def definitions(conn, scope: str, *, include_inactive: bool = False) -> list[dict]:
     rows = conn.execute(
-        "SELECT * FROM profile_fields WHERE scope = %s AND (%s OR active) ORDER BY sort_order, lower(label)",
+        "SELECT * FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s AND (%s OR active) ORDER BY sort_order, lower(label)",
         (_scope(scope), include_inactive),
     ).fetchall()
     return [_public(r) for r in rows]
 
 
 def _field(conn, scope: str, field_key: str) -> dict:
-    row = conn.execute("SELECT * FROM profile_fields WHERE scope = %s AND field_key = %s", (_scope(scope), field_key)).fetchone()
+    row = conn.execute("SELECT * FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s AND field_key = %s", (_scope(scope), field_key)).fetchone()
     if row is None:
         raise FirmError(404, "No such field")
     return row
@@ -134,7 +134,7 @@ def clean_values(conn, scope: str, changes: dict[str, Any] | None, existing: dic
     a record is finalised)."""
     if changes is not None and not isinstance(changes, dict):
         raise FirmError(422, "profile must be an object of field: value")
-    fields = {f["field_key"]: f for f in conn.execute("SELECT * FROM profile_fields WHERE scope = %s", (_scope(scope),)).fetchall()}
+    fields = {f["field_key"]: f for f in conn.execute("SELECT * FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s", (_scope(scope),)).fetchall()}
     out = dict(existing or {})
     for key, value in (changes or {}).items():
         field = fields.get(key)
@@ -160,7 +160,7 @@ def sections(conn, scope: str, profile: dict[str, Any] | None, *, applies: str |
     stored value and the words to display (list labels and people's names resolved)."""
     profile = profile or {}
     fields = conn.execute(
-        "SELECT * FROM profile_fields WHERE scope = %s ORDER BY sort_order, lower(label)", (_scope(scope),)
+        "SELECT * FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s ORDER BY sort_order, lower(label)", (_scope(scope),)
     ).fetchall()
     people_ids = [profile[f["field_key"]] for f in fields if f["kind"] == "person" and f["field_key"] in profile]
     names = {r["member_id"]: r["name"] for r in conn.execute(
@@ -236,9 +236,9 @@ def create_field(conn, member_id: str | None, scope: str, data: dict) -> dict:
         key = f"f_{key}"[:49]
     if not _KEY_RE.match(key or ""):
         raise FirmError(422, "Give the field a name that starts with a letter")
-    if conn.execute("SELECT 1 FROM profile_fields WHERE scope = %s AND field_key = %s", (scope, key)).fetchone():
+    if conn.execute("SELECT 1 FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s AND field_key = %s", (scope, key)).fetchone():
         raise FirmError(409, "A field with that key already exists")
-    if conn.execute("SELECT 1 FROM profile_fields WHERE scope = %s AND lower(label) = lower(%s) AND active", (scope, label)).fetchone():
+    if conn.execute("SELECT 1 FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s AND lower(label) = lower(%s) AND active", (scope, label)).fetchone():
         raise FirmError(409, "A field with that name already exists")
     list_key = data.get("lookup_list_key")
     if kind in ("choice", "multi_choice"):
@@ -246,7 +246,7 @@ def create_field(conn, member_id: str | None, scope: str, data: dict) -> dict:
             raise FirmError(422, "Choose the list this field picks from")
     elif list_key:
         raise FirmError(422, "Only choice fields pick from a list")
-    count = conn.execute("SELECT count(*) AS n FROM profile_fields WHERE scope = %s", (scope,)).fetchone()["n"]
+    count = conn.execute("SELECT count(*) AS n FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s", (scope,)).fetchone()["n"]
     if count >= MAX_FIELDS_PER_SCOPE:
         raise FirmError(409, f"At most {MAX_FIELDS_PER_SCOPE} fields per record type")
     applies = _clean_applies(conn, scope, data.get("applies_to"))
@@ -255,7 +255,7 @@ def create_field(conn, member_id: str | None, scope: str, data: dict) -> dict:
             """INSERT INTO profile_fields (scope, field_key, label, help, kind, lookup_list_key, section, required, applies_to,
                                            show_in_list, sort_order, created_by)
                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                       (SELECT coalesce(max(sort_order), 0) + 10 FROM profile_fields WHERE scope = %s), %s)""",
+                       (SELECT coalesce(max(sort_order), 0) + 10 FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s), %s)""",
             (scope, key, label, str(data.get("help") or "").strip()[:500], kind, list_key if kind in ("choice", "multi_choice") else None,
              _clean_label(data.get("section") or "Details"), bool(data.get("required")), applies, bool(data.get("show_in_list")),
              scope, member_id),
@@ -283,7 +283,7 @@ def update_field(conn, member_id: str | None, scope: str, field_key: str, change
         if key == "label":
             value = _clean_label(value)
             clash = conn.execute(
-                "SELECT 1 FROM profile_fields WHERE scope = %s AND lower(label) = lower(%s) AND active AND field_key <> %s",
+                "SELECT 1 FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s AND lower(label) = lower(%s) AND active AND field_key <> %s",
                 (scope, value, field_key)).fetchone()
             if clash:
                 raise FirmError(409, "A field with that name already exists")
@@ -304,7 +304,7 @@ def update_field(conn, member_id: str | None, scope: str, field_key: str, change
     if not sets:
         return _public(current)
     with conn.transaction():
-        conn.execute(f"UPDATE profile_fields SET {', '.join(sets)}, updated_at = now() WHERE scope = %s AND field_key = %s",
+        conn.execute(f"UPDATE profile_fields SET {', '.join(sets)}, updated_at = now() WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s AND field_key = %s",
                      (*params, scope, field_key))
         emit(conn, "profile_fields.changed", "profile_field", f"{scope}/{field_key}", actor=member_id, payload={"changed": sorted(changes)})
     conn.commit()
@@ -328,7 +328,7 @@ def delete_field(conn, member_id: str | None, scope: str, field_key: str) -> Non
     if used:
         raise FirmError(409, f"{used} record(s) hold a value for this field; retire it instead", {"in_use": used})
     with conn.transaction():
-        conn.execute("DELETE FROM profile_fields WHERE scope = %s AND field_key = %s", (scope, field_key))
+        conn.execute("DELETE FROM profile_fields WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s AND field_key = %s", (scope, field_key))
         emit(conn, "profile_fields.changed", "profile_field", f"{scope}/{field_key}", actor=member_id, payload={"deleted": True})
     conn.commit()
     audit.record("profile_field.delete", member_id=member_id, object_type="profile_field", object_id=f"{scope}/{field_key}",
@@ -343,7 +343,7 @@ def reorder(conn, member_id: str | None, scope: str, field_keys: list[str]) -> l
         raise FirmError(422, "List each of this record type's fields at most once")
     with conn.transaction():
         for position, key in enumerate(field_keys, start=1):
-            conn.execute("UPDATE profile_fields SET sort_order = %s, updated_at = now() WHERE scope = %s AND field_key = %s",
+            conn.execute("UPDATE profile_fields SET sort_order = %s, updated_at = now() WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND scope = %s AND field_key = %s",
                          (position * 10, scope, key))
         emit(conn, "profile_fields.changed", "profile_field", scope, actor=member_id, payload={"reordered": True})
     conn.commit()

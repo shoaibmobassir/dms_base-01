@@ -3,7 +3,7 @@ import { Check, ChevronDown, Crosshair, Search } from "lucide-react";
 import { useMatter, useMatters } from "@/api/resources";
 import { cn } from "@/lib/utils";
 
-export type MatterChoice = { matter_id: string; matter_code: string; title: string };
+export type MatterChoice = { matter_id: string; matter_code: string; matter_number?: string | null; title: string };
 
 /**
  * Chooses the matter a conversation searches in. "All matters" searches every
@@ -48,7 +48,7 @@ export function MatterScopePicker({
 
   const current: MatterChoice | null = matterId
     ? saved.data
-      ? { matter_id: matterId, matter_code: saved.data.matter.matter_code, title: saved.data.matter.title }
+      ? { matter_id: matterId, matter_code: saved.data.matter.matter_code, matter_number: saved.data.matter.matter_number, title: saved.data.matter.title }
       : { matter_id: matterId, matter_code: matterId, title: "" }
     : pending ?? null;
 
@@ -81,7 +81,7 @@ export function MatterScopePicker({
         )}
       >
         <Crosshair className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">{current ? current.matter_code : "All matters"}</span>
+        <span className="truncate">{current ? (current.matter_number || current.matter_code) : "All matters"}</span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
       </button>
 
@@ -127,7 +127,7 @@ export function MatterScopePicker({
                   type="button"
                   role="option"
                   aria-selected={current?.matter_id === m.matter_id}
-                  onClick={() => choose({ matter_id: m.matter_id, matter_code: m.matter_code, title: m.title })}
+                  onClick={() => choose({ matter_id: m.matter_id, matter_code: m.matter_code, matter_number: m.matter_number, title: m.title })}
                   data-testid="chat-scope-option"
                   className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-secondary"
                 >
@@ -135,7 +135,7 @@ export function MatterScopePicker({
                   <span className="min-w-0">
                     <span className="block truncate text-[13px] font-medium">{m.title}</span>
                     <span className="block truncate font-mono text-xs text-muted-foreground">
-                      {[m.matter_code, m.client_name].filter(Boolean).join(" · ")}
+                      {[m.matter_number || m.matter_code, m.client_name].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                 </button>

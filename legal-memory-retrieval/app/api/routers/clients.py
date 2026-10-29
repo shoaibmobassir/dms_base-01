@@ -125,7 +125,8 @@ def client_detail(client_id: str, member_id: str | None = Depends(resolve_member
             cur.execute(
                 f"""
                 SELECT n.note_id, n.kind, n.text, n.source_matter_id,
-                       sm.matter_code AS source_matter_code, n.author_member_id,
+                       sm.matter_code AS source_matter_code, sm.matter_number AS source_matter_number,
+                       n.author_member_id,
                        mb.name AS author_name, n.created_at
                 FROM client_notes n
                 LEFT JOIN matters sm ON sm.matter_id = n.source_matter_id

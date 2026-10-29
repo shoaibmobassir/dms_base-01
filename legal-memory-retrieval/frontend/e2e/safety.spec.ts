@@ -70,15 +70,16 @@ test("pages set the tab title and the breadcrumb never shows a raw id", async ({
   await expect(page).toHaveTitle(/^Calendar · Precentis$/);
 });
 
-test("the question mark opens the shortcut list, but not while typing", async ({ page }) => {
+test("shortcuts are shown where they work, not on a page of their own", async ({ page }) => {
   await page.goto("/ui/");
   await expect(page.getByTestId("ask-input")).toBeVisible(); // the app has finished loading
+  await expect(page.getByTestId("sidebar-shortcuts")).toHaveCount(0);
   await page.keyboard.press("?");
-  await expect(page.getByTestId("shortcuts")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // typed into a field, "?" is just a character
   await page.getByTestId("ask-input").fill("");
   await page.getByTestId("ask-input").press("?");
-  await expect(page.getByTestId("shortcuts")).toHaveCount(0);
+  await expect(page.getByTestId("ask-input")).toHaveValue("?");
 });
 
 test("clearing Ask history asks first", async ({ page }) => {
@@ -466,23 +467,27 @@ test("put someone on a matter by searching, hand over the lead, remove with a co
   const id = ((await created.json()) as { matter_id: string }).matter_id;
 
   await page.goto(`/ui/matters/${id}?tab=people`);
+  await page.getByTestId("team-add-open").click();
   await page.getByTestId("team-add-person").click();
   await page.getByTestId("team-add-person-search").fill(other.name.split(" ")[0]);
   await page.locator(`[data-option-id="${other.member_id}"]`).click();
-  await page.getByTestId("team-add").click();
+  await page.getByTestId("team-member-save").click();
   await expect(page.getByTestId("team-row")).toHaveCount(2);
 
-  // Removing asks first.
-  await page.getByRole("button", { name: /^Remove / }).click();
-  await expect(page.getByTestId("confirm-dialog")).toContainText("lose team access");
+  // Removing asks first, from the person's menu.
+  await page.getByTestId("team-row-menu").last().click();
+  await page.getByTestId("team-remove").click();
+  await expect(page.getByTestId("confirm-dialog")).toContainText("lose the access");
   await page.getByTestId("confirm-accept").click();
   await expect(page.getByTestId("team-row")).toHaveCount(1);
 
   // Add again, then hand over the lead: the new lead is listed first and the old one is counsel.
+  await page.getByTestId("team-add-open").click();
   await page.getByTestId("team-add-person").click();
   await page.locator(`[data-option-id="${other.member_id}"]`).click();
-  await page.getByTestId("team-add").click();
+  await page.getByTestId("team-member-save").click();
   await expect(page.getByTestId("team-row")).toHaveCount(2);
+  await page.getByTestId("team-row-menu").last().click();
   await page.getByTestId("team-make-lead").click();
   await page.getByTestId("confirm-accept").click();
   await expect(page.getByTestId("team-row").first()).toContainText(other.name);

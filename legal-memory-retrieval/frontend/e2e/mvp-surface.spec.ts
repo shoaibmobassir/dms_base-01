@@ -110,11 +110,20 @@ test("a firm administrator changes a setting and edits a pick-list", async ({ pa
     await page.goto("/ui/admin");
     await page.getByTestId("admin-tab-settings").click();
     const row = page.getByTestId("setting-captions.matter");
+    // Read first; editing is asked for, then reviewed, then saved.
+    await expect(row.locator("input")).toHaveCount(0);
+    await page.getByTestId("settings-edit").click();
     await row.locator("input").fill("Project");
-    await row.locator("input").blur();
+    expect((await (await page.request.get("/api/settings/values", { headers })).json())["captions.matter"]).toBe("Matter"); // a draft only
+    await page.getByTestId("settings-review").click();
+    await expect(page.getByTestId("settings-review-list")).toContainText("Project");
+    await page.getByTestId("step-confirm").click();
     await expect.poll(async () => (await (await page.request.get("/api/settings/values", { headers })).json())["captions.matter"]).toBe("Project");
-    await expect(row.getByRole("button", { name: "Reset" })).toBeVisible();
+    await expect(row.getByTestId("setting-captions.matter-value")).toContainText("Project");
+    await page.getByTestId("settings-edit").click();
     await row.getByRole("button", { name: "Reset" }).click();
+    await page.getByTestId("settings-review").click();
+    await page.getByTestId("step-confirm").click();
     await expect.poll(async () => (await (await page.request.get("/api/settings/values", { headers })).json())["captions.matter"]).toBe("Matter");
 
     await page.getByTestId("admin-tab-lists").click();

@@ -63,21 +63,29 @@ class DocxExtractor:
         from docx import Document
 
         document = Document(path)
-        paragraphs = [(p.text or "").strip() for p in document.paragraphs]
-        paragraphs = [t for t in paragraphs if t]
+        # Paragraphs and tables in the order they stand in the file (F07): a table that sits between two paragraphs
+        # stays between them, so what search and the Assistant read matches what a person reads.
+        from docx.table import Table
+        from docx.text.paragraph import Paragraph
+
+        paragraphs: list[str] = []
+        for child in document.element.body.iterchildren():
+            tag = child.tag.rsplit("}", 1)[-1]
+            if tag == "p":
+                text = (Paragraph(child, document).text or "").strip()
+                if text:
+                    paragraphs.append(text)
+            elif tag == "tbl":
+                rows = []
+                for row in Table(child, document).rows:
+                    cells = [" ".join(c.text.split()) for c in row.cells]
+                    rows.append(" | ".join(cells))
+                if rows:
+                    paragraphs.append("\n".join(rows))
         # The text is the document's own words. Headings are passed to the block parser separately: writing a label
         # into the text ("SECTION 5. Remuneration") made the reader, search and the Assistant quote words that are
         # not in the file, so edits to them could not be placed.
         headings = heading_texts(document)
-
-        # Tables as pipe-separated blocks
-        for table in document.tables:
-            rows = []
-            for row in table.rows:
-                cells = [" ".join(c.text.split()) for c in row.cells]
-                rows.append(" | ".join(cells))
-            if rows:
-                paragraphs.append("\n".join(rows))
 
         body = "\n\n".join(paragraphs)
         # Slice into pseudo-pages for Page → Block hierarchy

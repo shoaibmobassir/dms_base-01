@@ -29,10 +29,14 @@ def world(seeded, client):
         partners, earners = only("partner"), only("fee_earner")
         risk = [r["member_id"] for r in conn.execute("SELECT member_id FROM members WHERE active ORDER BY 1").fetchall()
                 if access.has_permission(conn, r["member_id"], "walls.manage")]
+        # Someone who may neither add clients nor open matters (fee earners open matters by default since plan 29).
+        neither = [r["member_id"] for r in conn.execute("SELECT member_id FROM members WHERE active AND NOT coalesce(is_service, false) ORDER BY 1").fetchall()
+                   if not access.has_permission(conn, r["member_id"], "clients.create") and not access.has_permission(conn, r["member_id"], "matters.create")]
     if not partners or not earners or not risk:
         pytest.skip("needs a partner, a fee earner and a Risk officer")
     tag = uuid.uuid4().hex[:8]
-    box = {"partner": partners[0], "earner": earners[0], "risk": risk[0], "tag": tag, "clients": [], "checks": [], "matters": []}
+    box = {"partner": partners[0], "earner": earners[0], "risk": risk[0], "neither": neither[0] if neither else None, "tag": tag,
+           "clients": [], "checks": [], "matters": []}
 
     def new_client(name, expect=201, **extra):
         check = client.post("/api/conflicts/check", json={"names": [name], "purpose": "new client"}, headers=as_member(partners[0]))
@@ -77,7 +81,8 @@ def test_a_client_that_looks_the_same_is_flagged_before_it_is_entered_twice(clie
     by_tax = client.get("/api/clients/duplicates/check", params={"name": "Something Else Entirely", "tax_id": f"aaacz{tag[:4]}q"}, headers=partner).json()["items"]
     assert by_tax and by_tax[0]["why"] == "the same tax or registration number"
     assert client.get("/api/clients/duplicates/check", params={"name": f"Unrelated Holdings {tag}"}, headers=partner).json()["items"] == []
-    assert client.get("/api/clients/duplicates/check", params={"name": "Zorvane"}, headers=as_member(world["earner"])).status_code == 403
+    if world["neither"]:
+        assert client.get("/api/clients/duplicates/check", params={"name": "Zorvane"}, headers=as_member(world["neither"])).status_code == 403
 
     refused = world["new_client"](f"Zorvane Industries {tag} Ltd", expect=409)
     assert "looks like an existing client" in refused["detail"]["message"] and refused["detail"]["similar"][0]["client_id"] == first["client_id"]

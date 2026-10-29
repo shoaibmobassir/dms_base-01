@@ -54,7 +54,10 @@ export type ContainerActions = {
   /** May add documents to the firm's templates (km.publish). */
   canCurate: boolean;
   ask: (a: DocAsk) => void;
-  fromTemplate: () => void;
+  /** Copy a firm template in (into the open folder, if given). */
+  fromTemplate: (folder?: string) => void;
+  /** Copy one of your own library documents in: the matter gets its own copy; your draft stays yours. */
+  fromLibrary: (folder?: string) => void;
   removeFolder: (path: string) => void;
   unlink: (doc: WorkspaceDocument) => void;
   trash: (docs: WorkspaceDocument[]) => void;
@@ -94,7 +97,7 @@ export function useContainerActions({
   const { toast } = useApp();
   const confirm = useConfirm();
   const [asking, setAsking] = useState<DocAsk | null>(null);
-  const [fromTemplate, setFromTemplate] = useState(false);
+  const [copyIn, setCopyIn] = useState<{ source: "templates" | "library"; folder: string } | null>(null);
   const refresh = () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("workspace") || q.queryKey.includes("document-places") });
   const guarded = async (fn: () => Promise<unknown>) => {
     try {
@@ -184,10 +187,13 @@ export function useContainerActions({
   const manyAsk = asking && "docs" in asking ? asking : null;
   const dialogs = (
     <>
-      <NewFromTemplateDialog kind={kind} id={id} open={fromTemplate} onOpenChange={setFromTemplate} canFill={!!onFill}
+      <NewFromTemplateDialog kind={kind} id={id} open={!!copyIn} onOpenChange={(o) => !o && setCopyIn(null)} canFill={!!onFill}
+        source={copyIn?.source ?? "templates"} initialFolder={copyIn?.folder ?? ""}
         onCreated={(d, fill) => {
           void refresh();
-          toast(`“${displayTitle(d.title)}” made from the template: it is your own copy`);
+          toast(copyIn?.source === "library"
+            ? `“${displayTitle(d.title)}” copied in from your library${copyIn.folder ? ` to ${copyIn.folder}` : ""}`
+            : `“${displayTitle(d.title)}” made from the template: it is your own copy`);
           onOpened?.(d);
           if (fill) onFill?.(d);
         }} />
@@ -312,7 +318,8 @@ export function useContainerActions({
     canManage: canManage && canEdit,
     canCurate,
     ask: setAsking,
-    fromTemplate: () => setFromTemplate(true),
+    fromTemplate: (folder = "") => setCopyIn({ source: "templates", folder }),
+    fromLibrary: (folder = "") => setCopyIn({ source: "library", folder }),
     removeFolder,
     unlink,
     trash,

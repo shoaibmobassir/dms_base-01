@@ -74,7 +74,7 @@ function MatterActions({ card }: { card: MatterCard }) {
       <Link to={`/matters/${card.matter_id}`} className={btn} data-testid="brief-open-matter">
         <Icon name="open_in_new" style={{ fontSize: 14 }} /> Open matter
       </Link>
-      <Link to={`/ask?scope=${encodeURIComponent(card.matter_code)}&scopeType=matter`} className={btn}>
+      <Link to={`/ask?scope=${encodeURIComponent(card.matter_number || card.matter_code)}&scopeType=matter`} className={btn}>
         <Icon name="manage_search" style={{ fontSize: 14 }} /> Ask about this matter
       </Link>
       <button type="button" onClick={openInAssistant} className={btn} data-testid="brief-open-assistant">
@@ -221,7 +221,7 @@ function MatterHeading({ card, as = "h2" }: { card: MatterCard; as?: "h2" | "h3"
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono-id text-xs text-muted-foreground">{card.matter_code}</span>
+        <span className="font-mono-id text-xs text-muted-foreground">{card.matter_number || card.matter_code}</span>
         <StatusPill status={card.status} />
       </div>
       <H className={cn("mt-1 font-display leading-snug text-ink", as === "h2" ? "text-xl" : "text-base")}>{card.title}</H>

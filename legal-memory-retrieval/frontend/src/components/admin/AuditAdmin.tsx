@@ -164,14 +164,132 @@ export function AuditSection() {
   );
 }
 
-/** "auth.sign_in" → "Sign-in: sign in"; the code stays in the tooltip for whoever investigates. */
-const AREA: Record<string, string> = {
-  auth: "Sign-in", document: "Document", access: "Access", matter: "Matter", client: "Client", records: "Records", admin: "Administration",
-  share: "Sharing", workspace: "Workspace", project: "Project", calendar: "Calendar", keys: "Keys", mail: "Email", search: "Search", ask: "Ask the Firm",
+/** "document.view" → "Opened a document". The stored code stays in the tooltip. */
+const PHRASE: Record<string, string> = {
+  ask: "Asked the Firm",
+  "auth.sign_in": "Signed in",
+  "auth.sign_out": "Signed out",
+  "document.view": "Opened a document",
+  "document.privileged_read": "Opened a private file under oversight",
+  "document.access": "Asked to open a document",
+  "document.download": "Downloaded a document",
+  "document.download.zip": "Downloaded a set of documents",
+  "document.upload": "Uploaded a document",
+  "document.rename": "Renamed a document",
+  "document.share": "Shared a document",
+  "document.unshare": "Stopped sharing a document",
+  "document.link": "Linked a document to a matter",
+  "document.unlink": "Removed a document from a matter",
+  "document.file_into": "Filed a document into a matter",
+  "document.move_home": "Moved a document",
+  "document.copy": "Copied a document",
+  "document.folder.move": "Moved a document to another folder",
+  "document.tag.add": "Tagged a document",
+  "document.tag.remove": "Removed a tag from a document",
+  "document.checkout": "Checked out a document",
+  "document.checkin": "Checked in a document",
+  "document.checkout.cancel": "Cancelled a check-out",
+  "document.checkout.release": "Released a check-out",
+  "document.version.official": "Marked a version official",
+  "document.version.lock": "Locked a version",
+  "document.version.unlock": "Unlocked a version",
+  "document.archive": "Archived a document",
+  "document.restore": "Restored a document",
+  "document.relate": "Related two documents",
+  "document.unrelate": "Removed a document relation",
+  "matter.close": "Closed a matter",
+  "matter.reopen": "Reopened a matter",
+  "matter.filing_address.replace": "Replaced a matter's filing address",
+  "calendar.event.create": "Added a calendar event",
+  "calendar.event.update": "Changed a calendar event",
+  "calendar.event.delete": "Deleted a calendar event",
+  "calendar.feed.create": "Created a calendar subscription",
+  "calendar.feed.revoke": "Revoked a calendar subscription",
+  "deadline.create": "Added a court date",
+  "deadline.update": "Changed a court date",
+  "deadline.confirm": "Confirmed a court date",
+  "client.create": "Created a client",
+  "client.update": "Changed a client",
+  "client.note.add": "Added a client note",
+  "client.note.delete": "Removed a client note",
+  "conflict.check": "Ran a conflict check",
+  "conflict.decide": "Recorded a conflict decision",
+  "project.create": "Created a project",
+  "project.update": "Changed a project",
+  "project.archive": "Archived a project",
+  "project.restore": "Restored a project",
+  "project.delete": "Deleted a project",
+  "project.member.set": "Changed who is on a project",
+  "project.member.remove": "Removed someone from a project",
+  "workspace.folder.create": "Created a folder",
+  "workspace.folder.rename": "Renamed a folder",
+  "workspace.folder.delete": "Deleted a folder",
+  "share.create": "Created a share link",
+  "share.withdraw": "Withdrew a share link",
+  "share.download": "Downloaded from a share link",
+  "share.upload": "Uploaded through a share link",
+  "share.upload_request.create": "Asked someone to upload",
+  "records.hold.create": "Placed a legal hold",
+  "records.hold.add": "Added a matter to a legal hold",
+  "records.hold.remove": "Removed a matter from a legal hold",
+  "records.hold.release": "Released a legal hold",
+  "records.declare": "Declared a record",
+  "records.undeclare": "Removed a record declaration",
+  "records.export": "Exported a client file",
+  "records.retention.set": "Set a retention date",
+  "records.schedule.save": "Saved a retention schedule",
+  "records.schedule.delete": "Deleted a retention schedule",
+  "records.disposition.propose": "Proposed a disposition",
+  "records.disposition.approve": "Approved a disposition",
+  "records.disposition.refuse": "Refused a disposition",
+  "admin.roles.set": "Changed a person's roles",
+  "admin.team.create": "Created a team",
+  "admin.team.update": "Changed a team",
+  "admin.team.delete": "Deleted a team",
+  "admin.team.member": "Changed team membership",
+  "admin.team.members": "Changed team membership",
+  "admin.team.roles": "Changed a team's roles",
+  "admin.organization.profile": "Changed the organisation profile",
+  "person.create": "Added a person",
+  "person.update": "Changed a person",
+  "person.deactivate": "Deactivated a person",
+  "person.reactivate": "Reactivated a person",
+  "email.filed": "Filed an email",
+  "email.held": "Held an email",
+  "email.discarded": "Discarded an email",
+  "audit.view": "Looked at the audit trail",
+  "audit.read": "Read the audit trail",
+  "audit.export": "Exported the audit trail",
+  "audit.verify": "Checked the audit trail was intact",
 };
+
+const AREA_NOUN: Record<string, string> = {
+  auth: "sign-in", document: "document", access: "access", matter: "matter", client: "client",
+  records: "records", admin: "administration", share: "share", workspace: "workspace", project: "project",
+  calendar: "calendar", keys: "key", mail: "email", search: "search", ask: "question",
+  deadline: "court date", conflict: "conflict check", integration: "integration", playbook: "playbook",
+  tabular: "review", person: "person",
+};
+const VERB: Record<string, string> = {
+  view: "Opened", read: "Read", download: "Downloaded", create: "Created", update: "Changed", delete: "Deleted",
+  sign_in: "Signed in", sign_out: "Signed out", upload: "Uploaded", rename: "Renamed", share: "Shared",
+  close: "Closed", reopen: "Reopened", archive: "Archived", restore: "Restored", export: "Exported",
+  confirm: "Confirmed", move: "Moved", copy: "Copied", link: "Linked", add: "Added", remove: "Removed",
+  set: "Set", check: "Checked", decide: "Decided", grant: "Granted", revoke: "Revoked",
+};
+
 function actionWords(code: string): string {
+  const known = PHRASE[code];
+  if (known) return known;
   const [area, ...rest] = code.split(".");
-  const what = rest.join(" ").replace(/_/g, " ").trim();
-  const head = AREA[area] ?? area.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-  return what ? `${head}: ${what}` : head;
+  const noun = AREA_NOUN[area] ?? area.replace(/_/g, " ");
+  if (rest.length === 0) return noun.charAt(0).toUpperCase() + noun.slice(1);
+  const last = rest[rest.length - 1] ?? "";
+  const verb = VERB[last];
+  const detail = rest.slice(0, -1).join(" ").replace(/_/g, " ");
+  const article = /^[aeiou]/.test(noun) ? "an" : "a";
+  if (verb && detail) return `${verb} ${detail} (${noun})`;
+  if (verb) return `${verb} ${article} ${noun}`;
+  const action = rest.join(" ").replace(/_/g, " ");
+  return `${action.charAt(0).toUpperCase()}${action.slice(1)} (${noun})`;
 }

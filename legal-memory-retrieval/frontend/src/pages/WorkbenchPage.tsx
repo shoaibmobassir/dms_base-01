@@ -53,7 +53,7 @@ function useWorkspaceInfo(kind: WorkspaceKind, id: string): Info {
   if (kind === "matter") {
     const m = matter.data;
     const lvl = m?.my_level;
-    return { label: m?.matter.title ?? id, code: m?.matter.matter_code, level: lvl && lvl !== "none" ? lvl : undefined, ready: !!m || matter.isError, missing: matter.isError };
+    return { label: m?.matter.title ?? id, code: m?.matter.matter_number || m?.matter.matter_code, level: lvl && lvl !== "none" ? lvl : undefined, ready: !!m || matter.isError, missing: matter.isError };
   }
   if (kind === "project") {
     const p = project.data;
@@ -256,13 +256,12 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
         <h1 className="min-w-0 truncate font-display text-lg text-ink" data-testid="workbench-title">{info.label}</h1>
         {info.code && <MonoId className="hidden sm:inline">{info.code}</MonoId>}
         {project.data?.matter && (
-          <Link to={`/matters/${encodeURIComponent(project.data.matter.matter_id)}`} title={project.data.matter.matter_code}
+          <Link to={`/matters/${encodeURIComponent(project.data.matter.matter_id)}`} title={project.data.matter.title}
             className="hidden min-w-0 items-center gap-1 rounded-full bg-wine-soft px-2 py-0.5 text-xs text-wine hover:underline md:flex">
             <Icon name="gavel" className="shrink-0" style={{ fontSize: 13 }} /> <span className="truncate">{project.data.matter.title}</span>
           </Link>
         )}
         {archived && <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs text-warning-ink">Archived · read only</span>}
-        {kind === "library" && <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">Yours and the people you share a file with; Risk &amp; compliance can read them (each look is recorded)</span>}
         <div className="flex-1" />
         {kind === "project" && project.data && (
           <Button variant="ghost" size="sm" onClick={() => setPeople(true)} data-testid="workbench-people">

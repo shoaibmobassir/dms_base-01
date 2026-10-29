@@ -114,7 +114,7 @@ export function KmPanel({
           <Icon name="auto_awesome" style={{ fontSize: 16 }} /> Continue in the Assistant
         </Link>
         <span className="text-xs text-muted-foreground">
-          Review, compare or draft across these documents{top ? ` — scoped to ${top.matter_code}` : ""}.
+          Review, compare or draft across these documents{top ? ` — scoped to ${top.matter_number || top.matter_code}` : ""}.
         </span>
         </IfFeature>
       </div>

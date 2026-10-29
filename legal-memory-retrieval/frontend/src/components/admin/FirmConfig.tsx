@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Icon, SectionLabel, TableSkeleton } from "@/components/common/primitives";
 import { useConfirm } from "@/components/common/Confirm";
+import { StepDialog } from "@/components/common/StepDialog";
 import { useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 
@@ -47,10 +48,16 @@ function useSave(invalidate: string) {
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
-/** Firm settings, grouped as on the server. Each saves on its own; a changed one can be put back. */
+/** Firm settings, grouped as on the server. Read first; changing them is a deliberate edit with a review (plan 29). */
 /** ``only`` shows one group (the Sign-in screen); by default the Sign-in group is left to that screen. */
 export function SettingsSection({ only }: { only?: string } = {}) {
   const settings = useFirmSettings();
+  const { save } = useSave("firm-settings");
+  const { identityKey } = useApp();
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Record<string, SettingValue>>({});
+  const [reviewing, setReviewing] = useState(false);
   const groups = useMemo(() => {
     const out: { name: string; items: FirmSetting[] }[] = [];
     for (const s of settings.data ?? []) {
@@ -63,48 +70,78 @@ export function SettingsSection({ only }: { only?: string } = {}) {
   }, [settings.data, only]);
 
   if (settings.isPending) return <TableSkeleton />;
+  const all = groups.flatMap((g) => g.items);
+  const setDraftValue = (setting: FirmSetting, value: SettingValue | undefined) =>
+    setDraft((d) => {
+      const out = { ...d };
+      if (value === undefined || value === setting.value) delete out[setting.key]; else out[setting.key] = value;
+      return out;
+    });
+  const changes = all.filter((s) => s.key in draft);
+  const show = (s: FirmSetting, v: SettingValue) =>
+    s.kind === "bool" ? (v === true ? "On" : "Off") : s.kind === "choice" ? (s.choices.find((c) => c.value === String(v))?.label ?? String(v)) : String(v) || "—";
+  const stop = () => { setEditing(false); setDraft({}); setReviewing(false); };
+  const apply = async () => {
+    for (const s of changes) {
+      const v = draft[s.key];
+      // Back to the default is "put back", not a stored copy of it.
+      if (v === s.default) await resetSetting(s.key); else await putSetting(s.key, v);
+      if (s.key.startsWith("captions.")) void queryClient.invalidateQueries({ queryKey: [identityKey] });
+    }
+    await save(async () => undefined, `Saved ${changes.length} ${changes.length === 1 ? "setting" : "settings"}`);
+    stop();
+  };
+
   return (
-    <section className="space-y-8" data-testid="admin-settings">
+    <section className="space-y-6" data-testid="admin-settings">
+      {editing ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-wine/40 bg-wine-soft/30 px-4 py-3 text-sm" data-testid="settings-editing-bar">
+          <span className="font-medium">Editing.</span>
+          <span className="text-muted-foreground">Nothing is saved until you have reviewed the changes.</span>
+          <span className="ml-auto flex gap-2">
+            <Button variant="outline" size="sm" onClick={stop} data-testid="settings-discard">{changes.length ? "Discard changes" : "Stop editing"}</Button>
+            <Button size="sm" disabled={changes.length === 0} onClick={() => setReviewing(true)} data-testid="settings-review">
+              Review {changes.length || ""} {changes.length === 1 ? "change" : "changes"}
+            </Button>
+          </span>
+        </div>
+      ) : (
+        <Button variant="outline" size="sm" onClick={() => setEditing(true)} data-testid="settings-edit"><Icon name="edit" style={{ fontSize: 16 }} /> Edit…</Button>
+      )}
       {groups.map((g) => (
         <div key={g.name}>
           {!only && <SectionLabel>{g.name}</SectionLabel>}
           <div className="divide-y divide-border rounded-lg border border-border bg-card">
-            {g.items.map((s) => (
-              <SettingRow key={s.key} setting={s} />
+            {g.items.map((st) => (
+              <SettingRow key={st.key} setting={st} editing={editing} value={st.key in draft ? draft[st.key] : st.value}
+                changed={st.key in draft} onChange={(v) => setDraftValue(st, v)} display={(v) => show(st, v)} />
             ))}
           </div>
         </div>
       ))}
+      <StepDialog open={reviewing} onClose={() => setReviewing(false)} title="Review the changes" confirmLabel={`Save ${changes.length} ${changes.length === 1 ? "change" : "changes"}`}
+        onConfirm={apply} testId="settings-review-dialog"
+        steps={[{ name: "Review", question: "These take effect for the whole firm at once and are recorded in the audit trail.", ready: changes.length > 0, body: (
+          <ul className="space-y-2 text-sm" data-testid="settings-review-list">
+            {changes.map((c) => (
+              <li key={c.key}>
+                <span className="font-medium">{c.label}</span>
+                <div className="text-muted-foreground">{show(c, c.value)} <span aria-hidden>→</span> <span className="font-medium text-foreground">{show(c, draft[c.key])}</span></div>
+              </li>
+            ))}
+          </ul>
+        ) }]} />
     </section>
   );
 }
 
-function SettingRow({ setting }: { setting: FirmSetting }) {
-  const { busy, save } = useSave("firm-settings");
-  const { identityKey } = useApp();
-  const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(String(setting.value));
-  useEffect(() => setDraft(String(setting.value)), [setting.value]);
-
-  const commit = (value: SettingValue) =>
-    save(() => putSetting(setting.key, value), "Saved").then((ok) => {
-      // Captions live in the shell's firm profile.
-      if (ok && setting.key.startsWith("captions.")) void queryClient.invalidateQueries({ queryKey: [identityKey] });
-      if (!ok) setDraft(String(setting.value));
-    });
-
-  const commitDraft = () => {
-    if (draft === String(setting.value)) return;
-    if (setting.kind === "int") {
-      const n = Number(draft);
-      if (!Number.isInteger(n)) return setDraft(String(setting.value));
-      void commit(n);
-    } else void commit(draft);
-  };
-
+function SettingRow({ setting, editing, value, changed, onChange, display }: {
+  setting: FirmSetting; editing: boolean; value: SettingValue; changed: boolean;
+  onChange: (v: SettingValue | undefined) => void; display: (v: SettingValue) => string;
+}) {
   const id = `setting-${setting.key}`;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3" data-testid={id}>
+    <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3", changed && "bg-wine-soft/40")} data-testid={id}>
       <div className="min-w-0 flex-1 basis-64">
         <label htmlFor={id} className="text-sm font-medium text-ink">
           {setting.label}
@@ -112,52 +149,31 @@ function SettingRow({ setting }: { setting: FirmSetting }) {
         {setting.help && <p className="text-xs text-muted-foreground">{setting.help}</p>}
       </div>
       <div className="flex items-center gap-2">
-        {setting.kind === "bool" && (
-          <Switch id={id} checked={setting.value === true} disabled={busy} onCheckedChange={(v) => void commit(v)} />
+        {!editing ? (
+          <span className="text-sm" data-testid={`${id}-value`}>
+            {display(value)}
+            {setting.changed && <span className="ml-2 text-xs text-muted-foreground">(default: {display(setting.default)})</span>}
+          </span>
+        ) : (
+          <>
+            {setting.kind === "bool" && <Switch id={id} checked={value === true} onCheckedChange={(v) => onChange(v)} />}
+            {setting.kind === "choice" && (
+              <select id={id} className="h-9 max-w-64 rounded-md border border-input bg-transparent px-2 text-sm" value={String(value)} onChange={(e) => onChange(e.target.value)}>
+                {setting.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+            )}
+            {(setting.kind === "text" || setting.kind === "int") && (
+              <Input id={id} className={setting.kind === "int" ? "w-24" : "w-56"} type={setting.kind === "int" ? "number" : "text"}
+                min={setting.minimum ?? undefined} max={setting.maximum ?? undefined} maxLength={setting.max_length ?? undefined}
+                value={String(value)}
+                onChange={(e) => onChange(setting.kind === "int" ? (Number.isInteger(Number(e.target.value)) && e.target.value !== "" ? Number(e.target.value) : setting.value) : e.target.value)} />
+            )}
+            <Button size="sm" variant="ghost" className={cn(value === setting.default && !changed && "invisible")} title={`Put back to ${display(setting.default)}`}
+              disabled={value === setting.default} onClick={() => onChange(setting.default)}>
+              Reset
+            </Button>
+          </>
         )}
-        {setting.kind === "choice" && (
-          <select
-            id={id}
-            className="h-9 max-w-64 rounded-md border border-input bg-transparent px-2 text-sm"
-            value={String(setting.value)}
-            disabled={busy}
-            onChange={(e) => void commit(e.target.value)}
-          >
-            {setting.choices.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        )}
-        {(setting.kind === "text" || setting.kind === "int") && (
-          <Input
-            id={id}
-            className={setting.kind === "int" ? "w-24" : "w-56"}
-            type={setting.kind === "int" ? "number" : "text"}
-            min={setting.minimum ?? undefined}
-            max={setting.maximum ?? undefined}
-            maxLength={setting.max_length ?? undefined}
-            value={draft}
-            disabled={busy}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commitDraft}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-              if (e.key === "Escape") setDraft(String(setting.value));
-            }}
-          />
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          className={cn(!setting.changed && "invisible")}
-          disabled={busy || !setting.changed}
-          title={`Put back to ${String(setting.default)}`}
-          onClick={() => void save(() => resetSetting(setting.key), "Put back to the default")}
-        >
-          Reset
-        </Button>
       </div>
     </div>
   );

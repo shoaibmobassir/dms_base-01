@@ -357,7 +357,7 @@ export function DocumentsPage() {
                           {to ? (
                             <Link to={to} onClick={(e) => e.stopPropagation()} className="block truncate text-sm hover:text-wine hover:underline">{label || "—"}</Link>
                           ) : <div className="truncate text-sm">{label || "—"}</div>}
-                          {kind === "matter" && <MonoId>{doc.matter_code || doc.matter_id || ""}</MonoId>}
+                          {kind === "matter" && <MonoId>{doc.matter_number || ""}</MonoId>}
                           {doc.oversight && (
                             <span className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground" data-testid="row-oversight"
                               title="Not shared with you: you see it because you are in Risk & compliance. Opening it is recorded in the audit log.">

@@ -117,7 +117,7 @@ export function ClientDetailPage() {
                               </button>
                             )}
                             <div className="mt-0.5 text-xs text-muted-foreground">
-                              {[n.author_name, n.source_matter_code].filter(Boolean).join(" · ")}
+                              {[n.author_name, n.source_matter_number || n.source_matter_code].filter(Boolean).join(" · ")}
                             </div>
                           </li>
                         ))}
@@ -170,7 +170,7 @@ export function ClientDetailPage() {
                   header: "Matter",
                   render: (m) => (
                     <div>
-                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_code}</div>
+                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_number || m.matter_code}</div>
                       <div>{m.title}</div>
                     </div>
                   ),

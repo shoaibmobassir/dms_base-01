@@ -81,6 +81,8 @@ class StaffBody(BaseModel):
     role: str = "Associate"
     started_at: date | None = None
     ended_at: date | None = None
+    # What this person may do on the matter (plan 29 W4); the lead always manages. Omitted: unchanged (edit when new).
+    access: Literal["read", "edit", "manage"] | None = None
 
 
 class EventBody(BaseModel):
@@ -235,7 +237,8 @@ def get_team(matter_id: str, member_id: str | None = Depends(resolve_member)) ->
 @matters_router.put("/{matter_id}/team/{person_id}")
 def put_staff(matter_id: str, person_id: str, body: StaffBody, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(matter_svc.set_staff, member_id, matter_id, person_id, body.role,
-                body.started_at.isoformat() if body.started_at else None, body.ended_at.isoformat() if body.ended_at else None)
+                body.started_at.isoformat() if body.started_at else None, body.ended_at.isoformat() if body.ended_at else None,
+                body.access)
 
 
 @matters_router.delete("/{matter_id}/team/{person_id}")
@@ -296,6 +299,33 @@ def patch_matter_note(matter_id: str, note_id: str, body: MatterNoteBody, member
 @matters_router.delete("/{matter_id}/notes/{note_id}", status_code=204)
 def delete_matter_note(matter_id: str, note_id: str, member_id: str | None = Depends(resolve_member)) -> None:
     _run(matter_svc.delete_note, member_id, matter_id, note_id)
+
+
+class SuggestBody(BaseModel):
+    client_id: str | None = None
+    opposing_party: str | None = Field(default=None, max_length=300)
+    title: str | None = Field(default=None, max_length=500)
+
+
+@matters_router.post("/related-suggestions")
+def post_related_suggestions(body: SuggestBody, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Matters that may belong with a matter being opened (intake), among those the person can open (plan 29 W3)."""
+    with connect() as conn:
+        return {"items": jsonable_encoder(matter_svc.related_suggestions(conn, member_id, client_id=body.client_id,
+                                                                         opposing_party=body.opposing_party, title=body.title))}
+
+
+@matters_router.get("/{matter_id}/related/suggestions")
+def get_related_suggestions(matter_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Matters that may belong with this one and are not linked yet, among those the person can open."""
+    with connect() as conn:
+        m = conn.execute("SELECT client_id, opposing_party, title FROM matters WHERE matter_id = %s", (matter_id,)).fetchone()
+        from app import access
+
+        if m is None or not access.can_see_matter(conn, member_id, matter_id):
+            raise HTTPException(status_code=404, detail="Matter not found or access denied")
+        return {"items": jsonable_encoder(matter_svc.related_suggestions(conn, member_id, client_id=m["client_id"],
+                                                                         opposing_party=m["opposing_party"], title=m["title"], exclude=matter_id))}
 
 
 @matters_router.post("/{matter_id}/related", status_code=201)

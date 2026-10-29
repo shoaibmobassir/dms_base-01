@@ -26,7 +26,7 @@ def slug(label: str) -> str:
 
 
 def _list(conn, list_key: str) -> dict:
-    row = conn.execute("SELECT * FROM lookup_lists WHERE list_key = %s", (list_key,)).fetchone()
+    row = conn.execute("SELECT * FROM lookup_lists WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s", (list_key,)).fetchone()
     if row is None:
         raise FirmError(404, "No such list")
     return row
@@ -34,7 +34,7 @@ def _list(conn, list_key: str) -> dict:
 
 def _value(conn, list_key: str, value_key: str) -> dict:
     row = conn.execute(
-        "SELECT * FROM lookup_values WHERE list_key = %s AND value_key = %s", (list_key, value_key)
+        "SELECT * FROM lookup_values WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s AND value_key = %s", (list_key, value_key)
     ).fetchone()
     if row is None:
         raise FirmError(404, "No such value in this list")
@@ -50,10 +50,10 @@ def _public(v: dict) -> dict:
 
 def all_lists(conn, *, include_inactive: bool = False) -> list[dict]:
     lists = conn.execute(
-        "SELECT list_key, name, description, is_system, is_locked FROM lookup_lists ORDER BY is_system DESC, name"
+        "SELECT list_key, name, description, is_system, is_locked FROM lookup_lists WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) ORDER BY is_system DESC, name"
     ).fetchall()
     values = conn.execute(
-        "SELECT * FROM lookup_values WHERE (%s OR active) ORDER BY list_key, sort_order, lower(label)",
+        "SELECT * FROM lookup_values WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND (%s OR active) ORDER BY list_key, sort_order, lower(label)",
         (include_inactive,),
     ).fetchall()
     by_list: dict[str, list[dict]] = {}
@@ -65,7 +65,7 @@ def all_lists(conn, *, include_inactive: bool = False) -> list[dict]:
 def one_list(conn, list_key: str, *, include_inactive: bool = False) -> dict:
     head = _list(conn, list_key)
     values = conn.execute(
-        "SELECT * FROM lookup_values WHERE list_key = %s AND (%s OR active) ORDER BY sort_order, lower(label)",
+        "SELECT * FROM lookup_values WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s AND (%s OR active) ORDER BY sort_order, lower(label)",
         (list_key, include_inactive),
     ).fetchall()
     return {
@@ -78,13 +78,13 @@ def labels(conn, list_key: str) -> dict[str, str]:
     """value_key -> label, including retired values (for showing old records)."""
     return {
         r["value_key"]: r["label"]
-        for r in conn.execute("SELECT value_key, label FROM lookup_values WHERE list_key = %s", (list_key,)).fetchall()
+        for r in conn.execute("SELECT value_key, label FROM lookup_values WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s", (list_key,)).fetchall()
     }
 
 
 def is_active_value(conn, list_key: str, value_key: str) -> bool:
     row = conn.execute(
-        "SELECT active FROM lookup_values WHERE list_key = %s AND value_key = %s", (list_key, value_key)
+        "SELECT active FROM lookup_values WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s AND value_key = %s", (list_key, value_key)
     ).fetchone()
     return bool(row and row["active"])
 
@@ -101,7 +101,7 @@ def _clean_label(label: str) -> str:
 def _label_taken(conn, list_key: str, label: str, *, except_key: str | None = None) -> bool:
     row = conn.execute(
         """SELECT value_key FROM lookup_values
-           WHERE list_key = %s AND lower(btrim(label)) = lower(%s) AND value_key IS DISTINCT FROM %s""",
+           WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s AND lower(btrim(label)) = lower(%s) AND value_key IS DISTINCT FROM %s""",
         (list_key, label, except_key),
     ).fetchone()
     return row is not None
@@ -127,7 +127,7 @@ def create_list(conn, member_id: str | None, list_key: str, name: str, descripti
     if not _LIST_RE.match(list_key or ""):
         raise FirmError(422, "A list key is lower-case letters, digits and underscores, starting with a letter")
     name = _clean_label(name)
-    if conn.execute("SELECT 1 FROM lookup_lists WHERE list_key = %s", (list_key,)).fetchone():
+    if conn.execute("SELECT 1 FROM lookup_lists WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s", (list_key,)).fetchone():
         raise FirmError(409, "A list with that key already exists")
     with conn.transaction():
         conn.execute(
@@ -154,7 +154,7 @@ def delete_list(conn, member_id: str | None, list_key: str) -> None:
     if in_use:
         raise FirmError(409, "A profile field uses this list; remove the field first")
     with conn.transaction():
-        conn.execute("DELETE FROM lookup_lists WHERE list_key = %s", (list_key,))
+        conn.execute("DELETE FROM lookup_lists WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s", (list_key,))
         emit(conn, "lookups.changed", "lookup_list", list_key, actor=member_id, payload={"deleted": True})
     conn.commit()
     audit.record("lookup.list.delete", member_id=member_id, object_type="lookup_list", object_id=list_key, detail={"name": head["name"]})
@@ -171,11 +171,11 @@ def add_value(conn, member_id: str | None, list_key: str, label: str, *, value_k
     key = value_key or slug(label)
     if not _KEY_RE.match(key):
         raise FirmError(422, "Give the value a name with at least one letter or digit")
-    if conn.execute("SELECT 1 FROM lookup_values WHERE list_key = %s AND value_key = %s", (list_key, key)).fetchone():
+    if conn.execute("SELECT 1 FROM lookup_values WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s AND value_key = %s", (list_key, key)).fetchone():
         raise FirmError(409, "This list already has a value with that key")
     if _label_taken(conn, list_key, label):
         raise FirmError(409, "This list already has a value with that name")
-    count = conn.execute("SELECT count(*) AS n FROM lookup_values WHERE list_key = %s", (list_key,)).fetchone()["n"]
+    count = conn.execute("SELECT count(*) AS n FROM lookup_values WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s", (list_key,)).fetchone()["n"]
     if count >= MAX_VALUES_PER_LIST:
         raise FirmError(409, f"A list can hold at most {MAX_VALUES_PER_LIST} values")
     _check_parent(conn, list_key, key, parent_value_key)
@@ -183,7 +183,7 @@ def add_value(conn, member_id: str | None, list_key: str, label: str, *, value_k
         conn.execute(
             """INSERT INTO lookup_values (list_key, value_key, label, parent_value_key, sort_order, attrs, created_by)
                VALUES (%s, %s, %s, %s,
-                       (SELECT coalesce(max(sort_order), 0) + 10 FROM lookup_values WHERE list_key = %s), %s::jsonb, %s)""",
+                       (SELECT coalesce(max(sort_order), 0) + 10 FROM lookup_values WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s), %s::jsonb, %s)""",
             (list_key, key, label, parent_value_key, list_key, json.dumps(attrs or {}), member_id),
         )
         emit(conn, "lookups.changed", "lookup_list", list_key, actor=member_id, payload={"added": key})
@@ -234,7 +234,7 @@ def update_value(conn, member_id: str | None, list_key: str, value_key: str, cha
         return _public(current)
     with conn.transaction():
         conn.execute(
-            f"UPDATE lookup_values SET {', '.join(sets)}, updated_at = now() WHERE list_key = %s AND value_key = %s",
+            f"UPDATE lookup_values SET {', '.join(sets)}, updated_at = now() WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s AND value_key = %s",
             (*params, list_key, value_key),
         )
         emit(conn, "lookups.changed", "lookup_list", list_key, actor=member_id, payload={"changed": value_key})
@@ -258,7 +258,7 @@ def reorder(conn, member_id: str | None, list_key: str, value_keys: list[str]) -
     with conn.transaction():
         for position, key in enumerate(value_keys, start=1):
             conn.execute(
-                "UPDATE lookup_values SET sort_order = %s, updated_at = now() WHERE list_key = %s AND value_key = %s",
+                "UPDATE lookup_values SET sort_order = %s, updated_at = now() WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s AND value_key = %s",
                 (position * 10, list_key, key),
             )
         rest = [k for k in known - set(value_keys)]
@@ -266,8 +266,8 @@ def reorder(conn, member_id: str | None, list_key: str, value_keys: list[str]) -
             conn.execute(
                 """UPDATE lookup_values v SET sort_order = %s + o.rn * 10
                    FROM (SELECT value_key, row_number() OVER (ORDER BY sort_order, lower(label)) AS rn
-                         FROM lookup_values WHERE list_key = %s AND value_key = ANY(%s)) o
-                   WHERE v.list_key = %s AND v.value_key = o.value_key""",
+                         FROM lookup_values WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND list_key = %s AND value_key = ANY(%s)) o
+                   WHERE v.firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), v.firm_id) AND v.list_key = %s AND v.value_key = o.value_key""",
                 (len(value_keys) * 10, list_key, rest, list_key),
             )
         emit(conn, "lookups.changed", "lookup_list", list_key, actor=member_id, payload={"reordered": True})
