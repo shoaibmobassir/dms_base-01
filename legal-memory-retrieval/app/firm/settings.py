@@ -114,6 +114,15 @@ REGISTRY: tuple[Setting, ...] = (
        "Off: someone must be added (by hand or by directory provisioning) before they can sign in.", "Sign-in"),
     # ── AI agents (plan 35 R2) ───────────────────────────────────────────
     # Court deadlines and anything that would leave the firm need two lawyers and are not settings: they cannot be lowered.
+    _s("limits.daily_ai_requests", "int", 0, "AI requests a person may make each day",
+       "Ask, the assistant, AI review, drafting and workflows. 0 means no limit. A person's own limit (Admin → People) wins.",
+       "Usage limits", minimum=0, maximum=100000),
+    _s("limits.daily_uploads", "int", 0, "Files a person may upload each day", "0 means no limit.", "Usage limits", minimum=0, maximum=100000),
+    _s("limits.daily_agent_calls", "int", 0, "Requests AI tools may make for a person each day",
+       "Every request an agent or AI client makes with the person's access. 0 means no limit.", "Usage limits", minimum=0, maximum=1000000),
+    _s("limits.daily_ai_tokens", "int", 0, "Model tokens a person may use each day",
+       "Counted from the model's own report after each answer; the next request is refused once it is over. 0 means no limit.",
+       "Usage limits", minimum=0, maximum=100000000),
     _s("agents.notes_review", "choice", "single", "Agents' notes and chronology entries",
        "Who approves a note or chronology entry an agent proposes. Automatic approval is recorded in the audit trail, is "
        "made in the name of the person the agent acts for, and never applies when a cited passage came from outside the firm.",

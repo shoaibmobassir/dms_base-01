@@ -32,6 +32,15 @@ def personal_health() -> dict:
     return {"service": SERVICE, "status": "ok"}
 
 
+@router.get("/usage")
+def get_my_usage(member_id: str | None = Depends(resolve_member)) -> dict:
+    """Today's use against the person's daily limits, and the date their access ends (plan 36)."""
+    from app import usage
+
+    with connect() as conn:
+        return jsonable_encoder(usage.summary(conn, member_id)) if member_id else {"kinds": []}
+
+
 @router.get("/recents")
 def get_recents(type: Literal["document", "matter"] = Query(default="document"), limit: int = Query(default=20, ge=1, le=100),
                 member_id: str | None = Depends(resolve_member)) -> dict:

@@ -119,10 +119,14 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     off = disabled_services(s)
     catalog: dict[str, dict[str, str]] = {}
 
+    from app import usage
+
     def mount(name: str, router: APIRouter, *, authed: bool = True, listed: bool = True, extra: list | None = None) -> None:
         if name in off:
             return
         deps = ([Depends(resolve_member)] if authed else []) + (extra or [])
+        if authed and name in usage.AI_SERVICES:
+            deps.append(Depends(usage.ai_request_cap))      # a person's daily AI requests (plan 36)
         app.include_router(router, prefix=f"/api/{name}", dependencies=deps)
         if listed:
             catalog.setdefault(name, {"prefix": f"/api/{name}", "health": f"/api/{name}/health"})

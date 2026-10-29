@@ -244,6 +244,11 @@ export const addClientNote = (id: string, body: { kind: 'prefers' | 'avoid' | 't
   apiFetch(`/api/clients/${enc(id)}/notes`, json('POST', body))
 export const deleteClientNote = (id: string, noteId: string) => apiFetch(`/api/clients/${enc(id)}/notes/${enc(noteId)}`, json('DELETE'))
 
+export type UsageKind = { kind: 'ai_requests' | 'uploads' | 'agent_calls' | 'ai_tokens'; label: string; used: number; limit: number }
+export type Usage = { day_resets: string; expires_at: string | null; kinds: UsageKind[]; own_limits?: Record<string, number | null>; note?: string }
+export const getMyUsage = () => apiFetch<Usage>('/api/me/usage')
+export const getPersonLimits = (id: string) => apiFetch<Usage>(`/api/people/${enc(id)}/limits`)
+export const setPersonLimits = (id: string, body: Record<string, unknown>) => apiFetch<Usage>(`/api/people/${enc(id)}/limits`, json('PUT', body))
 export const deactivatePerson = (id: string, reason: string) => apiFetch(`/api/people/${enc(id)}/deactivate`, json('POST', { reason }))
 export const reactivatePerson = (id: string) => apiFetch(`/api/people/${enc(id)}/reactivate`, json('POST'))
 

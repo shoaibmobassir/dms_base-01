@@ -10,7 +10,7 @@ import json
 from datetime import date
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import Body, APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
@@ -553,6 +553,21 @@ def post_deactivate(person_id: str, body: DeactivateBody, member_id: str | None 
 @people_router.post("/{person_id}/reactivate")
 def post_reactivate(person_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     return jsonable_encoder(_run(people_svc.reactivate_person, member_id, person_id))
+
+
+@people_router.get("/{person_id}/limits")
+def get_person_limits(person_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    from app import usage
+
+    return _run(usage.get_limits, member_id, person_id)
+
+
+@people_router.put("/{person_id}/limits")
+def put_person_limits(person_id: str, body: dict = Body(...), member_id: str | None = Depends(resolve_member)) -> dict:
+    """A person's daily limits and the date their access ends (investor and trial accounts, plan 36)."""
+    from app import usage
+
+    return _run(usage.set_limits, member_id, person_id, body)
 
 
 @people_router.patch("/{person_id}")

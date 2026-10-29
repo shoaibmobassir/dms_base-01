@@ -11,6 +11,7 @@ import { initials, useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 import { SecuritySection } from "@/components/settings/SecuritySection";
 import { MyAccess } from "@/components/settings/MyAccess";
+import { MyUsage } from "@/components/settings/MyUsage";
 
 export function SettingsPage() {
   // Deep links such as /settings#teams (the old /teams route redirects here).
@@ -80,6 +81,8 @@ export function SettingsPage() {
       </section>
 
       <MyAccess />
+
+      <MyUsage />
 
       <SecuritySection />
 

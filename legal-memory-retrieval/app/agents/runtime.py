@@ -161,6 +161,11 @@ async def bind(request: Request, member_id: str | None = Depends(resolve_member)
             bounds = load(conn, key_id, member_id)
             if bounds.agent is not None:
                 count_call(conn, bounds.agent)
+            if member_id:
+                # Every request an AI tool makes with this person's access counts against their day (plan 36).
+                from app import usage
+
+                usage.count(conn, member_id, "agent_calls")
             return bounds
 
     try:

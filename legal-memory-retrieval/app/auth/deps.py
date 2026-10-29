@@ -105,7 +105,8 @@ def is_active(member_id: str) -> bool:
 
     try:
         with connect("auth") as conn:
-            row = conn.execute("SELECT active FROM members WHERE member_id = %s", (member_id,)).fetchone()
+            row = conn.execute("""SELECT active AND NOT coalesce(expires_at <= now(), false) AS active FROM members WHERE member_id = %s""",
+                               (member_id,)).fetchone()
     except Exception as exc:
         logger.exception("active check failed")
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Sign-in check unavailable") from exc
@@ -117,7 +118,7 @@ def is_active(member_id: str) -> bool:
 def _refuse_inactive(member_id: str | None) -> None:
     if member_id and not is_active(member_id):
         _audit_denied("deactivated account", member_id=member_id)
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been deactivated")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been deactivated or its access period has ended")
 
 
 _SERVICE: dict[str, tuple[float, bool]] = {}
@@ -225,6 +226,9 @@ async def resolve_member(
     set_firm(firm_id)
     request.state.firm_id = firm_id
     set_key(getattr(request.state, "key_id", None))
+    from app import usage
+
+    usage.set_member(member_id)     # daily usage limits count against this person (plan 36)
     return member_id
 
 

@@ -1,8 +1,7 @@
-"""Simple per-identity sliding-window rate limiter (no external dependency).
+"""Per-identity rate limiter for the expensive LLM endpoints.
 
-Used on expensive LLM endpoints so a single key cannot saturate the provider.
-In-process only — sufficient for a single uvicorn worker; multi-worker
-deployments should put a shared limiter (Redis) in front.
+Counted in Redis when it is reachable (``app.auth.throttle``), so every worker and server shares the count; otherwise
+a sliding window in this process (one worker, development).
 """
 from __future__ import annotations
 
@@ -19,6 +18,13 @@ _windows: dict[str, deque[float]] = defaultdict(deque)
 def check_rate_limit(key: str, *, limit: int, window_seconds: float) -> None:
     """Raise 429 if ``key`` has exceeded ``limit`` events in the sliding window."""
     if limit <= 0:
+        return
+    from app.auth import throttle
+
+    if throttle._client() is not None:
+        if not throttle.hit(f"rl:{key}", limit=limit, window_seconds=int(window_seconds)):
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=f"Rate limit exceeded ({limit} per {int(window_seconds)}s)",
+                                headers={"Retry-After": str(int(window_seconds))})
         return
     now = time.monotonic()
     cutoff = now - window_seconds
@@ -38,3 +44,12 @@ def check_rate_limit(key: str, *, limit: int, window_seconds: float) -> None:
 def reset_for_tests() -> None:
     with _lock:
         _windows.clear()
+    from app.auth import throttle
+
+    r = throttle._client()
+    if r is not None:
+        try:
+            for k in r.scan_iter("throttle:rl:*"):
+                r.delete(k)
+        except Exception:  # noqa: BLE001
+            pass

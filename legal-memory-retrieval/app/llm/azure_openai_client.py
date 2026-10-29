@@ -116,6 +116,7 @@ def chat_complete(
 
     choice = (data.get("choices") or [{}])[0]
     message = choice.get("message") or {}
+    _record_usage(data.get("usage"))
     return {
         "content": message.get("content") or "",
         "tool_calls": message.get("tool_calls") or [],
@@ -207,6 +208,7 @@ async def achat_complete(
 
     choice = (data.get("choices") or [{}])[0]
     message = choice.get("message") or {}
+    _record_usage(data.get("usage"))
     return {
         "content": message.get("content") or "",
         "tool_calls": message.get("tool_calls") or [],
@@ -215,3 +217,11 @@ async def achat_complete(
         "finish_reason": choice.get("finish_reason"),
         "raw": data,
     }
+
+
+def _record_usage(usage) -> None:
+    """The model's own token count, added to the signed-in person's day (plan 36 usage limits). Never fails a call."""
+    if isinstance(usage, dict) and usage.get("total_tokens"):
+        from app import usage as member_usage
+
+        member_usage.record_tokens(int(usage["total_tokens"]))
