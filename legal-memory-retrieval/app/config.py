@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Secrets may be files named after the setting (e.g. /run/secrets/precentis/oidc_client_secret),
@@ -12,6 +13,13 @@ _SECRETS_DIR = os.environ.get("SECRETS_DIR")
 _WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 
 
+# The switches PRODUCT_PROFILE=full turns on (unless set explicitly). Research needs a CourtListener key to be useful but
+# runs without one (citation extraction still works).
+FULL_PROFILE = ("feature_ask", "feature_assistant", "feature_ai_review", "feature_research", "feature_word_editor", "feature_projects",
+                "feature_knowledge", "feature_context_api", "feature_mcp", "feature_agent_protocol", "feature_agent_oauth",
+                "feature_agent_oauth_desktop", "workbench_enabled")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -21,6 +29,10 @@ class Settings(BaseSettings):
 
     # ── Deployment ───────────────────────────────────────────────────────
     env: str = "development"  # development | production
+    # Which product this deployment serves. "mvp": the DMS, Ask and the agent protocol (the defaults below). "full":
+    # every feature in the code base — assistant, AI review, research, projects, knowledge, the Word editor, MCP and agent
+    # OAuth with the desktop-client door. A feature switch set explicitly (environment or secrets) always wins.
+    product_profile: str = "mvp"
     # false trusts the X-Member-Id header (dev only); true requires X-Api-Key.
     auth_enabled: bool = False
     # With auth off, X-Member-Id is trusted only from loopback clients unless this is
@@ -246,6 +258,17 @@ class Settings(BaseSettings):
             return self.session_cookie_secure
         base = self.public_base_url.lower()
         return not (base.startswith("http://localhost") or base.startswith("http://127.0.0.1"))
+
+    @model_validator(mode="after")
+    def _apply_product_profile(self):
+        if self.product_profile not in ("mvp", "full"):
+            raise ValueError("PRODUCT_PROFILE is mvp or full")
+        if self.product_profile == "full":
+            explicit = self.model_fields_set
+            for name in FULL_PROFILE:
+                if name not in explicit:
+                    object.__setattr__(self, name, True)
+        return self
 
     def production_problems(self) -> list[str]:
         """Settings that are unsafe outside local development."""
