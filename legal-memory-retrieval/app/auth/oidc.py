@@ -122,8 +122,12 @@ def _safe_next(next_path: str | None) -> str:
     return "/ui/"
 
 
-def begin_login(next_path: str | None, firm_id: str | None = None, login_hint: str | None = None) -> str:
-    """Create a single-use login request for a firm; return its IdP's authorization URL."""
+def begin_login(next_path: str | None, firm_id: str | None = None, login_hint: str | None = None,
+                oauth_request: str | None = None, idp_client_id: str | None = None) -> str:
+    """Create a single-use login request for a firm; return its IdP's authorization URL. ``oauth_request`` marks it as a
+    sign-in through the desktop-client door (plan 35 F1): the callback then never links, creates or signs anyone in.
+    ``idp_client_id``: the door signs in with the agent client's own app at the IdP (owner decision F16), so the firm's
+    conditional access for that app applies; the return address is still Precentis's callback."""
     firm_id = firm_id or settings.default_firm_id
     cfg = config_for(firm_id)
     if cfg is None:
@@ -133,18 +137,19 @@ def begin_login(next_path: str | None, firm_id: str | None = None, login_hint: s
     verifier = secrets.token_urlsafe(64)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     with connect("auth") as conn:
-        conn.execute("DELETE FROM oidc_login_requests WHERE expires_at < now()")
+        if oauth_request is None:      # the door's requests leave the sweep to housekeeping (an unauthenticated endpoint)
+            conn.execute("DELETE FROM oidc_login_requests WHERE expires_at < now()")
         conn.execute(
             """
-            INSERT INTO oidc_login_requests (state_hash, code_verifier, nonce, next_path, expires_at, firm_id)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            INSERT INTO oidc_login_requests (state_hash, code_verifier, nonce, next_path, expires_at, firm_id, oauth_request, idp_client_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             """,
-            (_sha(state), verifier, nonce, _safe_next(next_path), datetime.now(UTC) + LOGIN_TTL, firm_id),
+            (_sha(state), verifier, nonce, _safe_next(next_path), datetime.now(UTC) + LOGIN_TTL, firm_id, oauth_request, idp_client_id),
         )
         conn.commit()
     params = {
         "response_type": "code",
-        "client_id": cfg.client_id,
+        "client_id": idp_client_id or cfg.client_id,
         "redirect_uri": redirect_uri(),
         "scope": cfg.scopes,
         "state": state,
@@ -167,12 +172,24 @@ class SignedIn:
     created: bool = False
 
 
-def complete_login(code: str, state: str) -> SignedIn:
-    """Exchange the code, verify the ID token, and map it to a member."""
+def door_request(state: str | None) -> dict | None:
+    """The desktop-client door's pending request behind an IdP login, read from the stored row (never the address), without
+    consuming it — so the browser can be checked before anything is spent. None for an ordinary browser sign-in."""
+    if not state:
+        return None
+    with connect("auth") as conn:
+        row = conn.execute("SELECT oauth_request, firm_id FROM oidc_login_requests WHERE state_hash = %s AND expires_at > now()",
+                           (_sha(state),)).fetchone()
+    return dict(row) if row and row["oauth_request"] else None
+
+
+def _redeem(code: str, state: str, *, door: bool) -> tuple[dict, dict, IdpConfig]:
+    """Consume the login row, exchange the IdP code and verify the ID token. A door login can only be redeemed by the
+    door, and a browser login only by the browser path."""
     with connect("auth") as conn:
         row = conn.execute(
-            "DELETE FROM oidc_login_requests WHERE state_hash = %s AND expires_at > now() RETURNING *",
-            (_sha(state),),
+            "DELETE FROM oidc_login_requests WHERE state_hash = %s AND expires_at > now() AND (oauth_request IS NOT NULL) = %s RETURNING *",
+            (_sha(state), door),
         ).fetchone()
         conn.commit()
     if row is None:
@@ -182,18 +199,51 @@ def complete_login(code: str, state: str) -> SignedIn:
     if cfg is None:
         raise OIDCError("single sign-on is no longer configured for this firm")
 
-    tokens = _post_form(discovery(cfg)["token_endpoint"], {
+    if row.get("idp_client_id"):
+        # The agent client's own app at the IdP (F16): registered there as a public app for Precentis's callback, so PKCE
+        # is the proof and no secret of that app is held here. The ID token must then be for that app.
+        from dataclasses import replace
+
+        cfg = replace(cfg, client_id=row["idp_client_id"], client_secret="")
+    form = {
         "grant_type": "authorization_code",
         "code": code,
         "redirect_uri": redirect_uri(),
         "client_id": cfg.client_id,
         "client_secret": cfg.client_secret,
         "code_verifier": row["code_verifier"],
-    })
+    }
+    tokens = _post_form(discovery(cfg)["token_endpoint"], {k: v for k, v in form.items() if v})
     id_token = tokens.get("id_token")
     if not id_token:
         raise OIDCError("no id_token in token response")
-    claims = verify_id_token(id_token, row["nonce"], cfg)
+    return row, verify_id_token(id_token, row["nonce"], cfg), cfg
+
+
+def complete_door_login(code: str, state: str) -> tuple[str, dict, str]:
+    """The desktop-client door's IdP login: (member_id, the login row, issuer). Lookup only — an identity already linked
+    to a person of the firm; nothing is linked or created and nobody is signed in to Precentis (R5, I1). The token must
+    have been issued to the client's own IdP app (F16)."""
+    row, claims, cfg = _redeem(code, state, door=True)
+    firm_id = row["firm_id"] or settings.default_firm_id
+    app = row.get("idp_client_id")
+    party = claims.get("azp") or claims.get("appid") or (claims.get("aud") if isinstance(claims.get("aud"), str) else
+                                                         (claims["aud"][0] if isinstance(claims.get("aud"), list) and len(claims["aud"]) == 1 else None))
+    if not app or party != app:
+        raise OIDCError("the sign-in was not issued to this application's app at the identity provider")
+    with connect("auth") as conn:
+        linked = conn.execute(
+            """SELECT i.member_id FROM member_identities i JOIN members m USING (member_id)
+               WHERE i.issuer = %s AND i.subject = %s AND m.firm_id = %s""", (str(claims["iss"]), str(claims["sub"]), firm_id)).fetchone()
+    if linked is None:
+        raise OIDCError("this person has not signed in to Precentis in the browser yet")
+    return linked["member_id"], dict(row), str(claims["iss"])
+
+
+def complete_login(code: str, state: str) -> SignedIn:
+    """Exchange the code, verify the ID token, and map it to a member."""
+    row, claims, cfg = _redeem(code, state, door=False)
+    firm_id = row["firm_id"] or settings.default_firm_id
     member_id, email, created = link_member(claims, cfg, firm_id)
     return SignedIn(member_id=member_id, email=email, subject=str(claims["sub"]), next_path=row["next_path"],
                     firm_id=firm_id, created=created)

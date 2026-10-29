@@ -222,6 +222,9 @@ def revoke_all_for(conn, actor: str | None, member_id: str) -> int:
     """Every live key of a person (they left, or were deprovisioned)."""
     n = conn.execute("UPDATE api_keys SET revoked_at = now(), revoked_by = %s WHERE member_id = %s AND revoked_at IS NULL",
                      (actor, member_id)).rowcount
+    from app.agents import oauth_door
+
+    oauth_door.kill_families(conn, "deprovisioned", member_id=member_id)          # their desktop sign-ins end (plan 35 F1)
     return n
 
 

@@ -95,6 +95,10 @@ class Settings(BaseSettings):
     feature_agent_protocol: bool = True  # /api/agent, /api/agents, /api/approvals: registered agents propose, people approve (plan 34)
     feature_agent_oauth: bool = False    # /api/oauth + /.well-known metadata: short-lived agent tokens by token exchange (plan 35 C5, R3)
     agent_token_minutes: int = 15        # lifetime of a token issued by /api/oauth/token (5–60)
+    feature_agent_oauth_desktop: bool = False   # the desktop-client door: authorization code + PKCE + refresh (plan 35 F1, R5); needs FEATURE_AGENT_OAUTH
+    agent_oauth_allow_localhost: bool = True    # admit exact-registered http://localhost:PORT/... redirects (owner decision F14; a firm may turn it off)
+    agent_refresh_hours: int = 12               # absolute life of a refresh-token chain from the sign-in (R5: the browser session length)
+    agent_refresh_grace_seconds: int = 10       # the same client re-presenting a just-rotated refresh token gets the same successor (owner decision F17)
     feature_context_api: bool = True   # /api/context: find, fetch and explain context for AI agents, under the key holder's access
     nl_filters_llm: bool = False       # plain-language search may ask the model to read a request the rules could not (words and date only)
     feature_mcp: bool = False          # /api/mcp: search and fetch for a person's own AI client, under their access

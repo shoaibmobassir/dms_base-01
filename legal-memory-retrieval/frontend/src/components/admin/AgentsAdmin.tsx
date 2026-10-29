@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  KIND_LABEL, connectAgent, createOAuthClient, grantOAuthClient, registerAgent, revokeOAuthClient, setIdpApps, setMatterAgentPolicy, updateAgent,
+  KIND_LABEL, connectAgent, createOAuthClient, grantOAuthClient, registerAgent, revokeOAuthClient, setIdpApps, setRedirects, setMatterAgentPolicy, updateAgent,
   useAgents, useMatterAgentPolicy, useOAuthClients, withdrawOAuthGrant, type Agent, type OAuthClient,
 } from "@/api/agents";
 import { firmError } from "@/api/firm";
@@ -186,6 +186,8 @@ function OAuthClients({ agent }: { agent: Agent }) {
   const confirm = useConfirm();
   const askReason = useAskReason();
   const [made, setMade] = useState<OAuthClient | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<OAuthClient | null>(null);
   const reload = () => queryClient.invalidateQueries({ queryKey: [identityKey, "agents", "oauth", agent.agent_id] });
   const run = async (fn: () => Promise<unknown>, done: string) => {
     try {
@@ -196,12 +198,10 @@ function OAuthClients({ agent }: { agent: Agent }) {
     }
     await reload();
   };
-  const add = async () => {
-    try {
-      setMade(await createOAuthClient(agent.agent_id, `${agent.name} client`));
-    } catch (err) {
-      toast(firmError(err));
-    }
+  const created = async (c: OAuthClient) => {
+    setAdding(false);
+    if (c.client_secret) setMade(c);
+    else toast(`Client ${c.client_id} registered. Give the application this client id; it has no secret.`);
     await reload();
   };
   const apps = async (c: OAuthClient) => {
@@ -220,7 +220,7 @@ function OAuthClients({ agent }: { agent: Agent }) {
     <div className="space-y-2 rounded-md border border-border p-3" data-testid="agent-oauth-clients">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">For AI clients that sign people in through the firm's identity provider and exchange that sign-in for a short-lived token.</p>
-        <Button size="sm" variant="outline" onClick={() => void add()} data-testid="oauth-client-add">Add a client…</Button>
+        <Button size="sm" variant="outline" onClick={() => setAdding(true)} data-testid="oauth-client-add">Add a client…</Button>
       </div>
       {made?.client_secret && (
         <OneTimeSecret title={`Client ${made.client_id}`} value={made.client_secret}
@@ -231,13 +231,14 @@ function OAuthClients({ agent }: { agent: Agent }) {
           {(clients.data ?? []).map((c) => (
             <li key={c.client_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
-                <span className="font-mono">{c.client_id}</span> · {c.label}
+                <span className="font-mono">{c.client_id}</span> · {c.label} · {c.public ? "desktop app (no secret)" : "with a secret"}
                 {c.revoked_at ? <span className="text-destructive"> · revoked {formatDate(c.revoked_at)}</span>
-                  : <> · {c.idp_client_ids?.length ? `apps: ${c.idp_client_ids.join(", ")}` : "no identity-provider app yet"} · allowed by {c.grants ?? 0} people</>}
+                  : <> · {c.redirect_uris?.length ? `returns to ${c.redirect_uris.join(", ")}` : c.idp_client_ids?.length ? `apps: ${c.idp_client_ids.join(", ")}` : "no return address or identity-provider app yet"} · allowed by {c.grants ?? 0} people</>}
               </span>
               {!c.revoked_at && (
                 <span className="flex gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => void apps(c)}>Apps…</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditing(c)} data-testid="oauth-client-redirects">Return addresses…</Button>
+                  {!c.public && <Button size="sm" variant="ghost" onClick={() => void apps(c)}>Apps…</Button>}
                   <Button size="sm" variant="ghost" onClick={() => void revoke(c)}>Revoke…</Button>
                 </span>
               )}
@@ -245,7 +246,64 @@ function OAuthClients({ agent }: { agent: Agent }) {
           ))}
         </ul>
       )}
+      {adding && <ClientDialog agent={agent} onDone={(c) => void created(c)} onClose={() => setAdding(false)} />}
+      {editing && <ClientDialog agent={agent} client={editing} onDone={() => { setEditing(null); void reload(); }} onClose={() => setEditing(null)} />}
     </div>
+  );
+}
+
+/** Register a sign-in client, or change where one may return to (plan 35 F1: exact addresses; https, or http on 127.0.0.1 / [::1]). */
+function ClientDialog({ agent, client, onDone, onClose }: { agent: Agent; client?: OAuthClient; onDone: (c: OAuthClient) => void; onClose: () => void }) {
+  const desktopOn = useSurface().agent_oauth_desktop;
+  const [label, setLabel] = useState(client?.label ?? "");
+  const [kind, setKind] = useState<"confidential" | "public">(client?.public ? "public" : "confidential");
+  const [uris, setUris] = useState((client?.redirect_uris ?? []).join("\n"));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const list = uris.split(/\s+/).map((x) => x.trim()).filter(Boolean);
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(client ? await setRedirects(client.client_id, list)
+        : await createOAuthClient(agent.agent_id, label.trim() || `${agent.name} client`, { public: kind === "public", redirect_uris: list }));
+    } catch (err) {
+      setError(firmError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent className="max-w-lg" data-testid="oauth-client-dialog">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">{client ? `Return addresses for ${client.label}` : `A sign-in client for ${agent.name}`}</DialogTitle>
+          <DialogDescription>Registered here by the firm; applications never register themselves.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          {!client && (
+            <>
+              <Field label="Name people will see">{(f) => <input {...f} className={fieldControl} value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} placeholder="Claude, VS Code…" />}</Field>
+              <fieldset className="space-y-1 text-sm">
+                <label className="flex items-start gap-2"><input type="radio" className="mt-1" checked={kind === "confidential"} onChange={() => setKind("confidential")} />
+                  <span>Has a secret — a service such as Claude (claude.ai) that signs in from its own servers, or an agent using token exchange</span></label>
+                <label className={cn("flex items-start gap-2", !desktopOn && "opacity-50")}><input type="radio" className="mt-1" disabled={!desktopOn} checked={kind === "public"} onChange={() => setKind("public")} data-testid="oauth-client-public" />
+                  <span>Desktop app — no secret; signs in through the browser with a one-time code{desktopOn ? "" : " (switched off on this server)"}</span></label>
+              </fieldset>
+            </>
+          )}
+          <Field label="Return addresses (one per line)" hint="Exactly as the application sends them, port included. https, or http on 127.0.0.1 or [::1]. Custom schemes (cursor://…) are not allowed.">
+            {(f) => <textarea {...f} className={cn(fieldControl, "min-h-24 font-mono text-xs")} value={uris} onChange={(e) => setUris(e.target.value)}
+              placeholder={"https://claude.ai/api/mcp/auth_callback\nhttp://127.0.0.1:33418/"} data-testid="oauth-client-uris" />}
+          </Field>
+        </div>
+        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={busy} className="mr-auto">Cancel</Button>
+          <Button onClick={() => void save()} disabled={busy || (kind === "public" && list.length === 0)} data-testid="oauth-client-save">{busy ? "Saving…" : client ? "Save" : "Register"}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

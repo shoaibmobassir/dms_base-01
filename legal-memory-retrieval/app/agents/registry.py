@@ -130,6 +130,11 @@ def update(conn, actor: str | None, agent_id: str, data: dict, row_version: int 
         from app.agents import oauth
 
         oauth.revoke_clients_of(conn, actor, agent_id)
+    if sets.get("status") == "suspended":
+        # Switching an agent off ends its desktop sign-ins for good; resuming it does not bring them back (F1, I7).
+        from app.agents import oauth_door
+
+        oauth_door.kill_families(conn, "agent_suspended", agent_id=agent_id)
     conn.commit()
     audit.record("agent.update", member_id=actor, object_type="agent", object_id=agent_id,
                  detail={**{k: v for k, v in sets.items()}, "proposals_withdrawn": withdrawn, "keys_revoked": revoked})

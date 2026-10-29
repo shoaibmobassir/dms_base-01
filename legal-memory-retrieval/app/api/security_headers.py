@@ -116,7 +116,9 @@ class SecurityHeadersMiddleware:
                     # Office's dialog answers its opener (messageParent); same-origin isolation would cut that line.
                     headers = [(k, b"unsafe-none" if k == b"cross-origin-opener-policy" else v) for k, v in headers]
                 csp = csp_for(path)
-                if csp:
+                # A response that sets its own policy keeps it alone (the supervision record, the desktop-client door's
+                # pages): two policies are both enforced, and the default would block what that page allows.
+                if csp and not any(k.lower() == b"content-security-policy" for k, _ in headers):
                     headers.append((b"content-security-policy", csp.encode()))
                 if settings.env == "production":
                     headers.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))

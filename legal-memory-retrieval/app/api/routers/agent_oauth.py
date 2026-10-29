@@ -10,9 +10,9 @@ import base64
 from urllib.parse import parse_qs, unquote_plus
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from app.agents import oauth
+from app.agents import oauth, oauth_door
 from app.config import settings
 
 router = APIRouter(tags=["oauth"])
@@ -41,7 +41,7 @@ async def _form(request: Request) -> dict[str, list[str]]:
     return parse_qs(body.decode("utf-8", "replace"), keep_blank_values=False)
 
 
-def _client(request: Request, form: dict[str, list[str]]) -> tuple[str, str]:
+def _client(request: Request, form: dict[str, list[str]], *, public_ok: bool = False) -> tuple[str, str]:
     """Authenticate the client: HTTP Basic (id and secret form-encoded, RFC 6749 §2.3.1) or client_id/client_secret in
     the form — not both."""
     header = request.headers.get("authorization") or ""
@@ -61,7 +61,7 @@ def _client(request: Request, form: dict[str, list[str]]) -> tuple[str, str]:
             raise oauth.OAuthError("invalid_request", "client_id and client_secret are given once each")
         cid, secret = (v[0] if v else None for v in in_form)
     address = request.client.host if request.client else ""
-    return oauth.authenticate(cid, secret, address)
+    return oauth.authenticate(cid, secret, address, public_ok=public_ok)
 
 
 @router.post("/token")
@@ -71,11 +71,56 @@ async def token(request: Request):
     _on()
     try:
         form = await _form(request)
-        client_id, firm_id = await run_in_threadpool(_client, request, form)
-        answer = await run_in_threadpool(oauth.exchange, form, client_id, firm_id)
+        grant = (form.get("grant_type") or [None])[0]
+        door = grant in (oauth_door.AUTH_CODE, oauth_door.REFRESH)
+        client_id, firm_id = await run_in_threadpool(lambda: _client(request, form, public_ok=door))
+        if door:
+            answer = await run_in_threadpool(oauth_door.token, grant, form, client_id, firm_id)
+        else:
+            answer = await run_in_threadpool(oauth.exchange, form, client_id, firm_id)
     except oauth.OAuthError as exc:
         return _error(exc)
     return JSONResponse(answer, headers=_NO_STORE)
+
+
+def _page(result: dict) -> HTMLResponse | RedirectResponse:
+    if "page" in result:
+        status, body, headers = result["page"]
+        return HTMLResponse(body, status_code=status, headers=headers)
+    response = RedirectResponse(result["redirect"], status_code=302, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+    if result.get("cookie"):
+        name, value = result["cookie"]
+        response.set_cookie(name, value, max_age=int(oauth_door.REQUEST_TTL.total_seconds()), httponly=True, secure=settings.cookies_secure,
+                            samesite="lax", path="/api")
+    return response
+
+
+@router.get("/authorize")
+async def authorize(request: Request):
+    """The desktop-client door's front (plan 35 F1, R5). Off unless FEATURE_AGENT_OAUTH_DESKTOP is on."""
+    from starlette.concurrency import run_in_threadpool
+
+    _on()
+    items = request.query_params.multi_items()
+    keys = [k for k, _ in items]
+    if len(keys) != len(set(keys)):                 # RFC 6749 §3.1: a parameter is sent at most once
+        return _page({"page": oauth_door._generic_error()})
+    address = request.client.host if request.client else ""
+    return _page(await run_in_threadpool(oauth_door.authorize, dict(items), address))
+
+
+@router.post("/authorize/confirm")
+async def authorize_confirm(request: Request):
+    """The lawyer pressed Allow this sign-in (or Cancel) on the page the door showed after the IdP sign-in."""
+    from starlette.concurrency import run_in_threadpool
+
+    _on()
+    try:
+        form = await _form(request)
+    except oauth.OAuthError:
+        return _page({"page": oauth_door.page("This sign-in has expired", "<p>Start again from the application.</p>", 400)})
+    flat = {k: v[0] for k, v in form.items() if len(v) == 1}
+    return _page(await run_in_threadpool(oauth_door.confirm, flat, dict(request.cookies), oauth_door.firm_of_request))
 
 
 @router.post("/introspect")
@@ -100,7 +145,7 @@ async def revoke(request: Request):
     _on()
     try:
         form = await _form(request)
-        client_id, firm_id = await run_in_threadpool(_client, request, form)
+        client_id, firm_id = await run_in_threadpool(lambda: _client(request, form, public_ok=True))
         tokens = form.get("token") or []
         if len(tokens) != 1:
             raise oauth.OAuthError("invalid_request", "token is required")

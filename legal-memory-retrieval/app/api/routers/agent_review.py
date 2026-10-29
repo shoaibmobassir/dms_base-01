@@ -83,7 +83,14 @@ def oauth_clients(agent_id: str, member_id: str | None = Depends(resolve_member)
 
 @agents_router.post("/{agent_id}/oauth-clients", status_code=201)
 def new_oauth_client(agent_id: str, request: Request, body: dict[str, Any] = Body(default={}), member_id: str | None = Depends(resolve_member)) -> dict:
-    return _run(oauth.create_client, _person(request, member_id), agent_id, body.get("label"))
+    return _run(oauth.create_client, _person(request, member_id), agent_id, body.get("label"), public=bool(body.get("public")),
+                redirect_uris=body.get("redirect_uris"))
+
+
+@agents_router.put("/oauth-clients/{client_id}/redirects")
+def oauth_redirects(client_id: str, request: Request, body: dict[str, Any] = Body(...), member_id: str | None = Depends(resolve_member)) -> dict:
+    """The exact return addresses a client may use at the desktop-client door (plan 35 F1)."""
+    return _run(oauth.set_redirects, _person(request, member_id), client_id, body.get("redirect_uris"))
 
 
 @agents_router.put("/oauth-clients/{client_id}/idp-apps")

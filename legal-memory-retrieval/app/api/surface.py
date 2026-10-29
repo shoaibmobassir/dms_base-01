@@ -57,6 +57,7 @@ def surface(s: Settings) -> dict[str, bool]:
         "context_api": s.feature_context_api,
         "agent_protocol": s.feature_agent_protocol,
         "agent_oauth": s.feature_agent_protocol and s.feature_agent_oauth,
+        "agent_oauth_desktop": s.feature_agent_protocol and s.feature_agent_oauth and s.feature_agent_oauth_desktop,
         "workbench": s.workbench_enabled,
     }
 

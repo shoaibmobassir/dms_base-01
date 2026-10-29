@@ -178,6 +178,8 @@ export type OAuthClient = {
   revoked_at: string | null
   idp_client_ids?: string[]
   grants?: number
+  public?: boolean
+  redirect_uris?: string[]
   granted_by_me?: boolean
   client_secret?: string
 }
@@ -190,7 +192,10 @@ export function useOAuthClients(agentId: string, enabled = true) {
     enabled: Boolean(identityKey) && enabled,
   })
 }
-export const createOAuthClient = (agentId: string, label: string) => apiFetch<OAuthClient>(`/api/agents/${enc(agentId)}/oauth-clients`, post({ label }))
+export const createOAuthClient = (agentId: string, label: string, opts: { public?: boolean; redirect_uris?: string[] } = {}) =>
+  apiFetch<OAuthClient>(`/api/agents/${enc(agentId)}/oauth-clients`, post({ label, ...opts }))
+export const setRedirects = (clientId: string, uris: string[]) =>
+  apiFetch<OAuthClient>(`/api/agents/oauth-clients/${enc(clientId)}/redirects`, { method: 'PUT', body: JSON.stringify({ redirect_uris: uris }) })
 export const setIdpApps = (clientId: string, ids: string[]) =>
   apiFetch<OAuthClient>(`/api/agents/oauth-clients/${enc(clientId)}/idp-apps`, { method: 'PUT', body: JSON.stringify({ idp_client_ids: ids }) })
 export const revokeOAuthClient = (clientId: string) => apiFetch<OAuthClient>(`/api/agents/oauth-clients/${enc(clientId)}/revoke`, post({}))

@@ -295,17 +295,45 @@ decided (owner decision; not assumed here).
   Open: authorisation-code front door for desktop MCP clients (owner call), webhook secrets at rest, old signature
   header removal next release, expired-token clean-up.
 
+- 2026-10-29 — follow-ups. F3 webhook secrets encrypted at rest (key vault; older rows sealed by the loop). F5 ended
+  OAuth tokens swept a day later. F2 signed-in browser pass of Allow/Stop, 10/10 (`scripts/agents/oauth_allow_check.py`).
+  F1 desktop-client door (R5): design `docs/designs/agent-desktop-door.md`; two goldfish reviewers (security, standards
+  and client interop) — the security reviewer found that codes would be issued with no click when the lawyer had a
+  live IdP session (fixed: a per-sign-in "Allow this sign-in?" page) and that reusing the browser callback would link
+  identities or create people (fixed: a lookup-only branch read from the stored login row); chains table with row
+  locks; kill switches on withdraw, client revoked, agent suspended (not revived on resume), deactivation,
+  deprovisioning, lost-device session revocation, password change, refresh reuse, 12 h. Built off by default
+  (`FEATURE_AGENT_OAUTH_DESKTOP`). Clients under R5: Claude (confidential, claude.ai callbacks), VS Code (fixed
+  loopback port); not Cursor (custom scheme) or random-port clients — owner questions O1–O4 (tracker F14–F17). Browser
+  checks found two real faults, fixed: the confirmation form's redirect was blocked by its own `form-action`, and the
+  security-headers middleware stacked its policy on pages that set their own (also broke the supervision record's
+  styles). Checks: 39 door tests; live 12/12 with a real browser, local IdP and loopback app; admin dialog in a browser.
+
+- 2026-10-29 — owner decided F14 (localhost exact port: yes, on by default), F15 (any port: no), F16 (client's own IdP
+  app: yes, no fallback), F17 (10-second refresh replay: yes; I7 amended). Built and tested: the IdP leg signs in with
+  the client's own app id (no secret; PKCE), the ID token's `azp` must be that app, a client without one is stopped and
+  removing it ends live chains; the successor of a rotation is held encrypted for 10 s and handed back unchanged to the
+  same client (both uses audited), reuse after that kills the family; seal/unseal moved to `app.auth.key_vault`. Door
+  tests 44; live 14/14; Allow/Stop 10/10. `e2e3ae2` pushed to `precentis/mvp-v1`.
+
+- 2026-10-29 — owner review found that changing a client's IdP app list left live sign-ins running (the chain only
+  died at the next refresh, and a swapped-in app satisfied the check). Fixed: `set_idp_apps` kills the client's families
+  and live access tokens in the same transaction whenever the list changes; tests for clearing and swapping (both revoke
+  the live token at once) and for saving the same list (no effect). Backend 1,984 passed / 0 failed; the 201 OAuth and
+  neighbouring tests re-run after the fix. Door committed and pushed; migrations 20261028c/20261029a not applied to the
+  shared database; both OAuth switches stay off.
+
 ## 10. Follow-up tracker (kept current; newest decisions first)
 
 Status: **open** / **done** (with commit). Every item here was named in a review, a phase log or an owner decision.
 
 | # | Item | Source | When / gate | Status |
 |---|---|---|---|---|
-| F1 | Desktop-client door: authorization code + PKCE redirect broker with refresh tokens, under R5 | owner R5 | Own step: design note → hostile review → build → tests → live and browser check | open |
-| F2 | One signed-in browser pass of Settings → Allow / Stop: Allow, see a token issue, Withdraw, see the next exchange refused and the live token die | phase C check gap | **Before any real firm sets `FEATURE_AGENT_OAUTH`** | open |
-| F3 | Encrypt webhook endpoint secrets (and `previous_secret`) at rest with the key vault; data migration of existing rows | security review S10 | **Before a firm points a webhook at the internet**; outranks F5 | open |
+| F1 | Desktop-client door: authorization code + PKCE redirect broker with refresh tokens, under R5 | owner R5 | Own step: design note → hostile review → build → tests → live and browser check | done (design `docs/designs/agent-desktop-door.md`, off by default) |
+| F2 | One signed-in browser pass of Settings → Allow / Stop: Allow, see a token issue, Withdraw, see the next exchange refused and the live token die | phase C check gap | **Before any real firm sets `FEATURE_AGENT_OAUTH`** | done (`scripts/agents/oauth_allow_check.py`, 10/10) |
+| F3 | Encrypt webhook endpoint secrets (and `previous_secret`) at rest with the key vault; data migration of existing rows | security review S10 | **Before a firm points a webhook at the internet**; outranks F5 | done (sealed on write; older rows sealed by the webhook loop) |
 | F4 | Drop `X-Precentis-Signature`: set `WEBHOOKS_LEGACY_SIGNATURE=false`, then remove the header code | owner R4 | The release after phase C | open |
-| F5 | Daily sweep deleting expired `kind='oauth'` rows from `api_keys` (hidden, short-lived, accumulate) | phase C as-built | Next maintenance pass; not a correctness bug | open |
+| F5 | Daily sweep deleting expired `kind='oauth'` rows from `api_keys` (hidden, short-lived, accumulate) | phase C as-built | Next maintenance pass; not a correctness bug | done (sign-in housekeeping, a day after they end) |
 | F6 | Correct the plan 34–35 entry in `docs/legal/IP_ORIGIN_RECORD.md` ("token issuance is planned, not built") | owner | Next edit of that file | done (this commit) |
 | F7 | Apply migration `20261028c` to the shared database | phase C | Only on purpose, with the owner's go-ahead; shared DB stays without it until then | open |
 | F8 | Phase D: authority ranker (judged set + baseline first) → email drafts/redlines once the mail store is on the branch → SharePoint from a saved cursor → A2A | §4 | After F2/F3 are scheduled | open |
@@ -313,6 +341,12 @@ Status: **open** / **done** (with commit). Every item here was named in a review
 | F10 | The quiet poisoned note (06) still reaches one proposal with a received warning; detector deliberately not tuned to it | phase B eval | Revisit with a held-out set, never by tuning to 06 | open |
 | F11 | OTel GenAI/MCP conventions are "development" status; re-check span names when they stabilise | phase C | On each OTel semconv release | open |
 | F12 | Pushes: phases A–C on `precentis/mvp-v1` at 0ffad68 | owner | 28 Oct 2026 | done |
+| F13 | Login CSRF in the existing browser sign-in callback (no browser binding across the IdP round trip; the door has one) | door review S9 | Before production sign-in | open |
+| F14 | **Owner O1:** admit exact-registered `http://localhost:PORT/...` | door review D3 | Owner decided yes (29 Oct) | done (`AGENT_OAUTH_ALLOW_LOCALHOST` on by default) |
+| F15 | **Owner O2:** allow any port for loopback per RFC 8252 §7.3? | door review S2/D2 | Owner decided no (29 Oct): port must match; recorded departure | closed |
+| F16 | **Owner O3:** the door's IdP leg uses each client's own IdP app | door review S3 | Owner decided yes (29 Oct) | done (`azp` must be that app; no app → stop, no fallback) |
+| F17 | **Owner O4:** 10-second refresh replay returns the successor already issued | door review S7 | Owner decided yes (29 Oct); I7 amended | done |
+| F18 | Apply migration `20261029a` to the shared database | F1 | With F7, only with the owner's go-ahead | open |
 
 ## 9. References
 

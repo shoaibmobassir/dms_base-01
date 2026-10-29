@@ -22,6 +22,13 @@ subject_token=<the ID token>&subject_token_type=urn:ietf:params:oauth:token-type
 resource=https://<server>/api/mcp
 ```
 
+**Or a desktop app (where the firm switched the desktop-client door on).** Authorization code + PKCE (S256) at
+`/api/oauth/authorize`, with a client id the firm registered and an exact return address (https, or http on 127.0.0.1 /
+[::1]). The lawyer signs in at the firm's identity provider and confirms; the code (60 s, once) goes to your return
+address with `state` and `iss`. Redeem it with `grant_type=authorization_code` and your `code_verifier`; you get the
+15-minute token and a refresh token that rotates on every use — never use one twice (a reused refresh token ends the
+whole sign-in). The sign-in lasts at most 12 hours. Details: `docs/designs/agent-desktop-door.md`.
+
 Discovery: `/.well-known/oauth-protected-resource` (and `/api/mcp` appended) and
 `/.well-known/oauth-authorization-server`. A 401 from `/api/mcp` or `/api/agent/*` names the metadata in
 `WWW-Authenticate`. Introspect and revoke at `/api/oauth/introspect` and `/api/oauth/revoke`. There are no refresh

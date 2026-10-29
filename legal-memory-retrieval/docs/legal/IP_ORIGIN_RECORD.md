@@ -505,3 +505,21 @@ package metadata: opentelemetry-api / opentelemetry-sdk 1.44.0 — Apache-2.0 (a
 opentelemetry-instrumentation-fastapi 0.65b0 — Apache-2.0; python-jose 3.5.0 — MIT (already used for sign-in);
 cryptography 50.0.1 — Apache-2.0 OR BSD-3-Clause (already a dependency; used by tests to make a test signing key).
 IP notes: Not legal advice.
+
+### Feature: Plan 35 F1 — the desktop-client door (authorization code + PKCE, rotating refresh tokens)
+Date: 2026-10-29
+Mike observation (product level only): None. Mike was not opened or consulted.
+Standards implemented from their public texts (requirements taken; no code copied): RFC 6749 §4.1, §5.2, §10.6, §10.12;
+RFC 7636 (PKCE, S256 only); RFC 8252 (native apps; loopback redirects — exact port by the owner's rule R5, a recorded
+departure from §7.3); RFC 9207 (`iss` in the authorization response); RFC 9700 (OAuth 2.0 Security BCP: refresh-token
+rotation and reuse detection, mix-up, open redirectors); RFC 8707 (resource); RFC 7009 (revocation); RFC 8414
+(metadata); MCP 2025-11-25 authorization (client registration approaches). Client callback addresses named in the admin
+guide (claude.ai, VS Code) were taken from the clients' public behaviour, to be re-checked against each vendor's current
+documentation before a firm relies on them.
+Requirement (technology-independent): a lawyer can let an off-the-shelf desktop AI client act for them through the
+firm's own identity provider, with explicit per-client permission, a confirmation per sign-in, short-lived tokens and
+an immediate off switch; Precentis never takes a password.
+Our design decisions: `docs/designs/agent-desktop-door.md` and its review record §R; migration 20261029a.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

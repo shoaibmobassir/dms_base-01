@@ -120,6 +120,13 @@ def login(next: str | None = Query(default=None), firm: str | None = Query(defau
 
 @router.get("/callback")
 def callback(request: Request, code: str | None = None, state: str | None = None, error: str | None = None):
+    door = oidc.door_request(state)
+    if door is not None:
+        # A sign-in through the desktop-client door (plan 35 F1): never a Precentis session, never a new person.
+        from app.agents import oauth_door
+        from app.api.routers.agent_oauth import _page
+
+        return _page(oauth_door.callback(None if error else code, state, door, dict(request.cookies)))
     if error or not code or not state:
         audit.record("auth.sign_in", member_id=None, outcome="denied", detail={"reason": error or "missing code/state"})
         return RedirectResponse("/ui/?signin=failed", status_code=302)

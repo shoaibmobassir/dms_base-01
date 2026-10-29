@@ -64,3 +64,20 @@ def get_key_vault() -> KeyVault:
     if _vault_instance is None:
         _vault_instance = KeyVault()
     return _vault_instance
+
+
+# A value stored encrypted is marked, so values saved before encryption are still read as they are (plan 35 F3).
+SEALED = "enc:v1:"
+
+
+def seal(secret: Optional[str]) -> Optional[str]:
+    """Encrypt a secret that must be recoverable (a webhook signing secret, a refresh successor held for its grace)."""
+    if not secret or secret.startswith(SEALED):
+        return secret
+    return SEALED + get_key_vault().encrypt_key(secret)
+
+
+def unseal(stored: Optional[str]) -> Optional[str]:
+    if not stored or not stored.startswith(SEALED):
+        return stored
+    return get_key_vault().decrypt_key(stored[len(SEALED):])

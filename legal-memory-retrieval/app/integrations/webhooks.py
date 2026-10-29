@@ -149,25 +149,8 @@ def sign(secret: str, stamp: int, body: bytes) -> str:
 
 
 # Secrets at rest (plan 35 F3): the signing secret must be recoverable to sign, so it is encrypted with the key vault
-# (AES-256-GCM) rather than hashed. A stored value starting with SEALED is a ciphertext; anything else is a secret
-# saved before this change, still read as it is until ``seal_existing`` rewrites it.
-SEALED = "enc:v1:"
-
-
-def seal(secret: str | None) -> str | None:
-    from app.auth.key_vault import get_key_vault
-
-    if not secret or secret.startswith(SEALED):
-        return secret
-    return SEALED + get_key_vault().encrypt_key(secret)
-
-
-def unseal(stored: str | None) -> str | None:
-    from app.auth.key_vault import get_key_vault
-
-    if not stored or not stored.startswith(SEALED):
-        return stored
-    return get_key_vault().decrypt_key(stored[len(SEALED):])
+# (AES-256-GCM) rather than hashed; ``seal`` / ``unseal`` live in app.auth.key_vault.
+from app.auth.key_vault import SEALED, seal, unseal  # noqa: E402,F401
 
 
 def seal_existing() -> int:

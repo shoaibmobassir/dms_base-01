@@ -31,6 +31,12 @@ def prune() -> dict[str, int]:
         for table, condition in RULES:
             out[table] = conn.execute(f"DELETE FROM {table} WHERE {condition}").rowcount
         conn.commit()
+        try:   # a refresh successor is held (encrypted) only for its grace seconds (plan 35 F17)
+            out["refresh_successors"] = conn.execute(
+                "UPDATE agent_oauth_refresh SET successor_enc = NULL WHERE successor_enc IS NOT NULL AND grace_until < now()").rowcount
+        except Exception:  # noqa: BLE001 — a database without the door's tables
+            conn.rollback()
+        conn.commit()
     if any(out.values()):
         log.info("sign-in housekeeping removed %s", {k: v for k, v in out.items() if v})
     return out

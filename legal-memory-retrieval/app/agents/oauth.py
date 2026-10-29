@@ -92,11 +92,14 @@ def resource_metadata(resource: str) -> dict[str, Any]:
 
 
 def server_metadata() -> dict[str, Any]:
+    from app.agents import oauth_door
+
     methods = ["client_secret_basic", "client_secret_post"]
-    return {"issuer": base(), "token_endpoint": base() + "/api/oauth/token", "introspection_endpoint": base() + "/api/oauth/introspect",
+    out = {"issuer": base(), "token_endpoint": base() + "/api/oauth/token", "introspection_endpoint": base() + "/api/oauth/introspect",
             "revocation_endpoint": base() + "/api/oauth/revoke", "grant_types_supported": [EXCHANGE], "response_types_supported": [],
             "token_endpoint_auth_methods_supported": methods, "introspection_endpoint_auth_methods_supported": methods,
             "revocation_endpoint_auth_methods_supported": methods, "scopes_supported": [SCOPE]}
+    return {**out, **oauth_door.metadata_additions()}       # the desktop-client door, only when it is switched on (F1)
 
 
 # ── the firm's side: clients, their IdP apps, and each lawyer's grant ────────
@@ -114,7 +117,8 @@ def _apps(conn, client_id: str) -> list[str]:
 
 def _view(conn, row: dict, *, me: str | None = None, manager: bool = False) -> dict[str, Any]:
     out = {"client_id": row["client_id"], "agent_id": row["agent_id"], "agent_name": row["agent_name"], "label": row["label"],
-           "created_at": row["created_at"], "revoked_at": row["revoked_at"]}
+           "created_at": row["created_at"], "revoked_at": row["revoked_at"], "public": bool(row.get("public")),
+           "redirect_uris": list(row.get("redirect_uris") or [])}
     if manager:
         out["idp_client_ids"] = _apps(conn, row["client_id"])
         out["grants"] = conn.execute("SELECT count(*) AS n FROM agent_oauth_grants WHERE client_id = %s AND revoked_at IS NULL",
@@ -131,22 +135,56 @@ def _manager(conn, actor: str | None) -> None:
         raise AgentError(403, "not_allowed", "Registering an agent's OAuth client needs the 'Manage agents' permission")
 
 
-def create_client(conn, actor: str | None, agent_id: str, label: str | None) -> dict[str, Any]:
-    """Register an OAuth client for an agent. The secret is in the reply once and never again."""
+def create_client(conn, actor: str | None, agent_id: str, label: str | None, *, public: bool = False,
+                  redirect_uris: Any = None) -> dict[str, Any]:
+    """Register an OAuth client for an agent. The secret is in the reply once and never again. A **public** client (a
+    desktop app that cannot keep a secret) has none, may only use the desktop-client door (authorization code + PKCE and
+    refresh), never token exchange, and stays public for its life (§R S8)."""
     _manager(conn, actor)
     if not settings.feature_agent_oauth:
         raise AgentError(409, "not_allowed", "The token service is off on this server (FEATURE_AGENT_OAUTH)")
     agent = conn.execute("SELECT agent_id, name, status FROM agents WHERE agent_id = %s AND firm_id = current_firm_id()", (agent_id,)).fetchone()
     if agent is None or agent["status"] == "retired":
         raise AgentError(404, "agent_not_found", "No such agent")
+    from app.agents import oauth_door
+
     client_id = "agc_" + secrets.token_hex(10)
-    secret = "acs_" + secrets.token_urlsafe(32)
+    secret = None if public else "acs_" + secrets.token_urlsafe(32)
     clean = " ".join(str(label or f"{agent['name']} client").split())[:120]
-    conn.execute("INSERT INTO agent_oauth_clients (client_id, agent_id, secret_hash, label, created_by) VALUES (%s, %s, %s, %s, %s)",
-                 (client_id, agent_id, _sha(secret), clean, actor))
+    uris = _clean_redirects(redirect_uris) if redirect_uris is not None else []
+    if public and not oauth_door.enabled():
+        raise AgentError(409, "not_allowed", "A public client signs in through the desktop-client door, which is off on this server")
+    conn.execute("""INSERT INTO agent_oauth_clients (client_id, agent_id, secret_hash, label, created_by, public, redirect_uris)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                 (client_id, agent_id, _sha(secret) if secret else None, clean, actor, bool(public), uris))
     conn.commit()
-    audit.record("agent.oauth_client.create", member_id=actor, object_type="agent", object_id=agent_id, detail={"client_id": client_id, "label": clean})
-    return {**_view(conn, _client_row(conn, client_id), manager=True), "client_secret": secret}
+    audit.record("agent.oauth_client.create", member_id=actor, object_type="agent", object_id=agent_id,
+                 detail={"client_id": client_id, "label": clean, "public": bool(public), "redirect_uris": uris})
+    out = _view(conn, _client_row(conn, client_id), manager=True)
+    return {**out, "client_secret": secret} if secret else out
+
+
+def _clean_redirects(value: Any) -> list[str]:
+    from app.agents import oauth_door
+
+    if not isinstance(value, list) or len(value) > 10:
+        raise AgentError(422, "payload_invalid", "redirect_uris is a list of up to 10 addresses", field="redirect_uris")
+    return sorted({oauth_door.clean_redirect(u) for u in value})
+
+
+def set_redirects(conn, actor: str | None, client_id: str, uris: Any) -> dict[str, Any]:
+    """The exact return addresses a client may use at the desktop-client door (R5: exact match, loopback allowed, no custom
+    schemes). Registered by the firm, never by the client."""
+    _manager(conn, actor)
+    row = _client_row(conn, client_id)
+    if row is None or row["revoked_at"] is not None:
+        raise AgentError(404, "not_found", "No such client")
+    clean = _clean_redirects(uris)
+    conn.execute("UPDATE agent_oauth_clients SET redirect_uris = %s WHERE client_id = %s", (clean, client_id))
+    conn.commit()
+    audit.record("agent.oauth_client.redirects", member_id=actor, object_type="agent", object_id=row["agent_id"],
+                 detail={"client_id": client_id, "redirect_uris": clean})
+    return _view(conn, _client_row(conn, client_id), manager=True)
 
 
 def list_clients(conn, actor: str | None, agent_id: str) -> list[dict[str, Any]]:
@@ -180,17 +218,26 @@ def set_idp_apps(conn, actor: str | None, client_id: str, ids: Any) -> dict[str,
         raise AgentError(422, "payload_invalid", "That is Precentis's own sign-in app; a client cannot use it", field="idp_client_ids")
     import psycopg
 
+    before = sorted(r["idp_client_id"] for r in conn.execute("SELECT idp_client_id FROM agent_oauth_idp_apps WHERE client_id = %s",
+                                                                 (client_id,)).fetchall())
+    ended = 0
     try:
         conn.execute("DELETE FROM agent_oauth_idp_apps WHERE client_id = %s", (client_id,))
         for i in clean:
             conn.execute("INSERT INTO agent_oauth_idp_apps (issuer, idp_client_id, client_id, created_by) VALUES (%s, %s, %s, %s)",
                          (cfg.issuer.rstrip("/"), i, client_id, actor))
+        if clean != before:
+            # The app the lawyer signed in through is what the firm's conditional access was attached to: a change to the
+            # list ends the client's live desktop sign-ins and their access tokens at once (owner, 29 Oct; F16).
+            from app.agents import oauth_door
+
+            ended = oauth_door.kill_families(conn, "idp_apps_changed", client_id=client_id)
         conn.commit()
     except psycopg.errors.UniqueViolation:
         conn.rollback()
         raise AgentError(409, "name_taken", "One of those apps is already registered to another client") from None
     audit.record("agent.oauth_client.idp_apps", member_id=actor, object_type="agent", object_id=row["agent_id"],
-                 detail={"client_id": client_id, "idp_client_ids": clean, "issuer": cfg.issuer})
+                 detail={"client_id": client_id, "idp_client_ids": clean, "issuer": cfg.issuer, "sign_ins_ended": ended})
     return _view(conn, _client_row(conn, client_id), manager=True)
 
 
@@ -209,6 +256,12 @@ def _revoke_client_rows(conn, actor: str | None, client_id: str) -> int:
     """Revoke a client and its tokens, and free its IdP apps so a replacement client can be registered for them."""
     conn.execute("UPDATE agent_oauth_clients SET revoked_at = now(), revoked_by = %s WHERE client_id = %s AND revoked_at IS NULL", (actor, client_id))
     conn.execute("DELETE FROM agent_oauth_idp_apps WHERE client_id = %s", (client_id,))
+    from app.agents import oauth_door
+
+    oauth_door.kill_families(conn, "client_revoked", client_id=client_id)
+    from app.agents import oauth_door
+
+    oauth_door.kill_families(conn, "client_revoked", client_id=client_id)
     return conn.execute("UPDATE api_keys SET revoked_at = now(), revoked_by = %s WHERE oauth_client_id = %s AND revoked_at IS NULL",
                         (actor, client_id)).rowcount
 
@@ -249,6 +302,9 @@ def withdraw_grant(conn, me: str | None, client_id: str) -> dict[str, Any]:
     conn.execute("UPDATE agent_oauth_grants SET revoked_at = now() WHERE client_id = %s AND member_id = %s AND revoked_at IS NULL", (client_id, me))
     n = conn.execute("""UPDATE api_keys SET revoked_at = now(), revoked_by = %s
                          WHERE oauth_client_id = %s AND member_id = %s AND revoked_at IS NULL""", (me, client_id, me)).rowcount
+    from app.agents import oauth_door
+
+    oauth_door.kill_families(conn, "allow_withdrawn", client_id=client_id, member_id=me)
     conn.commit()
     audit.record("agent.oauth_grant.revoke", member_id=me, object_type="agent", object_id=row["agent_id"], detail={"client_id": client_id, "tokens_revoked": n})
     return _view(conn, row, me=me)
@@ -256,25 +312,34 @@ def withdraw_grant(conn, me: str | None, client_id: str) -> dict[str, Any]:
 
 # ── the token endpoint ───────────────────────────────────────────────────────
 
-def authenticate(client_id: str | None, client_secret: str | None, address: str) -> tuple[str, str]:
+def authenticate(client_id: str | None, client_secret: str | None, address: str, *, public_ok: bool = False) -> tuple[str, str]:
     """(client_id, firm_id) for a live client whose secret matches; else ``invalid_client`` (401). Checked first, before
-    any subject token is read, and throttled per address and per client."""
+    any subject token is read, and throttled per address and per client. ``public_ok``: the grant is one a public client
+    may use (code, refresh, revocation); a public client then presents its id alone and PKCE or the refresh token is the
+    proof. A confidential client always presents its secret (§R S8)."""
     from app.auth import throttle
     from app.db.connection import connect
 
     if not throttle.hit(f"oauth:ip:{address}", limit=60, window_seconds=60):
         raise OAuthError("invalid_client", "Too many attempts; wait a minute", 401)
-    if not client_id or not client_secret or len(client_id) > 100 or len(client_secret) > 200:
+    if not client_id or len(client_id) > 100 or (client_secret is not None and len(client_secret) > 200):
         raise OAuthError("invalid_client", "Client authentication failed", 401)
     if not throttle.hit(f"oauth:client:{client_id}", limit=30, window_seconds=60):
         raise OAuthError("invalid_client", "Too many attempts; wait a minute", 401)
     with connect("auth") as conn:
-        row = conn.execute("SELECT client_id, firm_id, secret_hash, revoked_at FROM agent_oauth_clients WHERE client_id = %s", (client_id,)).fetchone()
-    given = _sha(client_secret)
-    if row is None:
+        row = conn.execute("SELECT client_id, firm_id, secret_hash, revoked_at, public FROM agent_oauth_clients WHERE client_id = %s",
+                           (client_id,)).fetchone()
+    given = _sha(client_secret or "")
+    if row is None or row["revoked_at"] is not None:
         hmac.compare_digest(given, given)       # same work either way
         raise OAuthError("invalid_client", "Client authentication failed", 401)
-    if not hmac.compare_digest(given, row["secret_hash"]) or row["revoked_at"] is not None:
+    if row["public"]:
+        if client_secret or not public_ok:      # a public client never presents a secret, and never uses token exchange
+            raise OAuthError("unauthorized_client" if not public_ok else "invalid_client",
+                             "This client may only sign in through the desktop-client door" if not public_ok else "A public client has no secret",
+                             400 if not public_ok else 401)
+        return row["client_id"], row["firm_id"]
+    if not client_secret or not row["secret_hash"] or not hmac.compare_digest(given, row["secret_hash"]):
         raise OAuthError("invalid_client", "Client authentication failed", 401)
     return row["client_id"], row["firm_id"]
 
@@ -468,7 +533,14 @@ def revoke(token: str | None, client_id: str, firm_id: str) -> None:
 
     if not token:
         return
+    from app.agents import oauth_door
+
     with use_firm(firm_id), connect() as conn:
+        if token.startswith("prr_"):
+            if oauth_door.revoke_refresh(conn, token, client_id):
+                conn.commit()
+                audit.record("agent.token.revoke", member_id=None, detail={"client_id": client_id, "refresh": True})
+            return
         row = _token_row(conn, token, client_id)
         if row is None or row["revoked_at"] is not None:
             return
