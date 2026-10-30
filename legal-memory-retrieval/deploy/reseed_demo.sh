@@ -14,7 +14,7 @@ C="docker compose -f docker-compose.prod.yml --env-file .env.compose"
 KEEP_EMAILS=${KEEP_EMAILS:-"precentis@gmail.com e2e-check@example.com investor@asterrowe.example"}
 CORPUS=/opt/precentis/src/var/case_corpus
 WORK=/opt/precentis/backups/reseed-$(date -u +%Y%m%dT%H%M%SZ)
-umask 077
+umask 077   # the log and the kept secrets are owner-only
 mkdir -p "$WORK"
 psql() { $C exec -T postgres psql -v ON_ERROR_STOP=1 -U legal "$@"; }
 in_list=$(printf "'%s'," $KEEP_EMAILS); in_list=${in_list%,}
@@ -37,7 +37,7 @@ $C run --rm --no-deps -u 0 api sh -c 'rm -rf /app/data/object_store/* /app/data/
 
 echo "4/8 migrate and provision the request logins"
 $C run --rm --no-deps -e ENV=development -e APP_DATABASE_URL= -e AUTH_DATABASE_URL= api python scripts/migrate.py | tail -1
-$C run --rm --no-deps -e ENV=development -e APP_DATABASE_URL= -e AUTH_DATABASE_URL= api python scripts/provision_roles.py | tail -1
+$C run --rm --no-deps -e ENV=development -e APP_DATABASE_URL= -e AUTH_DATABASE_URL= api python scripts/provision_roles.py > /dev/null   # it prints connection strings
 
 echo "5/8 seed the demo firm (development sign-in exists only inside this one-off container)"
 $C run --rm --no-deps --name precentis-seed -v "$CORPUS:/app/var/case_corpus:ro" \
