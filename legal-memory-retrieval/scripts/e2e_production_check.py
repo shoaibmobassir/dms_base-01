@@ -191,12 +191,14 @@ def main() -> int:
             admin.patch(f"/api/agents/{agent.json()['agent_id']}", json={"status": "retired", "reason": "e2e check finished",
                                                                          "row_version": agent.json()["row_version"]})
         member = me.get("/api/auth/session").json().get("person", {}).get("member_id")
-        used = {k["kind"]: k["used"] for k in me.get("/api/me/usage").json()["kinds"]}["ai_requests"]
+        kinds = {k["kind"]: k for k in me.get("/api/me/usage").json()["kinds"]}
+        used, had = kinds["ai_requests"]["used"], admin.get(f"/api/people/{member}/limits").json()["own_limits"]["ai_requests"]
         lim = admin.put(f"/api/people/{member}/limits", json={"daily_ai_requests": used})
         capped = me.post("/api/answers", json={"query": "One more?"})
         check("a daily cap refuses the next AI request with a clear message", lim.status_code == 200 and capped.status_code == 429
               and "limit" in capped.text, f"{capped.status_code}")
-        admin.put(f"/api/people/{member}/limits", json={"daily_ai_requests": None})
+        back = admin.put(f"/api/people/{member}/limits", json={"daily_ai_requests": had})
+        check("the person's own limit is put back", back.status_code == 200 and back.json()["own_limits"]["ai_requests"] == had, str(had))
 
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1

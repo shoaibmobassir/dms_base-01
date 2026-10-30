@@ -31,7 +31,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-10">
-      <PageHeader compact title="Settings" subtitle="Your profile and what you may do, how you sign in, your keys and mailboxes, and how you see the app." />
+      <PageHeader compact title="Settings" subtitle="Your profile and what you may do, how you sign in, your keys and AI tools, and how you see the app." />
 
       {/* A long page: an index to jump to each part. */}
       <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-4 text-sm" data-testid="settings-index">
