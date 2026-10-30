@@ -55,3 +55,28 @@ SQL
 `scripts/e2e_production_check.py https://<domain> <credentials.md> --check-account <email> --admin <email>` signs in as a
 dedicated check account (never an investor's account) and covers Ask, upload, MCP, an agent proposal approved by a person,
 and a cap that refuses with 429. It prints PASS or FAIL for each step and nothing secret.
+
+## The demo firm's content (plan 36)
+
+The 40 Aster Rowe matters hold full-length documents drafted from one case file per matter, so documents in a matter
+agree with one another.
+- **Agreements and reports run 20 to 30 pages; pleadings, statements, advice, minutes, notes and letters are at real
+  length.** The other side's documents arrive as PDFs and spreadsheets are .xlsx. There are no .txt or .csv files.
+- **Nothing appears twice.** A draft that became the signed or filed version is one document with its versions.
+- **Every person in the files is fictional.** A check replaces any real judge, official or public figure the model
+  names.
+
+1. **Draft or refresh the text** (on a machine with the Azure settings; cached, so a rerun drafts only what is missing):
+   `python scripts/case_corpus.py --env <file with AZURE_*> --limit-matters 40`. That is 518 documents, about 1.8M
+   words; Azure's per-minute token limit makes a fresh run take about an hour.
+2. **Copy the text** (`var/case_corpus/`) to `/opt/precentis/src/var/case_corpus/` on the server.
+3. **Rebuild the server** with `deploy/reseed_demo.sh`, on the server. The site is down while it runs, about an hour.
+   - It takes a backup and keeps the three access accounts' passwords and authenticators.
+   - It empties the database and file store, migrates, seeds the matters and their documents, and removes seeded
+     logins.
+   - It recreates the accounts and adds the diary, arguments, firm templates, projects and the investor's news
+     (`scripts/seed_demo_extras.py`).
+   - The investor gets a new AI-tool key, which is in `access-investor.md` in that run's backup folder. Copy it into
+     the credentials file, then delete the file.
+4. **Fill the investor's Approvals queue** with real agent work, over HTTPS:
+   `python scripts/demo_agent_proposals.py https://<domain> <credentials.md> --admin <email>`
