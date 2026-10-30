@@ -9,6 +9,11 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci
 COPY frontend/ ./
+# The sign-in approval page talks to Supabase Auth (plan 36). Both values are public (the publishable key is meant for
+# browsers); the secret key never enters the image.
+ARG VITE_SUPABASE_URL=""
+ARG VITE_SUPABASE_PUBLISHABLE_KEY=""
+ENV VITE_SUPABASE_URL=${VITE_SUPABASE_URL} VITE_SUPABASE_PUBLISHABLE_KEY=${VITE_SUPABASE_PUBLISHABLE_KEY}
 # vite writes to ../static (see vite.config.ts)
 RUN mkdir -p ../static && npm run build
 
@@ -30,6 +35,8 @@ RUN pip install --require-hashes --extra-index-url https://download.pytorch.org/
 ARG RERANK_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 RUN python -c "from sentence_transformers import SentenceTransformer, CrossEncoder; \
 SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2'); CrossEncoder('${RERANK_MODEL}')"
+# The models are in the image: never reach out to the model hub at run time.
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 
 COPY app ./app
 COPY scripts ./scripts

@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     # every feature in the code base — assistant, AI review, research, projects, knowledge, the Word editor, MCP and agent
     # OAuth with the desktop-client door. A feature switch set explicitly (environment or secrets) always wins.
     product_profile: str = "mvp"
+    # Supabase Auth as the sign-in provider (plan 36): its project URL lets the sign-in approval page (/ui/oauth/consent)
+    # talk to Supabase under the page's security policy. The provider itself is configured as the firm's OIDC issuer.
+    supabase_url: str = ""
+    # The access refresher and the webhooks loop run inside the API process unless this is false (then run
+    # `python -m app.workers.jobs` once per deployment).
+    run_background_jobs: bool = True
     # false trusts the X-Member-Id header (dev only); true requires X-Api-Key.
     auth_enabled: bool = False
     # With auth off, X-Member-Id is trusted only from loopback clients unless this is

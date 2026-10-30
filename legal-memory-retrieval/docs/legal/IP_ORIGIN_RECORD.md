@@ -523,3 +523,33 @@ Our design decisions: `docs/designs/agent-desktop-door.md` and its review record
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Supabase Auth as the firm's sign-in provider
+Date: 2026-10-29
+Mike observation (product level only): None. Mike was not opened or consulted.
+Requirement (technology-independent): an investor can sign in with an account held at Supabase, and Precentis
+accepts that sign-in through the same OpenID Connect path it already uses for any other provider.
+Our design decisions: keep `app/auth/oidc.py` unchanged; check the provider's discovery document in
+`app/auth/supabase_idp.py`; host the approval page Supabase requires at `/ui/oauth/consent`, which talks to
+Supabase with the publishable key only. Settings are in `docs/supabase-sign-in.md`.
+Mike source used as coding basis: NO
+New dependencies introduced: `@supabase/supabase-js` 2.118.0 — MIT (frontend consent page only).
+IP notes: Not legal advice.
+
+### Feature: Plan 36 — Supabase Auth as the sign-in provider, usage limits, investor access, production stack
+Date: 2026-10-30
+Mike observation (product level only): None. Mike was not opened or consulted.
+Sources (requirements only, no code copied): Supabase documentation for its OAuth 2.1 / OpenID Connect server
+(enabling it, the custom authorization page, `getAuthorizationDetails` / `approveAuthorization` / `denyAuthorization`,
+client registration, endpoints, asymmetric ID-token signing); Caddy and Docker Compose documentation for the stack.
+Requirement (technology-independent): lawyers and investors sign in through a hosted identity provider; investor
+accounts are time-limited with daily usage caps; the product deploys to one server with HTTPS.
+Our design decisions: the approval page (`frontend/src/pages/OAuthConsentPage.tsx`), the discovery check
+(`app/auth/supabase_idp.py`), usage limits (`app/usage.py`, migration 20261030a), `scripts/create_demo_access.py`,
+`deploy/` (compose, Caddyfile, env example), `app/workers/jobs.py`.
+Mike source used as coding basis: NO
+New dependencies introduced: @supabase/supabase-js 2.118.0 — MIT (frontend, the approval page only). Container images used
+at run time, not bundled: caddy:2 (Apache-2.0), pgvector/pgvector:pg16 (PostgreSQL licence), redis:7-alpine (as published
+by Docker Official Images), gotenberg/gotenberg:8 (MIT), clamav/clamav:stable (GPL-2.0, run as a separate service over
+its network protocol, not linked).
+IP notes: Not legal advice. ClamAV is GPL-2.0 and is used as an unmodified separate container reached over TCP.

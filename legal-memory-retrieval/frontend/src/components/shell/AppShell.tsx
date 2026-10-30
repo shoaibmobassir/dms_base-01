@@ -12,12 +12,15 @@ import { ErrorState, Icon } from "@/components/common/primitives";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/context/AppContext";
 import { Centered, SetPassword, SignIn } from "@/components/shell/SignIn";
+import { OAuthConsentPage } from "@/pages/OAuthConsentPage";
 import { useLiveEvents } from "@/api/firm";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { boot } = useApp();
   // An emailed link to set a password works before anyone is signed in.
   if (window.location.pathname.replace(/\/+$/, "").endsWith("/set-password")) return <SetPassword />;
+  // Supabase Auth redirects here before a Precentis session exists. Do not send the person through firm sign-in.
+  if (window.location.pathname.replace(/\/+$/, "").endsWith("/oauth/consent")) return <OAuthConsentPage />;
   if (boot.phase === "loading") return <Centered><p className="text-sm text-muted-foreground">Connecting to the firm…</p></Centered>;
   if (boot.phase === "error") return <BootError message={boot.message} />;
   if (boot.phase === "needs-key") return <SignIn error={boot.error} />;

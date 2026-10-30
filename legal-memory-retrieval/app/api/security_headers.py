@@ -51,6 +51,17 @@ def _hashes_for(filename: str) -> str:
 ADDIN_PREFIX = "/ui/addin/"
 
 
+def _supabase_origin() -> str:
+    """The Supabase project the sign-in approval page talks to (plan 36), as a CSP source; empty when not configured."""
+    from urllib.parse import urlsplit
+
+    raw = (settings.supabase_url or "").strip()
+    if not raw:
+        return ""
+    p = urlsplit(raw)
+    return f" {p.scheme}://{p.netloc}" if p.scheme == "https" and p.netloc else ""
+
+
 def csp_for(path: str) -> str:
     if path.startswith(ADDIN_PREFIX):
         # The Outlook / Word task panes and their sign-in dialog (plan 25 C): Office's own script, framed by Office only.
@@ -83,7 +94,7 @@ def csp_for(path: str) -> str:
             f"script-src 'self' {_hashes_for('index.html')}; "
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; "
-            "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; "
+            f"connect-src 'self'{_supabase_origin()}; object-src 'none'; base-uri 'self'; form-action 'self'; "
             "frame-ancestors 'none'"
         )
     if path.startswith(("/docs", "/redoc")):

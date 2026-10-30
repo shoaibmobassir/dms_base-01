@@ -83,7 +83,9 @@ async def lifespan(_app: FastAPI):
     else:
         warmup.skip()
     _check_firm_isolation()
-    if settings.env != "test":
+    # Several API workers or replicas must not each run the loops: a deployment runs them once, in `python -m app.workers.jobs`,
+    # and starts the API with RUN_BACKGROUND_JOBS=false (plan 36). A single development server keeps them here.
+    if settings.env != "test" and settings.run_background_jobs:
         from app.access import refresher as acl_refresher
 
         acl_refresher.start()  # staffing that ended / grants that expired lose access on time
