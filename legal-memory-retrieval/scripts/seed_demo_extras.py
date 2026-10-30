@@ -171,8 +171,10 @@ def main() -> int:
     # firm templates, by a knowledge manager
     if km:
         curator = km["member_id"]
+        held = api(curator, "GET", "/api/workspaces/firm/templates/items?recursive=true") or {}
+        present = {str(d.get("title") or d.get("name") or "").rsplit(".", 1)[0] for d in (held.get("items") or held.get("documents") or [])}
         for kind, key, folder, name in TEMPLATES:
-            if (kind, key) in by_kind:
+            if (kind, key) in by_kind and name not in present:
                 doc, mid, lead = by_kind[(kind, key)]
                 grant(lead, mid, curator, "Knowledge team: making a firm template from the signed document")
                 api(curator, "POST", f"/api/workspaces/documents/{doc}/copy",
