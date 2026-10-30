@@ -117,6 +117,28 @@ def main() -> int:
                                f"&scope=matter&matter_id={mid}") or {}
         known = {i.get("title") for i in cal.get("items") or []}
 
+        # the matter's overview: who is on the other side, the forum, the issues and the figures that matter
+        current = api(lead, "GET", f"/api/matters/{mid}") or {}
+        current = current.get("matter") or current
+        hearings = sorted(i["date"] for i in (ex.get("upcoming") or []) if i.get("type") == "hearing" and i.get("date"))
+        profile = {"opposing_counsel": cf["other_counsel"].get("firm"), "counterparty": cf["other_side"].get("legal_name"),
+                   "related_parties": [p["name"] for p in (cf.get("other_parties") or []) if p.get("name")][:6]}
+        if spec.archetype in CC.DISPUTES:
+            profile.update({"bench": (cf.get("decision_maker") or "")[:300] or None, "next_hearing_date": hearings[0] if hearings else None})
+        else:
+            profile.update({"deal_value": float(spec.claim) if (spec.claim or "").isdigit() else None,
+                            "completion_date": spec.params.get("closing_date")})
+        changes = {"profile": {k: v for k, v in profile.items() if v},
+                   "facts": [f"{f['label']}: {f['value']}"[:500] for f in (cf.get("key_figures") or []) if f.get("label")][:12],
+                   "legal_issues": [str(i)[:500] for i in (cf.get("issues") or [])][:7],
+                   "jurisdiction": spec.params.get("governing_law"), "court": spec.params.get("forum") or None}
+        if current.get("row_version") is not None:
+            if not api(lead, "PATCH", f"/api/matters/{mid}", json={"changes": changes, "row_version": current["row_version"]}, quiet=True):
+                changes.pop("profile")  # a field this firm's list does not accept: keep the rest
+                fresh = (api(lead, "GET", f"/api/matters/{mid}") or {})
+                fresh = fresh.get("matter") or fresh
+                api(lead, "PATCH", f"/api/matters/{mid}", json={"changes": changes, "row_version": fresh.get("row_version")})
+
         # the diary
         for item in ex.get("upcoming") or []:
             title = str(item.get("title") or "")[:300]
