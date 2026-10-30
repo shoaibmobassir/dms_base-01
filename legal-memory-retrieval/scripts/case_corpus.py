@@ -279,6 +279,8 @@ def _llm(system: str, user: str, *, max_tokens: int = 4000, json_mode: bool = Fa
                 _USAGE["prompt"] += int(r["usage"].get("prompt_tokens") or 0)
                 _USAGE["completion"] += int(r["usage"].get("completion_tokens") or 0)
             text = r["content"].strip()
+            if r.get("finish_reason") == "length" and not json_mode and "\n" in text:
+                text = text.rsplit("\n", 1)[0]  # cut at the allowance: drop the unfinished last line
             if json_mode:
                 text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
                 json.loads(text)
@@ -452,7 +454,7 @@ def outline(spec, cf: dict, plan: DocPlan, title: str) -> list[dict]:
 Plan this document's sections. Return JSON {{"sections": [{{"heading", "brief", "words"}}]}} with {n} to {n + 2} sections in
 order, each with a 2-4 sentence brief of exactly what it covers (names, figures, dates from the case file) and its share of
 about {plan.words} words in total. Do not include the title block, parties block or signature block; those are added."""
-    data = json.loads(_llm(SYSTEM, prompt, max_tokens=2500, json_mode=True, temperature=0.4))
+    data = json.loads(_llm(SYSTEM, prompt, max_tokens=1600, json_mode=True, temperature=0.4))
     raw = data.get("sections") or next((v for v in data.values() if isinstance(v, list)), [])
     sections = []
     for i, sec in enumerate(raw):  # the model sometimes says "title" or "name" for "heading"
@@ -476,7 +478,7 @@ Write section {i + 1}, "{s['heading']}": {s['brief']}
 Length: about {s.get('words') or SECTION_WORDS} words. Start with the line "## {s['heading']}". {numbering}
 {_BODY_ONLY.get(plan.form, _BODY_ONLY['default'])}
 {MARKUP}"""
-    return _llm(SYSTEM, prompt, max_tokens=min(8000, int((s.get("words") or SECTION_WORDS) * 2.4) + 600))
+    return _llm(SYSTEM, prompt, max_tokens=min(6000, int((s.get("words") or SECTION_WORDS) * 1.75) + 400))
 
 
 def draft_short(spec, cf: dict, plan: DocPlan, title: str) -> str:
@@ -484,7 +486,7 @@ def draft_short(spec, cf: dict, plan: DocPlan, title: str) -> str:
 
 Write the body of this document, about {plan.words} words. {_BODY_ONLY.get(plan.form, _BODY_ONLY['default'])}
 {MARKUP}"""
-    return _llm(SYSTEM, prompt, max_tokens=int(plan.words * 2.4) + 800)
+    return _llm(SYSTEM, prompt, max_tokens=int(plan.words * 1.75) + 500)
 
 
 def earlier_drafts(spec, cf: dict, plan: DocPlan, title: str, body: str) -> list[dict]:
@@ -501,7 +503,7 @@ round 2 changes were agreed in the second turn of drafts, round 1 in the last.
 Clauses:
 {sample}"""
     try:
-        return json.loads(_llm(SYSTEM, prompt, max_tokens=5000, json_mode=True, temperature=0.5)).get("changes") or []
+        return json.loads(_llm(SYSTEM, prompt, max_tokens=3200, json_mode=True, temperature=0.5)).get("changes") or []
     except Exception:
         return []
 
@@ -512,7 +514,7 @@ def xlsx_data(spec, cf: dict, plan: DocPlan, title: str) -> dict:
 Produce this spreadsheet. Return JSON {{"sheets": [{{"name", "columns": [...], "rows": [[...]], "totals": [indexes of numeric columns to total], "notes": "one line"}}]}}
 with 1-3 sheets, 15-45 rows on the main sheet, real values (numbers as numbers, dates as YYYY-MM-DD), consistent with the
 case file and any fixed facts."""
-    return json.loads(_llm(SYSTEM, prompt, max_tokens=7000, json_mode=True, temperature=0.4))
+    return json.loads(_llm(SYSTEM, prompt, max_tokens=5000, json_mode=True, temperature=0.4))
 
 
 def draft_document(spec, cf: dict, plan: DocPlan) -> dict:
