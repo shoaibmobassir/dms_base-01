@@ -33,7 +33,10 @@ on the server (0600) and in the owner's `seceret_pre` folder — never in git.
 
 ## Updating
 
-`rsync` the code, `docker build … -t precentis-api:latest .`, `$C up -d api worker jobs`. Migrations run on api start.
+From the owner's machine, with a clean working tree: `deploy/release.sh`. It syncs the code, builds the image (tagged
+with the commit), rolls caddy/api/worker/jobs, waits for `/api/system/ready`, then runs `scripts/e2e_production_check.py`
+(skip that with `SKIP_E2E=1`). Migrations run when the api starts. GitHub Actions cannot run until the account's billing
+is fixed, so there is no CI deploy yet.
 
 ## Changing the address
 
