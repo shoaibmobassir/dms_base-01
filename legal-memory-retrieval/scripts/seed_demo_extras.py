@@ -12,7 +12,6 @@ Safe to run twice: templates and projects are skipped by title, diary items and 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -103,9 +102,9 @@ def main() -> int:
         mid, lead = matters[spec.title], person(spec.lead)
         junior = next((person(t) for t in spec.team if person(t)), lead)
         cf = CC.case_file(spec)
-        renames = CC.real_names(spec, cf)
-        cf = json.loads(CC.scrub(json.dumps(cf, ensure_ascii=False), renames))
-        ex = json.loads(CC.scrub(json.dumps(CC.extras(spec, CC.case_file(spec)), ensure_ascii=False), renames))
+        renames = CC.all_renames(spec, cf)
+        cf = CC.scrub_all(cf, renames)
+        ex = CC.scrub_all(CC.extras(spec, CC.case_file(spec)), renames)
         listing = api(lead, "GET", f"/api/documents?matter_id={mid}&limit=200") or {}
         docs = {d["title"].rsplit(".", 1)[0] if d["title"].endswith((".docx", ".pdf", ".xlsx")) else d["title"]: d["document_id"]
                 for d in listing.get("items") or []}

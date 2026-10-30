@@ -75,8 +75,8 @@ def main() -> int:
         if not matter:
             continue
         cf = CC.case_file(spec)
-        renames = CC.real_names(spec, cf)
-        ex = json.loads(CC.scrub(json.dumps(CC.extras(spec, cf), ensure_ascii=False), renames))
+        renames = CC.all_renames(spec, cf)
+        ex = CC.scrub_all(CC.extras(spec, cf), renames)
         docs = me.get("/api/documents", params={"matter_id": matter["matter_id"], "limit": 200}).json().get("items") or []
         cite = [{"item": d["document_id"], "supports": d["title"]} for d in docs[:2]]
         for note in (ex.get("agent_notes") or [])[:1]:

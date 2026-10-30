@@ -477,3 +477,13 @@ def test_real_people_are_replaced_by_fictional_names_everywhere():
     fake = CC._fictional("Lord Neuberger")
     assert re.fullmatch(r"[A-Z]\. [A-Z][a-z]+(?:-[A-Z][a-z]+)?", fake) and "Neuberger" not in fake and "Lord" not in fake
     assert CC._fictional("Gary Born") == CC._fictional("Gary Born"), "deterministic across runs"
+
+
+def test_real_organisations_and_bank_codes_are_replaced_but_the_demo_cast_is_not():
+    renames = {k: v for k, v in CC._known_renames().items() if CC._keep(k, CC._protected())}
+    text = CC.scrub("Paid via Standard Chartered Bank, SWIFT Code SCBLSGSGXXX; audited by KPMG; IFSC Code ICIC0001234. "
+                    "Aster Rowe Legal LLP acts for Vertex Cloud Systems Private Limited.", renames)
+    assert "Standard Chartered" not in text and "KPMG" not in text and "SCBLSGSG" not in text and "ICIC0001234" not in text
+    assert "Aster Rowe Legal LLP" in text and "Vertex Cloud Systems Private Limited" in text
+    assert not CC._keep("Aster Rowe", CC._protected()) and not CC._keep("Sharma", CC._protected())
+    assert CC.scrub_all({"a": ["line\nKPMG audited"]}, {"KPMG": "Ravel"}) == {"a": ["line\nRavel audited"]}, "names after a line break too"

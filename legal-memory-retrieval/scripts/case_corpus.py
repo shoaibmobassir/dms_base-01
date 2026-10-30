@@ -625,6 +625,175 @@ Return JSON {{"real": ["the person's name only, as written, without titles such 
     return renames
 
 
+# Fictional organisations by kind, for the real ones the model names (law firms, banks, auditors, companies, schools).
+_ORGS = {
+    "law_firm": ("Ashworth Kale LLP", "Varma Ranganathan & Co.", "Halden Pryce LLP", "Corwin Lisle LLP", "Thakral Menon Associates",
+                 "Brennock & Vail LLP", "Selvan Iyer & Partners", "Marchetti Dowd LLP", "Okonjo Reiss LLP", "Pemberton Quayle LLP",
+                 "Tirath & Sabharwal", "Lowell Harcourt LLP", "Quayside Lim LLC", "Wexford Rana LLP"),
+    "bank": ("Meridian Crown Bank plc", "Harbourline Bank Limited", "Indus Ridge Bank Limited", "Straits Union Bank Ltd",
+             "Alpenhof Bank AG", "Northgate Commercial Bank plc", "Coromandel Bank Limited", "Atlantic Guaranty Bank N.A.",
+             "Sentosa Merchant Bank Ltd", "Malabar Federal Bank Limited"),
+    "advisory": ("Halvorsen Grant LLP", "Clearwater Forensics LLP", "Ravel & Kaur Advisory LLP", "Brightline Valuation Partners",
+                 "Stonebridge Forensic Accounting Ltd", "Kestrel Economics Ltd", "Arden Lowe Consulting", "Ferncastle Audit LLP"),
+    "company": ("Corvane Holdings SE", "Takamura Trading Europe plc", "Helvetia Mutual Re AG", "Northbridge Securities Ltd",
+                "Saranga Capital Limited", "Ostrava Luxury Group SE", "Lakeshore Asset Management Ltd", "Vantara Finance Ltd"),
+    "school": ("Lindqvist Institute of Law", "Deccan School of Law", "Straits Law Institute", "Ashdown College, London",
+               "Keswick Chambers", "Harrowgate Chambers"),
+}
+
+
+def real_orgs(spec, cf: dict) -> dict[str, str]:
+    """Real private-sector organisations named anywhere in the case file (law firms, banks, auditors and consultancies,
+    companies, universities and chambers), with the short forms used for them, each mapped to a fictional one of the
+    same kind. Regulators, courts, governments and arbitral institutions stay: they act here in their public role."""
+    if "org_renames" in cf:
+        return cf["org_renames"]
+    import hashlib
+
+    text = json.dumps({k: v for k, v in cf.items() if k not in ("renames", "org_renames", "pinned", "draft_positions")},
+                      ensure_ascii=False)
+    prompt = f"""This is a fictional law-firm matter file. List every REAL private-sector organisation it names: law firms, barristers'
+chambers, banks, accounting, audit and consulting firms, real companies and investors, universities. Do NOT list regulators,
+courts, tribunals, governments, ministries, stock exchanges or arbitral institutions, and do NOT list invented names.
+Return JSON {{"orgs": [{{"name": exactly as written, "kind": "law_firm" | "bank" | "advisory" | "company" | "school",
+"variants": [other forms used for the same organisation in the file, e.g. "Davis Polk", "KPMG"]}}]}}.
+
+{text[:24000]}"""
+    found = json.loads(_llm(SYSTEM, prompt, max_tokens=2500, json_mode=True, temperature=0.0)).get("orgs") or []
+    renames: dict[str, str] = {}
+    used: set[str] = set()
+    for org in found:
+        name, kind = str(org.get("name") or "").strip(), org.get("kind")
+        if not name or kind not in _ORGS:
+            continue
+        pool = _ORGS[kind]
+        h = int(hashlib.md5(name.encode()).hexdigest(), 16)
+        fake = next(pool[(h + i) % len(pool)] for i in range(len(pool)) if pool[(h + i) % len(pool)] not in used) \
+            if len(used & set(pool)) < len(pool) else pool[h % len(pool)]
+        used.add(fake)
+        for form in [name, *[str(v).strip() for v in (org.get("variants") or [])]]:
+            if len(form) >= 3 and form not in renames:
+                renames[form] = fake if form == name or len(form) > 12 else fake.split(" ")[0].rstrip(",")
+    cf["org_renames"] = renames
+    (matter_dir(spec) / "case_file.json").write_text(json.dumps(cf, indent=1, ensure_ascii=False))
+    return renames
+
+
+_ORG_CANDIDATE = re.compile(
+    r"\b(?:[A-Z][\w&.'’-]*\s){0,5}(?:Bank|Banking Corporation|LLP|LLC|Ltd\.?|Limited|Inc\.?|AG|SE|SA|plc|PLC|N\.A\.|"
+    r"& Co\.?|Consulting|Partners|Chambers|University|Securities|Insurance|Assurance|Reinsurance|Advisory|Associates|"
+    r"Mutual Fund|Asset Management|Capital Markets)\b"
+    r"|\b[A-Z]{2,6}\b"
+    r"|\b[A-Z][a-z]+(?: [A-Z][a-z]+)? & [A-Z][a-z]+(?: [A-Z][a-z]+)?\b")
+
+
+def doc_orgs(spec, cf: dict) -> dict[str, str]:
+    """Real organisations the drafted documents name although the case file does not (a lender in a facility clause,
+    an auditor in an expert report): candidates found in the matter's text, classified by the model, mapped like
+    ``real_orgs``."""
+    if "doc_org_renames" in cf:
+        return cf["doc_org_renames"]
+    import collections
+    import hashlib
+
+    counts: collections.Counter = collections.Counter()
+    for f in matter_dir(spec).glob("*.json"):
+        if f.name == "case_file.json":
+            continue
+        for cand in _ORG_CANDIDATE.findall(f.read_text()):
+            cand = cand.strip()
+            if 3 <= len(cand) <= 80:
+                counts[cand] += 1
+    candidates = [c for c, _ in counts.most_common(450)]
+    prompt = f"""These names appear in a fictional law-firm matter file. Which are REAL, existing private-sector organisations: law
+firms, barristers' chambers, banks, accounting, audit and consulting firms, real companies, funds and investors, universities?
+Do NOT list regulators, courts, tribunals, governments, ministries, exchanges, arbitral institutions, statutes, currencies,
+abbreviations for legal terms (SPA, NDA, LIBOR ...) or invented names.
+Return JSON {{"orgs": [{{"name": exactly as listed, "kind": "law_firm" | "bank" | "advisory" | "company" | "school"}}]}}.
+
+{json.dumps(candidates, ensure_ascii=False)}"""
+    found = json.loads(_llm(SYSTEM, prompt, max_tokens=3000, json_mode=True, temperature=0.0)).get("orgs") or []
+    taken = set(real_orgs(spec, cf).values())
+    renames: dict[str, str] = {}
+    for org in found:
+        name, kind = str(org.get("name") or "").strip(), org.get("kind")
+        if not name or kind not in _ORGS or name in renames:
+            continue
+        pool = _ORGS[kind]
+        h = int(hashlib.md5(name.encode()).hexdigest(), 16)
+        fake = next((pool[(h + i) % len(pool)] for i in range(len(pool)) if pool[(h + i) % len(pool)] not in taken), pool[h % len(pool)])
+        taken.add(fake)
+        renames[name] = fake if len(name.split()) > 1 or not name.isupper() else fake.split(" ")[0].rstrip(",")
+    cf["doc_org_renames"] = renames
+    (matter_dir(spec) / "case_file.json").write_text(json.dumps(cf, indent=1, ensure_ascii=False))
+    return renames
+
+
+# Well-known real organisations, always replaced whatever the model noticed (a backstop for the checks above).
+_KNOWN = {
+    "bank": ("Standard Chartered", "Barclays", "HSBC", "NatWest", "National Westminster", "Lloyds", "Santander", "Deutsche Bank",
+             "Credit Suisse", "UBS", "BNP Paribas", "Société Générale", "Citibank", "Citigroup", "JPMorgan", "J.P. Morgan",
+             "Goldman Sachs", "Morgan Stanley", "Bank of America", "Wells Fargo", "Mizuho", "MUFG", "Sumitomo Mitsui", "DBS",
+             "OCBC", "UOB", "Maybank", "State Bank of India", "SBI", "ICICI", "HDFC", "Axis Bank", "Kotak", "Yes Bank", "ING",
+             "ABN AMRO", "Rabobank", "Commerzbank", "Julius Baer", "Anand Rathi", "SBI Mutual Fund", "Edelweiss"),
+    "advisory": ("KPMG", "Deloitte", "Ernst & Young", "EY", "PwC", "PricewaterhouseCoopers", "Price Waterhouse", "Grant Thornton",
+                 "BDO", "RSM", "Mazars", "FTI Consulting", "Kroll", "Alvarez & Marsal", "AlixPartners", "Duff & Phelps",
+                 "Berkeley Research Group", "McKinsey", "Boston Consulting Group", "BCG", "Bain & Company", "Accenture",
+                 "Moody's", "S&P Global", "Fitch", "CRISIL", "ICRA"),
+    "law_firm": ("Khaitan", "AZB & Partners", "Trilegal", "Cyril Amarchand Mangaldas", "Shardul Amarchand Mangaldas", "Amarchand",
+                 "J. Sagar Associates", "Luthra", "Clifford Chance", "Linklaters", "Allen & Overy", "A&O Shearman", "Freshfields",
+                 "Slaughter and May", "Herbert Smith Freehills", "Latham & Watkins", "Latham", "Skadden", "Sullivan & Cromwell",
+                 "Davis Polk", "Cleary Gottlieb", "Simpson Thacher", "White & Case", "Baker McKenzie", "DLA Piper", "Norton Rose",
+                 "Hogan Lovells", "Drew & Napier", "Rajah & Tann", "WongPartnership", "Allen & Gledhill", "Matrix Chambers",
+                 "Essex Court Chambers", "Fountain Court", "Brick Court"),
+    "company": ("LVMH", "Mitsui", "Mitsubishi", "Swiss Re", "Munich Re", "Tata", "Reliance", "Infosys", "Wipro", "Adani", "Siemens",
+                "Blackstone", "KKR", "Sequoia", "Temasek", "GIC", "SoftBank", "Glencore", "Trafigura", "Vitol"),
+    "school": ("Columbia Law School", "Columbia", "Harvard", "Oxford University", "University of Oxford", "Cambridge University",
+               "University of Cambridge", "National University of Singapore", "NUS", "NALSAR", "National Law School of India",
+               "Queen Mary University", "London School of Economics", "LSE", "Stanford"),
+}
+
+
+def _known_renames() -> dict[str, str]:
+    import hashlib
+
+    out = {}
+    for kind, names in _KNOWN.items():
+        pool = _ORGS[kind]
+        for name in names:
+            fake = pool[int(hashlib.md5(name.encode()).hexdigest(), 16) % len(pool)]
+            out[name] = fake if len(name) > 5 else fake.split(" ")[0].rstrip(",")
+    return out
+
+
+_COMMON_WORDS = _INDIAN_SURNAMES | {"tan", "wong", "lee", "lim", "ng", "chen", "goh", "koh", "smith", "jones", "brown", "khan",
+                                    "partners", "associates", "bank", "capital", "group", "holdings", "advisors", "chambers"}
+
+
+def _protected() -> set[str]:
+    """Names of the demo's own cast that a rename must never touch: the firm, its clients, counterparties and people."""
+    from aster_rowe_content import CLIENTS, COUNTERPARTIES, FIRM_NAME, PEOPLE
+
+    names = {FIRM_NAME, "Aster Rowe", *(c[0] for c in CLIENTS), *COUNTERPARTIES, *(p[1] for p in PEOPLE)}
+    return {n.lower() for n in names} | {n.split()[0].lower() for n in names if n.split()}
+
+
+def _keep(real: str, protected: set[str]) -> bool:
+    low = real.lower().strip(" .,")
+    if any(low in p or p in low for p in protected if len(p) >= 4):
+        return False
+    words = low.split()
+    return not (len(words) == 1 and not real.isupper() and (low in _COMMON_WORDS or len(low) < 5))
+
+
+def all_renames(spec, cf: dict) -> dict[str, str]:
+    """People and organisations together: what ``scrub`` replaces wherever the matter's text is laid out. Never the
+    demo's own firm, clients or people, and never a bare common surname."""
+    protected = _protected()
+    merged = {**_known_renames(), **doc_orgs(spec, cf), **real_orgs(spec, cf), **real_names(spec, cf)}
+    return {real: fake for real, fake in merged.items() if _keep(real, protected)}
+
+
 def _strings(obj):
     if isinstance(obj, dict):
         for k, v in obj.items():
@@ -638,9 +807,43 @@ def _strings(obj):
         yield obj
 
 
+def scrub_all(obj, renames: dict[str, str]):
+    """``scrub`` every string inside a JSON-like structure (on the strings themselves: in encoded JSON a line break is
+    the two characters "\\n", which would hide a name at the start of a line from the whole-word match)."""
+    if isinstance(obj, str):
+        return scrub(obj, renames)
+    if isinstance(obj, list):
+        return [scrub_all(v, renames) for v in obj]
+    if isinstance(obj, dict):
+        return {k: scrub_all(v, renames) for k, v in obj.items()}
+    return obj
+
+
+_BANK_CODE = re.compile(r"((?:SWIFT|BIC)(?:/BIC)?(?: [Cc]ode)?:?\s*)([A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b"
+                        r"|((?:IFSC)(?: [Cc]ode)?:?\s*)([A-Z]{4}0[A-Z0-9]{6})\b")
+
+
+def _fake_bank_code(m: re.Match) -> str:
+    """A real bank's SWIFT or IFSC code becomes a fictional one of the same shape (ZZ is no country)."""
+    import hashlib
+
+    h = hashlib.md5((m.group(2) or m.group(4)).encode()).hexdigest().upper()
+    if m.group(2):
+        return f"{m.group(1)}ARWZZZ{h[:2]}{'XXX' if len(m.group(2)) == 11 else ''}"
+    return f"{m.group(3)}ARWZ0{h[:6]}"
+
+
+# The same codes on their own (a table cell apart from their label): IFSC is 4 letters, 0, 6 digits; a branch SWIFT code
+# ends in XXX after a country code.
+_LONE_CODE = re.compile(r"\b(?:[A-Z]{4}0\d{6}|[A-Z]{4}(?:IN|SG|GB|US|CH|HK|AE|DE|FR|JP|NL)[A-Z0-9]{2}XXX)\b")
+
+
 def scrub(text: str, renames: dict[str, str]) -> str:
+    text = _BANK_CODE.sub(_fake_bank_code, text)
+    text = _LONE_CODE.sub(lambda m: ("ARWZ0" + str(abs(hash(m.group(0))) % 10**6).zfill(6)) if m.group(0)[4] == "0"
+                          else "ARWZZZ01XXX", text)
     for real in sorted(renames, key=len, reverse=True):  # full names before the surnames inside them
-        text = re.sub(rf"\b{re.escape(real)}\b", renames[real], text)
+        text = re.sub(rf"(?<!\w){re.escape(real)}(?!\w)", renames[real], text)  # whole names, even "Khaitan & Co."
     return text
 
 
@@ -998,12 +1201,12 @@ def build_pack(spec, *, ref: str | None = None) -> list[PackItem]:
         spec._ref = ref
     folders = ARCHETYPES[spec.archetype]["folders"]
     cf = case_file(spec)
-    renames = real_names(spec, cf)
-    cf = json.loads(scrub(json.dumps(cf, ensure_ascii=False), renames))
+    renames = all_renames(spec, cf)
+    cf = scrub_all(cf, renames)
     items: list[PackItem] = []
     for plan in FILE_PLAN[spec.archetype]:
         raw = draft_document(spec, cf, plan)
-        doc = json.loads(scrub(json.dumps({**raw, "title": title_for(spec, cf, plan)}, ensure_ascii=False), renames))
+        doc = scrub_all({**raw, "title": title_for(spec, cf, plan)}, renames)
         when = matter_today(spec) - timedelta(days=plan.days_before)
         folder = folders[min(plan.folder, len(folders) - 1)]
         profile = {"document_type": plan.cls, "status": {"Received": "Final"}.get(plan.status, plan.status)}
@@ -1055,7 +1258,7 @@ def generate(matters: list, *, workers: int = 16) -> None:
             except Exception as exc:
                 print(f"! {m.title} / {plan.key}: {exc}", flush=True)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for m, fut in [(m, pool.submit(lambda m: (extras(m, cfs[m.title]), real_names(m, cfs[m.title])), m))
+        for m, fut in [(m, pool.submit(lambda m: (extras(m, cfs[m.title]), all_renames(m, cfs[m.title])), m))
                        for m in matters if m.title in cfs]:
             try:
                 fut.result()
