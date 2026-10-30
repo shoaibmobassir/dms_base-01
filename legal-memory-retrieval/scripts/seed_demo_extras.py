@@ -181,12 +181,16 @@ def main() -> int:
 
     # projects the investor can open
     owner = person(specs[0].lead)
-    seen = {p.get("title") for p in ((api(owner, "GET", "/api/projects?scope=all") or {}).get("items") or [])}
+    seen = {p.get("title"): p.get("project_id") for p in ((api(owner, "GET", "/api/projects?scope=all") or {}).get("items") or [])}
     for title, description, picks in PROJECTS:
-        if title in seen:
-            continue
-        made = api(owner, "POST", "/api/projects", json={"title": title, "description": description}) or {}
-        pid = made.get("project_id") or (made.get("project") or {}).get("project_id")
+        pid = seen.get(title)
+        if pid:  # made before: top it up only if it holds nothing yet
+            held = api(owner, "GET", f"/api/workspaces/project/{pid}/items?recursive=true") or {}
+            if held.get("items") or held.get("documents"):
+                continue
+        else:
+            made = api(owner, "POST", "/api/projects", json={"title": title, "description": description}) or {}
+            pid = made.get("project_id") or (made.get("project") or {}).get("project_id")
         if not pid:
             continue
         if investor:
