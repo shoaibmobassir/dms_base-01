@@ -56,8 +56,6 @@ from aster_rowe_content import (  # noqa: E402
 from aster_rowe_docs import (  # noqa: E402
     email_thread_pack,
     estimate_corpus_bytes,
-    flagship_version_docx,
-    matter_document_pack,
 )
 
 SUMMARY: dict = {
@@ -84,6 +82,23 @@ class Api:
         if r.status_code in allow:
             return {"_status": r.status_code, "_body": r.text[:400]}
         raise SystemExit(f"{method} {path} as {who} → {r.status_code}: {r.text[:500]}")
+
+
+def balanced_selection(matters: list, n: int) -> list:
+    """N matters that show the whole practice (plan 36): both sides of the ethical wall, a few restricted
+    investigations, then one open matter of each kind in turn, so no kind of work crowds out the rest."""
+    walls = [m for m in matters if m.flagged in ("wall_a", "wall_b")]
+    restricted = [m for m in matters if (m.flagged or "").startswith("restricted")][:3]
+    picked = walls + restricted
+    by_kind: dict[str, list] = {}
+    for m in matters:
+        if m.stage == "Open" and m not in picked:
+            by_kind.setdefault(m.archetype, []).append(m)
+    while len(picked) < n and any(by_kind.values()):
+        for kind in sorted(by_kind):
+            if by_kind[kind] and len(picked) < n:
+                picked.append(by_kind[kind].pop(0))
+    return picked[:n]
 
 
 def say(msg: str) -> None:
@@ -514,54 +529,30 @@ def seed_matter_docs(api: Api, ids: dict[str, str], matter: dict, spec, rng: ran
             say(f"  skip docs — could not reopen {spec.title} (status={again.get('status')})")
             return []
 
-    pack = matter_document_pack(spec, rng=rng, ref=matter.get("matter_code") or matter.get("matter_number"))
+    # Plan 36: full-length documents drafted from one case file per matter (scripts/case_corpus.py, cached in
+    # var/case_corpus). A draft that became the signed or filed version is one document with its versions.
+    import case_corpus
+
+    pack = case_corpus.build_pack(spec, ref=matter.get("matter_number") or matter.get("matter_code"))
     existing = api.call(who, "GET", f"/api/documents?matter_id={mid}&limit=200")
     titles = {d["title"] for d in (existing.get("items") or [])}
-    todo = []
-    for row in pack:
-        name, mime, blob, folder = row[0], row[1], row[2], row[3]
-        doc_date = row[4] if len(row) > 4 else None
-        profile = row[5] if len(row) > 5 else {}
-        stem = name.replace(".docx", "").replace(".xlsx", "").replace(".eml", "").replace(".csv", "")
-        if name in titles or stem in titles:
-            continue
-        todo.append((name, mime, blob, folder, doc_date, profile))
-    if not todo and titles:
-        return [d["document_id"] for d in (existing.get("items") or [])]
-
-    author_name = next((p[1] for p in PEOPLE if p[0] == spec.lead), None)
     doc_ids: list[str] = []
-    by_key: dict[tuple, list] = {}
-    for name, mime, blob, folder, doc_date, profile in todo:
-        key = (folder, doc_date.isoformat() if doc_date else "", json.dumps(profile, sort_keys=True))
-        by_key.setdefault(key, []).append((name, mime, blob))
-    for (folder, doc_date_s, profile_s), files in by_key.items():
-        api.call(who, "POST", f"/api/workspaces/matter/{mid}/folders",
-                 json={"path": folder}, ok=(200, 201, 204, 409, 403))
-        for i in range(0, len(files), 10):
-            ids_up = upload_batch(
-                api, who, matter_id=mid, files=files[i:i + 10], folder_prefix=folder,
-                doc_date=doc_date_s or None, author_name=author_name, profile=json.loads(profile_s),
-            )
-            doc_ids.extend(ids_up)
-
-    # Flagship version history
-    if spec.flagged and "flagship" in str(spec.flagged) and doc_ids:
-        listing = api.call(who, "GET", f"/api/documents?matter_id={mid}&limit=200")
-        from aster_rowe_content import ARCHETYPES
-        from aster_rowe_docs import _short, fact_document_name
-
-        draft_title = fact_document_name(spec.archetype, ARCHETYPES[spec.archetype]["fact_keys"][0], _short(spec.title), draft=True)
-        agree = next((d for d in (listing.get("items") or []) if d.get("title") in (draft_title, draft_title[:-5])), None)
-        if agree:
-            for v in (2, 3):
-                blob = flagship_version_docx(spec, v)
-                api.call(
-                    who, "POST", f"/api/editor/documents/{agree['document_id']}/versions",
-                    data={"note": f"Version {v} — negotiation markup"},
-                    files={"file": (f"Agreement v{v}.docx", blob, DOCX_MIME)},
-                    ok=(200, 201, 409, 422, 403),
-                )
+    made_folders: set[str] = set()
+    for item in pack:
+        stem = item.name.rsplit(".", 1)[0]
+        if item.name in titles or stem in titles:
+            continue
+        if item.folder not in made_folders:
+            api.call(who, "POST", f"/api/workspaces/matter/{mid}/folders", json={"path": item.folder}, ok=(200, 201, 204, 409, 403))
+            made_folders.add(item.folder)
+        files = [_as_upload(item, data) for data, _ in item.versions]
+        ids_up = upload_batch(api, who, matter_id=mid, files=[(item.name, item.mime, files[0])], folder_prefix=item.folder,
+                              doc_date=item.when.isoformat(), author_name=item.author, profile=item.profile)
+        doc_ids.extend(ids_up)
+        for blob, (_, note) in zip(files[1:], item.versions[1:]):
+            if ids_up:
+                api.call(who, "POST", f"/api/editor/documents/{ids_up[0]}/versions", data={"note": note},
+                         files={"file": (item.name, blob, item.mime)}, ok=(200, 201, 409, 422, 403))
 
     if reopened:
         api.call(who, "POST", f"/api/matters/{mid}/close",
@@ -575,6 +566,15 @@ DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.docu
 
 
 WITH_EMAILS = False  # email filing is not in the MVP (plan 32); --with-emails is for a build that has it
+
+
+def _as_upload(item, data: bytes) -> bytes:
+    """A PDF item's file: the drafted .docx printed to PDF by the converter the viewer uses."""
+    if not item.pdf:
+        return data
+    from app.documents.pdf_render import to_pdf
+
+    return to_pdf(data, DOCX_MIME, item.name.replace(".pdf", ".docx"))
 
 
 def seed_emails(api: Api, ids: dict[str, str], spec, matter_id: str) -> None:
@@ -757,18 +757,7 @@ def main() -> None:
         wanted = {t.get("matter_title") for t in gold_tasks(MATTERS)}
         matters = [m for m in matters if m.title in wanted]
     if args.limit_matters > 0:
-        # Prefer wall / restricted / open so smoke runs exercise ACL and docs.
-        def _prio(m) -> int:
-            if m.flagged in ("wall_a", "wall_b"):
-                return 0
-            if (m.flagged or "").startswith("restricted"):
-                return 1
-            if m.stage == "Open":
-                return 2
-            if m.stage == "Pending":
-                return 4
-            return 3
-        matters = sorted(matters, key=_prio)[: args.limit_matters]
+        matters = balanced_selection(matters, args.limit_matters)
 
     # Plan 33: most matters are open to the firm (D3); sensitive, walled and intake matters stay with their team;
     # intake documents may be filed on a Pending matter (D1).
@@ -860,8 +849,11 @@ def main() -> None:
 
     seed_wall(api, ids, client_ids, matter_map)
     plant_credentials(firm_id, ids)
-    write_gold(MATTERS)
-    write_ids(firm_id, matter_map, ids, client_ids)
+    for step in (lambda: write_gold(MATTERS), lambda: write_ids(firm_id, matter_map, ids, client_ids)):
+        try:
+            step()
+        except OSError as exc:  # a read-only checkout in a container: the seeded firm is what matters
+            say(f"skipped writing a local file: {exc}")
 
     print(json.dumps({
         "firm_id": firm_id,

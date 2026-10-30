@@ -301,41 +301,101 @@ def test_aster_matters_are_deterministic():
     assert [m.title for m in aster.build_matters(42)] == [m.title for m in aster.build_matters(42)]
 
 
-def test_fact_documents_have_distinct_draft_and_execution_names_per_key():
+# ── plan 36: full-length matter files from one case file per matter ─────────
+
+import case_corpus as CC  # noqa: E402
+
+
+def test_every_evaluated_fact_lives_in_a_planned_document_of_that_title():
     for arch, mapping in aster_rowe_docs.FACT_DOCUMENTS.items():
         assert set(mapping) == set(aster.ARCHETYPES[arch]["fact_keys"]), arch
-        names = {aster_rowe_docs.fact_document_name(arch, k, "Matter", draft=d) for k in mapping for d in (True, False)}
-        assert len(names) == 2 * len(mapping), f"{arch}: every key has its own draft and execution file"
-    assert aster_rowe_docs.fact_document_name("financing", "consideration", "X", draft=False) == \
-        "Share subscription agreement — X (execution version).docx"
+        planned = {p.title.replace("{short}", "S"): p for p in CC.FILE_PLAN[arch]}
+        for key in mapping:
+            title = aster_rowe_docs.fact_document_name(arch, key, "S")
+            assert title in planned, f"{arch}: {title!r} is not in the file plan"
+            assert key in planned[title].facts, f"{arch}: {title!r} does not carry {key}"
+    assert aster_rowe_docs.fact_document_name("financing", "consideration", "X") == "Share subscription agreement — X"
 
 
-def test_gold_questions_point_at_files_the_pack_really_contains():
-    gold = aster.gold_tasks(aster.MATTERS)
-    by_title = {m.title: m for m in aster.MATTERS}
-    checked = 0
-    for t in gold:
-        if t.get("kind") not in ("single_fact", "cross_doc") or not t.get("supporting_titles"):
-            continue
-        m = by_title[t["matter_title"]]
-        if m.stage == "Pending" or checked > 40:
-            continue
-        pack_names = {row[0] for row in aster_rowe_docs.matter_document_pack(m, ref="X/1")}
-        for support in t["supporting_titles"]:
-            assert support in pack_names, f"{support!r} missing from {m.title}"
-        checked += 1
-    assert checked > 20
+def test_a_matter_file_is_full_length_with_no_repeats_and_no_text_files():
+    for arch, plans in CC.FILE_PLAN.items():
+        titles = [p.title for p in plans]
+        assert len(titles) == len(set(titles)), f"{arch}: a document appears twice"
+        assert not any(re.search(r"\((draft|execution version)\)", t, re.I) for t in titles), arch
+        assert {p.form for p in plans} <= set(CC.FORMS), arch
+        assert len(plans) >= 11, arch
+        assert sum(p.words for p in plans) >= 28_000, f"{arch}: a real matter file is longer"
+        assert max(p.words for p in plans) >= 5_500, f"{arch}: its principal document is full length"
+        assert any(p.versions >= 2 for p in plans), f"{arch}: negotiated documents keep their history"
+        assert any(p.pdf for p in plans) or arch == "sanctions_advice" or any(p.author != "lead" for p in plans)
 
 
-def test_pinned_facts_carry_their_exact_values_into_the_execution_document():
-    m = next(m for m in aster.MATTERS if m.stage == "Open" and m.archetype == "financing" and not m.flagged)
-    key = aster.ARCHETYPES["financing"]["fact_keys"][0]
-    pack = {row[0]: row for row in aster_rowe_docs.matter_document_pack(m, ref="X/1")}
-    exec_name = aster_rowe_docs.fact_document_name("financing", key, aster_rowe_docs._short(m.title), draft=False)
-    draft_name = aster_rowe_docs.fact_document_name("financing", key, aster_rowe_docs._short(m.title), draft=True)
-    assert str(m.params[key]) in text_of(open_docx(pack[exec_name][2]))
-    assert str(m.draft_params[key]) in text_of(open_docx(pack[draft_name][2]))
-    assert pack[exec_name][5]["status"] in {"Executed", "Final"} and pack[draft_name][5]["status"] == "Superseded"
+def test_matter_facts_fit_the_kind_of_matter():
+    for m in aster.MATTERS:
+        p = m.params
+        if m.archetype == "court_claim":
+            assert "Court" in p["forum"], m.title
+        if m.archetype == "commercial_arbitration":
+            assert "seat:" in p["forum"] and p["rules"].split()[0] in p["forum"], m.title
+        if m.archetype == "insolvency":
+            assert any(w in p["forum"] for w in ("NCLT", "High Court")), m.title
+        if m.archetype == "fund_formation":
+            assert p["fund_category"] == "Category II AIF" and p["regulator"] == "SEBI", m.title
+        amount = int(p["claim_digits"])
+        low, high = aster._SIZE[m.archetype]
+        rate = aster._PER_USD[p["currency"]]
+        assert low * rate * 0.98 <= amount <= high * rate * 1.02, (m.title, amount)
+        assert re.fullmatch(r"[A-Z]{3} [\d,]+", p["consideration"]), p["consideration"]
+
+
+def test_layout_takes_out_what_it_adds_itself():
+    letter = "Aster Rowe Legal LLP\n12 Marine Drive\nDear Ms Rao,\n**Re: the deal**\nWe write about the deal.\n[Address]\nYours sincerely,\nK"
+    assert CC._clean(letter, "letter") == "We write about the deal."
+    heads = CC._clean("## 2 – Indemnity cap\n## 1. Definitions\n## Clause 4: Completion\n## SCHEDULE 1 – Warranties", "memo")
+    assert heads.splitlines() == ["## Indemnity cap", "## Definitions", "## Completion", "## SCHEDULE 1 – Warranties"]
+
+
+FAKE_CASE = {
+    "client": {"legal_name": "Kestrel Robotics Private Limited", "short_name": "Kestrel", "registration": "U29100KA2019PTC1",
+               "registered_office": "4 Residency Road, Bengaluru", "signatory": "Meera Iyer", "signatory_title": "Director",
+               "in_house_counsel": "Arjun Rao", "in_house_counsel_title": "General Counsel"},
+    "other_side": {"legal_name": "Northline Investors Ltd", "short_name": "Northline", "registration": "2019001X",
+                   "registered_office": "1 Raffles Place, Singapore", "signatory": "Tan Wei", "signatory_title": "Partner"},
+    "other_counsel": {"firm": "Lee & Donovan LLP", "short_name": "Lee & Donovan", "partner": "Grace Lee", "address": "Singapore"},
+    "witnesses": [{"name": "Meera Iyer", "role": "Director", "employer": "Kestrel Robotics", "side": "client"}],
+    "experts": [{"name": "Dr Paul Hart", "discipline": "Valuation", "firm": "Hart Advisory"}],
+    "decision_maker": "Justice A. Menon", "issues": ["The indemnity cap"], "chronology": [], "key_figures": [],
+}
+
+
+def _fake_spec():
+    m = next(m for m in aster.MATTERS if m.archetype == "financing" and m.stage == "Open" and not m.flagged)
+    m._ref = "00042-0001"
+    return m
+
+
+def test_documents_render_on_firm_paper_from_drafted_text_without_the_model():
+    m = _fake_spec()
+    plans = {p.key: p for p in CC.FILE_PLAN["financing"]}
+    agreement = {"title": "Share subscription agreement — X", "key": "ssa",
+                 "body": f"## 1. Definitions and interpretation\n1.1 **Subscription Price** means {m.params['consideration']}.\n"
+                         "1.2 The cap is 50% of the price.\n## Warranties\n2.1 The Company warrants.\n(a) it is duly incorporated;",
+                 "changes": [{"final": "1.2 The cap is 50% of the price.", "first_draft": "1.2 The cap is 30% of the price.", "round": 1}]}
+    final = text_of(open_docx(CC.render(m, FAKE_CASE, plans["ssa"], agreement)))
+    first = text_of(open_docx(CC.render(m, FAKE_CASE, plans["ssa"], agreement, stage="draft1")))
+    assert "KESTREL ROBOTICS PRIVATE LIMITED" in final and "NORTHLINE INVESTORS LTD" in final
+    assert m.params["consideration"] in final and "/s/ Meera Iyer" in final and "50% of the price" in final
+    assert "30% of the price" in first and "/s/" not in first, "the first draft has the old position and is not signed"
+    assert "1.\tDEFINITIONS AND INTERPRETATION" in final and "1. 1." not in final, "headings carry one number"
+    letter = {"title": "Letter to client — status", "key": "update", "body": "Dear Arjun,\nThe deal is on track.\nYours sincerely,\nK"}
+    text = text_of(open_docx(CC.render(m, FAKE_CASE, plans["update"], letter)))
+    assert text.count("Dear ") == 1 and "Dear Arjun Rao," in text and "The deal is on track." in text
+    sheet = {"title": "Cap table — X", "xlsx": {"sheets": [{"name": "Cap table", "columns": ["Holder", "Shares"],
+                                                           "rows": [["Founders", 600000], ["Northline", 400000]], "totals": [1]}]}}
+    from openpyxl import load_workbook
+
+    ws = load_workbook(io.BytesIO(CC.render_xlsx(sheet)))["Cap table"]
+    assert ws["A1"].value == "Holder" and ws["B4"].value == "=SUM(B2:B3)" and ws.freeze_panes == "A2"
 
 
 # ── the test-search parser and the version words ─────────────────────────────
