@@ -29,3 +29,4 @@ data/benchmarks/
 
 # Development mail outbox (sign-in links: credentials, never commit)
 var/
+.cloudflare/

@@ -453,7 +453,16 @@ Plan this document's sections. Return JSON {{"sections": [{{"heading", "brief", 
 order, each with a 2-4 sentence brief of exactly what it covers (names, figures, dates from the case file) and its share of
 about {plan.words} words in total. Do not include the title block, parties block or signature block; those are added."""
     data = json.loads(_llm(SYSTEM, prompt, max_tokens=2500, json_mode=True, temperature=0.4))
-    return data["sections"]
+    raw = data.get("sections") or next((v for v in data.values() if isinstance(v, list)), [])
+    sections = []
+    for i, sec in enumerate(raw):  # the model sometimes says "title" or "name" for "heading"
+        sec = sec if isinstance(sec, dict) else {"heading": str(sec)}
+        heading = sec.get("heading") or sec.get("title") or sec.get("name") or f"Part {i + 1}"
+        sections.append({"heading": heading, "brief": sec.get("brief") or sec.get("description") or heading,
+                         "words": int(sec.get("words") or SECTION_WORDS)})
+    if not sections:
+        raise ValueError("the outline had no sections")
+    return sections
 
 
 def draft_section(spec, cf: dict, plan: DocPlan, title: str, sections: list[dict], i: int) -> str:
