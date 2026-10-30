@@ -4,7 +4,8 @@
 # (var/case_corpus, made by scripts/case_corpus.py) to /opt/precentis/src/var/case_corpus:
 #
 #   ./reseed_demo.sh            # backup → keep sign-in secrets → empty database and file store → migrate → seed
-#                               # → lock down → access accounts back with their old secrets → start
+#                               # → lock down → access accounts back with their old secrets → diary, arguments,
+#                               #   templates, projects, news → start
 #
 # Destroys every matter, document and person on the server and puts the demo firm back. Prints no secrets.
 set -euo pipefail
@@ -89,6 +90,15 @@ $C exec -T -u 0 postgres rm -f /tmp/keep.csv
 # The passwords in these files were replaced by the kept ones; the investor's new AI-tool key is in access-investor.md
 # (owner-only): copy that line into the credentials file, then delete the file.
 rm -f "$WORK/access-admin.md"
+
+echo "7b/8 the diary, arguments, templates, projects and the investor's news (from the case files)"
+$C run --rm --no-deps --name precentis-seed-extras -v "$CORPUS:/app/var/case_corpus:ro" \
+  -e ENV=development -e AUTH_ENABLED=false -e INGEST_MODE=inline -e RUN_BACKGROUND_JOBS=false -e WARM_MODELS=0 \
+  api sh -c 'uvicorn app.api.main:app --host 127.0.0.1 --port 8070 > /tmp/seed-api.log 2>&1 &
+    for i in $(seq 1 120); do python -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8070/api/system/health\")" 2>/dev/null && break; sleep 2; done
+    python scripts/seed_demo_extras.py --base http://127.0.0.1:8070 --investor investor@asterrowe.example' > "$WORK/extras.log" 2>&1 \
+  || { echo "   extras failed; see $WORK/extras.log" >&2; tail -20 "$WORK/extras.log" >&2; }
+grep -c '^  !' "$WORK/extras.log" | sed 's/^/   requests refused: /'
 
 echo "8/8 start"
 $C up -d > /dev/null 2>&1
