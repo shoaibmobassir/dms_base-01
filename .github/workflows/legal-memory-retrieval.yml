@@ -47,6 +47,12 @@ jobs:
           .venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch
           .venv/bin/pip install -r requirements.txt pytest
 
+      - name: Undefined names and a full import on the image's Python (caught a 3.14-only import in plan 36)
+        run: |
+          .venv/bin/pip install ruff==0.8.4
+          .venv/bin/ruff check --isolated --select F821 --target-version py312 app scripts
+          ENV=development DATABASE_URL=postgresql://x:y@127.0.0.1:1/z .venv/bin/python -c "import app.api.main"
+
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface

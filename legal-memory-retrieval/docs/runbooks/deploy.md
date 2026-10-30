@@ -1,0 +1,39 @@
+# Deploying Precentis to one server (plan 36)
+
+The production stack is `deploy/docker-compose.prod.yml`: Caddy (automatic HTTPS) → api; ingest worker; background jobs;
+Postgres 16 + pgvector; Redis; Gotenberg; ClamAV. Secrets live only in `deploy/.env.production` and `deploy/.env.compose`
+on the server (0600) and in the owner's `seceret_pre` folder — never in git.
+
+## First deploy (as done for the Mumbai instance, 30 Oct 2026)
+
+1. **Server.** EC2 `t3.xlarge` (4 vCPU / 16 GB), Ubuntu 24.04, 80 GB encrypted gp3, Elastic IP; security group: 80/443
+   open, 22 from the owner's IP only; Docker installed by user-data. Details in `seceret_pre/precentis-prod-instance.txt`.
+2. **Code.** `rsync` `app/ scripts/ frontend/ requirements.lock Dockerfile docs/ARCHITECTURE.md` to `/opt/precentis/src`,
+   `deploy/` to `/opt/precentis/deploy`.
+3. **Image.** `docker build --build-arg VITE_SUPABASE_URL=… [--build-arg VITE_SUPABASE_PUBLISHABLE_KEY=…] -t precentis-api:latest .`
+4. **Settings.** Copy `.env.production` and `.env.compose` (generated with random secrets) to `/opt/precentis/deploy`,
+   `chmod 600`. `mkdir secrets && chmod 755 secrets` — the container user (uid 10001) must be able to list it even when empty.
+5. **Database, first time only.** The request logins do not exist until the migrations and `provision_roles` have run,
+   so the first migration runs with them blank:
+   ```
+   C="docker compose -f docker-compose.prod.yml --env-file .env.compose"
+   $C up -d postgres redis gotenberg clamav
+   $C run --rm --no-deps -e ENV=development -e APP_DATABASE_URL= -e AUTH_DATABASE_URL= api python scripts/migrate.py
+   $C run --rm --no-deps -e ENV=development -e APP_DATABASE_URL= -e AUTH_DATABASE_URL= api python scripts/provision_roles.py
+   ```
+   `provision_roles` takes the passwords from `APP_DB_PASSWORD` / `AUTH_DB_PASSWORD` in `.env.production`.
+6. **Demo data** (optional): a one-off container with development sign-in, reachable only inside itself, runs
+   `scripts/seed_aster_rowe.py --force-db --limit-matters 40`; then every demo persona's password and authenticator are
+   removed (`docs/runbooks/investor-access.md`), so only accounts made by `create_demo_access.py` can sign in.
+7. **Start.** `$C up -d` — the api migrates (idempotent) and serves; worker and jobs follow once the api is healthy.
+8. **Check.** `https://<domain>/api/system/ready` is 200; `production_problems()` is empty (the api refuses to start otherwise).
+
+## Updating
+
+`rsync` the code, `docker build … -t precentis-api:latest .`, `$C up -d api worker jobs`. Migrations run on api start.
+
+## Changing the address
+
+Set `PRECENTIS_DOMAIN` in `.env.compose` and `PUBLIC_BASE_URL` / `CORS_ORIGINS` in `.env.production`, point the domain's
+A record at the Elastic IP, `$C up -d caddy api`. Caddy fetches the certificate itself. Until then the instance answers at
+`https://<elastic-ip-with-dashes>.sslip.io`.

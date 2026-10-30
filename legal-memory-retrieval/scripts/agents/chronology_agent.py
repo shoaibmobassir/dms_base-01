@@ -193,12 +193,12 @@ def main() -> int:
     if a.watch and made:
         deadline = time.time() + a.watch
         while time.time() < deadline:
-            _, listed = api.call("GET", f"/api/agent/proposals?run_id={run_id}")
+            _, listed = api.call("GET", f"/api/agent/proposals?run_id={stats['run_id']}")
             waiting = [p for p in listed.get("proposals", []) if p["status"] == "pending"]
             if not waiting:
                 break
             time.sleep(5)
-        _, listed = api.call("GET", f"/api/agent/proposals?run_id={run_id}")
+        _, listed = api.call("GET", f"/api/agent/proposals?run_id={stats['run_id']}")
         for p in listed.get("proposals", []):
             d = p.get("decision") or {}
             print(f"  {p['proposal_id']}: {p['status']}" + (f" — {d.get('reason_code')}: {d.get('note')}" if d.get("reason_code") else ""))
