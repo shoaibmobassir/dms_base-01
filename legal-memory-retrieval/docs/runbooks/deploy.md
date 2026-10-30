@@ -38,10 +38,17 @@ with the commit), rolls caddy/api/worker/jobs, waits for `/api/system/ready`, th
 (skip that with `SKIP_E2E=1`). Migrations run when the api starts. GitHub Actions cannot run until the account's billing
 is fixed, so there is no CI deploy yet.
 
+## The address
+
+The app is at **https://app.precentis.com** (30 Oct 2026): a Cloudflare DNS record `app` → A 13.206.192.238, set to
+DNS only (grey cloud), so that Caddy obtains and renews the Let's Encrypt certificate itself. The earlier
+`13-206-192-238.sslip.io` is listed in `PRECENTIS_OLD_DOMAINS` and redirects (301) to the new address, path and all.
+`precentis.com` and `www` remain the landing page.
+
 ## Changing the address
 
-Set `PRECENTIS_DOMAIN` in `.env.compose` and `PUBLIC_BASE_URL` / `CORS_ORIGINS` in `.env.production`, point the domain's
-A record at the Elastic IP, `$C up -d caddy api`. Caddy fetches the certificate itself. Until then the instance answers at
+Set `PRECENTIS_DOMAIN` (and add the old one to `PRECENTIS_OLD_DOMAINS`) in `.env.compose`, and `PUBLIC_BASE_URL` /
+`CORS_ORIGINS` in `.env.production`. Point the domain's A record at the Elastic IP, then run `$C up -d caddy api worker jobs`. Caddy fetches the certificate itself. Until then the instance answers at
 `https://<elastic-ip-with-dashes>.sslip.io`.
 
 ## Switches held off on the Mumbai instance (30 Oct 2026)

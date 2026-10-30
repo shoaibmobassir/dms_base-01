@@ -13,3 +13,8 @@
 		}
 	}
 }
+
+# Addresses the service answered at before (PRECENTIS_OLD_DOMAINS) send people to the current one, path and all.
+{$PRECENTIS_OLD_DOMAINS} {
+	redir https://{$PRECENTIS_DOMAIN}{uri} permanent
+}

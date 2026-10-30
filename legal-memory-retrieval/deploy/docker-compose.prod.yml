@@ -34,6 +34,8 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       PRECENTIS_DOMAIN: ${PRECENTIS_DOMAIN:?set PRECENTIS_DOMAIN in .env.compose}
+      # Earlier addresses (space-separated) that now redirect to PRECENTIS_DOMAIN; localhost when there are none.
+      PRECENTIS_OLD_DOMAINS: ${PRECENTIS_OLD_DOMAINS:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -58,6 +60,8 @@ services:
   worker:
     <<: *app
     command: ["python", "-m", "app.workers.ingest"]
+    # The image's check calls the api's HTTP port, which the worker does not serve; Docker restarts it if it exits.
+    healthcheck: {disable: true}
     depends_on:
       api: {condition: service_healthy}
 

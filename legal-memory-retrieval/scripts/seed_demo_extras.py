@@ -59,10 +59,10 @@ class Api:
     def __init__(self, base: str):
         self.http = httpx.Client(base_url=base, timeout=120)
 
-    def __call__(self, who: str | None, method: str, path: str, **kw):
+    def __call__(self, who: str | None, method: str, path: str, quiet: bool = False, **kw):
         r = self.http.request(method, path, headers={"X-Member-Id": who or ""}, **kw)
         if r.status_code >= 400:
-            if r.status_code != 409:
+            if r.status_code != 409 and not quiet:
                 print(f"  ! {method} {path}: {r.status_code} {r.text[:160]}", flush=True)
             return None
         return r.json() if r.content and r.headers.get("content-type", "").startswith("application/json") else {}
@@ -96,7 +96,7 @@ def main() -> int:
         return people.get(f"{handle}@{DOMAIN}")
 
     # (matter kind, plan key) -> the first such document on file, for templates and projects
-    by_kind: dict[tuple[str, str], str] = {}
+    by_kind: dict[tuple[str, str], tuple[str, str, str]] = {}  # -> (document, matter, its lead)
     today = datetime.now()
     followed = 0
     for spec in specs:
@@ -112,7 +112,7 @@ def main() -> int:
         for plan in CC.FILE_PLAN[spec.archetype]:
             title = CC.title_for(spec, cf, plan)
             if title in docs:
-                by_kind.setdefault((spec.archetype, plan.key), docs[title])
+                by_kind.setdefault((spec.archetype, plan.key), (docs[title], mid, lead))
         cal = api(lead, "GET", f"/api/calendar?from={today:%Y-%m-%d}&to={today + timedelta(days=120):%Y-%m-%d}"
                                f"&scope=matter&matter_id={mid}") or {}
         known = {i.get("title") for i in cal.get("items") or []}
@@ -133,10 +133,12 @@ def main() -> int:
             t = (item.get("time") or "").strip()
             start = datetime.fromisoformat(f"{item['date']}T{t if t else '00:00'}:00+05:30")
             end = start + timedelta(hours=3 if kind == "hearing" else 1)
-            api(owner, "POST", "/api/calendar/events", json={
-                "title": title, "kind": kind, "starts_at": start.isoformat(), "ends_at": end.isoformat(), "all_day": not t,
-                "location": (item.get("where") or "")[:300], "detail": (item.get("notes") or "")[:5000], "matter_id": mid,
-                "attendees": sorted({p for p in (lead, junior, investor) if p})})
+            event = {"title": title, "kind": kind, "starts_at": start.isoformat(), "ends_at": end.isoformat(), "all_day": not t,
+                     "location": (item.get("where") or "")[:300], "detail": (item.get("notes") or "")[:5000], "matter_id": mid}
+            # Behind an ethical wall some colleagues cannot see the matter: invite those who can.
+            for invited in ([lead, junior, investor], [lead, junior], [owner]):
+                if api(owner, "POST", "/api/calendar/events", json={**event, "attendees": sorted({p for p in invited if p})}, quiet=True):
+                    break
 
         # the arguments run (disputes)
         current = api(lead, "GET", f"/api/matters/{mid}/arguments") or {}
@@ -153,7 +155,7 @@ def main() -> int:
 
         # the investor follows the busiest matters; what the team records next is their news
         if investor and followed < 10 and (spec.archetype in CC.DISPUTES or spec.flagged):
-            api(investor, "PUT", f"/api/follows/matter/{mid}")
+            api(investor, "PUT", f"/api/me/follows/matter/{mid}")
             followed += 1
             for dev in ex.get("developments") or []:
                 if dev.get("title") and dev.get("date"):
@@ -161,12 +163,19 @@ def main() -> int:
                         "occurred_on": dev["date"], "title": str(dev["title"])[:500], "detail": str(dev.get("detail") or "")[:5000]})
         print(f"· {spec.title}: diary {len(ex.get('upcoming') or [])}, arguments {len(ex.get('arguments') or [])}", flush=True)
 
+    def grant(lead: str, mid: str, who: str, reason: str) -> None:
+        """Read access for a colleague, given by the matter's lead the way the firm records it."""
+        api(lead, "POST", f"/api/access/matters/{mid}/grants", quiet=True,
+            json={"principal_type": "member", "principal_id": who, "level": "read", "reason": reason})
+
     # firm templates, by a knowledge manager
     if km:
         curator = km["member_id"]
         for kind, key, folder, name in TEMPLATES:
             if (kind, key) in by_kind:
-                api(curator, "POST", f"/api/workspaces/documents/{by_kind[(kind, key)]}/copy",
+                doc, mid, lead = by_kind[(kind, key)]
+                grant(lead, mid, curator, "Knowledge team: making a firm template from the signed document")
+                api(curator, "POST", f"/api/workspaces/documents/{doc}/copy",
                     json={"kind": "firm", "id": "templates", "folder": folder, "title": name})
         print("· firm templates", flush=True)
 
@@ -184,7 +193,10 @@ def main() -> int:
             api(owner, "PUT", f"/api/projects/{pid}/members", json={"principal_type": "member", "principal_id": investor, "role": "editor"})
         for pick in picks:
             if pick in by_kind:
-                api(owner, "POST", f"/api/workspaces/documents/{by_kind[pick]}/copy", json={"kind": "project", "id": pid, "folder": ""})
+                doc, mid, lead = by_kind[pick]
+                if lead != owner:
+                    grant(lead, mid, owner, f"Know-how project: {title}")
+                api(owner, "POST", f"/api/workspaces/documents/{doc}/copy", json={"kind": "project", "id": pid, "folder": ""})
         print(f"· project {title}", flush=True)
     print("done")
     return 0
