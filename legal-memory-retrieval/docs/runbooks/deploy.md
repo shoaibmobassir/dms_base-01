@@ -59,3 +59,14 @@ Set `PRECENTIS_DOMAIN` (and add the old one to `PRECENTIS_OLD_DOMAINS`) in `.env
 - **Research** waits for a CourtListener key.
 
 MCP clients and agents connect in the meantime with a personal key (Settings → AI tools) or an agent key (Connect).
+
+## Agent toolkits (Claude Code)
+
+Two Claude Code plugins are installed for deploying and operating this stack. Restart Claude Code (or run
+`/reload-plugins`) to load their MCP servers.
+- **Cloudflare** (`cloudflare@cloudflare`): skills and the Cloudflare MCP server. It also comes with the `cf` CLI
+  (`~/.local/bin/cf`, signed in with `cf auth login`). DNS for `precentis.com` lives there.
+- **AWS Agent Toolkit** (`aws-core@claude-plugins-official`): the AWS MCP Server and AWS skills, for EC2, S3, IAM
+  and CloudWatch work. Documentation and skills need no credentials. Actions on the account need a profile, made once
+  by the owner: `aws configure --profile precentis` (region `ap-south-1`), using the keys in
+  `seceret_pre/Precentis_admin_accessKeys.csv`. Start Claude Code with `AWS_PROFILE=precentis`.
