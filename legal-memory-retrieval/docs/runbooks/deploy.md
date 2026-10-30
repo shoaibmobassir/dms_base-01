@@ -25,6 +25,9 @@ on the server (0600) and in the owner's `seceret_pre` folder — never in git.
 6. **Demo data** (optional): a one-off container with development sign-in, reachable only inside itself, runs
    `scripts/seed_aster_rowe.py --force-db --limit-matters 40`; then every demo persona's password and authenticator are
    removed (`docs/runbooks/investor-access.md`), so only accounts made by `create_demo_access.py` can sign in.
+   The migrations also create an empty "Default firm". On a server that serves one firm, suspend it
+   (`scripts/create_firm.py --suspend FIRM-00001`). With two active firms and no sign-in domain on record, password
+   sign-in cannot tell which firm a person belongs to, and refuses them.
 7. **Start.** `$C up -d` — the api migrates (idempotent) and serves; worker and jobs follow once the api is healthy.
 8. **Check.** `https://<domain>/api/system/ready` is 200; `production_problems()` is empty (the api refuses to start otherwise).
 
@@ -37,3 +40,12 @@ on the server (0600) and in the owner's `seceret_pre` folder — never in git.
 Set `PRECENTIS_DOMAIN` in `.env.compose` and `PUBLIC_BASE_URL` / `CORS_ORIGINS` in `.env.production`, point the domain's
 A record at the Elastic IP, `$C up -d caddy api`. Caddy fetches the certificate itself. Until then the instance answers at
 `https://<elastic-ip-with-dashes>.sslip.io`.
+
+## Switches held off on the Mumbai instance (30 Oct 2026)
+
+`FEATURE_AGENT_OAUTH`, `FEATURE_AGENT_OAUTH_DESKTOP` and `FEATURE_RESEARCH` are `false` in `.env.production`.
+- **OAuth** waits for the signed-in Allow/Withdraw browser pass (owner decision R5) and for Supabase to be set up as the
+  firm's sign-in.
+- **Research** waits for a CourtListener key.
+
+MCP clients and agents connect in the meantime with a personal key (Settings → AI tools) or an agent key (Connect).
