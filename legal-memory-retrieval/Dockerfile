@@ -44,7 +44,7 @@ COPY docs/ARCHITECTURE.md ./docs/ARCHITECTURE.md
 COPY --from=spa /src/static ./static
 
 RUN useradd --system --uid 10001 --home /app firmos \
- && mkdir -p /app/data/object_store && chown -R firmos /app/data /opt/models
+ && mkdir -p /app/data/object_store /app/data/imports /app/var && chown -R firmos /app/data /app/var /opt/models
 USER firmos
 
 EXPOSE 8000
