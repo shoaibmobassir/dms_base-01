@@ -298,7 +298,8 @@ SYSTEM = ("You are a senior partner at Aster Rowe Legal LLP, a leading Indian an
           "and facts, with real-sounding clause content, numbers, dates and names drawn from the case file. Never use "
           "placeholders such as [Name] or [date], never explain what you are doing, never add commentary or markdown "
           "headings other than the line conventions you are given. Every document must be internally consistent with the "
-          "case file.")
+          "case file. Every person is fictional: never name a real judge, arbitrator, regulator's official, politician, "
+          "executive or other real person.")
 
 
 # ── 1. the case file ─────────────────────────────────────────────────────────
@@ -538,6 +539,109 @@ def draft_document(spec, cf: dict, plan: DocPlan) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, indent=1, ensure_ascii=False))
     return out
+
+
+DISPUTES = {"commercial_arbitration", "court_claim", "insolvency", "employment", "regulatory_inquiry", "internal_investigation"}
+
+
+def extras(spec, cf: dict) -> dict:
+    """What else a live matter has besides its documents: dates coming up in the diary, the arguments run (disputes),
+    recent developments for the matter's news, and work an AI agent would propose for a lawyer to approve."""
+    path = matter_dir(spec) / "extras.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    today = matter_today(spec)
+    titles = [title_for(spec, cf, p) for p in FILE_PLAN[spec.archetype]]
+    dispute = spec.archetype in DISPUTES
+    prompt = f"""Today is {today.isoformat()}. From the case file and the matter's documents, return JSON with:
+"upcoming": 4-6 dated items between {(today + timedelta(days=3)).isoformat()} and {(today + timedelta(days=75)).isoformat()} that would be in
+  the firm diary: {{"type": "hearing" | "deadline" | "meeting" | "closing", "title", "date": "YYYY-MM-DD", "time": "HH:MM" or "",
+  "where": court, tribunal, office or video link, "notes": one or two sentences, "owner": "lead" or "junior"}};
+"arguments": {('3-4 arguments run in this matter: {"issue", "position": "Claimant" | "Respondent" | "Applicant" | "Client" (max 30 chars), "argument": 250-400 words, the reasoning with authorities and facts, "outcome": "Pending" or a short result, "supporting_titles": 1-3 titles from the list below}' if dispute else '[] (a transaction or advisory matter)')};
+"developments": 3 recent developments (dated in the last 10 days before today) for the matter's chronology: {{"title", "date", "detail": 2-3 sentences}};
+"agent_notes": 2 notes an AI drafting agent would propose to the team after reading the latest documents: {{"summary": one line, "text": 120-220 words, specific, citing documents by title}};
+"agent_deadline": one deadline an AI docketing agent would compute from the documents: {{"title", "due_date": "YYYY-MM-DD" after today,
+  "kind": "filing" | "hearing" | "limitation" | "compliance" | "other", "court": "", "notes", "trigger_event", "trigger_date": "YYYY-MM-DD" before today,
+  "rule": the rule or clause relied on, "calculation": how the date was computed}}.
+
+Document titles on file: {json.dumps(titles, ensure_ascii=False)}
+
+{_brief(spec, cf, FILE_PLAN[spec.archetype][0], spec.title)}"""
+    data = json.loads(_llm(SYSTEM, prompt, max_tokens=6000, json_mode=True, temperature=0.5))
+    path.write_text(json.dumps(data, indent=1, ensure_ascii=False))
+    return data
+
+
+# Fictional replacements come from these lists, not from the model (which tends to suggest other real people).
+_FAMILY = {"indian": ("Bhandarkar", "Chitnavis", "Dharwadker", "Gadkari", "Kesavamurthy", "Mahajani", "Palshikar", "Ranadive", "Sathaye", "Velankar"),
+           "western": ("Ashcombe", "Brightwater", "Calloway-Reid", "Draycott", "Everleigh", "Fairbourne", "Hollingsworth", "Penhallow", "Quarrington", "Wexcombe")}
+
+
+_INDIAN_SURNAMES = {"sen", "rao", "shah", "iyer", "nair", "gupta", "singh", "das", "bose", "roy", "jain", "mehta", "patel",
+                    "reddy", "menon", "pillai", "kumar", "sharma", "verma", "khan", "kapoor", "malhotra", "chopra", "joshi",
+                    "desai", "kulkarni", "banerjee", "chatterjee", "mukherjee", "ghosh", "sinha", "mishra", "pandey", "agarwal"}
+
+
+_TITLES = {"lord", "lady", "sir", "dame", "justice", "judge", "dr", "dr.", "prof", "prof.", "mr", "mr.", "ms", "ms.", "mrs", "mrs."}
+
+
+def _fictional(real: str) -> str:
+    """A fictional name for a real one: an initial and an uncommon surname of the same style (an initial avoids
+    guessing gender, and reads naturally in legal text: "Mr K. Draycott", "Justice H. Palshikar")."""
+    import hashlib
+
+    parts = [p for p in real.split() if p.lower() not in _TITLES] or real.split()
+    indian = bool(re.search(r"\b[A-Z]\.\s*[A-Z]?\.?", real)) or parts[-1].lower() in _INDIAN_SURNAMES \
+        or bool(re.search(r"(a|i|an|ar|ra|esh|ji|kar|dhar)$", parts[-1].lower()))
+    style = "indian" if indian else "western"
+    h = int(hashlib.md5(real.encode()).hexdigest(), 16)
+    return f"{'ABCDEGHKMNPRSTV'[h % 15]}. {_FAMILY[style][h % len(_FAMILY[style])]}"
+
+
+def real_names(spec, cf: dict) -> dict[str, str]:
+    """Real people named in the case file (judges, officials, public figures), each mapped to a fictional name, applied
+    wherever the matter's text is laid out, so no document puts a real person into a fictional matter."""
+    if "renames" in cf:
+        return cf["renames"]
+    candidates = sorted({str(v) for v in _strings(cf) if 3 <= len(str(v)) <= 120})
+    prompt = f"""These strings come from a fictional law-firm matter file. Which of them name a real, identifiable person — a sitting or
+former judge, arbitrator, regulator's official, minister, politician, well-known executive, lawyer or public figure?
+Return JSON {{"real": ["the person's name only, as written, without titles such as Justice, Dr or Sir"]}}; {{"real": []}} when none.
+
+{json.dumps(candidates[:400], ensure_ascii=False)}"""
+    found = json.loads(_llm(SYSTEM, prompt, max_tokens=800, json_mode=True, temperature=0.0)).get("real") or []
+    renames: dict[str, str] = {}
+    for real in found:
+        if not isinstance(real, str) or len(real.split()) < 1 or len(real) > 60:
+            continue
+        real = " ".join(p for p in real.split() if p.lower() not in _TITLES) or real.strip()
+        fake = _fictional(real)
+        renames[real] = fake
+        surname, fake_surname = real.split()[-1], fake.split()[-1]
+        if len(surname) > 3 and surname not in renames:
+            renames[surname] = fake_surname
+    cf["renames"] = renames
+    (matter_dir(spec) / "case_file.json").write_text(json.dumps(cf, indent=1, ensure_ascii=False))
+    return renames
+
+
+def _strings(obj):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in ("name", "signatory", "partner", "associate", "decision_maker", "in_house_counsel", "employee", "anchor_investor"):
+                yield v
+            yield from _strings(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _strings(v)
+    elif isinstance(obj, str) and len(obj) < 80 and re.search(r"\b(Justice|Judge|Hon'?ble|Lord|Dr|Mr|Ms|Mrs)\b", obj):
+        yield obj
+
+
+def scrub(text: str, renames: dict[str, str]) -> str:
+    for real in sorted(renames, key=len, reverse=True):  # full names before the surnames inside them
+        text = re.sub(rf"\b{re.escape(real)}\b", renames[real], text)
+    return text
 
 
 # ── 3. layout ────────────────────────────────────────────────────────────────
@@ -894,9 +998,12 @@ def build_pack(spec, *, ref: str | None = None) -> list[PackItem]:
         spec._ref = ref
     folders = ARCHETYPES[spec.archetype]["folders"]
     cf = case_file(spec)
+    renames = real_names(spec, cf)
+    cf = json.loads(scrub(json.dumps(cf, ensure_ascii=False), renames))
     items: list[PackItem] = []
     for plan in FILE_PLAN[spec.archetype]:
-        doc = {**draft_document(spec, cf, plan), "title": title_for(spec, cf, plan)}
+        raw = draft_document(spec, cf, plan)
+        doc = json.loads(scrub(json.dumps({**raw, "title": title_for(spec, cf, plan)}, ensure_ascii=False), renames))
         when = matter_today(spec) - timedelta(days=plan.days_before)
         folder = folders[min(plan.folder, len(folders) - 1)]
         profile = {"document_type": plan.cls, "status": {"Received": "Final"}.get(plan.status, plan.status)}
@@ -947,6 +1054,13 @@ def generate(matters: list, *, workers: int = 16) -> None:
                           f"(tokens so far {_USAGE['completion']:,} out, {_USAGE['prompt']:,} in)", flush=True)
             except Exception as exc:
                 print(f"! {m.title} / {plan.key}: {exc}", flush=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for m, fut in [(m, pool.submit(lambda m: (extras(m, cfs[m.title]), real_names(m, cfs[m.title])), m))
+                       for m in matters if m.title in cfs]:
+            try:
+                fut.result()
+            except Exception as exc:
+                print(f"! extras {m.title}: {exc}", flush=True)
     print(f"done: {done} documents in {time.time() - t0:.0f}s; {_USAGE['calls']} calls, "
           f"{_USAGE['completion']:,} output and {_USAGE['prompt']:,} input tokens", flush=True)
 

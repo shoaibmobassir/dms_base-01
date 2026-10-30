@@ -210,6 +210,7 @@ export function ArgumentsPage() {
   const args = useArguments({ q, kind: kind || undefined, page });
   const counts = args.data?.kinds ?? {};
   const all = Object.values(counts).reduce((n, c) => n + (c ?? 0), 0);
+  const shownKinds = KINDS.filter((k) => !k.value || (counts[k.value] ?? 0) > 0 || kind === k.value);
 
   useEffect(() => setPage(0), [q, kind]);
 
@@ -224,8 +225,9 @@ export function ArgumentsPage() {
       />
       <div className="space-y-3">
         <SearchField value={query} onChange={setQuery} placeholder="Search issues, arguments or forums…" testId="arguments-search" />
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kind">
-          {KINDS.map((k) => (
+        {/* Only the kinds this firm holds: a firm without PCIJ or Security Council records sees no such filter. */}
+        {shownKinds.length > 2 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kind">
+          {shownKinds.map((k) => (
             <button
               key={k.value || "all"}
               type="button"
@@ -242,7 +244,7 @@ export function ArgumentsPage() {
               <span className="ml-1 tabular-nums opacity-70">{k.value ? counts[k.value] ?? 0 : all}</span>
             </button>
           ))}
-        </div>
+        </div>}
       </div>
       <QueryState
         query={args}

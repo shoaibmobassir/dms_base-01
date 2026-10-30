@@ -468,3 +468,12 @@ def test_run_demo_refuses_the_shared_database():
                          env={"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(Path.home()),
                               "DATABASE_URL": "postgresql://legal:legal@localhost:55432/legal_memory"})
     assert out.returncode == 1 and "Refusing" in out.stderr and "legal_memory_ctx" in out.stderr
+
+
+def test_real_people_are_replaced_by_fictional_names_everywhere():
+    renames = {"S. Muralidhar": CC._fictional("S. Muralidhar"), "Muralidhar": CC._fictional("S. Muralidhar").split()[-1]}
+    text = CC.scrub("Justice S. Muralidhar heard the application; Muralidhar J. reserved judgment. Muralidharan was absent.", renames)
+    assert "Muralidhar " not in text and "Muralidhar J" not in text and "Muralidharan" in text, "whole words only"
+    fake = CC._fictional("Lord Neuberger")
+    assert re.fullmatch(r"[A-Z]\. [A-Z][a-z]+(?:-[A-Z][a-z]+)?", fake) and "Neuberger" not in fake and "Lord" not in fake
+    assert CC._fictional("Gary Born") == CC._fictional("Gary Born"), "deterministic across runs"
