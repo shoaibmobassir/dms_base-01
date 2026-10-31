@@ -5,7 +5,7 @@ and news for the investor account — all from the matters' case files (scripts/
 Runs against a server with development sign-in (``X-Member-Id``), inside the same one-off container the seed uses,
 after the access accounts exist (deploy/reseed_demo.sh):
 
-    python scripts/seed_demo_extras.py --base http://127.0.0.1:8070 --investor investor@asterrowe.example
+    python scripts/seed_demo_extras.py --base http://127.0.0.1:8070 --investor angel@asterrowe.example
 
 Safe to run twice: templates and projects are skipped by title, diary items and arguments by title per matter.
 """
@@ -70,7 +70,7 @@ class Api:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base", default="http://127.0.0.1:8070")
-    ap.add_argument("--investor", default="investor@asterrowe.example")
+    ap.add_argument("--investor", default="angel@asterrowe.example")
     ap.add_argument("--limit-matters", type=int, default=40)
     a = ap.parse_args()
     from dotenv import load_dotenv

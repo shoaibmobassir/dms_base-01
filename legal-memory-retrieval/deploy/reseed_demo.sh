@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 C="docker compose -f docker-compose.prod.yml --env-file .env.compose"
-KEEP_EMAILS=${KEEP_EMAILS:-"precentis@gmail.com e2e-check@example.com investor@asterrowe.example"}
+KEEP_EMAILS=${KEEP_EMAILS:-"precentis@gmail.com e2e-check@example.com angel@asterrowe.example"}
 CORPUS=/opt/precentis/src/var/case_corpus
 WORK=/opt/precentis/backups/reseed-$(date -u +%Y%m%dT%H%M%SZ)
 umask 077   # the log and the kept secrets are owner-only
@@ -63,7 +63,7 @@ $C run --rm --no-deps -v "$WORK:/out" -u 0 api python scripts/create_demo_access
   --admin "Precentis Owner <precentis@gmail.com>" --investor "E2E Check <e2e-check@example.com>" --days 30 \
   --out /out/access-admin.md | tail -2
 $C run --rm --no-deps -v "$WORK:/out" -u 0 api python scripts/create_demo_access.py --firm aster-rowe \
-  --investor "Demo Investor <investor@asterrowe.example>" --investor-role partner --days 60 --ai-requests 150 \
+  --investor "Demo Angel <angel@asterrowe.example>" --investor-role partner --days 60 --ai-requests 150 \
   --uploads 50 --agent-calls 1500 --ai-tokens 1000000 --mcp-keys --out /out/access-investor.md | tail -1
 docker cp "$WORK/keep.csv" "$($C ps -q postgres):/tmp/keep.csv"
 psql -d legal_memory -q <<SQL
@@ -79,11 +79,11 @@ INSERT INTO member_totp (member_id, firm_id, secret_enc, confirmed_at, last_step
 -- the shared investor account: knowledge and risk roles, edit access to every demo matter while the account lasts
 INSERT INTO member_roles (member_id, firm_id, role_key, granted_by)
   SELECT m.member_id, m.firm_id, r, 'demo-access' FROM members m, unnest(ARRAY['knowledge_manager', 'risk_compliance']) r
-  WHERE lower(m.email) = 'investor@asterrowe.example' ON CONFLICT DO NOTHING;
+  WHERE lower(m.email) = 'angel@asterrowe.example' ON CONFLICT DO NOTHING;
 INSERT INTO matter_grants (grant_id, matter_id, principal_type, principal_id, level, reason, expires_at, granted_by, firm_id)
   SELECT 'GRT-' || substr(md5(random()::text || x.matter_id), 1, 12), x.matter_id, 'member', m.member_id, 'edit',
          'Investor demo: access to every demo matter', m.expires_at, 'demo-access', x.firm_id
-  FROM matters x JOIN members m ON m.firm_id = x.firm_id AND lower(m.email) = 'investor@asterrowe.example'
+  FROM matters x JOIN members m ON m.firm_id = x.firm_id AND lower(m.email) = 'angel@asterrowe.example'
   ON CONFLICT (matter_id, principal_type, principal_id) DO UPDATE SET level = 'edit', expires_at = EXCLUDED.expires_at;
 SQL
 $C exec -T -u 0 postgres rm -f /tmp/keep.csv
@@ -96,7 +96,7 @@ $C run --rm --no-deps --name precentis-seed-extras -v "$CORPUS:/app/var/case_cor
   -e ENV=development -e AUTH_ENABLED=false -e INGEST_MODE=inline -e RUN_BACKGROUND_JOBS=false -e WARM_MODELS=0 \
   api sh -c 'uvicorn app.api.main:app --host 127.0.0.1 --port 8070 > /tmp/seed-api.log 2>&1 &
     for i in $(seq 1 120); do python -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8070/api/system/health\")" 2>/dev/null && break; sleep 2; done
-    python scripts/seed_demo_extras.py --base http://127.0.0.1:8070 --investor investor@asterrowe.example' > "$WORK/extras.log" 2>&1 \
+    python scripts/seed_demo_extras.py --base http://127.0.0.1:8070 --investor angel@asterrowe.example' > "$WORK/extras.log" 2>&1 \
   || { echo "   extras failed; see $WORK/extras.log" >&2; tail -20 "$WORK/extras.log" >&2; }
 grep -c '^  !' "$WORK/extras.log" | sed 's/^/   requests refused: /'
 

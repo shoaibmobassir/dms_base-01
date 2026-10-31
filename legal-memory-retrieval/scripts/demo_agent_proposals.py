@@ -2,7 +2,7 @@
 """Put real work in the investor's Approvals queue (plan 36): two AI agents, connected with the investor's access,
 propose notes and a court deadline on the matters they can see, over MCP, the way any outside agent would.
 
-    python scripts/demo_agent_proposals.py https://<domain> <credentials.md> --person investor@asterrowe.example --admin <email>
+    python scripts/demo_agent_proposals.py https://<domain> <credentials.md> --person angel@asterrowe.example --admin <email>
 
 The admin registers the agents (once); the person connects each (an agent key that acts for them); the agents read the
 matter and propose what the case file's extras say (scripts/case_corpus.py, cached locally). Nothing changes on a
@@ -35,7 +35,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("base")
     ap.add_argument("credentials")
-    ap.add_argument("--person", default="investor@asterrowe.example")
+    ap.add_argument("--person", default="angel@asterrowe.example")
     ap.add_argument("--admin", required=True)
     ap.add_argument("--matters", type=int, default=6)
     a = ap.parse_args()
