@@ -65,13 +65,15 @@ function runsBetween(hay: Haystack, start: number, length: number): number[] {
   return [...set].sort((a, b) => a - b);
 }
 
-/** Candidate needles, strongest first: whole quote, then shrinking word windows. */
+/** Candidate needles, strongest first: whole quote, then a long prefix or suffix. */
 function needles(quote: string): { text: string; exact: boolean }[] {
   const full = normaliseText(quote);
   if (!full) return [];
   const words = full.split(" ");
   const out = [{ text: full, exact: true }];
-  for (const size of [14, 9, 6]) {
+  // A short window of ordinary words matches too much of a long document, and
+  // widening that hit to the whole quote paints a passage the quote is not in.
+  for (const size of [14, 10]) {
     if (words.length > size) {
       out.push({ text: words.slice(0, size).join(" "), exact: false });
       out.push({ text: words.slice(-size).join(" "), exact: false });
@@ -86,14 +88,7 @@ export function findQuoteInRuns(runs: string[], quote: string): RunMatch | null 
   for (const needle of needles(quote)) {
     if (needle.text.length < 12 && !needle.exact) continue;
     const at = hay.text.indexOf(needle.text);
-    if (at >= 0) {
-      const runsHit = runsBetween(hay, at, needle.text.length);
-      if (needle.exact) return { runs: runsHit, exact: true };
-      // A partial window matched: widen to the quote's approximate length.
-      const approx = normaliseText(quote).length;
-      const from = needles(quote)[0].text.startsWith(needle.text) ? at : Math.max(0, at + needle.text.length - approx);
-      return { runs: runsBetween(hay, from, approx), exact: false };
-    }
+    if (at >= 0) return { runs: runsBetween(hay, at, needle.text.length), exact: needle.exact };
   }
   return null;
 }

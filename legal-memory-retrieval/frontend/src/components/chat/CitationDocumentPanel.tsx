@@ -71,7 +71,15 @@ function spanAt(text: string, start: number, length: number): Span {
   return { before: text.slice(0, start), match: text.slice(start, end), after: text.slice(end) };
 }
 
-/** Find the cited quote inside extracted document text, allowing uneven spacing. */
+function escapeRegExp(word: string) {
+  return word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Find the cited quote inside extracted document text, allowing uneven spacing.
+ * The words have to sit next to each other. A shared opening word must not
+ * highlight the rest of the page.
+ */
 export function locateQuote(text: string, quote: string): Span | null {
   const needle = quote.replace(/\[\[PAGE_BREAK\]\]/g, " ").trim();
   if (!needle || !text) return null;
@@ -79,25 +87,16 @@ export function locateQuote(text: string, quote: string): Span | null {
   const exact = text.indexOf(needle);
   if (exact >= 0) return spanAt(text, exact, needle.length);
 
-  const lowerText = text.toLowerCase();
-  const folded = lowerText.indexOf(needle.toLowerCase());
+  const folded = text.toLowerCase().indexOf(needle.toLowerCase());
   if (folded >= 0) return spanAt(text, folded, needle.length);
 
-  const words = needle.split(/\s+/).filter((word) => word.length > 1).slice(0, 10);
-  if (!words.length) return null;
-  const first = lowerText.indexOf(words[0].toLowerCase());
-  if (first < 0) return null;
-
-  let cursor = first;
-  let end = first + words[0].length;
-  for (const word of words) {
-    const at = lowerText.indexOf(word.toLowerCase(), cursor);
-    if (at < 0 || at - cursor > 500) break;
-    end = at + word.length;
-    cursor = end;
-  }
-  if (end <= first) return null;
-  return spanAt(text, first, end - first);
+  const words = needle.split(/\s+/).filter((word) => word.length > 1);
+  if (words.length < 4) return null;
+  const pattern = new RegExp(words.slice(0, 16).map(escapeRegExp).join("\\s+"), "i");
+  const match = pattern.exec(text);
+  if (!match) return null;
+  if (match[0].length > Math.max(needle.length * 1.4, needle.length + 40)) return null;
+  return spanAt(text, match.index, match[0].length);
 }
 
 type DocText = {
