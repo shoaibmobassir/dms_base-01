@@ -23,7 +23,7 @@ def events_since(conn, member_id: str | None, since: int, limit: int = 200) -> l
     """New events the member may know about (a restricted matter's events never reach outsiders)."""
     rows = conn.execute(
         "SELECT seq, topic, entity_type, entity_id, matter_id, document_id, actor, payload, occurred_at "
-        "FROM domain_events WHERE seq > %s ORDER BY seq LIMIT %s", (since, limit)).fetchall()
+        "FROM domain_events WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND seq > %s ORDER BY seq LIMIT %s", (since, limit)).fetchall()
     if not rows or member_id is None:
         return rows
     matters = _visible_matters(conn, member_id)
@@ -61,7 +61,7 @@ def my_work(conn, member_id: str | None) -> dict[str, Any]:
                 "decisions": {"access_requests": [], "conflict_checks": []}}
     params = {"me": member_id, "member_id": member_id}
     matters = conn.execute(
-        f"""SELECT m.matter_id, m.matter_code, m.title, m.client_name, m.status, mm.role_on_matter,
+        f"""SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.client_name, m.status, mm.role_on_matter,
                    (SELECT min(cd.due_date) FROM court_deadlines cd WHERE cd.matter_id = m.matter_id AND cd.status = 'open'
                       AND cd.due_date >= current_date) AS next_due
             FROM matter_members mm JOIN matters m USING (matter_id)
@@ -71,7 +71,7 @@ def my_work(conn, member_id: str | None) -> dict[str, Any]:
             ORDER BY next_due NULLS LAST, m.title LIMIT 50""", params).fetchall()
     mine = [m["matter_id"] for m in matters]
     due = conn.execute(
-        f"""SELECT cd.deadline_id, cd.matter_id, m.matter_code, m.title AS matter_title, cd.title, cd.kind, cd.due_date, cd.owner_member_id,
+        f"""SELECT cd.deadline_id, cd.matter_id, m.matter_code, m.matter_number, m.title AS matter_title, cd.title, cd.kind, cd.due_date, cd.owner_member_id,
                    cd.due_date < current_date AS overdue
             FROM court_deadlines cd JOIN matters m USING (matter_id) LEFT JOIN permissions p ON p.matter_id = m.matter_id
             WHERE cd.status = 'open' AND cd.due_date <= current_date + 14

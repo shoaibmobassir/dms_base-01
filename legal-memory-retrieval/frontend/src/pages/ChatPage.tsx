@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { keys } from "@/lib/keys";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type WorkMode, createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, renameSession, streamMessage, updateSession } from "@/api/chat";
@@ -449,7 +450,7 @@ export function ChatPage() {
     try {
       await updateSession(sessionId, { matter_id: choice?.matter_id ?? "" });
       void refreshSessions();
-      appToast(choice ? `Searching only ${choice.title || choice.matter_code}` : "Searching every matter you can access");
+      appToast(choice ? `Searching only ${choice.title || choice.matter_number || choice.matter_code}` : "Searching every matter you can access");
     } catch (err) {
       appToast(err instanceof Error ? err.message : "Could not change the matter");
     }
@@ -562,7 +563,7 @@ export function ChatPage() {
               type="button"
               onClick={() => setHistoryOpen(true)}
               data-testid="chat-history-toggle"
-              title="Show conversation history (Alt+H)"
+              title={`Show conversation history (${keys("⌥H")})`}
               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
             >
               <History className="h-4 w-4 text-muted-foreground" />

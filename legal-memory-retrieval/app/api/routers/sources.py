@@ -6,8 +6,10 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app import access
 from app.auth.deps import resolve_member
 from app.config import settings
+from app.db.connection import connect
 from app.storage.tenant import current_tenant
 from app.sources.connectors.fake import FakeConnector
 from app.sources.crypto import encrypt_token
@@ -26,6 +28,13 @@ def _require_enabled() -> None:
             status_code=503,
             detail="Source sync is disabled (set SOURCES_SYNC_ENABLED=true)",
         )
+
+
+def _require_integrations_manage(member_id: str | None) -> None:
+    """Only firm members allowed to manage integrations may operate source connections."""
+    with connect() as conn:
+        if not access.has_permission(conn, member_id, "integrations.manage"):
+            raise HTTPException(status_code=403, detail="Requires the 'integrations.manage' permission")
 
 
 class FakeConnectRequest(BaseModel):
@@ -56,6 +65,7 @@ def list_source_connections(
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     _require_enabled()
+    _require_integrations_manage(member_id)
     rows = store.list_connections(organization_id=current_tenant())
     return {"service": SERVICE, "connections": rows}
 
@@ -67,6 +77,7 @@ def connect_fake(
 ) -> dict:
     """Create a fake provider connection bound to one matter (Phase 0)."""
     _require_enabled()
+    _require_integrations_manage(member_id)
     connection = store.create_connection(
         organization_id=current_tenant(),
         provider="fake",
@@ -112,6 +123,7 @@ def sync_connection(
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     _require_enabled()
+    _require_integrations_manage(member_id)
     body = body or SyncRequest()
     result = run_sync(
         connection_id,
@@ -129,6 +141,7 @@ def list_files(
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     _require_enabled()
+    _require_integrations_manage(member_id)
     if not store.get_connection(connection_id):
         raise HTTPException(status_code=404, detail="Connection not found")
     return {
@@ -144,6 +157,7 @@ def delete_connection(
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     _require_enabled()
+    _require_integrations_manage(member_id)
     if not store.get_connection(connection_id):
         raise HTTPException(status_code=404, detail="Connection not found")
     store.disconnect_connection(connection_id)

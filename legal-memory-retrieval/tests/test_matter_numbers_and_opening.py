@@ -27,7 +27,8 @@ def cast(seeded):
             return [r["member_id"] for r in conn.execute(
                 "SELECT mr.member_id FROM member_roles mr JOIN members m USING (member_id) WHERE mr.role_key = %s AND m.active ORDER BY 1", (role,))]
         partners = [m for m in holders("partner") if access.has_permission(conn, m, "matters.create")]
-        earners = [m for m in holders("fee_earner") if not access.has_permission(conn, m, "matters.create")]
+        # Plain fee earners (associates): no firm-wide powers beyond opening matters (they may open them, plan 29 Q2).
+        earners = [m for m in holders("fee_earner") if not access.has_permission(conn, m, "walls.manage") and not access.has_permission(conn, m, "roles.manage") and access.member_roles(conn, m) == ["fee_earner"]]
         risk = holders("risk_compliance")
         admins = [m for m in holders("firm_admin") if access.has_permission(conn, m, "settings.manage")]
         acme = conn.execute("SELECT name, status FROM clients WHERE client_id = %s", (CLIENT,)).fetchone()

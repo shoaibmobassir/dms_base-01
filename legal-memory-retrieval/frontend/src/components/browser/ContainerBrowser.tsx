@@ -5,7 +5,6 @@ import { ACCEPTED_HINT } from "@/api/uploads";
 import {
   displayTitle,
   useSharedWithMe,
-  useTagSuggestions,
   useWorkspaceItems,
   workspaceHref,
   type Level,
@@ -16,7 +15,8 @@ import {
 } from "@/api/workspaces";
 import { EmptyState, Icon } from "@/components/common/primitives";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import type { UploadStart } from "@/components/documents/UploadFlow";
 import { DocumentMenuItems, useContainerActions, type ContainerActions } from "@/components/workbench/containerActions";
 import { UploadToast } from "@/components/workbench/UploadToast";
 import { useWorkspaceUpload } from "@/components/workbench/useWorkspaceUpload";
@@ -46,7 +46,7 @@ export function ContainerBrowser({
   /** The person's level here; undefined while it loads (treated as read). */
   level?: Level;
   /** Matters add documents through their own upload dialog (profile fields); others upload straight in. */
-  onAdd?: (folder: string | null) => void;
+  onAdd?: (folder: string | null, how?: { start?: UploadStart; files?: File[] }) => void;
   /** What to say in an empty container the person can add to. */
   emptyHint?: string;
   /** More quiet links for the line under the list (e.g. download everything). */
@@ -91,7 +91,7 @@ export function ContainerBrowser({
   });
   // Added files appear in the list; the person stays where they are.
   const uploader = useWorkspaceUpload(kind, id, undefined, `browser-upload-input-${kind}`);
-  const upload = () => (onAdd ? onAdd(folder ?? null) : uploader.pick(folder ?? ""));
+  const upload = (start: UploadStart = "files") => (onAdd ? onAdd(folder ?? null, { start }) : uploader.pick(folder ?? ""));
 
   const query = useDebounced(filter.trim(), 200);
   const filtering = !!(query || tag);
@@ -103,6 +103,10 @@ export function ContainerBrowser({
     tag: tag || undefined,
   });
   const total = root.data?.total ?? 0;
+  // Tags offered in the filter: only those something here carries, with how many (a tag with no match is no use).
+  const tagCounts = new Map<string, number>();
+  for (const d of root.data?.documents ?? []) if (isDoc(d)) for (const t of d.tags.user) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+  const hereTags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const empty = !!root.data && root.data.total === 0 && root.data.folders.length === 0;
   const clearFilters = () => { setFilter(""); setTag(""); };
 
@@ -124,15 +128,17 @@ export function ContainerBrowser({
 
   // Files dropped from the desktop go into the open folder.
   const onDragOver = (e: DragEvent) => {
-    if (!canEdit || onAdd || !e.dataTransfer.types.includes("Files")) return;
+    if (!canEdit || !e.dataTransfer.types.includes("Files")) return;
     e.preventDefault();
     setDropping(true);
   };
   const onDrop = (e: DragEvent) => {
     setDropping(false);
-    if (!canEdit || onAdd || !e.dataTransfer.files.length) return;
+    if (!canEdit || !e.dataTransfer.files.length) return;
     e.preventDefault();
-    void uploader.upload(Array.from(e.dataTransfer.files), folder ?? "");
+    // A matter's files go through its dialog first (what they are, who reads an email), already filled with the drop.
+    if (onAdd) onAdd(folder ?? null, { files: Array.from(e.dataTransfer.files) });
+    else void uploader.upload(Array.from(e.dataTransfer.files), folder ?? "");
   };
 
   return (
@@ -169,6 +175,9 @@ export function ContainerBrowser({
             actions={actions}
             canEdit={canEdit}
             onUpload={canEdit ? upload : undefined}
+            label={label}
+            matterFlow={!!onAdd}
+            tags={hereTags}
           />
           {selected.size > 0 && (
             <BulkBar count={selected.size} actions={actions} docs={[...selected.values()]} onClear={() => setSelected(new Map())} />
@@ -182,7 +191,7 @@ export function ContainerBrowser({
               <button type="button" className="font-medium underline" onClick={() => void here.refetch()}>Try again</button>
             </p>
           ) : empty && !filtering ? (
-            <EmptyContainer kind={kind} canEdit={canEdit} onUpload={upload} onTemplate={actions.fromTemplate} hint={emptyHint} />
+            <EmptyContainer kind={kind} canEdit={canEdit} onUpload={() => upload()} onTemplate={() => actions.fromTemplate(folder ?? "")} hint={emptyHint} />
           ) : (
             <Contents
               kind={kind}
@@ -208,7 +217,7 @@ export function ContainerBrowser({
       </div>
 
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {canEdit && !onAdd && <span>Drop files anywhere on the list to add them. {ACCEPTED_HINT}.</span>}
+        {canEdit && <span>Drop files anywhere on the list to add them to the open folder.</span>}
         <Link to={`${workspaceHref(kind, id)}${folder ? `?folder=${encodeURIComponent(folder)}` : ""}`} className="inline-flex items-center gap-1 font-medium text-wine hover:underline" data-testid="browser-open-tabs">
           <Icon name="tab" style={{ fontSize: 15 }} /> Open in tabs, side by side
         </Link>
@@ -234,7 +243,15 @@ function Toolbar({
   actions,
   canEdit,
   onUpload,
+  label,
+  matterFlow,
+  tags,
 }: {
+  label: string;
+  /** Tags on this container's documents, with counts. */
+  tags: [string, number][];
+  /** The matter's own dialog takes uploads: it offers folders, emails and pasted text too. */
+  matterFlow: boolean;
   canEdit: boolean;
   kind: WorkspaceKind;
   folder: string | null;
@@ -245,9 +262,9 @@ function Toolbar({
   tag: string;
   setTag: (v: string) => void;
   actions: ContainerActions;
-  onUpload?: () => void;
+  onUpload?: (start?: UploadStart) => void;
 }) {
-  const tags = useTagSuggestions("");
+  const where = folder ? folder.split("/").join(" › ") : label;
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
       {filtering ? (
@@ -267,38 +284,63 @@ function Toolbar({
             data-testid={kind === "matter" ? "matter-browser-filter" : "browser-filter"}
           />
         </label>
-        {(tags.data ?? []).length > 0 && (
+        {(tags.length > 0 || tag) && (
           <select value={tag} onChange={(e) => setTag(e.target.value)} aria-label="Filter by tag" data-testid="browser-tag-filter"
             className={cn("h-8 max-w-[9rem] rounded-md border border-border bg-background px-2 text-sm", tag && "border-wine/60 text-wine")}>
             <option value="">Any tag</option>
-            {(tags.data ?? []).map((t) => <option key={t.tag} value={t.tag}>#{t.tag}</option>)}
+            {tags.map(([t, n]) => <option key={t} value={t}>#{t} ({n})</option>)}
           </select>
         )}
         {canEdit && (
-          <>
-            {onUpload && (
-              <Button size="sm" onClick={onUpload} data-testid="browser-upload" title={ACCEPTED_HINT}>
-                <Icon name="upload" style={{ fontSize: 17 }} /> Upload
+          // One way to add anything here; the menu names where it goes (plan 29 W6).
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" data-testid="browser-add">
+                <Icon name="add" style={{ fontSize: 17 }} /> Add
               </Button>
-            )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" data-testid="browser-new">
-                  <Icon name="add" style={{ fontSize: 17 }} /> New
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60">
-                <DropdownMenuItem onSelect={() => actions.ask({ type: "new-folder", parent: folder ?? "" })} data-testid="browser-new-folder">
-                  <Icon name="create_new_folder" style={{ fontSize: 16 }} /> Folder{folder ? ` in ${folder.split("/").pop()}` : ""}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuLabel className="truncate text-xs font-normal text-muted-foreground" data-testid="browser-add-where">
+                Adds to <span className="font-semibold text-foreground">{where}</span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {onUpload && (
+                <DropdownMenuItem onSelect={() => onUpload("files")} data-testid="browser-upload" title={ACCEPTED_HINT}>
+                  <Icon name="upload_file" style={{ fontSize: 16 }} /> Upload files…
                 </DropdownMenuItem>
-                {kind !== "firm" && (
-                  <DropdownMenuItem onSelect={actions.fromTemplate} data-testid="browser-from-template">
-                    <Icon name="note_add" style={{ fontSize: 16 }} /> Document from a firm template
+              )}
+              {onUpload && matterFlow && (
+                <>
+                  <DropdownMenuItem onSelect={() => onUpload("folder")} data-testid="browser-upload-folder">
+                    <Icon name="drive_folder_upload" style={{ fontSize: 16 }} /> Upload a folder…
                   </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </>
+                  <DropdownMenuItem onSelect={() => onUpload("email")} data-testid="browser-file-email">
+                    <Icon name="mail" style={{ fontSize: 16 }} /> File emails (.eml, .msg)…
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onUpload("text")} data-testid="browser-paste-text">
+                    <Icon name="edit_note" style={{ fontSize: 16 }} /> Write or paste a note…
+                  </DropdownMenuItem>
+                </>
+              )}
+              {kind !== "firm" && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => actions.fromTemplate(folder ?? "")} data-testid="browser-from-template">
+                    <Icon name="note_add" style={{ fontSize: 16 }} /> New from a firm template…
+                  </DropdownMenuItem>
+                </>
+              )}
+              {(kind === "matter" || kind === "project") && (
+                <DropdownMenuItem onSelect={() => actions.fromLibrary(folder ?? "")} data-testid="browser-from-library">
+                  <Icon name="person_book" style={{ fontSize: 16 }} /> Copy in from My library…
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => actions.ask({ type: "new-folder", parent: folder ?? "" })} data-testid="browser-new-folder">
+                <Icon name="create_new_folder" style={{ fontSize: 16 }} /> New folder{folder ? ` in ${folder.split("/").pop()}` : ""}…
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
     </div>
@@ -647,7 +689,15 @@ function Contents({
             <th className="w-12 py-2 pr-3"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
-        <tbody>
+        {/* ↑ / ↓ move between the rows' names (folders and documents); Enter opens (plan 29 W10). */}
+        <tbody onKeyDown={(e) => {
+          if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+          const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-row-focus]"));
+          const at = rows.indexOf(document.activeElement as HTMLElement);
+          if (at < 0) return;
+          e.preventDefault();
+          rows[Math.max(0, Math.min(rows.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
+        }}>
           {folders.map((f) => (
             <tr key={f.path} className="cursor-pointer border-b border-border/60 hover:bg-secondary/60" onClick={() => onOpenFolder(f.path)} data-testid="matter-browser-folder">
               <td className="py-2 pl-4" />
@@ -656,7 +706,8 @@ function Contents({
                 <span className="flex items-center gap-2" title={f.name}>
                   <Icon name="folder" className={f.document_count > 0 ? "text-folder" : "text-muted-foreground"}
                     style={{ fontSize: 18, fontVariationSettings: f.document_count > 0 ? "'FILL' 1" : undefined }} />
-                  <span className="truncate font-medium">{f.name}</span>
+                  <button type="button" data-row-focus onClick={(e) => { e.stopPropagation(); onOpenFolder(f.path); }}
+                    className="truncate rounded-sm text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/40">{f.name}</button>
                   <span className="shrink-0 text-xs text-muted-foreground">{f.document_count} {f.document_count === 1 ? "document" : "documents"}</span>
                 </span>
               </td>
@@ -714,7 +765,7 @@ function DocRow({ kind, doc, showFolder, checked, onToggle, actions, onOpen, onO
       <td className="px-2 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Icon name={fileIcon(doc)} className="shrink-0 text-muted-foreground" style={{ fontSize: 17 }} />
-          <Link to={`/documents/${encodeURIComponent(doc.document_id)}`} onClick={(e) => e.stopPropagation()}
+          <Link to={`/documents/${encodeURIComponent(doc.document_id)}`} onClick={(e) => e.stopPropagation()} data-row-focus
             className="min-w-0 text-foreground hover:text-wine hover:underline max-sm:break-words sm:truncate" title={doc.title}>
             {title}
           </Link>
@@ -771,7 +822,7 @@ function EmptyContainer({ kind, canEdit, onUpload, onTemplate, hint }: {
   const copy: Record<WorkspaceKind, { title: string; edit: string; read: string }> = {
     matter: { title: "No documents on this matter yet", edit: "Add the first documents; they are numbered and kept with their versions.", read: "Documents filed on this matter appear here." },
     project: { title: "Nothing in this project yet", edit: "Upload files, start one from a firm template, or add documents from your matters with “Add to a matter or project…”.", read: "Documents added to this project appear here." },
-    library: { title: "Your library is empty", edit: "Upload a draft, a note or some research, or start from a firm template. Only you and the people you share it with work on it; Risk & compliance can read it, and each look is recorded.", read: "Your roles do not allow adding files. Anything a colleague shares with you is listed above. Risk & compliance can read any library file." },
+    library: { title: "Your library is empty", edit: "Upload a draft, a note or some research, or start from a firm template.", read: "Your roles do not allow adding files. Anything a colleague shares with you is listed above." },
     firm: { title: "No templates yet", edit: "Upload approved starting points here, or use “Copy into firm templates…” on a good matter document.", read: "Your knowledge managers add templates; ask them for the ones you need." },
   };
   const c = copy[kind];

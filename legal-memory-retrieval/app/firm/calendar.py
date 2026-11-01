@@ -71,7 +71,7 @@ def list_items(conn, member_id: str | None, start: Any, end: Any, scope: str = "
     mine = _my_matters(conn, member_id) if member_id and scope in ("team",) else set()
 
     deadlines = conn.execute(
-        """SELECT c.*, m.matter_code, m.title AS matter_title, a.mode AS access_mode, o.name AS owner_name,
+        """SELECT c.*, m.matter_code, m.matter_number, m.title AS matter_title, a.mode AS access_mode, o.name AS owner_name,
                   cf.name AS confirmed_by_name
            FROM court_deadlines c JOIN matters m USING (matter_id)
            LEFT JOIN matter_access a ON a.matter_id = c.matter_id
@@ -79,7 +79,7 @@ def list_items(conn, member_id: str | None, start: Any, end: Any, scope: str = "
            LEFT JOIN members cf ON cf.member_id = c.confirmed_by_member_id
            WHERE c.due_date >= %s AND c.due_date <= %s""", (lo, hi)).fetchall()
     events = conn.execute(
-        """SELECT e.*, m.matter_code, m.title AS matter_title, a.mode AS access_mode, o.name AS owner_name
+        """SELECT e.*, m.matter_code, m.matter_number, m.title AS matter_title, a.mode AS access_mode, o.name AS owner_name
            FROM calendar_events e LEFT JOIN matters m USING (matter_id)
            LEFT JOIN matter_access a ON a.matter_id = e.matter_id
            LEFT JOIN members o ON o.member_id = e.owner_member_id
@@ -121,7 +121,8 @@ def _deadline_item(conn, d: dict, member_id: str | None) -> dict:
     return {
         "id": d["deadline_id"], "source": "deadline", "title": d["title"], "kind": d["kind"],
         "start": d["due_date"].isoformat(), "end": d["due_date"].isoformat(), "all_day": True,
-        "matter_id": d["matter_id"], "matter_code": d["matter_code"], "matter_title": d["matter_title"],
+        "matter_id": d["matter_id"], "matter_code": d["matter_code"], "matter_number": d.get("matter_number"),
+        "matter_title": d["matter_title"],
         "owner_id": d["owner_member_id"], "owner_name": d["owner_name"], "attendees": [], "status": d["status"],
         "court": d["court"], "notes": d["notes"], "location": d["court"] or "",
         "confirmed": (d["confirmed_at"] is not None) if needs else None,
@@ -135,7 +136,8 @@ def _event_item(conn, e: dict, member_id: str | None) -> dict:
     return {
         "id": e["event_id"], "source": "event", "title": e["title"], "kind": e["kind"],
         "start": e["starts_at"].isoformat(), "end": e["ends_at"].isoformat(), "all_day": e["all_day"],
-        "matter_id": e["matter_id"], "matter_code": e["matter_code"], "matter_title": e["matter_title"],
+        "matter_id": e["matter_id"], "matter_code": e["matter_code"], "matter_number": e.get("matter_number"),
+        "matter_title": e["matter_title"],
         "owner_id": e["owner_member_id"], "owner_name": e["owner_name"], "attendees": e["attendees"], "status": "open",
         "location": e["location"], "notes": e["detail"], "confirmed": None,
         "restricted": e.get("access_mode") == "restricted", "row_version": e["row_version"],
@@ -208,7 +210,7 @@ def create_event(conn, member_id: str | None, data: dict) -> dict:
 
 
 def _event_row(conn, event_id: str) -> dict:
-    row = one(conn, """SELECT e.*, m.matter_code, m.title AS matter_title, a.mode AS access_mode, o.name AS owner_name
+    row = one(conn, """SELECT e.*, m.matter_code, m.matter_number, m.title AS matter_title, a.mode AS access_mode, o.name AS owner_name
                        FROM calendar_events e LEFT JOIN matters m USING (matter_id)
                        LEFT JOIN matter_access a ON a.matter_id = e.matter_id
                        LEFT JOIN members o ON o.member_id = e.owner_member_id WHERE e.event_id = %s""", (event_id,))
@@ -261,7 +263,7 @@ def delete_event(conn, member_id: str | None, event_id: str) -> None:
 # ── court deadlines ──────────────────────────────────────────────────────────
 
 def _deadline_row(conn, deadline_id: str) -> dict:
-    row = one(conn, """SELECT c.*, m.matter_code, m.title AS matter_title, a.mode AS access_mode, o.name AS owner_name,
+    row = one(conn, """SELECT c.*, m.matter_code, m.matter_number, m.title AS matter_title, a.mode AS access_mode, o.name AS owner_name,
                               cf.name AS confirmed_by_name
                        FROM court_deadlines c JOIN matters m USING (matter_id)
                        LEFT JOIN matter_access a ON a.matter_id = c.matter_id
@@ -443,8 +445,9 @@ def ics_for_token(conn, token: str) -> str | None:
     for it in items:
         hidden = it["restricted"] and not feed["show_restricted"]
         title = "Restricted matter" if hidden else it["title"]
-        if not hidden and it.get("matter_code"):
-            title = f"{title} ({it['matter_code']})"
+        label = it.get("matter_number") or it.get("matter_code")
+        if not hidden and label:
+            title = f"{title} ({label})"
         if it["source"] == "deadline" and it["confirmed"] is False:
             title = f"[UNCONFIRMED] {title}"
         lines += ["BEGIN:VEVENT", f"UID:{it['id']}@precentis", f"DTSTAMP:{stamp}", _fold(f"SUMMARY:{_ics_text(title)}")]

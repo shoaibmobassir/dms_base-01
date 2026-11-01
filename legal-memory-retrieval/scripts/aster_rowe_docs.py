@@ -105,10 +105,11 @@ _CLASS_OF = {"agreement": "Contract", "letter": "Correspondence", "memorandum": 
              "statement": "Evidence / exhibit", "notice": "Correspondence", "application": "Written submission"}
 
 
-def fact_document_name(archetype: str, key: str, short: str, *, draft: bool) -> str:
-    """The title of the file that pins ``key`` — the same function names the gold questions' supporting file."""
+def fact_document_name(archetype: str, key: str, short: str, *, draft: bool = False) -> str:
+    """The title of the document that pins ``key`` — the same function names the gold questions' supporting file.
+    Plan 36: a draft and its signed or filed version are one document with versions, so ``draft`` no longer changes it."""
     doc = FACT_DOCUMENTS.get(archetype, {}).get(key) or key.replace("_", " ").capitalize()
-    return f"{doc} — {short} ({'draft' if draft else 'execution version'}).docx"
+    return f"{doc} — {short}"
 
 
 def _fact_class(doc: str) -> str:

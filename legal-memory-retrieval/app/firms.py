@@ -32,16 +32,22 @@ class NewFirm:
     admin_member_id: str
 
 
+# Lists whose values describe a firm's own practice (the courts it appears before were seeded from its matters): a new
+# firm starts them empty and fills them itself, so no firm learns where another one litigates (plan 35 A1 sweep).
+FIRM_OWN_LISTS = ("court",)
+
+
 def _copy_shipped_configuration(conn, firm_id: str, template: str) -> None:
     """The product's own lists and fields, re-keyed for the new firm. Rows a firm authored are left behind."""
-    p = {"f": firm_id, "t": template, "sfx": firm_id.removeprefix("FIRM-")}
+    p = {"f": firm_id, "t": template, "sfx": firm_id.removeprefix("FIRM-"), "own": list(FIRM_OWN_LISTS)}
     conn.execute("""INSERT INTO lookup_lists (firm_id, list_key, name, description, is_system, is_locked)
                     SELECT %(f)s, list_key, name, description, is_system, is_locked FROM lookup_lists
                     WHERE firm_id = %(t)s AND is_system ON CONFLICT DO NOTHING""", p)
     conn.execute("""INSERT INTO lookup_values (firm_id, list_key, value_key, label, parent_value_key, sort_order, active, attrs)
                     SELECT %(f)s, v.list_key, v.value_key, v.label, v.parent_value_key, v.sort_order, v.active, v.attrs
                     FROM lookup_values v JOIN lookup_lists l ON l.firm_id = v.firm_id AND l.list_key = v.list_key
-                    WHERE v.firm_id = %(t)s AND l.is_system AND v.created_by IS NULL ON CONFLICT DO NOTHING""", p)
+                    WHERE v.firm_id = %(t)s AND l.is_system AND v.created_by IS NULL AND v.list_key <> ALL(%(own)s)
+                    ON CONFLICT DO NOTHING""", p)
     conn.execute("""INSERT INTO profile_fields (firm_id, scope, field_key, label, help, kind, lookup_list_key, section, required,
                                                 applies_to, show_in_list, is_system, active, sort_order)
                     SELECT %(f)s, scope, field_key, label, help, kind, lookup_list_key, section, required,
@@ -97,6 +103,10 @@ def create_firm(conn, *, name: str, slug: str, admin_name: str, admin_email: str
 
     firm_id = "FIRM-%05d" % conn.execute("SELECT nextval('firm_id_seq') AS n").fetchone()["n"]
     template = template_firm or settings.default_firm_id
+    # The shipped lists come from a firm that has them: not the new firm itself (DEFAULT_FIRM_ID may already name it).
+    if template == firm_id or not conn.execute("SELECT 1 FROM lookup_lists WHERE firm_id = %s AND is_system LIMIT 1", (template,)).fetchone():
+        row = conn.execute("SELECT firm_id FROM lookup_lists WHERE is_system AND firm_id <> %s ORDER BY firm_id LIMIT 1", (firm_id,)).fetchone()
+        template = row["firm_id"] if row else template
     with use_firm(firm_id):
         conn.execute("SELECT set_config('app.firm_id', %s, true)", (firm_id,))  # defaults on any row below
         conn.execute("INSERT INTO firms (firm_id, name, slug) VALUES (%s, %s, %s)", (firm_id, name, slug))

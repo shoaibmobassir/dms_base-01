@@ -33,16 +33,24 @@ polish (merged from `dummy-firm-dataset` f7b1d2b). Findings: `var/ui-tour/r4-1|2
   labelled; workbench copy for readers; calendar "Not yet confirmed".
 - CSP allows `data:` fonts (PDF pages embed them).
 
+## Fixed in the follow-up (19 Oct, evening)
+
+- Firm number (00001-0001) is what lists, search, Ask, the calendar, pickers and toasts show. The external reference
+  stays on the matter page. A breadcrumb shows the record's name, or "…", rather than a raw id.
+- An empty ⌘K lists pinned matters, then recent ones.
+- The matter header is shorter on a phone: smaller title, the reference and practice line wait for a wider screen,
+  and the read-only explanation is hidden there.
+- Calendar list / week / month is kept in the address (`?view=week` or `?view=month`).
+- Audit rows read as what happened ("Opened a document") rather than "Document: view".
+- Dummy data (plan 28, on the clone): deadline titles are the legal event; each "Working notes" file has its own
+  topic; facts, holds and the conflict note no longer say "dummy firm" or "debug".
+
 ## Still open (next round)
 
-- Three matter identifiers remain in places (search/Ask use the external reference code; email rows and Updates use
-  the firm number; breadcrumbs fall back to ids). Needs one decision: show the firm number everywhere, the reference only on the matter page.
-- Audit list words for every action code (generic "Area: action" today); privileged read + view = two audit rows.
-- Empty ⌘K has no recent or pinned items; Search result counts ("All 60" vs 50+); tooltips on cut search titles.
-- Phone matter header still about 430 px before documents; long-title matter header ⋯ wraps on desk.
-- Calendar view not in the URL; "Mine" label; Week/Month on phone; time inputs follow the browser's locale.
+- Search result counts ("All 60" vs 50+); tooltips on cut search titles.
+- A privileged read and a view still write two audit rows.
+- Long-title matter header ⋯ wraps on a desk. Calendar: "Mine" label, Week/Month on a phone, time inputs follow the browser's locale.
 - Folder list arrow keys; tag filter offers tags with no matches; Settings index lacks mailboxes; sign-in sessions list.
-- Data (plan 28): deadline titles are the matter name; 24 identical "Working notes"; "Firm template NN"; "dummy firm"
-  strings in facts and holds; "debug" conflict reason; example.invalid contacts; test people granted on matters.
+- Data (plan 28): test-account grants stay so the tour can open a matter; they are not on the team list. Precedent names and contact addresses are cleaned on `plan-27-round5` (see 27e).
 
 Backend suite on a quiet database after these fixes: the 7 known failures + 3 webhook errors only (1,545 passed).

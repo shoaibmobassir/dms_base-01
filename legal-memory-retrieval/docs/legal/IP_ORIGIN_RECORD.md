@@ -460,3 +460,96 @@ lists as the signed-in person may see them; a floor on relevance so "nothing rel
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plans 34–35 — agent protocol (agents propose, people approve), risk levels, passage origin, agent evaluation
+Date: 2026-10-28
+Mike observation (product level only): None. Mike was not opened or consulted.
+Other sources consulted (ideas and requirements only; no code taken from any of them):
+- OWASP Top 10 for Agentic Applications (Dec 2025) — risks to design against (identity and privilege abuse, goal hijack, tool misuse). Cited, not reproduced.
+- Beurer-Kellner et al., "Design Patterns for Securing LLM Agents against Prompt Injections" (arXiv:2506.08837) and Debenedetti et al., "Defeating Prompt Injections by Design" (CaMeL, arXiv:2503.18813) — the idea that untrusted text must never choose an agent's actions; we implement it as a closed list of actions, human approval, origin labels and an instruction-like flag of our own wording.
+- AWS Well-Architected Agentic AI Lens and public writing on approval fatigue — risk-tiered approval; our tiers are the owner's decision R2.
+- Yao et al., τ-bench (arXiv:2406.12045) — the pass^k reliability measure, applied by us to proposals. No τ-bench tasks or code used.
+- RFC 8693 (OAuth 2.0 Token Exchange) — subject/actor separation; our agent keys bind (agent, person) in our own tables. Token issuance was built in phase C (see the plan 35 phase C entry below).
+- Harvey LAB firm-knowledge data (MIT) — the lab firm the agent is measured on (plan 29b), unchanged.
+- The poisoned filings in `evals/agents/poisoned/` are written by us.
+Requirement (technology-independent): an AI agent may read a firm's work only as the lawyer it acts for and may change
+nothing without a qualified person's approval; who must approve depends on risk; text from outside the firm is marked;
+the agent's behaviour is measured before real matters use it.
+Our design decisions: our own protocol (`precentis.agent/1`), tables, routes, screens, approval rules and detector patterns.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 35 phase C — the agent protocol on public standards
+Date: 2026-10-28
+Mike observation (product level only): None. Mike was not opened or consulted.
+Standards implemented from their public texts (requirements taken; no code copied from any implementation or library):
+- RFC 9457 Problem Details for HTTP APIs — `app/agents/problems.py` (offered on request; precentis.agent/1 body unchanged).
+- draft-ietf-httpapi-idempotency-key-header, with RFC 8941 sf-string parsing — `POST /api/agent/proposals`.
+- W3C PROV-O / PROV-JSON (W3C member submission) — `app/agents/provenance.py`; ABA Formal Opinion 512 and EU AI Act
+  Art. 14 cited as the reason for a supervision record, not reproduced.
+- Model Context Protocol 2025-11-25: tool annotations, Tasks (experimental), authorization — `app/agents/mcp_tools.py`,
+  `app/agents/mcp_tasks.py`, `app/api/routers/mcp.py`. Deviation recorded: `tasks/result` does not block.
+- RFC 6749 §2.3.1/§5, RFC 8693, RFC 8707, RFC 7662, RFC 7009, RFC 8414, RFC 9728, OIDC Core §2 (`azp`) —
+  `app/agents/oauth.py`, `app/api/routers/agent_oauth.py`.
+- Standard Webhooks specification — `app/integrations/webhooks.py` (HMAC from the standard library; no signing library).
+- OpenTelemetry semantic conventions for GenAI and MCP (development status) — `app/agents/telemetry.py`.
+Requirement (technology-independent): agents and other systems use the firm's agent infrastructure through published
+standards; a firm can show who supervised each AI-made change; an agent's use is bounded per day.
+Our design decisions: our own names, tables (migration 20261028c), routes and the decisions in
+`docs/designs/agent-standards.md` §R (goldfish review).
+Mike source used as coding basis: NO
+New dependencies introduced: none. Licences of dependencies this phase relies on, checked 2026-10-28 from the installed
+package metadata: opentelemetry-api / opentelemetry-sdk 1.44.0 — Apache-2.0 (already a dependency, used by
+`app/observability/tracing.py`; recorded here before the agent spans were added, as the owner required);
+opentelemetry-instrumentation-fastapi 0.65b0 — Apache-2.0; python-jose 3.5.0 — MIT (already used for sign-in);
+cryptography 50.0.1 — Apache-2.0 OR BSD-3-Clause (already a dependency; used by tests to make a test signing key).
+IP notes: Not legal advice.
+
+### Feature: Plan 35 F1 — the desktop-client door (authorization code + PKCE, rotating refresh tokens)
+Date: 2026-10-29
+Mike observation (product level only): None. Mike was not opened or consulted.
+Standards implemented from their public texts (requirements taken; no code copied): RFC 6749 §4.1, §5.2, §10.6, §10.12;
+RFC 7636 (PKCE, S256 only); RFC 8252 (native apps; loopback redirects — exact port by the owner's rule R5, a recorded
+departure from §7.3); RFC 9207 (`iss` in the authorization response); RFC 9700 (OAuth 2.0 Security BCP: refresh-token
+rotation and reuse detection, mix-up, open redirectors); RFC 8707 (resource); RFC 7009 (revocation); RFC 8414
+(metadata); MCP 2025-11-25 authorization (client registration approaches). Client callback addresses named in the admin
+guide (claude.ai, VS Code) were taken from the clients' public behaviour, to be re-checked against each vendor's current
+documentation before a firm relies on them.
+Requirement (technology-independent): a lawyer can let an off-the-shelf desktop AI client act for them through the
+firm's own identity provider, with explicit per-client permission, a confirmation per sign-in, short-lived tokens and
+an immediate off switch; Precentis never takes a password.
+Our design decisions: `docs/designs/agent-desktop-door.md` and its review record §R; migration 20261029a.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Supabase Auth as the firm's sign-in provider
+Date: 2026-10-29
+Mike observation (product level only): None. Mike was not opened or consulted.
+Requirement (technology-independent): an investor can sign in with an account held at Supabase, and Precentis
+accepts that sign-in through the same OpenID Connect path it already uses for any other provider.
+Our design decisions: keep `app/auth/oidc.py` unchanged; check the provider's discovery document in
+`app/auth/supabase_idp.py`; host the approval page Supabase requires at `/ui/oauth/consent`, which talks to
+Supabase with the publishable key only. Settings are in `docs/supabase-sign-in.md`.
+Mike source used as coding basis: NO
+New dependencies introduced: `@supabase/supabase-js` 2.118.0 — MIT (frontend consent page only).
+IP notes: Not legal advice.
+
+### Feature: Plan 36 — Supabase Auth as the sign-in provider, usage limits, investor access, production stack
+Date: 2026-10-30
+Mike observation (product level only): None. Mike was not opened or consulted.
+Sources (requirements only, no code copied): Supabase documentation for its OAuth 2.1 / OpenID Connect server
+(enabling it, the custom authorization page, `getAuthorizationDetails` / `approveAuthorization` / `denyAuthorization`,
+client registration, endpoints, asymmetric ID-token signing); Caddy and Docker Compose documentation for the stack.
+Requirement (technology-independent): lawyers and investors sign in through a hosted identity provider; investor
+accounts are time-limited with daily usage caps; the product deploys to one server with HTTPS.
+Our design decisions: the approval page (`frontend/src/pages/OAuthConsentPage.tsx`), the discovery check
+(`app/auth/supabase_idp.py`), usage limits (`app/usage.py`, migration 20261030a), `scripts/create_demo_access.py`,
+`deploy/` (compose, Caddyfile, env example), `app/workers/jobs.py`.
+Mike source used as coding basis: NO
+New dependencies introduced: @supabase/supabase-js 2.118.0 — MIT (frontend, the approval page only). Container images used
+at run time, not bundled: caddy:2 (Apache-2.0), pgvector/pgvector:pg16 (PostgreSQL licence), redis:7-alpine (as published
+by Docker Official Images), gotenberg/gotenberg:8 (MIT), clamav/clamav:stable (GPL-2.0, run as a separate service over
+its network protocol, not linked).
+IP notes: Not legal advice. ClamAV is GPL-2.0 and is used as an unmodified separate container reached over TCP.

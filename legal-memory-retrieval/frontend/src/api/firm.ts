@@ -64,7 +64,7 @@ export const getCloseCheck = (id: string) => apiFetch<CloseCheck>(`/api/matters/
 export const closeMatter = (id: string, body: { outcome: string; closed_date?: string; resolve_deadlines?: boolean; row_version?: number }) =>
   apiFetch<MatterBrief>(`/api/matters/${enc(id)}/close`, json('POST', body))
 export const reopenMatter = (id: string, reason: string) => apiFetch<MatterBrief>(`/api/matters/${enc(id)}/reopen`, json('POST', { reason }))
-export const setStaff = (id: string, memberId: string, body: { role: string; started_at?: string | null; ended_at?: string | null }) =>
+export const setStaff = (id: string, memberId: string, body: { role: string; started_at?: string | null; ended_at?: string | null; access?: 'read' | 'edit' | 'manage' | null }) =>
   apiFetch(`/api/matters/${enc(id)}/team/${enc(memberId)}`, json('PUT', body))
 export const removeStaff = (id: string, memberId: string) => apiFetch(`/api/matters/${enc(id)}/team/${enc(memberId)}`, json('DELETE'))
 
@@ -82,6 +82,12 @@ export const deleteArgument = (id: string, argId: string) => apiFetch(`/api/matt
 
 export const linkMatter = (id: string, related: string, relation: string, note: string) =>
   apiFetch(`/api/matters/${enc(id)}/related`, json('POST', { related_matter_id: related, relation, note }))
+export type RelatedSuggestion = { matter_id: string; matter_number: string | null; matter_code: string; title: string; client_name: string | null; status: string | null; why: string }
+/** Matters that may belong with a matter being opened, among those the person can open (plan 29 W3). */
+export const suggestRelated = (body: { client_id?: string | null; opposing_party?: string | null; title?: string | null }) =>
+  apiFetch<{ items: RelatedSuggestion[] }>('/api/matters/related-suggestions', json('POST', body)).then((r) => r.items)
+export const relatedSuggestions = (id: string) =>
+  apiFetch<{ items: RelatedSuggestion[] }>(`/api/matters/${enc(id)}/related/suggestions`).then((r) => r.items)
 export const unlinkMatter = (id: string, related: string) => apiFetch(`/api/matters/${enc(id)}/related/${enc(related)}`, json('DELETE'))
 
 // ── conflicts and clients ────────────────────────────────────────────────────
@@ -135,11 +141,11 @@ export const updatePerson = (id: string, body: PersonInput) => apiFetch(`/api/pe
 
 export type MyWork = {
   matters: { matter_id: string; matter_code: string; title: string; client_name: string | null; status: string; role_on_matter: string; next_due: string | null }[]
-  due: { deadline_id: string; matter_id: string; matter_code: string; matter_title?: string; title: string; kind: string; due_date: string; overdue: boolean; can_act?: boolean }[]
+  due: { deadline_id: string; matter_id: string; matter_code: string; matter_number?: string | null; matter_title?: string; title: string; kind: string; due_date: string; overdue: boolean; can_act?: boolean }[]
   editing: { document_id: string; title: string; state: 'editing' | 'draft'; at: string }[]
   comments: { comment_id: string; document_id: string; title: string; body: string; author_name: string | null; created_at: string; why: 'reply' | 'on_your_document' }[]
   decisions: {
-    access_requests: { request_id: string; matter_id: string; matter_code: string; matter_title?: string; requester_name?: string; level: string }[]
+    access_requests: { request_id: string; matter_id: string; matter_code: string; matter_number?: string | null; matter_title?: string; requester_name?: string; level: string }[]
     conflict_checks: { check_id: string; names: string[]; requested_at: string }[]
   }
 }
@@ -238,6 +244,11 @@ export const addClientNote = (id: string, body: { kind: 'prefers' | 'avoid' | 't
   apiFetch(`/api/clients/${enc(id)}/notes`, json('POST', body))
 export const deleteClientNote = (id: string, noteId: string) => apiFetch(`/api/clients/${enc(id)}/notes/${enc(noteId)}`, json('DELETE'))
 
+export type UsageKind = { kind: 'ai_requests' | 'uploads' | 'agent_calls' | 'ai_tokens'; label: string; used: number; limit: number }
+export type Usage = { day_resets: string; expires_at: string | null; kinds: UsageKind[]; own_limits?: Record<string, number | null>; note?: string }
+export const getMyUsage = () => apiFetch<Usage>('/api/me/usage')
+export const getPersonLimits = (id: string) => apiFetch<Usage>(`/api/people/${enc(id)}/limits`)
+export const setPersonLimits = (id: string, body: Record<string, unknown>) => apiFetch<Usage>(`/api/people/${enc(id)}/limits`, json('PUT', body))
 export const deactivatePerson = (id: string, reason: string) => apiFetch(`/api/people/${enc(id)}/deactivate`, json('POST', { reason }))
 export const reactivatePerson = (id: string) => apiFetch(`/api/people/${enc(id)}/reactivate`, json('POST'))
 
@@ -260,4 +271,6 @@ export type ArchivedDocument = { document_id: string; title: string; matter_id: 
 
 export const archiveDocument = (id: string, reason: string) => apiFetch(`/api/documents/${enc(id)}/archive`, json('POST', { reason }))
 export const restoreDocument = (id: string) => apiFetch(`/api/documents/${enc(id)}/restore`, json('POST'))
+/** Undo for adding a document by mistake: only its adder, soon after, before anyone else works on it (plan 29 W6). */
+export const withdrawDocument = (id: string) => apiFetch(`/api/documents/${enc(id)}/withdraw`, json('POST'))
 export const fetchArchived = () => apiFetch<{ items: ArchivedDocument[] }>('/api/documents/archived').then((r) => r.items)

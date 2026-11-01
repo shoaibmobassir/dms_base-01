@@ -112,6 +112,27 @@ REGISTRY: tuple[Setting, ...] = (
        "A key acts as its holder, never as more, and can be limited to reading or to the AI-client endpoint.", "Sign-in"),
     _s("auth.sso_creates_people", "bool", False, "Single sign-on adds people who are not yet listed",
        "Off: someone must be added (by hand or by directory provisioning) before they can sign in.", "Sign-in"),
+    # ── AI agents (plan 35 R2) ───────────────────────────────────────────
+    # Court deadlines and anything that would leave the firm need two lawyers and are not settings: they cannot be lowered.
+    _s("limits.daily_ai_requests", "int", 0, "AI requests a person may make each day",
+       "Ask, the assistant, AI review, drafting and workflows. 0 means no limit. A person's own limit (Admin → People) wins.",
+       "Usage limits", minimum=0, maximum=100000),
+    _s("limits.daily_uploads", "int", 0, "Files a person may upload each day", "0 means no limit.", "Usage limits", minimum=0, maximum=100000),
+    _s("limits.daily_agent_calls", "int", 0, "Requests AI tools may make for a person each day",
+       "Every request an agent or AI client makes with the person's access. 0 means no limit.", "Usage limits", minimum=0, maximum=1000000),
+    _s("limits.daily_ai_tokens", "int", 0, "Model tokens a person may use each day",
+       "Counted from the model's own report after each answer; the next request is refused once it is over. 0 means no limit.",
+       "Usage limits", minimum=0, maximum=100000000),
+    _s("agents.notes_review", "choice", "single", "Agents' notes and chronology entries",
+       "Who approves a note or chronology entry an agent proposes. Automatic approval is recorded in the audit trail, is "
+       "made in the name of the person the agent acts for, and never applies when a cited passage came from outside the firm.",
+       "AI agents", choices=(("single", "One person with edit access"), ("auto", "Approved automatically"))),
+    _s("agents.draft_review", "choice", "one_lawyer", "Agents' draft documents",
+       "A draft an agent proposes is filed in the matter as a Draft and never sent. Court deadlines always need two lawyers.",
+       "AI agents", choices=(("one_lawyer", "One lawyer"), ("two_lawyers", "Two lawyers"))),
+    _s("agents.other_deadline_review", "choice", "two_lawyers", "Agents' deadlines that are not court dates",
+       "Compliance and other non-court deadlines. Court dates (hearings, filings, limitation) always need two lawyers.",
+       "AI agents", choices=(("two_lawyers", "Two lawyers"), ("one_lawyer", "One lawyer"))),
 )
 
 BY_KEY: dict[str, Setting] = {s.key: s for s in REGISTRY}
@@ -205,7 +226,7 @@ def default_of(setting: Setting) -> Any:
 
 
 def _stored(conn) -> dict[str, Any]:
-    return {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM firm_settings").fetchall()}
+    return {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM firm_settings WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id)").fetchall()}
 
 
 def values(conn) -> dict[str, Any]:
@@ -216,7 +237,7 @@ def values(conn) -> dict[str, Any]:
 
 def get(conn, key: str) -> Any:
     setting = BY_KEY[key]  # a KeyError here is a programming mistake, not a request error
-    row = conn.execute("SELECT value FROM firm_settings WHERE key = %s", (key,)).fetchone()
+    row = conn.execute("SELECT value FROM firm_settings WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND key = %s", (key,)).fetchone()
     return row["value"] if row else default_of(setting)
 
 
@@ -274,7 +295,7 @@ def reset(conn, member_id: str | None, key: str) -> dict:
     access.require_permission(conn, member_id, _permission_for(setting))
     old = get(conn, key)
     with conn.transaction():
-        conn.execute("DELETE FROM firm_settings WHERE key = %s", (key,))
+        conn.execute("DELETE FROM firm_settings WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND key = %s", (key,))
         emit(conn, "settings.changed", "setting", key, actor=member_id, payload={"value": default_of(setting), "reset": True})
     conn.commit()
     if old != default_of(setting):

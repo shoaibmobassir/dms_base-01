@@ -33,6 +33,22 @@ def _key_holder(raw_key: str):
         ) from exc
 
 
+def _member_from_key(request: Request, x_api_key: str) -> str:
+    """The holder of a key sent with the request, after every check a key gets: it exists, is live, and its scopes
+    cover this method and path. Records the key on the request for the audit trail."""
+    holder = _key_holder(x_api_key)
+    if holder is None:
+        _audit_denied("invalid api key")  # unknown, revoked or expired
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+    from app.auth import keys
+
+    if not keys.permits(holder, request.method, request.url.path):
+        _audit_denied(f"api key scope does not cover {request.method} {request.url.path}", member_id=holder.member_id)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This key's scope does not allow this request")
+    request.state.key_id = holder.key_id
+    return holder.member_id
+
+
 _ANON_WINDOW = 300.0        # seconds between audit entries for the same anonymous refusal
 _ANON_MAX_KEYS = 10_000
 _anon_seen: dict[tuple[str, str], list[float]] = {}  # (client address, reason) -> [last written, refused since]
@@ -89,7 +105,8 @@ def is_active(member_id: str) -> bool:
 
     try:
         with connect("auth") as conn:
-            row = conn.execute("SELECT active FROM members WHERE member_id = %s", (member_id,)).fetchone()
+            row = conn.execute("""SELECT active AND NOT coalesce(expires_at <= now(), false) AS active FROM members WHERE member_id = %s""",
+                               (member_id,)).fetchone()
     except Exception as exc:
         logger.exception("active check failed")
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Sign-in check unavailable") from exc
@@ -101,7 +118,7 @@ def is_active(member_id: str) -> bool:
 def _refuse_inactive(member_id: str | None) -> None:
     if member_id and not is_active(member_id):
         _audit_denied("deactivated account", member_id=member_id)
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been deactivated")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account has been deactivated or its access period has ended")
 
 
 _SERVICE: dict[str, tuple[float, bool]] = {}
@@ -209,6 +226,9 @@ async def resolve_member(
     set_firm(firm_id)
     request.state.firm_id = firm_id
     set_key(getattr(request.state, "key_id", None))
+    from app import usage
+
+    usage.set_member(member_id)     # daily usage limits count against this person (plan 36)
     return member_id
 
 
@@ -241,6 +261,16 @@ def _resolve(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Sign-in is disabled on this server; it only accepts local requests",
             )
+        if x_api_key:
+            # A key that is actually sent is resolved exactly as in production (hash, expiry, revocation, scope; the
+            # agent switch-off follows in the agent routes). A header naming someone else is refused (plan 35, R1).
+            member_id = _member_from_key(request, x_api_key)
+            if x_member_id and x_member_id != member_id:
+                _audit_denied("member header does not match the key's holder", member_id=member_id)
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="X-Member-Id does not match the key's holder")
+            _refuse_inactive(member_id)
+            _confine_service_account(request, member_id)
+            return member_id
         x_member_id = x_member_id or settings.dev_default_member or None
         if not x_member_id:
             # Nobody named means nobody: the "no identity sees everything" reading is kept for the
@@ -273,20 +303,7 @@ def _resolve(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Sign-in required",
             )
-        holder = _key_holder(x_api_key)
-        if holder is None:
-            _audit_denied("invalid api key")  # unknown, revoked or expired
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid API key",
-            )
-        from app.auth import keys
-
-        if not keys.permits(holder, request.method, request.url.path):
-            _audit_denied(f"api key scope does not cover {request.method} {request.url.path}", member_id=holder.member_id)
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This key's scope does not allow this request")
-        member_id = holder.member_id
-        request.state.key_id = holder.key_id
+        member_id = _member_from_key(request, x_api_key)
 
     # If the caller also supplied an explicit member override, it must match.
     if x_member_id and x_member_id != member_id:

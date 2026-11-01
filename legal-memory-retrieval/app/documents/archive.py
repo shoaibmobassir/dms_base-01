@@ -62,6 +62,53 @@ def archive_document(conn, member_id: str | None, document_id: str, reason: str)
     return {"document_id": document_id, "archived": True}
 
 
+WITHDRAW_MINUTES = 30
+
+
+def withdraw_addition(conn, member_id: str | None, document_id: str) -> dict[str, Any]:
+    """Undo for adding a document by mistake (the wrong matter, the wrong file): the person who added it, soon after
+    and before anyone else has worked on it, takes it back out. It is archived, not erased, and they can restore it.
+    Anything later (another version, someone else's step, a record, a hold) needs the matter's managers."""
+    doc = _doc(conn, document_id)
+    try:
+        access.require_document_level(conn, member_id, document_id, "edit", via="withdraw")
+    except access.AccessError as exc:
+        raise ArchiveError(exc.status, "Document not found or access denied" if exc.status == 404
+                           else "You can no longer change this document") from exc
+    if doc["archived_at"] is not None:
+        raise ArchiveError(409, "Already taken out")
+    versions = conn.execute(
+        """SELECT count(*) AS n, min(created_by_member_id) AS who,
+                  bool_or(created_at < now() - make_interval(mins => %s)) AS old
+           FROM document_versions WHERE document_id = %s AND deleted_at IS NULL""",
+        (WITHDRAW_MINUTES, document_id),
+    ).fetchone()
+    if not versions or versions["n"] != 1 or versions["who"] != member_id or versions["old"]:
+        raise ArchiveError(409, f"Only the person who added a document can take it back out, within {WITHDRAW_MINUTES} minutes "
+                                "and before a new version; ask someone who manages the matter to archive it")
+    others = conn.execute("SELECT 1 FROM document_events WHERE document_id = %s AND member_id IS DISTINCT FROM %s LIMIT 1",
+                          (document_id, member_id)).fetchone()
+    if others:
+        raise ArchiveError(409, "Someone else has already worked on this document; ask someone who manages the matter to archive it")
+    from app import records
+
+    if records.is_record(conn, document_id):
+        raise ArchiveError(409, "This document was declared a record, so it cannot be taken out")
+    try:
+        records.require_not_held(conn, doc.get("matter_id"), "taking documents out")
+    except records.RecordsError as exc:
+        raise ArchiveError(exc.status, exc.detail) from exc
+    reason = "Added by mistake; taken back out by the person who added it"
+    conn.execute("DELETE FROM document_checkouts WHERE document_id = %s", (document_id,))
+    conn.execute("UPDATE documents SET archived_at = now(), archived_by = %s, archive_reason = %s WHERE document_id = %s",
+                 (member_id, reason, document_id))
+    record_event(conn, document_id, member_id, "withdraw", doc["current_version_id"], {"reason": reason})
+    conn.commit()
+    audit.record("document.withdraw", member_id=member_id, object_type="document", object_id=document_id,
+                 matter_id=doc["matter_id"], detail={"reason": reason})
+    return {"document_id": document_id, "archived": True, "withdrawn": True}
+
+
 def _require_admin(conn, member_id: str | None) -> None:
     try:
         access.require_permission(conn, member_id, "users.manage")

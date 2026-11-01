@@ -2,6 +2,7 @@ import { formatDate } from "@/lib/format";
 import { TemplatesSection } from "@/components/admin/TemplatesAdmin";
 import { FieldsSection } from "@/components/admin/ProfileFieldsAdmin";
 import { useState } from "react";
+import { LimitsDialog } from "@/components/people/PersonEditors";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -40,12 +41,13 @@ import { ArchiveImportSection } from "@/components/admin/ArchiveImport";
 import { BulkAccess, ClientWalls, ScreenRemovals } from "@/components/admin/WallsAdmin";
 import { OpposingWalls } from "@/components/admin/OpposingWalls";
 import { KeysSection, SignInSection } from "@/components/admin/SignInAdmin";
+import { AgentsSection } from "@/components/admin/AgentsAdmin";
 import { OrganizationSection, TeamRolesPicker } from "@/components/admin/OrganizationAdmin";
 import { OneTimeSecret } from "@/components/common/OneTimeSecret";
 import { sendPasswordLink, useOrganization } from "@/api/auth";
 import { PracticeSync, Webhooks } from "@/components/admin/IntegrationsAdmin";
 
-type Section = "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations" | "signin" | "keys" | "organization";
+type Section = "agents" | "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations" | "signin" | "keys" | "organization";
 
 type Group = "Organization" | "People" | "Security" | "Governance" | "Configuration" | "Data" | "Integrations";
 
@@ -55,6 +57,7 @@ const SECTIONS: { key: Section; label: string; group: Group; hint: string; permi
   { key: "roles", label: "Roles", group: "People", hint: "What each role allows across the firm. A role never opens a matter by itself.", permission: ["roles.manage", "users.manage"] },
   { key: "teams", label: "Teams", group: "People", hint: "Groups of people that can be given access together.", permission: ["teams.manage"] },
   { key: "signin", label: "Sign-in", group: "Security", hint: "Single sign-on, passwords and authenticator codes, and helping someone who is locked out.", permission: ["auth.manage"] },
+  { key: "agents", label: "AI agents", group: "Security", hint: "The firm's AI agents: what each may propose, and switching one off at once.", permission: ["agents.manage"] },
   { key: "keys", label: "Keys", group: "Security", hint: "Every key for a program or tool, and service accounts for the directory and the practice system.", permission: ["apikeys.manage"] },
   { key: "walls", label: "Ethical walls", group: "Security", hint: "Client walls, opposing-team walls, hand-overs and access changes across many matters.", permission: ["walls.manage", "audit.read", "roles.manage"] },
   { key: "requests", label: "Access requests", group: "Security", hint: "People asking to see a matter they are not on.", permission: ["access_requests.decide", "walls.manage"] },
@@ -179,6 +182,7 @@ export function AdminPage() {
       {active === "organization" && <OrganizationSection />}
       {active === "signin" && <SignInSection />}
       {active === "keys" && <KeysSection />}
+      {active === "agents" && <AgentsSection />}
       {active === "walls" && <WallsSection />}
       {active === "requests" && <RequestsSection />}
       {active === "integrations" && <Webhooks />}
@@ -302,6 +306,7 @@ function OnboardPerson() {
 }
 
 function UsersSection({ canEdit }: { canEdit: boolean }) {
+  const [limitsFor, setLimitsFor] = useState<AdminUser | null>(null);
   const users = useAdminUsers();
   const roles = useFirmRoles();
   const [q, setQ] = useState("");
@@ -333,8 +338,11 @@ function UsersSection({ canEdit }: { canEdit: boolean }) {
           { key: "office", secondary: true, header: "Office", render: (u) => <span className="text-muted-foreground">{u.office ?? "—"}</span> },
           { key: "teams", secondary: true, header: "Teams", render: (u) => <span className="text-xs text-muted-foreground">{u.teams.join(", ") || "—"}</span> },
           { key: "roles", header: "Firm roles", render: (u) => <RoleChips user={u} roles={(roles.data ?? []).filter((r) => !PROGRAM_ROLES.has(r.role_key))} canEdit={canEdit} /> },
+          ...(canEdit ? [{ key: "limits", secondary: true, header: "Limits", render: (u: AdminUser) => (
+            <Button size="sm" variant="ghost" onClick={() => setLimitsFor(u)} data-testid={`user-limits-${u.member_id}`}>Limits…</Button>) }] : []),
         ]}
       />
+      {limitsFor && <LimitsDialog person={limitsFor as unknown as import("@/api/types").Person} onClose={() => setLimitsFor(null)} />}
     </section>
   );
 }

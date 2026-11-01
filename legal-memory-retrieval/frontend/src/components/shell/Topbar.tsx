@@ -33,6 +33,7 @@ const LABELS: Record<string, string> = {
   admin: "Admin",
   search: "Search",
   updates: "Updates",
+  approvals: "Approvals",
   history: "Draft evolution",
   edit: "Edit",
   write: "Word editor",
@@ -48,6 +49,13 @@ const RECORD_KEYS: Record<string, string> = {
   people: "person",
   projects: "project",
 };
+
+/** A raw record id is not a name. Show a placeholder until the page's title arrives. */
+function quietId(raw: string): string {
+  const s = decodeURIComponent(raw);
+  if (/^(MTR|DOC|CLI|MEM|PRJ|CAL|TPL)-/i.test(s) || /^[0-9a-f]{8}-[0-9a-f-]{20,}$/i.test(s)) return "…";
+  return s;
+}
 
 /** Title of a record the current page has already loaded (no extra request). */
 function useRecordTitle(section: string | undefined, id: string | undefined): string | undefined {
@@ -93,7 +101,13 @@ function useRecordTitle(section: string | undefined, id: string | undefined): st
       }
     }
     // The page asked for this record and was told it is not there: say so, rather than showing its raw id.
-    if (key && queryClient.getQueryCache().findAll({ predicate: (q) => q.queryKey.includes(id) && q.state.status === "error" }).length) return "Not found";
+    // Only a real "not there" (404) is said as such; a network or server failure is a temporary problem (F16), so the
+    // breadcrumb keeps its neutral name instead of claiming the record does not exist.
+    const failed = queryClient.getQueryCache().findAll({ predicate: (q) => q.queryKey.includes(id) && q.state.status === "error" });
+    if (key && failed.length) {
+      const missing = failed.some((q) => (q.state.error as { status?: number } | null)?.status === 404);
+      return missing ? "Not found" : undefined;
+    }
     return undefined;
   }, [queryClient, identityKey, key, id, section]);
   // Re-render when the page's query resolves.
@@ -113,13 +127,13 @@ function Crumbs() {
     else if (work === "firm") crumbs.push({ label: "Firm templates", to: pathname });
     else {
       crumbs.push(work === "project" ? { label: "Projects", to: "/projects" } : { label: "Matters", to: "/matters" });
-      crumbs.push({ label: recordTitle ?? decodeURIComponent(segs[2] ?? ""), to: pathname });
+      crumbs.push({ label: recordTitle ?? quietId(segs[2] ?? ""), to: pathname });
     }
   } else {
     let acc = "";
     segs.forEach((s, i) => {
       acc += `/${s}`;
-      const label = i === 1 && recordTitle ? recordTitle : LABELS[s] || decodeURIComponent(s);
+      const label = i === 1 && recordTitle ? recordTitle : LABELS[s] || (i === 1 ? quietId(s) : decodeURIComponent(s));
       crumbs.push({ label, to: acc });
     });
   }

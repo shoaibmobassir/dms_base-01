@@ -17,11 +17,13 @@ const OUT = process.env.TOUR_OUT || path.join(ROOT, "var", "ui-tour")
 fs.mkdirSync(OUT, { recursive: true })
 
 function accounts() {
-  const txt = fs.readFileSync(ACCOUNTS, "utf8")
-  const password = txt.match(/^Password \(all three\): (.+)$/m)[1].trim()
+  const txt = fs.existsSync(ACCOUNTS) ? fs.readFileSync(ACCOUNTS, "utf8") : ""
+  // The plan-26 test people, when this database has them (the lab firm does not).
+  const password = txt.match(/^Password \(all three\): (.+)$/m)?.[1].trim()
   const people = {}
   for (const [key, label] of [["manager", "Test Manager"], ["employee", "Test Employee"], ["readonly", "Test Read-only"]]) {
     const block = txt.split(label)[1]
+    if (!block) continue
     people[key] = {
       email: block.match(/<([^>]+)>/)[1],
       secret: block.match(/authenticator secret: (\S+)/)[1],

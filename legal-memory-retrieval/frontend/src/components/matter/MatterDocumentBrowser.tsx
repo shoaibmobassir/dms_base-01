@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { Level } from "@/api/workspaces";
 import { ContainerBrowser } from "@/components/browser/ContainerBrowser";
 
@@ -11,7 +11,7 @@ export function MatterDocumentBrowser({ matterId, title, level, onAdd, extra }: 
   matterId: string;
   title: string;
   level?: Level;
-  onAdd?: (folder: string | null) => void;
+  onAdd?: ComponentProps<typeof ContainerBrowser>["onAdd"];
   extra?: ReactNode;
 }) {
   return <ContainerBrowser kind="matter" id={matterId} label={title} level={level} onAdd={onAdd} extra={extra} />;

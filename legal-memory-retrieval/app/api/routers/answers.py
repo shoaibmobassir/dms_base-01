@@ -33,18 +33,20 @@ def ask_endpoint(
     body: AskRequest,
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
-    _limit(member_id)
     t0 = time.perf_counter()
     scope = body.scope.model_dump() if body.scope else None
     question, scope, previous = _follow_up(body, scope, member_id)
     _remember(body.query, scope, member_id)
-    if previous is None:
-        if not body.refresh:
-            saved = _load_saved(body.query, scope, member_id)
-            if saved is not None:
-                return _publish_saved(saved, body, scope, member_id, time.perf_counter() - t0)
-        else:
-            _drop_saved(body.query, scope, member_id)
+    if previous is None and not body.refresh:
+        saved = _load_saved(body.query, scope, member_id)
+        if saved is not None:
+            REQUEST_TOTAL.labels(endpoint="ask").inc()
+            return _publish_saved(saved, body, scope, member_id, time.perf_counter() - t0)
+    # Refuse only a real search. Dropping a stored answer after the check keeps it
+    # when this person is already over the limit.
+    _limit(member_id)
+    if body.refresh and previous is None:
+        _drop_saved(body.query, scope, member_id)
     with span("ask", {"query": body.query[:120], "member_id": member_id or ""}):
         with connect() as conn:
             result = ask_the_firm(conn, question, member_id, scope)
@@ -61,25 +63,27 @@ def ask_stream_endpoint(
 
     ``final.result`` has exactly the shape of ``POST /api/answers``.
     When a stored answer exists and ``refresh`` is false, the stream returns that
-    payload without calling the model.
+    payload without calling the model, and without spending the per-minute limit.
     """
-    _limit(member_id)
     scope = body.scope.model_dump() if body.scope else None
     question, scope, previous = _follow_up(body, scope, member_id)
     _remember(body.query, scope, member_id)
-    if body.refresh and previous is None:
-        _drop_saved(body.query, scope, member_id)
+    saved = _load_saved(body.query, scope, member_id) if previous is None and not body.refresh else None
+    if saved is not None:
+        REQUEST_TOTAL.labels(endpoint="ask").inc()
+    else:
+        _limit(member_id)
+        if body.refresh and previous is None:
+            _drop_saved(body.query, scope, member_id)
 
     def events():
         t0 = time.perf_counter()
-        if not body.refresh and previous is None:
-            saved = _load_saved(body.query, scope, member_id)
-            if saved is not None:
-                yield f"data: {json.dumps(_saved_evidence(saved), default=str)}\n\n"
-                published = _publish_saved(saved, body, scope, member_id, time.perf_counter() - t0)
-                yield f"data: {json.dumps({'type': 'final', 'result': published, 'replaced': False, 'saved': True}, default=str)}\n\n"
-                yield "data: [DONE]\n\n"
-                return
+        if saved is not None:
+            yield f"data: {json.dumps(_saved_evidence(saved), default=str)}\n\n"
+            published = _publish_saved(saved, body, scope, member_id, time.perf_counter() - t0)
+            yield f"data: {json.dumps({'type': 'final', 'result': published, 'replaced': False, 'saved': True}, default=str)}\n\n"
+            yield "data: [DONE]\n\n"
+            return
         try:
             with connect() as conn:
                 for ev in ask_the_firm_stream(conn, question, member_id, scope):
@@ -226,6 +230,7 @@ def ask_history_clear(member_id: str | None = Depends(resolve_member)) -> None:
 
 
 def _limit(member_id: str | None) -> None:
+    """Count one search. A replay of a stored answer does not come through here."""
     check_rate_limit(
         f"ask:{member_id or 'anon'}",
         limit=settings.rate_limit_ask_per_minute,

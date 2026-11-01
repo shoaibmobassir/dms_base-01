@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from app.api.surface import FEATURE_SERVICES, WORD_EDITOR_ONLY, register_routers, surface
 from app.config import Settings
 
-FLAGS = ("ask", "assistant", "ai_review", "research", "word_editor", "projects", "knowledge", "mcp", "context_api")
+FLAGS = ("ask", "assistant", "ai_review", "research", "word_editor", "projects", "knowledge", "mcp", "context_api", "agent_protocol")
 MVP = dict.fromkeys((f"feature_{f}" for f in FLAGS), False) | {"feature_ask": True}
 
 
@@ -29,7 +29,7 @@ def test_settings_default_to_the_mvp_surface(monkeypatch):
     s = Settings(_env_file=None)
     assert surface(s) == {
         "ask": True, "assistant": False, "ai_review": False, "research": False, "word_editor": False,
-        "projects": False, "knowledge": False, "mcp": False, "context_api": True, "workbench": True,
+        "projects": False, "knowledge": False, "mcp": False, "context_api": True, "agent_protocol": True, "agent_oauth": False, "agent_oauth_desktop": False, "workbench": True,
     }
 
 
@@ -85,7 +85,7 @@ def test_ask_can_be_switched_off():
 
 def test_system_info_publishes_the_surface(client):
     body = client.get("/api/system/info").json()
-    assert set(body["surface"]) == {*FLAGS, "workbench"}
+    assert set(body["surface"]) == {*FLAGS, "workbench", "agent_oauth", "agent_oauth_desktop"}
     assert body["surface"]["ask"] is True
 
 

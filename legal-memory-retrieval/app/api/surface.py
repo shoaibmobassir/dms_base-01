@@ -21,6 +21,7 @@ FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "projects": ("projects",),
     "knowledge": ("knowledge",),
     "context_api": ("context",),
+    "agent_protocol": ("agent", "agents", "approvals", "oauth"),
 }
 
 # The editor service also carries check-out locks, version compare, restore and history,
@@ -54,6 +55,9 @@ def surface(s: Settings) -> dict[str, bool]:
         "knowledge": s.feature_knowledge,
         "mcp": s.feature_mcp,
         "context_api": s.feature_context_api,
+        "agent_protocol": s.feature_agent_protocol,
+        "agent_oauth": s.feature_agent_protocol and s.feature_agent_oauth,
+        "agent_oauth_desktop": s.feature_agent_protocol and s.feature_agent_oauth and s.feature_agent_oauth_desktop,
         "workbench": s.workbench_enabled,
     }
 
@@ -115,10 +119,14 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     off = disabled_services(s)
     catalog: dict[str, dict[str, str]] = {}
 
+    from app import usage
+
     def mount(name: str, router: APIRouter, *, authed: bool = True, listed: bool = True, extra: list | None = None) -> None:
         if name in off:
             return
         deps = ([Depends(resolve_member)] if authed else []) + (extra or [])
+        if authed and name in usage.AI_SERVICES:
+            deps.append(Depends(usage.ai_request_cap))      # a person's daily AI requests (plan 36)
         app.include_router(router, prefix=f"/api/{name}", dependencies=deps)
         if listed:
             catalog.setdefault(name, {"prefix": f"/api/{name}", "health": f"/api/{name}/health"})
@@ -215,13 +223,29 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import keys as key_routes
 
     mount("keys", key_routes.router)
+    from app.agents import runtime as agent_runtime
     from app.api.routers import context as context_routes
 
-    mount("context", context_routes.router, listed=False)
+    # Every request through these reads its agent afresh and is held to the agent's bounds (plan 34).
+    agent_bounds = [Depends(agent_runtime.bind)]
+    mount("context", context_routes.router, listed=False, extra=agent_bounds)
     if s.feature_mcp:  # a person's own AI client: search and fetch under that person's access (plan 23 pile 3)
         from app.api.routers import mcp as mcp_routes
 
-        mount("mcp", mcp_routes.router, listed=False)
+        mount("mcp", mcp_routes.router, listed=False, extra=agent_bounds)
+    # The agent protocol (plan 34): agents propose, people approve.
+    from app.api.routers import agent_review, agent_runtime as agent_runtime_routes
+
+    isolated = [Depends(agent_runtime.require_isolated)]      # plan 35 A1: never on a login that ignores RLS
+    mount("agent", agent_runtime_routes.router, listed=False, extra=agent_bounds + isolated)
+    mount("agents", agent_review.agents_router, extra=isolated)
+    mount("approvals", agent_review.approvals_router, extra=isolated)
+    # OAuth for agents (plan 35 C5, R3): token exchange, introspection, revocation, discovery. A client authenticates itself.
+    from app.api.routers import agent_oauth
+
+    mount("oauth", agent_oauth.router, authed=False, listed=False, extra=isolated)
+    if "oauth" not in off:
+        app.include_router(agent_oauth.well_known, prefix="/.well-known")
     from app.auth import public_firm
 
     # The link names its firm; it is looked up first, so the handlers read that firm's rows only.

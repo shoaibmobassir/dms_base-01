@@ -210,7 +210,7 @@ export function MattersPage() {
                   sortKey: "title",
                   render: (m) => (
                     <div>
-                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_number || m.matter_code}</div>
+                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_number || ""}</div>
                       <div className="text-foreground">{m.title}</div>
                       {/* On a phone the other columns are hidden: client and status ride under the title. */}
                       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground md:hidden">

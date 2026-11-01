@@ -220,7 +220,7 @@ def document_detail_enriched(
     params = {"doc_id": doc_id, "member_id": member_id, "lean": lean}
     sql = f"""
         SELECT d.document_id, d.matter_id, d.matter_code, d.client_id, d.title,
-               d.document_type, d.author_name, d.doc_date, d.status, d.version,
+               d.document_type, d.author_name, d.doc_date, d.status, d.version, d.origin,
                d.parent_document_id, d.version_group, d.current_version_id,
                d.source_uri, d.doc_number, d.profile,
                CASE WHEN %(lean)s THEN NULL ELSE d.body END AS body

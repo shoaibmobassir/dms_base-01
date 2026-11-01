@@ -88,7 +88,7 @@ function ArgumentDetail({ a }: { a: ArgumentItem }) {
 
       <div>
         <SectionLabel>Matter</SectionLabel>
-        <MatterLink id={a.matter_id} code={a.matter_code} name={a.matter_title} />
+        <MatterLink id={a.matter_id} code={a.matter_number || a.matter_code} name={a.matter_title} />
       </div>
 
       <div data-testid="argument-documents">
@@ -113,7 +113,7 @@ function ArgumentDetail({ a }: { a: ArgumentItem }) {
       {a.kind === "disputes" && <ArgumentActions a={a} />}
 
       <Link
-        to={`/ask?q=${encodeURIComponent(`What did we argue on ${a.issue}?`)}&scope=${encodeURIComponent(a.matter_code)}&scopeType=matter`}
+        to={`/ask?q=${encodeURIComponent(`What did we argue on ${a.issue}?`)}&scope=${encodeURIComponent(a.matter_number || a.matter_code)}&scopeType=matter`}
         className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium hover:bg-secondary"
       >
         <Icon name="manage_search" style={{ fontSize: 16 }} /> Ask the Firm about this argument
@@ -210,6 +210,7 @@ export function ArgumentsPage() {
   const args = useArguments({ q, kind: kind || undefined, page });
   const counts = args.data?.kinds ?? {};
   const all = Object.values(counts).reduce((n, c) => n + (c ?? 0), 0);
+  const shownKinds = KINDS.filter((k) => !k.value || (counts[k.value] ?? 0) > 0 || kind === k.value);
 
   useEffect(() => setPage(0), [q, kind]);
 
@@ -224,8 +225,9 @@ export function ArgumentsPage() {
       />
       <div className="space-y-3">
         <SearchField value={query} onChange={setQuery} placeholder="Search issues, arguments or forums…" testId="arguments-search" />
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kind">
-          {KINDS.map((k) => (
+        {/* Only the kinds this firm holds: a firm without PCIJ or Security Council records sees no such filter. */}
+        {shownKinds.length > 2 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kind">
+          {shownKinds.map((k) => (
             <button
               key={k.value || "all"}
               type="button"
@@ -242,7 +244,7 @@ export function ArgumentsPage() {
               <span className="ml-1 tabular-nums opacity-70">{k.value ? counts[k.value] ?? 0 : all}</span>
             </button>
           ))}
-        </div>
+        </div>}
       </div>
       <QueryState
         query={args}
@@ -270,7 +272,7 @@ export function ArgumentsPage() {
                       >
                         <div className={cn("line-clamp-2 text-[14px] first-letter:uppercase", on ? "text-wine" : "text-foreground")}>{a.issue}</div>
                         <div className="mt-1 truncate text-xs text-muted-foreground">
-                          {[a.kind ? KIND_LABEL[a.kind] : null, a.court, a.matter_code].filter(Boolean).join(" · ")}
+                          {[a.kind ? KIND_LABEL[a.kind] : null, a.court, a.matter_number || a.matter_code].filter(Boolean).join(" · ")}
                         </div>
                       </button>
                     );

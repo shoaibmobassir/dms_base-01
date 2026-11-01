@@ -72,7 +72,7 @@ def _matter_rows(conn, ids: list[str], member_id: str | None) -> dict[str, dict]
     rows = _fetch(
         conn,
         f"""
-        SELECT m.matter_id, m.matter_code, m.title, cl.name AS client_name, m.practice_area, m.status,
+        SELECT m.matter_id, m.matter_code, m.matter_number, m.title, cl.name AS client_name, m.practice_area, m.status,
                m.opened_date, m.closed_date,
                (SELECT count(*) FROM documents d WHERE d.matter_id = m.matter_id AND {DOC_SQL}) AS document_count,
                (SELECT mb.name FROM matter_members mm JOIN members mb USING (member_id)
@@ -213,7 +213,7 @@ def build_panel(
         if matter and all(m["matter_id"] != matter["matter_id"] for m in row["on_matters"]):
             row["on_matters"].append(matter)
 
-    codes = {m["matter_id"]: m["matter_code"] for m in matters}
+    codes = {m["matter_id"]: (str(m.get("matter_number") or "").strip() or m["matter_code"]) for m in matters}
     position = {m["matter_id"]: i for i, m in enumerate(matters[:3])}
     for t in _teams(conn, list(position)):
         role_on = t.get("role_on_matter") or "Team"
@@ -230,7 +230,7 @@ def build_panel(
                None)
         for m in e.get("matters") or []:
             if m["matter_id"] in visible:
-                person(e, -1 if people_first else 7, f"{m.get('role_on_matter') or 'Team'} on {m['matter_code']}",
+                person(e, -1 if people_first else 7, f"{m.get('role_on_matter') or 'Team'} on {str(m.get('matter_number') or '').strip() or m.get('matter_code')}",
                        {k: m.get(k) for k in ("matter_id", "matter_code", "role_on_matter")})
     ranked = sorted(people.values(), key=lambda p: (p["rank"], -len(p["on_matters"]), p["member_id"]))[:MAX_PEOPLE]
     for p in ranked:

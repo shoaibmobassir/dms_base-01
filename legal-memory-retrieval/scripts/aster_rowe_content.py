@@ -420,19 +420,64 @@ def _partners_and_fee() -> tuple[list[str], list[str]]:
     return partners, fee
 
 
+# Where each kind of matter is decided, and in what money (plan 36): a court claim is in a court, an arbitration has a
+# seat and rules, an inquiry has a regulator of that country. Rows: (governing law, currency, forum, rules, regulator).
+_VENUES: dict[str, tuple[tuple[str, str, str, str, str], ...]] = {
+    "court_claim": (("India", "INR", "Bombay High Court (Commercial Division)", "", "SEBI"),
+                    ("England and Wales", "GBP", "High Court of Justice, Business and Property Courts (Commercial Court)", "", "FCA"),
+                    ("Singapore", "SGD", "Singapore International Commercial Court", "", "MAS"),
+                    ("India", "INR", "Delhi High Court (Commercial Division)", "", "CCI")),
+    "commercial_arbitration": (("Singapore", "USD", "SIAC (seat: Singapore)", "SIAC Rules 2025", "MAS"),
+                               ("England and Wales", "USD", "LCIA (seat: London)", "LCIA Rules 2020", "FCA"),
+                               ("Switzerland", "EUR", "ICC (seat: Geneva)", "ICC Rules 2021", "FINMA"),
+                               ("India", "INR", "MCIA (seat: Mumbai)", "MCIA Rules 2024", "SEBI")),
+    "insolvency": (("India", "INR", "NCLT Mumbai Bench", "", "IBBI"),
+                   ("England and Wales", "GBP", "High Court of Justice (Insolvency and Companies List)", "", "FCA"),
+                   ("Singapore", "SGD", "General Division of the High Court of Singapore", "", "MAS"),
+                   ("India", "INR", "NCLT Bengaluru Bench", "", "IBBI")),
+    "employment": (("England and Wales", "GBP", "Employment Tribunal (London Central)", "", "ACAS"),
+                   ("India", "INR", "Labour Court, Pune", "", "Ministry of Labour and Employment"),
+                   ("Singapore", "SGD", "Employment Claims Tribunals", "", "Ministry of Manpower")),
+    "regulatory_inquiry": (("India", "INR", "", "", "SEBI"), ("England and Wales", "GBP", "", "", "FCA"),
+                           ("Singapore", "SGD", "", "", "MAS"), ("India", "INR", "", "", "CCI")),
+    "fund_formation": (("India", "INR", "SIAC (seat: Singapore)", "SIAC Rules 2025", "SEBI"),
+                       ("India", "INR", "MCIA (seat: Mumbai)", "MCIA Rules 2024", "SEBI")),
+    "sanctions_advice": (("England and Wales", "USD", "", "", "OFSI"), ("New York", "USD", "", "", "OFAC"),
+                         ("Singapore", "USD", "", "", "MAS"), ("Switzerland", "EUR", "", "", "SECO")),
+}
+# Transactions and advisory work: disputes under them go to arbitration.
+_DEFAULT_VENUES = (("India", "INR", "SIAC (seat: Singapore)", "SIAC Rules 2025", "SEBI"),
+                   ("England and Wales", "USD", "LCIA (seat: London)", "LCIA Rules 2020", "FCA"),
+                   ("Singapore", "SGD", "SIAC (seat: Singapore)", "SIAC Rules 2025", "MAS"),
+                   ("New York", "USD", "ICC (seat: New York)", "ICC Rules 2021", "SEC"))
+# The headline figure for each kind of matter in US-dollar terms (low, high); converted to the matter's currency.
+_SIZE = {"financing": (18e6, 85e6), "fund_formation": (60e6, 300e6), "commercial_arbitration": (9e6, 140e6),
+         "court_claim": (1.6e6, 28e6), "regulatory_inquiry": (0.8e6, 14e6), "employment": (0.25e6, 1.4e6),
+         "acquisition": (45e6, 420e6), "joint_venture": (12e6, 160e6), "sanctions_advice": (3e6, 65e6),
+         "insolvency": (2.5e6, 45e6), "ip_licence": (1.5e6, 30e6), "internal_investigation": (1e6, 20e6)}
+_PER_USD = {"USD": 1, "INR": 84, "GBP": 0.79, "EUR": 0.92, "SGD": 1.34, "CHF": 0.88}
+
+
+def _money(amount: float, currency: str) -> str:
+    """A figure as a lawyer writes it: rounded to a believable step, grouped, with its currency first."""
+    step = 100_000 if amount >= 10_000_000 else 10_000 if amount >= 1_000_000 else 1_000
+    return f"{currency} {int(round(amount / step) * step):,}"
+
+
 def _params_for(archetype: str, i: int, rng) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Return (final_params, draft_params) with one deliberate draft/final divergence."""
+    """Return (final_params, draft_params) with one deliberate draft/final divergence. Every value fits the kind of
+    matter: its forum, rules, regulator, currency and size."""
     arch = ARCHETYPES[archetype]
     cp = COUNTERPARTIES[i % len(COUNTERPARTIES)]
-    currency = CURRENCIES[i % len(CURRENCIES)]
-    law = LAWS[i % len(LAWS)]
-    forum = FORUMS[i % len(FORUMS)]
-    regulator = REGULATORS[i % len(REGULATORS)]
-    amount = 1_000_000 + (i * 37_000) % 90_000_000
+    venues = _VENUES.get(archetype, _DEFAULT_VENUES)
+    law, currency, forum, rules, regulator = venues[i % len(venues)]
+    low, high = _SIZE[archetype]
+    amount = (low + (high - low) * (((i * 7919) % 1000) / 1000)) * _PER_USD[currency]
     pct = 20 + (i * 3) % 60
     draft_pct = max(10, pct - 15)
     date_close = f"2026-{(1 + i % 12):02d}-{(10 + i % 18):02d}"
     date_file = f"2025-{(1 + (i + 3) % 12):02d}-{(5 + i % 20):02d}"
+    seat = forum.split("(seat: ")[-1].rstrip(")") if "seat:" in forum else forum
 
     base: dict[str, Any] = {
         "counterparty": cp,
@@ -440,30 +485,32 @@ def _params_for(archetype: str, i: int, rng) -> tuple[dict[str, Any], dict[str, 
         "governing_law": law,
         "forum": forum,
         "regulator": regulator,
-        "consideration": f"{amount} {currency}",
-        "claim_amount": str(amount),
+        "consideration": _money(amount, currency),
+        "claim_amount": _money(amount, currency),
+        "claim_digits": str(int(round(amount, -4))),
         "indemnity_cap_pct": f"{pct}%",
         "closing_date": date_close,
         "clause_no": f"7.{2 + (i % 5)}",
-        "fund_category": "Category II",
+        "fund_category": "Category II AIF",
         "first_close": f"Q{(1 + i % 4)} 2027",
-        "target_size": f"{amount * 3} {currency}",
-        "seat": forum,
-        "rules": ("SIAC Rules 2016" if "SIAC" in forum else "LCIA Rules"),
+        "target_size": _money(amount, currency),
+        "seat": seat,
+        "rules": rules or "LCIA Rules 2020",
         "hearing_date": f"2026-{(6 + i % 6):02d}-15",
-        "cause_of_action": ("breach of contract" if i % 2 else "negligence"),
+        "cause_of_action": ("breach of contract" if i % 2 else "fraudulent misrepresentation"),
         "filing_date": date_file,
-        "reference_no": f"REG-{2025 + (i % 2)}-{1000 + i}",
+        "reference_no": f"{regulator}/{2025 + (i % 2)}/{1000 + i}",
         "response_deadline": date_close,
-        "exposure": f"{amount // 2} {currency}",
-        "employee_role": ("VP Engineering" if i % 2 else "Head of Sales"),
+        "exposure": _money(amount, currency),
+        "employee_role": ("Chief Technology Officer" if i % 2 else "Head of Sales, APAC"),
         "notice_months": str(3 + i % 6),
-        "settlement_band": f"{amount // 20}–{amount // 10} {currency}",
-        "earnout": f"{10 + i % 20}% over 24 months",
+        "settlement_band": f"{_money(amount * 0.35, currency)} to {_money(amount * 0.6, currency)}",
+        "earnout": f"up to {10 + i % 20}% of the consideration over 24 months",
         "jv_share_pct": f"{40 + i % 20}%",
-        "capital_commit": f"{amount} {currency}",
+        "capital_commit": _money(amount, currency),
         "deadlock_forum": forum,
-        "regime": ("OFAC SDN" if i % 2 else "UK sanctions"),
+        "regime": {"OFSI": "UK sanctions (Russia Regulations 2019)", "OFAC": "OFAC SDN and sectoral sanctions",
+                   "MAS": "MAS sanctions regulations", "SECO": "Swiss Ordinance on measures re Ukraine"}.get(regulator, "EU sanctions"),
         "licence_needed": ("yes — specific licence" if i % 3 else "no — general licence sufficient"),
         "opinion_date": date_file,
         "petition_date": date_file,
@@ -471,25 +518,25 @@ def _params_for(archetype: str, i: int, rng) -> tuple[dict[str, Any], dict[str, 
         "royalty_pct": f"{2 + i % 8}%",
         "territory": ("India and ASEAN" if i % 2 else "worldwide excluding China"),
         "term_years": str(5 + i % 10),
-        "field_of_use": ("commercial software" if i % 2 else "medical devices"),
-        "allegation": ("procurement irregularity" if i % 2 else "trading-desk conflict"),
+        "field_of_use": ("enterprise software" if i % 2 else "medical devices"),
+        "allegation": ("procurement irregularity" if i % 2 else "trading-desk conflict of interest"),
         "scope_start": date_file,
         "interview_count": str(8 + i % 12),
-        "privilege_holder": "General Counsel",
+        "privilege_holder": "the Audit Committee",
         "status_note": "privilege review ongoing",
     }
     draft = dict(base)
     for key in arch.get("draft_vs_final") or ():
-        if key.endswith("_pct") or key == "jv_share_pct" or key == "royalty_pct":
-            draft[key] = f"{draft_pct}%" if "%" in str(base[key]) else str(draft_pct)
-        elif key == "claim_amount" or key == "exposure" or key == "target_size":
-            draft[key] = f"{amount // 2} {currency}" if " " in str(base[key]) else str(amount // 2)
+        if key.endswith("_pct"):
+            draft[key] = f"{draft_pct}%"
+        elif key in ("claim_amount", "exposure", "target_size"):
+            draft[key] = _money(amount * 0.5, currency)
         elif key == "licence_needed":
             draft[key] = "under review"
         elif key == "interview_count":
             draft[key] = str(max(3, int(base[key]) - 4))
         elif key == "settlement_band":
-            draft[key] = f"{amount // 40}–{amount // 20} {currency}"
+            draft[key] = f"{_money(amount * 0.2, currency)} to {_money(amount * 0.35, currency)}"
         else:
             draft[key] = f"DRAFT-{base[key]}"
     return base, draft
@@ -648,7 +695,7 @@ def build_matters(seed: int = 42) -> list[MatterSpec]:
             team = ["noah.park", "felix.brandt", "wei.chen"]
 
         params, draft_params = _params_for(arch_key, i, rng)
-        claim = params.get("claim_amount")
+        claim = params.get("claim_digits")
         currency = params.get("currency", "USD")
         opposing = params.get("counterparty")
         forum = params.get("forum") or params.get("seat")

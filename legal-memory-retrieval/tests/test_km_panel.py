@@ -22,7 +22,7 @@ def _one(sql: str, params: tuple = ()):
 def led_matter(seeded):
     row = _one(
         """
-        SELECT m.matter_id, m.matter_code, mb.member_id AS lead_id, mb.name AS lead_name
+        SELECT m.matter_id, m.matter_code, m.matter_number, mb.member_id AS lead_id, mb.name AS lead_name
         FROM matters m JOIN permissions p USING (matter_id)
         JOIN matter_members mm ON mm.matter_id = m.matter_id AND mm.role_on_matter = 'Lead'
         JOIN members mb ON mb.member_id = mm.member_id
@@ -51,7 +51,8 @@ def test_scoped_answer_lists_the_matter_first_and_its_lead_first(led_matter, no_
     assert panel["matters"][0]["relation"] == "asked"
     lead = panel["people"][0]
     assert lead["member_id"] == led_matter["lead_id"]
-    assert f"Lead on {led_matter['matter_code']}" in lead["why"]
+    # The firm's own number is shown wherever it exists (plan 27 round 5), else the code.
+    assert f"Lead on {led_matter['matter_number'] or led_matter['matter_code']}" in lead["why"]
     assert panel["documents"], "a matter overview must still list the matter's documents"
 
 

@@ -60,7 +60,9 @@ def test_a_bearer_token_that_is_not_a_key_is_ignored_not_trusted(client, monkeyp
 
 # ── firms must stay apart in production ──────────────────────────────────────
 
-def _boot(monkeypatch, *, auth: bool, app_url: str, auth_url: str, firms: int, env: str = "production"):
+def _boot(monkeypatch, *, auth: bool, app_url: str, auth_url: str, firms: int, env: str = "production", bypass: bool | None = None):
+    """The startup check (plan 29 W1) looks at the request login itself: with no isolation logins the request path runs
+    as the owner (bypass), with both it runs as precentis_app (bound)."""
     import app.api.main as main
     import app.db.connection as connection
 
@@ -74,9 +76,11 @@ def _boot(monkeypatch, *, auth: bool, app_url: str, auth_url: str, firms: int, e
         def execute(self, *a, **k):
             class R:
                 def fetchone(_self):
-                    return {"n": firms}
+                    return {"n": firms, "rolname": "legal" if unbound else "precentis_app", "bypass": unbound, "owner": unbound}
             return R()
 
+    unbound = bypass if bypass is not None else not (app_url and auth_url)
+    monkeypatch.delenv("ALLOW_SHARED_OWNER_DB", raising=False)
     monkeypatch.setattr(connection, "connect", lambda *a, **k: Conn())
     monkeypatch.setattr(settings, "auth_enabled", auth)
     monkeypatch.setattr(settings, "app_database_url", app_url)
@@ -87,7 +91,7 @@ def _boot(monkeypatch, *, auth: bool, app_url: str, auth_url: str, firms: int, e
 
 def test_a_signed_in_server_with_several_firms_and_no_isolation_logins_refuses_to_start(monkeypatch):
     check = _boot(monkeypatch, auth=True, app_url="", auth_url="", firms=2)
-    with pytest.raises(RuntimeError, match="row-level security is not applied"):
+    with pytest.raises(RuntimeError, match="row-level security does not"):
         check()
     check = _boot(monkeypatch, auth=True, app_url="postgresql://app", auth_url="", firms=2)       # one login is not enough
     with pytest.raises(RuntimeError):
@@ -99,4 +103,4 @@ def test_isolation_logins_one_firm_or_development_sign_in_are_allowed(monkeypatc
     _boot(monkeypatch, auth=True, app_url="", auth_url="", firms=1)()
     with caplog.at_level("ERROR"):
         _boot(monkeypatch, auth=False, app_url="", auth_url="", firms=3, env="development")()   # development: said, not refused
-    assert "row-level security is not applied" in caplog.text
+    assert "row-level security does not" in caplog.text

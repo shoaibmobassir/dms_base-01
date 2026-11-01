@@ -37,16 +37,17 @@ test("open a matter, staff it and add to its timeline", async ({ browser, reques
     await page.getByTestId("new-matter-title").fill(title);
     await page.getByTestId("new-matter-client").click();
     await page.getByTestId("new-matter-client-option").first().click();
-    await page.getByTestId("new-matter-practice").fill("Corporate");
+    await (async () => { const el = page.getByTestId("new-matter-practice"); if ((await el.evaluate((e) => e.tagName)) === "SELECT") { await el.selectOption({ label: "Corporate" }).catch(async () => el.selectOption({ index: 1 })); } else { await el.fill("Corporate"); } })();
     await page.getByTestId("new-matter-submit").click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     const matterId = decodeURIComponent(page.url().split("/matters/")[1]);
 
     // Staff it.
     await page.getByTestId("matter-tab-people").click();
+    await page.getByTestId("team-add-open").click();
     await page.getByTestId("team-add-person").click();
     await page.locator(`[data-option-id="${associate}"]`).click();
-    await page.getByTestId("team-add").click();
+    await page.getByTestId("team-member-save").click();
     await expect(page.getByTestId("team-row")).toHaveCount(2);
 
     // Timeline entry.

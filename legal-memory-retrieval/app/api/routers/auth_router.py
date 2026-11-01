@@ -6,6 +6,8 @@ for a signed-in person resolve the caller themselves.
 """
 from __future__ import annotations
 
+import secrets
+
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -104,6 +106,34 @@ def auth_config(firm: str | None = Query(default=None, max_length=41), email: st
     }
 
 
+@router.get("/dev-directory")
+def dev_directory(request: Request, firm: str | None = Query(default=None, max_length=41)) -> dict:
+    """Members the local persona switcher can offer before anyone is signed in.
+
+    Sign-in is off in development, and the directory otherwise requires a named member. This list is only
+    the names and roles, only on this machine, and only while sign-in is off.
+    """
+    if settings.auth_enabled:
+        raise HTTPException(status_code=404, detail="Not found")
+    host = request.client.host if request.client else ""
+    if host not in {"127.0.0.1", "::1", "localhost", "testclient"} and not settings.dev_auth_any_host:
+        raise HTTPException(status_code=401, detail="Sign-in is disabled on this server; it only accepts local requests")
+    firm_id = public_firm.firm_for_sign_in(None, firm) or settings.default_firm_id
+    with use_firm(firm_id):
+        with connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT member_id, name, role, practice_areas, specializations,
+                       office, joined_year, is_lawyer
+                FROM members
+                WHERE active AND NOT coalesce(is_service, false)
+                  AND coalesce(email, '') NOT ILIKE 'test.%%'
+                ORDER BY is_lawyer DESC, role, name
+                """
+            ).fetchall()
+    return {"items": list(rows)}
+
+
 @router.get("/login")
 def login(next: str | None = Query(default=None), firm: str | None = Query(default=None, max_length=41),
           email: str | None = Query(default=None, max_length=254)) -> RedirectResponse:
@@ -115,21 +145,34 @@ def login(next: str | None = Query(default=None), firm: str | None = Query(defau
         raise HTTPException(status_code=404, detail="No organization signs in with that email address")
     if oidc.config_for(firm_id) is None:
         raise HTTPException(status_code=404, detail="Firm sign-in is not configured")
-    return RedirectResponse(oidc.begin_login(next, firm_id=firm_id, login_hint=email), status_code=302)
+    # Tie the sign-in to this browser (plan 35 F13, login CSRF): only the browser holding this cookie can finish it.
+    binding = secrets.token_urlsafe(32)
+    response = RedirectResponse(oidc.begin_login(next, firm_id=firm_id, login_hint=email, binding=binding), status_code=302)
+    response.set_cookie(oidc.LOGIN_COOKIE, binding, max_age=int(oidc.LOGIN_TTL.total_seconds()), httponly=True,
+                        secure=settings.cookies_secure, samesite="lax", path="/api/auth")
+    return response
 
 
 @router.get("/callback")
 def callback(request: Request, code: str | None = None, state: str | None = None, error: str | None = None):
+    door = oidc.door_request(state)
+    if door is not None:
+        # A sign-in through the desktop-client door (plan 35 F1): never a Precentis session, never a new person.
+        from app.agents import oauth_door
+        from app.api.routers.agent_oauth import _page
+
+        return _page(oauth_door.callback(None if error else code, state, door, dict(request.cookies)))
     if error or not code or not state:
         audit.record("auth.sign_in", member_id=None, outcome="denied", detail={"reason": error or "missing code/state"})
         return RedirectResponse("/ui/?signin=failed", status_code=302)
     try:
-        who = oidc.complete_login(code, state)
+        who = oidc.complete_login(code, state, request.cookies.get(oidc.LOGIN_COOKIE))
     except oidc.OIDCError as exc:
         log.warning("sign-in failed: %s", exc)
         audit.record("auth.sign_in", member_id=None, outcome="denied", detail={"reason": str(exc)})
         return RedirectResponse("/ui/?signin=failed", status_code=302)
     response = RedirectResponse(who.next_path, status_code=302)
+    response.delete_cookie(oidc.LOGIN_COOKIE, path="/api/auth")
     sessions.create(response, who.member_id, subject=who.subject, ip=current_client_ip() or None,
                     user_agent=request.headers.get("user-agent"), amr="sso")
     with use_firm(who.firm_id):

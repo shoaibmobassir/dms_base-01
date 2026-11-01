@@ -86,6 +86,12 @@ def clean_core(conn, changes: dict[str, Any], before: dict[str, Any] | None = No
             out[key] = clean_status(conn, value, before.get("status"))
         elif key == "doc_date":
             out[key] = clean_date(value, "Document date")
+        elif key == "origin":
+            from app.agents.origin import ORIGINS
+
+            if value not in (None, "", *ORIGINS):
+                raise FirmError(422, "Where it came from is one of: " + ", ".join(ORIGINS))
+            out[key] = value or None
         elif key == "author_name":
             text = " ".join(str(value or "").split())
             if len(text) > 200:
@@ -139,13 +145,14 @@ def starting_values(conn, kind: str, container_id: str | None, folder_path: str 
         "status": said.get("status") or DEFAULT_STATUS,
         "doc_date": said.get("doc_date"),
         "author_name": said.get("author_name"),
+        "origin": said.get("origin"),
         "profile": {**folder["profile"], **(said.get("profile") or {})},
     }
 
 
 def _row(conn, document_id: str) -> dict:
     row = one(conn, """SELECT document_id, doc_number, matter_id, title, document_type, status, doc_date, author_name, profile,
-                              archived_at, home_kind FROM documents WHERE document_id = %s""", (document_id,))
+                              archived_at, home_kind, origin FROM documents WHERE document_id = %s""", (document_id,))
     if row is None:
         raise FirmError(404, "Document not found or access denied")
     return row
@@ -156,6 +163,7 @@ def _view(conn, row: dict) -> dict:
         "document_id": row["document_id"], "doc_number": row["doc_number"], "title": row["title"],
         "document_type": row["document_type"], "status": row["status"],
         "doc_date": row["doc_date"].isoformat() if row["doc_date"] else None, "author_name": row["author_name"],
+        "origin": row.get("origin"),
         "profile": row["profile"] or {}, "profile_sections": profile_fields.sections(conn, "document", row["profile"]),
     }
 

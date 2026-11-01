@@ -11,6 +11,8 @@ import { initials, useApp } from "@/context/AppContext";
 import { cn } from "@/lib/utils";
 import { SecuritySection } from "@/components/settings/SecuritySection";
 import { MyAccess } from "@/components/settings/MyAccess";
+import { MyUsage } from "@/components/settings/MyUsage";
+import { ConnectAiTools } from "@/components/settings/ConnectAiTools";
 
 export function SettingsPage() {
   // Deep links such as /settings#teams (the old /teams route redirects here).
@@ -29,12 +31,12 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-10">
-      <PageHeader compact title="Settings" subtitle="Your profile and what you may do, how you sign in, your keys and mailboxes, and how you see the app." />
+      <PageHeader compact title="Settings" subtitle="Your profile and what you may do, how you sign in, your keys and AI tools, and how you see the app." />
 
       {/* A long page: an index to jump to each part. */}
       <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-4 text-sm" data-testid="settings-index">
         {[["profile", "Profile"], ["access", "What you may do"], ["security", "Password and authenticator"], ["sessions", "Where you are signed in"],
-          ["keys", "Keys"], ["appearance", "Appearance"], ["firm", "Firm"], ["teams", "Teams"]].map(([id, label]) => (
+          ["keys", "Keys"], ["ai-tools", "AI tools"], ["appearance", "Appearance"], ["firm", "Firm"], ["teams", "Teams"]].map(([id, label]) => (
           <a key={id} href={`#${id}`} className="text-wine hover:underline"
             onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{label}</a>
         ))}
@@ -81,7 +83,11 @@ export function SettingsPage() {
 
       <MyAccess />
 
+      <MyUsage />
+
       <SecuritySection />
+
+      <ConnectAiTools />
 
       <section className="max-w-2xl" id="appearance">
         <SectionLabel>Appearance</SectionLabel>

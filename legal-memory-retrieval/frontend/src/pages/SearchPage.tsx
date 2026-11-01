@@ -49,6 +49,8 @@ export function SearchPage() {
   } as const;
   const loading = KINDS.some((k) => results[k.kind].isPending && q.length >= 2);
   const total = KINDS.reduce((n, k) => n + (results[k.kind].data?.length ?? 0), 0);
+  // A group that filled its page may hold more: then "All" is a floor too, not a count (27d).
+  const totalCapped = KINDS.some((k) => (results[k.kind].data?.length ?? 0) >= LIMIT);
 
   const set = (patch: { q?: string; kind?: Tab }) =>
     setParams((prev) => {
@@ -94,7 +96,7 @@ export function SearchPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
           <div className="-mb-px flex gap-1 max-sm:w-full max-sm:overflow-x-auto max-sm:[&>*]:shrink-0 sm:flex-wrap" role="tablist" aria-label="Kind of result">
             <TabButton active={tab === "all"} onClick={() => set({ kind: "all" })} testId="search-tab-all">
-              All {!loading && <Count n={total} capped={false} />}
+              All {!loading && <Count n={total} capped={totalCapped} />}
             </TabButton>
             {KINDS.map((k) => (
               <TabButton key={k.kind} active={tab === k.kind} onClick={() => set({ kind: k.kind })} testId={`search-tab-${k.kind}`}>
@@ -212,7 +214,7 @@ function ResultList({ rows, onOpen }: { rows: SearchResult[]; onOpen: (to: strin
               <Icon name={k.icon} className="mt-0.5 shrink-0 text-muted-foreground" style={{ fontSize: 19 }} />
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-baseline gap-2">
-                  <Link to={to} onClick={(e) => e.stopPropagation()} className="truncate font-medium text-foreground hover:text-wine hover:underline">
+                  <Link to={to} onClick={(e) => e.stopPropagation()} title={r.title} className="truncate font-medium text-foreground hover:text-wine hover:underline">
                     {r.title}
                   </Link>
                   {r.kind === "document" && r.code && <span className="shrink-0 font-mono-id text-xs text-muted-foreground">No. {r.code}</span>}

@@ -29,13 +29,15 @@ from app.db.connection import connect
 
 router = APIRouter(tags=["mcp"])
 
-PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
+PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05", "2025-11-25")   # the first is the answer to a version we do not know
+TASKS_FROM = "2025-11-25"   # proposals as tasks (plan 35 C4)
 SERVER = {"name": "precentis-documents", "version": "2.0.0"}
 MAX_TEXT = 60_000          # characters of a document returned by one fetch; the rest is fetched by offset
 _MATTER_ARG = {"type": "string", "description": "A matter's number or id (optional): only that matter."}
 AGENT_TOOLS: list[dict[str, Any]] = [
     {
         "name": "search_context",
+        "annotations": {"title": "Search the firm's context", "readOnlyHint": True, "openWorldHint": False},
         "description": ("Find the firm's documents that bear on a question, with the evidence and the reasons to trust or doubt it. Write the request in "
                         "plain words: \"final share purchase agreements for Northbridge from 2023\" is read as filters (type, status, client, year) plus "
                         "what is left to search for. Each item says: its source and version, its authority (executed, final, draft, superseded, "
@@ -49,6 +51,7 @@ AGENT_TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "get_item",
+        "annotations": {"title": "Read one item", "readOnlyHint": True, "openWorldHint": False},
         "description": "One item's card (source, version, authority, why you may use it). Pass text=true to read its text in parts.",
         "inputSchema": {"type": "object", "properties": {
             "item": {"type": "string", "description": "The item's id or document number."},
@@ -57,17 +60,20 @@ AGENT_TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "explain_access",
+        "annotations": {"title": "Why I may use an item", "readOnlyHint": True, "openWorldHint": False},
         "description": "Why the signed-in person may use an item, what its authority means, and what to be careful of. An item they cannot open is reported as not found.",
         "inputSchema": {"type": "object", "properties": {"item": {"type": "string", "description": "The item's id or document number."}}, "required": ["item"]},
     },
     {
         "name": "list_matters",
+        "annotations": {"title": "Matters I can open", "readOnlyHint": True, "openWorldHint": False},
         "description": "The matters the signed-in person can open. Filters can be typed: status:open client:acme practice:disputes.",
         "inputSchema": {"type": "object", "properties": {
             "query": {"type": "string"}, "status": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50}}},
     },
     {
         "name": "get_matter_summary",
+        "annotations": {"title": "A matter's record", "readOnlyHint": True, "openWorldHint": False},
         "description": "A matter's record: parties, court, issues, team, open deadlines, and its documents counted by authority.",
         "inputSchema": {"type": "object", "properties": {"matter": {"type": "string", "description": "A matter's number or id."}}, "required": ["matter"]},
     },
@@ -75,6 +81,7 @@ AGENT_TOOLS: list[dict[str, Any]] = [
 TOOLS: list[dict[str, Any]] = AGENT_TOOLS + [
     {
         "name": "search",
+        "annotations": {"title": "Search documents", "readOnlyHint": True, "openWorldHint": False},
         "description": ("Search the firm's documents that the signed-in person may read. Words are matched in titles and text. "
                         "Filters can be typed in the query: type:agreement, status:final, author:rao, before:2026-01-01, after:2025-06-30, "
                         "a document number such as 85423, or a quoted \"exact phrase\". Returns document numbers, titles, matters and dates."),
@@ -90,6 +97,7 @@ TOOLS: list[dict[str, Any]] = AGENT_TOOLS + [
     },
     {
         "name": "fetch",
+        "annotations": {"title": "Read a document", "readOnlyHint": True, "openWorldHint": False},
         "description": ("Read the text of one document by its number (for example 85423, or 85423.2 for a version's document) or its id. "
                         "Long documents come in parts: pass the offset the previous part gave."),
         "inputSchema": {
@@ -236,7 +244,36 @@ def _agent_tool(member_id: str | None, name: str, args: dict, key_id: str | None
             raise _ToolError(exc.detail) from exc
 
 
+def _protocol_call(agent, name: str, args: dict) -> dict[str, Any]:
+    from app.agents import AgentError, mcp_tools
+
+    try:
+        with connect() as conn:
+            done = mcp_tools.call(conn, agent, name, args)
+    except AgentError as exc:
+        return {"content": [{"type": "text", "text": exc.message}], "structuredContent": {"error": exc.body()}, "isError": True}
+    except (ValueError, TypeError) as exc:
+        return {"content": [{"type": "text", "text": str(exc) or "That could not be done."}], "isError": True}
+    from fastapi.encoders import jsonable_encoder
+
+    return {"content": [{"type": "text", "text": done["text"]}], "structuredContent": jsonable_encoder(done["data"]), "isError": False}
+
+
 def _call(member_id: str | None, name: str, args: dict, key_id: str | None = None) -> dict[str, Any]:
+    from app.agents import mcp_tools, runtime as agent_runtime
+
+    agent = agent_runtime.current_agent()
+    if agent is not None:
+        if name in mcp_tools.names(agent):
+            return _protocol_call(agent, name, args)
+        if name in ("search", "fetch"):
+            # Clients built around the two plain names (ChatGPT-style connectors) get them, answered by the bounded agent
+            # tools, so a matter closed to agents or outside the agent's limits stays invisible (plan 36).
+            if name == "search":
+                name, args = "search_context", {"query": args.get("query"), "matter": args.get("matter"), "limit": args.get("limit")}
+            else:
+                name, args = "get_item", {"item": args.get("document") or args.get("id"), "text": True, "offset": args.get("offset")}
+            args = {k: v for k, v in args.items() if v is not None}
     try:
         if name in ("search_context", "get_item", "explain_access", "list_matters", "get_matter_summary"):
             done = _agent_tool(member_id, name, args, key_id)
@@ -252,25 +289,94 @@ def _call(member_id: str | None, name: str, args: dict, key_id: str | None = Non
     return {"content": [{"type": "text", "text": text}], "isError": False}
 
 
-def _answer(message: Any, member_id: str | None, key_id: str | None = None) -> dict | None:
-    """The reply to one JSON-RPC message, or None when it needs none (a notification)."""
+def _tasks_on(version: str | None) -> bool:
+    return bool(version) and version in PROTOCOL_VERSIONS and version >= TASKS_FROM
+
+
+def _task_method(method: str, params: dict) -> dict:
+    from app.agents import mcp_tasks, runtime as agent_runtime
+
+    agent = agent_runtime.current_agent()
+    handler = {"tasks/get": mcp_tasks.get, "tasks/list": mcp_tasks.list_tasks, "tasks/cancel": mcp_tasks.cancel, "tasks/result": mcp_tasks.result}[method]
+    with connect() as conn:
+        return handler(conn, agent, params)
+
+
+def _task_call(name: str, args: dict) -> dict:
+    """A propose_* tool run as a task: the proposal is made (or replayed) and its task returned at once."""
+    from app.agents import AgentError, mcp_tasks, mcp_tools, runtime as agent_runtime
+
+    agent = agent_runtime.current_agent()
+    with connect() as conn:
+        done = mcp_tools.call(conn, agent, name, args)
+        return mcp_tasks.create(conn, done["data"])
+
+
+def _answer(message: Any, member_id: str | None, key_id: str | None = None, version: str | None = None) -> dict | None:
+    """The reply to one JSON-RPC message, or None when it needs none (a notification). ``version`` is the protocol
+    version the client named in the MCP-Protocol-Version header (stateless: nothing is remembered between requests)."""
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
         return {"jsonrpc": "2.0", "id": message.get("id") if isinstance(message, dict) else None, "error": {"code": -32600, "message": "Not a JSON-RPC 2.0 request"}}
     method, params, rid = message["method"], message.get("params") or {}, message.get("id")
     if "id" not in message:
         return None
     if method == "initialize":
+        from app.agents import runtime as agent_runtime
+
         asked = params.get("protocolVersion")
-        result: dict[str, Any] = {"protocolVersion": asked if asked in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0], "capabilities": {"tools": {}}, "serverInfo": SERVER,
+        agreed = asked if asked in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0]
+        capabilities: dict[str, Any] = {"tools": {}}
+        if _tasks_on(agreed) and agent_runtime.current_agent() is not None:
+            capabilities["tasks"] = {"list": {}, "cancel": {}, "requests": {"tools": {"call": {}}}}
+        result: dict[str, Any] = {"protocolVersion": agreed, "capabilities": capabilities, "serverInfo": SERVER,
                                   "instructions": "Use search_context to find what bears on a question; it says why each item is trusted or doubted. Prefer executed or final documents, say when you rely on a draft, and quote document numbers."}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
-        result = {"tools": TOOLS}
+        from app.agents import mcp_tools, runtime as agent_runtime
+
+        agent = agent_runtime.current_agent()
+        # An agent's key: the context tools and the protocol's; not the plain search and fetch, which know nothing of its bounds.
+        tasks_on = _tasks_on(version)
+        context_tools = [{**t, "execution": {"taskSupport": "forbidden"}} for t in AGENT_TOOLS] if tasks_on else AGENT_TOOLS
+        plain = [{**t, "description": t["description"] + " (Answered within this agent's limits.)",
+                  **({"execution": {"taskSupport": "forbidden"}} if tasks_on else {})} for t in TOOLS if t["name"] in ("search", "fetch")]
+        result = {"tools": context_tools + plain + mcp_tools.tool_defs(agent, tasks=tasks_on)} if agent else {"tools": TOOLS}
     elif method == "tools/call":
         if not isinstance(params.get("name"), str) or not isinstance(params.get("arguments") or {}, dict):
             return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": "tools/call needs a tool name and an arguments object"}}
-        result = _call(member_id, params["name"], params.get("arguments") or {}, key_id)
+        from app.agents import AgentError, mcp_tools, runtime as agent_runtime, telemetry
+
+        agent = agent_runtime.current_agent()
+        with telemetry.tool_call(params["name"], version, rid) as sp:
+            if "task" in params and agent is not None and _tasks_on(version):
+                if not mcp_tools.supports_task(agent, params["name"]):
+                    telemetry.fail(sp, "task_not_supported")
+                    return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": f"{params['name']} cannot run as a task"}}
+                try:
+                    result = _task_call(params["name"], params.get("arguments") or {})
+                except AgentError as exc:
+                    result = {"content": [{"type": "text", "text": exc.message}], "structuredContent": {"error": exc.body()}, "isError": True}
+            else:
+                result = _call(member_id, params["name"], params.get("arguments") or {}, key_id)
+            if result.get("isError"):
+                err = (result.get("structuredContent") or {}).get("error") if isinstance(result.get("structuredContent"), dict) else None
+                telemetry.fail(sp, (err or {}).get("code") or "tool_error")
+    elif method in ("tasks/get", "tasks/list", "tasks/cancel", "tasks/result"):
+        from app.agents import mcp_tasks, runtime as agent_runtime
+
+        if agent_runtime.current_agent() is None or not isinstance(params, dict):
+            return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": f"Method not found: {method}"}}
+        try:
+            result = _task_method(method, params)
+        except mcp_tasks.TaskError as exc:
+            error: dict[str, Any] = {"code": exc.code, "message": exc.message}
+            if exc.data is not None:
+                error["data"] = exc.data
+            return {"jsonrpc": "2.0", "id": rid, "error": error}
+        from fastapi.encoders import jsonable_encoder
+
+        result = jsonable_encoder(result)
     else:
         return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": f"Method not found: {method}"}}
     return {"jsonrpc": "2.0", "id": rid, "result": result}
@@ -281,14 +387,15 @@ async def mcp(request: Request, member_id: str | None = Depends(resolve_member))
     from starlette.concurrency import run_in_threadpool
 
     key_id = getattr(request.state, "key_id", None)
+    version = request.headers.get("mcp-protocol-version")
     try:
         message = json.loads(await request.body() or b"null")
     except ValueError:
         return JSONResponse(status_code=400, content={"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "The body is not JSON"}})
     if isinstance(message, list):      # a batch (older protocol versions): each message answered in turn
-        answers = [a for a in [await run_in_threadpool(_answer, m, member_id, key_id) for m in message[:20]] if a is not None]
+        answers = [a for a in [await run_in_threadpool(_answer, m, member_id, key_id, version) for m in message[:20]] if a is not None]
         return JSONResponse(content=answers) if answers else Response(status_code=202)
-    answer = await run_in_threadpool(_answer, message, member_id, key_id)
+    answer = await run_in_threadpool(_answer, message, member_id, key_id, version)
     return JSONResponse(content=answer) if answer is not None else Response(status_code=202)
 
 

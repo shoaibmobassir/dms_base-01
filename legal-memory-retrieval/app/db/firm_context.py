@@ -64,3 +64,13 @@ def for_each_firm(job, *args, **kwargs) -> dict[str, object]:
             except Exception:  # noqa: BLE001
                 logging.getLogger(__name__).exception("%s failed for %s", getattr(job, "__name__", job), firm_id)
     return out
+
+
+def firm_scope(alias: str = "") -> str:
+    """SQL that keeps a query to the firm the connection acts for (``app.firm_id``), in addition to row-level security.
+
+    Defence in depth (plan 29 W1): a login that row-level security does not bind (the owner, in development) would
+    otherwise read every firm's rows. With no firm set (migrations, jobs that span firms) it filters nothing.
+    """
+    col = f"{alias}.firm_id" if alias else "firm_id"
+    return f"{col} = coalesce(nullif(current_setting('app.firm_id', true), ''), {col})"

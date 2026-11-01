@@ -122,7 +122,7 @@ def test_sign_in_creates_http_only_session(idp):
 
 def test_session_cookie_flags(idp, monkeypatch):
     monkeypatch.setattr(settings, "session_cookie_secure", True)
-    browser = TestClient(app, follow_redirects=False)
+    browser = TestClient(app, follow_redirects=False, base_url="https://testserver")   # Secure cookies travel over https only
     q = parse_qs(urlparse(browser.get("/api/auth/login").headers["location"]).query)
     idp.nonce = q["nonce"][0]
     resp = browser.get(f"/api/auth/callback?code=abc&state={q['state'][0]}")
@@ -263,3 +263,33 @@ def test_session_cookie_secure_is_automatic_unless_plain_http_localhost():
     assert Settings(public_base_url="https://firm.example", session_cookie_secure=False).cookies_secure is False
     # a production configuration is judged on the effective value
     assert not any("SESSION_COOKIE_SECURE" in p for p in Settings(public_base_url="https://firm.example").production_problems())
+
+
+
+# ── plan 35 F13: a sign-in finishes only in the browser that started it (login CSRF) ──
+
+def test_the_login_cookie_is_set_tight_and_cleared_after_sign_in(idp):
+    browser = TestClient(app, follow_redirects=False)
+    start = browser.get("/api/auth/login")
+    cookie = next(h for h in start.headers.get_list("set-cookie") if h.startswith("precentis_login="))
+    assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Path=/api/auth" in cookie
+    q = parse_qs(urlparse(start.headers["location"]).query)
+    idp.nonce = q["nonce"][0]
+    done = browser.get(f"/api/auth/callback?code=abc&state={q['state'][0]}")
+    assert done.headers["location"] != "/ui/?signin=failed"
+    assert any(h.startswith("precentis_login=") and ("Max-Age=0" in h or "expires=" in h.lower()) for h in done.headers.get_list("set-cookie"))
+
+
+def test_a_callback_in_another_browser_signs_nobody_in_and_does_not_spend_the_sign_in(idp):
+    """An attacker starts a sign-in, signs in at the IdP as themselves, and sends the victim the callback link: the
+    victim's browser has no login cookie for it, so nobody is signed in; the starter can still finish."""
+    starter = TestClient(app, follow_redirects=False)
+    q = parse_qs(urlparse(starter.get("/api/auth/login").headers["location"]).query)
+    idp.nonce = q["nonce"][0]
+    victim = TestClient(app, follow_redirects=False)
+    hijack = victim.get(f"/api/auth/callback?code=abc&state={q['state'][0]}")
+    assert hijack.headers["location"] == "/ui/?signin=failed" and victim.cookies.get("precentis_session") is None
+    forged = TestClient(app, follow_redirects=False, cookies={"precentis_login": "guessed"})
+    assert forged.get(f"/api/auth/callback?code=abc&state={q['state'][0]}").headers["location"] == "/ui/?signin=failed"
+    done = starter.get(f"/api/auth/callback?code=abc&state={q['state'][0]}")
+    assert done.headers["location"] != "/ui/?signin=failed" and starter.cookies.get("precentis_session")

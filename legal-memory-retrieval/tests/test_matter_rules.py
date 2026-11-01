@@ -140,8 +140,8 @@ def _read_only_rule(client, cast, on: bool) -> None:
 def test_who_can_open_a_matter(client, cast, made):
     for who in ("lead", "risk", "admin"):
         _new(client, cast, made, by=who)
-    refused = _new(client, cast, made, by="member", expect=403)
-    assert "matters.create" in json.dumps(refused)
+    # Associates open matters too (plan 29 Q2).
+    _new(client, cast, made, by="member")
 
 
 def test_an_administrator_who_opens_a_matter_does_not_get_to_read_a_walled_one(client, cast, made):
@@ -325,3 +325,4 @@ def test_a_deleted_matters_number_is_not_given_to_the_next_matter(client, cast, 
         conn.execute("DELETE FROM matter_tombstones WHERE matter_id = %s", (first["matter_id"],))  # leave the seeded client's numbering as it was
         conn.commit()
     assert left == {"matter_number": first["matter_number"], "reason": "duplicate", "deleted_by": cast["admin"]}
+

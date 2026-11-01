@@ -1,7 +1,8 @@
 import { UploadProfileFields, type UploadProfile } from "@/components/documents/DocumentProfile";
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { firmError, withdrawDocument } from "@/api/firm";
 import { ingestDocument } from "@/api/resources";
 import { ACCEPTED_HINT, ACCEPTED_TYPES, fileProblem, pathOf, uploadToMatter, type UploadOutcome } from "@/api/uploads";
 import { MatterPicker, type MatterOption } from "@/components/common/MatterPicker";
@@ -22,8 +23,16 @@ function size(bytes: number) {
  * Adds documents to the firm. The matter is always chosen by the person (or fixed by the
  * page they came from): a document is never filed into a matter by default.
  */
-export function UploadFlow({ onClose, matter: fixed, folder }: { onClose: () => void; matter?: MatterOption | null; folder?: string | null }) {
-  const [mode, setMode] = useState<"files" | "text">("files");
+export type UploadStart = "files" | "folder" | "email" | "text";
+
+export function UploadFlow({ onClose, matter: fixed, folder, start, initialFiles }: {
+  onClose: () => void; matter?: MatterOption | null; folder?: string | null
+  /** Which way in was chosen from the Add menu: the matching picker opens straight away (none: just the dialog). */
+  start?: UploadStart
+  /** Files dropped on the matter's list: they arrive here for the profile and a last look before filing. */
+  initialFiles?: File[]
+}) {
+  const [mode, setMode] = useState<"files" | "text">(start === "text" ? "text" : "files");
   const [matter, setMatter] = useState<MatterOption | null>(fixed ?? null);
 
   return (
@@ -31,7 +40,7 @@ export function UploadFlow({ onClose, matter: fixed, folder }: { onClose: () => 
       <DialogContent className="max-w-xl" data-testid="upload-flow">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Add documents</DialogTitle>
-          <DialogDescription>Documents are filed to one matter and follow its access rules.</DialogDescription>
+          <DialogDescription className={fixed ? "sr-only" : undefined}>Documents are filed to one matter and follow its access rules.</DialogDescription>
         </DialogHeader>
 
         {fixed ? (
@@ -64,19 +73,30 @@ export function UploadFlow({ onClose, matter: fixed, folder }: { onClose: () => 
           ))}
         </div>
 
-        {mode === "files" ? <FilesTab matter={matter} folder={fixed ? folder ?? undefined : undefined} onClose={onClose} /> : <TextTab matter={matter} onClose={onClose} />}
+        {mode === "files" ? <FilesTab matter={matter} folder={fixed ? folder ?? undefined : undefined} onClose={onClose} start={start} initialFiles={initialFiles} /> : <TextTab matter={matter} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function FilesTab({ matter, folder, onClose }: { matter: MatterOption | null; folder?: string; onClose: () => void }) {
+function FilesTab({ matter, folder, onClose, start, initialFiles }: {
+  matter: MatterOption | null; folder?: string; onClose: () => void; start?: UploadStart; initialFiles?: File[];
+}) {
   const { toast } = useApp();
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(initialFiles ?? []);
+  const [undo, setUndo] = useState<{ busy: boolean; done?: number; problems: string[] } | null>(null);
+  // The picker for the way in that was chosen opens at once (the menu click still counts as the person's gesture).
+  useEffect(() => {
+    if (initialFiles?.length) return;
+    const el = start === "folder" ? folderInput.current : start === "email" ? emailInput.current : start === "files" ? input.current : null;
+    el?.click();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<[number, number] | null>(null);
@@ -116,7 +136,7 @@ function FilesTab({ matter, folder, onClose }: { matter: MatterOption | null; fo
       setOutcomes(result);
       await queryClient.invalidateQueries();
       const ok = result.filter((r) => r.status === "indexed").length;
-      toast(ok === result.length ? `${ok} ${ok === 1 ? "document" : "documents"} added to ${matter.matter_code}` : `${ok} of ${result.length} added to ${matter.matter_code}`);
+      toast(ok === result.length ? `${ok} ${ok === 1 ? "document" : "documents"} added to ${matter.matter_number || matter.matter_code}` : `${ok} of ${result.length} added to ${matter.matter_number || matter.matter_code}`);
     } catch (err) {
       if ((err as { name?: string }).name === "AbortError") setError("Upload cancelled. Files already received may still be processed.");
       else setError(err instanceof Error ? err.message : "Upload failed");
@@ -130,21 +150,30 @@ function FilesTab({ matter, folder, onClose }: { matter: MatterOption | null; fo
   if (outcomes) {
     return (
       <div className="space-y-3" data-testid="upload-results">
+        {matter && (
+          <p className="text-sm" data-testid="upload-filed-to">
+            Filed to <span className="font-medium">{matter.title}</span>
+            {folder ? <> › <span className="font-medium">{folder.split("/").join(" › ")}</span></> : " (top level)"}.
+          </p>
+        )}
         <ul className="divide-y divide-border rounded-md border border-border">
           {outcomes.map((o) => (
             <li key={o.path} className="flex items-center gap-2 px-3 py-2 text-sm">
               <Icon
-                name={o.status === "failed" ? "error" : o.status === "duplicate" ? "content_copy" : "check_circle"}
-                className={o.status === "failed" ? "text-destructive" : o.status === "duplicate" ? "text-muted-foreground" : "text-success"}
+                name={o.withdrawn ? "undo" : o.status === "failed" ? "error" : o.status === "duplicate" ? "content_copy" : "check_circle"}
+                className={o.status === "failed" ? "text-destructive" : o.status === "duplicate" || o.withdrawn ? "text-muted-foreground" : "text-success"}
                 style={{ fontSize: 18 }}
               />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{o.path}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {o.status === "indexed" ? "Added and indexed" : o.status === "duplicate" ? "Already in the firm's records" : o.error}
+                  {o.withdrawn ? "Taken back out (archived)"
+                    : o.status === "indexed" ? "Added and indexed"
+                    : o.status === "duplicate" ? (o.archived ? "Already filed here and archived; a firm administrator can restore it" : "Already in this matter")
+                    : o.error}
                 </span>
               </span>
-              {o.documentId && o.status !== "failed" && (
+              {o.documentId && o.status !== "failed" && !o.archived && !o.withdrawn && (
                 <Link to={`/documents/${o.documentId}`} onClick={onClose} className="shrink-0 text-xs font-semibold text-wine hover:underline">
                   Open
                 </Link>
@@ -152,7 +181,32 @@ function FilesTab({ matter, folder, onClose }: { matter: MatterOption | null; fo
             </li>
           ))}
         </ul>
-        <div className="flex justify-end">
+        {undo?.done !== undefined && (
+          <p className="text-sm" role="status" data-testid="upload-undone">
+            {undo.done} {undo.done === 1 ? "document" : "documents"} taken back out. They are archived, not erased; a firm administrator can restore them from Admin.
+            {undo.problems.length > 0 && <span className="mt-1 block text-destructive">{undo.problems.join(" ")}</span>}
+          </p>
+        )}
+        <div className="flex items-center justify-end gap-2">
+          {outcomes.filter((o) => o.status === "indexed" && o.documentId).length > 0 && undo?.done === undefined && (
+            <Button variant="outline" className="mr-auto" disabled={undo?.busy} data-testid="upload-undo"
+              title="Wrong matter or wrong file? Take what you just added back out."
+              onClick={async () => {
+                setUndo({ busy: true, problems: [] });
+                let done = 0;
+                const problems: string[] = [];
+                const taken = new Set<string>();
+                for (const o of outcomes.filter((o) => o.status === "indexed" && o.documentId)) {
+                  try { await withdrawDocument(o.documentId!); done++; taken.add(o.documentId!); } catch (err) { problems.push(`${o.path}: ${firmError(err)}`); }
+                }
+                setOutcomes(outcomes.map((o) => (o.documentId && taken.has(o.documentId) ? { ...o, withdrawn: true } : o)));
+                setUndo({ busy: false, done, problems });
+                await queryClient.invalidateQueries();
+                toast(`${done} ${done === 1 ? "document" : "documents"} taken back out`);
+              }}>
+              <Icon name="undo" style={{ fontSize: 17 }} /> {undo?.busy ? "Taking them out…" : "Undo: take these back out"}
+            </Button>
+          )}
           <Button onClick={onClose}>Done</Button>
         </div>
       </div>
@@ -181,7 +235,22 @@ function FilesTab({ matter, folder, onClose }: { matter: MatterOption | null; fo
           <Button type="button" variant="outline" size="sm" onClick={() => folderInput.current?.click()} disabled={busy} data-testid="upload-choose-folder">
             Choose a folder
           </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => emailInput.current?.click()} disabled={busy} data-testid="upload-choose-email">
+            Choose emails
+          </Button>
         </div>
+        <input
+          ref={emailInput}
+          type="file"
+          multiple
+          accept=".eml,.msg,message/rfc822,application/vnd.ms-outlook"
+          className="hidden"
+          data-testid="upload-email-input"
+          onChange={(e) => {
+            if (e.target.files) add(e.target.files);
+            e.target.value = "";
+          }}
+        />
         <input
           ref={folderInput}
           type="file"
@@ -274,7 +343,7 @@ function TextTab({ matter, onClose }: { matter: MatterOption | null; onClose: ()
     try {
       const res = await ingestDocument({ title: title.trim(), matter_id: matter.matter_id, body: body.trim(), document_type: docType, visibility: priv ? "private" : "matter" });
       await queryClient.invalidateQueries();
-      toast(`Added ${res.document_id ?? "document"} to ${matter.matter_code}`);
+      toast(`Added ${res.document_id ?? "document"} to ${matter.matter_number || matter.matter_code}`);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "The document was not added");

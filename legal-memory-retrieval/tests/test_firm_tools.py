@@ -14,7 +14,7 @@ def matter(seeded):
     with connect() as conn:
         row = conn.execute(
             """
-            SELECT m.matter_id, m.matter_code, m.title FROM matters m JOIN permissions p USING (matter_id)
+            SELECT m.matter_id, m.matter_code, m.matter_number, m.title FROM matters m JOIN permissions p USING (matter_id)
             WHERE NOT p.restricted
               AND EXISTS (SELECT 1 FROM documents d WHERE d.matter_id = m.matter_id)
               AND EXISTS (SELECT 1 FROM matter_members mm WHERE mm.matter_id = m.matter_id)
@@ -63,7 +63,7 @@ def test_ask_firm_returns_citable_passages(matter, monkeypatch):
     monkeypatch.setattr(km_answer, "_llm", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no llm")))
     idx: dict = {}
     result, _ = _call("ask_firm", {"question": "explain this", "scope": matter["matter_code"]}, idx)
-    assert result["resolved_scope"] == matter["matter_code"]
+    assert result["resolved_scope"] == (matter["matter_number"] or matter["matter_code"])   # the firm number first (plan 27 r5)
     assert result["passages"], "agent needs verbatim passages to cite"
     assert all(p["doc_id"] in idx for p in result["passages"])
     assert "DOC-" not in result["draft_answer"], "raw DMS ids must be mapped to document names"

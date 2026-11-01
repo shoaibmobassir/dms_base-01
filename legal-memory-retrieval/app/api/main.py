@@ -3,9 +3,11 @@ import logging
 import os
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.limits import BodySizeLimitMiddleware
 from app.api.security_headers import SecurityHeadersMiddleware
@@ -35,26 +37,32 @@ if _problems and settings.auth_enabled:
 
 
 def _check_firm_isolation() -> None:
-    """Without the request login (APP_DATABASE_URL) nothing keeps firms apart: such a server is for one firm.
-
-    With sign-in on, a server that holds several firms and no request login refuses to start. In development (sign-in
-    off) it only says so, because one developer database often holds several seeded firms.
-    """
-    if settings.app_database_url and settings.auth_database_url:
-        return
+    """Fail closed (plan 29 W1): when several firms share the database, requests must run on a login that row-level
+    security binds. A superuser, a BYPASSRLS role or the tables' owner is not bound, and one firm would see another's
+    lists, matters and documents. Checks the request login itself, not only whether APP_DATABASE_URL is set."""
     try:
         from app.db.connection import connect
 
         with connect("system") as conn:
             n = conn.execute("SELECT count(*) AS n FROM firms WHERE status = 'active'").fetchone()["n"]
+        if n <= 1:
+            return
+        with connect("firm") as conn:
+            role = conn.execute(
+                """SELECT r.rolname, r.rolsuper OR r.rolbypassrls AS bypass,
+                          EXISTS (SELECT 1 FROM pg_tables t WHERE t.tableowner = r.rolname AND t.tablename = 'documents') AS owner
+                   FROM pg_roles r WHERE r.rolname = current_user""").fetchone()
     except Exception:  # noqa: BLE001 - before migrations, or no database yet
         return
-    if n <= 1:
+    if not (role["bypass"] or role["owner"]):
         return
-    message = (f"{n} firms share this database but APP_DATABASE_URL and AUTH_DATABASE_URL are not both set: row-level "
-               "security is not applied and every firm can see every other. Run scripts/provision_roles.py and set both.")
-    if settings.auth_enabled and settings.env != "test":
-        raise RuntimeError(message)
+    message = (f"{n} firms share this database, but requests run as '{role['rolname']}', which row-level security does not "
+               "bind: one firm's lists, matters and documents can show to another. Run scripts/provision_roles.py and set "
+               "APP_DATABASE_URL and AUTH_DATABASE_URL to the precentis_app and precentis_auth logins.")
+    # Refused wherever people sign in; a development server with sign-in off (one developer, seeded firms) is told
+    # loudly instead, and ALLOW_SHARED_OWNER_DB=1 is the explicit way to run like this with sign-in on.
+    if settings.auth_enabled and settings.env != "test" and os.environ.get("ALLOW_SHARED_OWNER_DB") != "1":
+        raise RuntimeError(message + " To run like this anyway on a development machine, set ALLOW_SHARED_OWNER_DB=1.")
     logger.error(message)
 
 
@@ -75,7 +83,9 @@ async def lifespan(_app: FastAPI):
     else:
         warmup.skip()
     _check_firm_isolation()
-    if settings.env != "test":
+    # Several API workers or replicas must not each run the loops: a deployment runs them once, in `python -m app.workers.jobs`,
+    # and starts the API with RUN_BACKGROUND_JOBS=false (plan 36). A single development server keeps them here.
+    if settings.env != "test" and settings.run_background_jobs:
         from app.access import refresher as acl_refresher
 
         acl_refresher.start()  # staffing that ended / grants that expired lose access on time
@@ -117,6 +127,24 @@ app.add_middleware(RequestIDMiddleware)
 
 # Which services exist is decided by the feature switches (plan 21, P0).
 SERVICE_CATALOG = register_routers(app, settings)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_errors(request: Request, exc: StarletteHTTPException):
+    """Agent routes answer RFC 9457 problem documents to a client that asks for them (plan 35 C1), and a refusal for
+    want of credentials on the agent and AI-client routes names the OAuth metadata (RFC 9728 §5.1, plan 35 C5)."""
+    from app.agents import oauth, problems
+
+    path = request.url.path
+    headers = dict(exc.headers or {})
+    if exc.status_code == 401 and oauth.challenged(path):
+        headers.setdefault("WWW-Authenticate", oauth.challenge(path))
+    if (path == "/api/agent" or path.startswith("/api/agent/")) and problems.wants_problem(request.headers.get("accept")):
+        return JSONResponse(problems.document(exc.status_code, exc.detail), status_code=exc.status_code,
+                            media_type=problems.MEDIA_TYPE, headers=headers or None)
+    if headers != dict(exc.headers or {}):
+        exc = StarletteHTTPException(exc.status_code, exc.detail, headers)
+    return await http_exception_handler(request, exc)
 
 
 _static_dir = Path(__file__).resolve().parents[2] / "static"

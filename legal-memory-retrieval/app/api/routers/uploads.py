@@ -126,6 +126,12 @@ def create_batch(
     """
     if not files:
         raise HTTPException(status_code=400, detail="No files uploaded")
+    if member_id:
+        from app import usage
+        from app.db.connection import connect as _connect
+
+        with _connect() as conn:
+            usage.count(conn, member_id, "uploads", len(files))     # daily file limit (plan 36)
     if container_kind not in ("matter", "project", "library", "firm"):
         raise HTTPException(status_code=422, detail="container_kind must be matter, project, library or firm")
     if container_kind == "firm":

@@ -142,6 +142,9 @@ def deactivate_person(conn, actor: str | None, member_id: str, reason: str) -> d
     # Their keys and sessions stop at once; the keys stay on record (revoked), so the trail still says whose they were.
     conn.execute("UPDATE api_keys SET revoked_at = now(), revoked_by = %s WHERE member_id = %s AND revoked_at IS NULL", (actor, member_id))
     conn.execute("UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND revoked_at IS NULL", (member_id,))
+    from app.agents import oauth_door
+
+    oauth_door.kill_families(conn, "person_deactivated", member_id=member_id)   # desktop sign-ins end too (plan 35 F1)
     emit(conn, "person.updated", "member", member_id, actor=actor, payload={"active": False})
     conn.commit()
     audit.record("person.deactivate", member_id=actor, object_type="member", object_id=member_id, detail={"reason": reason})

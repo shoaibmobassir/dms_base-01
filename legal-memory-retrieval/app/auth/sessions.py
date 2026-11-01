@@ -122,16 +122,26 @@ def revoke_others(member_id: str, keep_token: str | None) -> int:
         n = conn.execute("UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND revoked_at IS NULL"
                          " AND session_hash IS DISTINCT FROM %s", (member_id, _sha(keep_token) if keep_token else None)).rowcount
         conn.commit()
+    _end_desktop_sign_ins(member_id, "password_changed")
     return n
 
 
 def revoke_all(member_id: str) -> int:
+    """Every session of a person (a lost device, a leaver, a password reset) — and their desktop agents' sign-ins."""
     with connect("auth") as conn:
         n = conn.execute(
             "UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND revoked_at IS NULL", (member_id,)
         ).rowcount
         conn.commit()
+    _end_desktop_sign_ins(member_id, "sessions_revoked")
     return n
+
+
+def _end_desktop_sign_ins(member_id: str, reason: str) -> None:
+    """The desktop-client door's refresh chains end with the person's sessions (plan 35 F1, §R S5)."""
+    from app.agents import oauth_door
+
+    oauth_door.kill_families_for_member(member_id, reason)
 
 
 def clear_cookies(response: Response) -> None:

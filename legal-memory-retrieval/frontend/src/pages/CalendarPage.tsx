@@ -32,6 +32,7 @@ export type CalItem = {
   all_day: boolean
   matter_id: string | null
   matter_code: string | null
+  matter_number?: string | null
   matter_title: string | null
   owner_id: string | null
   owner_name: string | null
@@ -50,7 +51,7 @@ export type CalItem = {
 }
 
 const SCOPES: { key: Scope; label: string }[] = [
-  { key: "mine", label: "Mine" },
+  { key: "mine", label: "My dates" },
   { key: "team", label: "My team" },
   { key: "matter", label: "Matter" },
   { key: "firm", label: "Firm" },
@@ -80,7 +81,6 @@ function tone(it: CalItem) {
 export function CalendarPage() {
   const { identityKey } = useApp();
   const isMd = useMediaQuery("(min-width: 768px)");
-  const [view, setView] = useState<View>("list");
   // A lawyer's own dates first; the team, a matter or the whole firm are one click away.
   const [scope, setScope] = useState<Scope>("mine");
   const [matterId, setMatterId] = useState("");
@@ -92,8 +92,18 @@ export function CalendarPage() {
   const myAccess = useMyAccess();
   const mayAdd = can(myAccess.data, "content.edit");
 
-  // ?missed=1: only the missed dates, all of them.
+  // ?view=week|month keeps the grid; the list is the address with no view. ?missed=1: only the missed dates.
   const [params, setParams] = useSearchParams();
+  const viewParam = params.get("view");
+  const view: View = viewParam === "week" || viewParam === "month" ? viewParam : "list";
+  const setView = (next: View) => {
+    setParams((prev) => {
+      const n = new URLSearchParams(prev);
+      if (next === "list") n.delete("view");
+      else n.set("view", next);
+      return n;
+    }, { replace: true });
+  };
   const missedOnly = params.get("missed") === "1" && view === "list";
   // The range the view needs: a wide window for the list, the visible grid otherwise.
   const range = useMemo(() => {
@@ -144,7 +154,7 @@ export function CalendarPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented value={view} onChange={setView} options={["list", "week", "month"]} testId="calendar-view" />
+        <Segmented value={view} onChange={(v) => setView(v === "week" || v === "month" ? v : "list")} options={["list", "week", "month"]} testId="calendar-view" />
         <Segmented value={scope} onChange={setScope} options={SCOPES.map((s) => s.key)} labels={Object.fromEntries(SCOPES.map((s) => [s.key, s.label]))}
           testId="calendar-scope" />
         {scope === "matter" && (
@@ -270,7 +280,7 @@ function ListView({ rows, onOpen, onMissedOnly }: { rows: CalItem[]; onOpen: (it
           secondary: true,
           header: "Matter",
           render: (d) => d.matter_id ? (
-            <div className="text-sm" title={d.matter_code ? `Reference ${d.matter_code}` : undefined}>{d.matter_title ?? d.matter_code}</div>
+            <div className="text-sm">{d.matter_title ?? d.matter_number ?? ""}</div>
           ) : <span className="text-sm text-muted-foreground">Personal</span>,
         },
         { key: "court", secondary: true, header: "Where", render: (d) => <span className="text-sm text-muted-foreground">{d.location || "—"}</span> },
@@ -300,7 +310,7 @@ function Nav({ label, onPrev, onNext, onToday }: { label: string; onPrev: () => 
 function Chip({ it, onOpen }: { it: CalItem; onOpen: (it: CalItem) => void }) {
   return (
     <button type="button" onClick={() => onOpen(it)}
-      title={`${isOverdue(it) ? "Missed: " : ""}${it.title}${it.matter_title ? ` · ${it.matter_title}` : it.matter_code ? ` · ${it.matter_code}` : ""}`}
+      title={`${isOverdue(it) ? "Missed: " : ""}${it.title}${it.matter_title ? ` · ${it.matter_title}` : it.matter_number ? ` · ${it.matter_number}` : ""}`}
       aria-label={`${isOverdue(it) ? "Missed. " : ""}${it.confirmed === false ? "Unconfirmed. " : ""}${it.title}${it.matter_title ? `, ${it.matter_title}` : ""}`}
       className={cn("flex w-full items-start gap-1 rounded px-1.5 py-1 text-left text-xs", tone(it))} data-testid="calendar-chip">
       {isOverdue(it) && <Icon name="error" className="mt-px shrink-0" style={{ fontSize: 13 }} aria-hidden />}
@@ -447,7 +457,7 @@ function ItemDialog({ item, onClose }: { item: CalItem; onClose: () => void }) {
         <div className="space-y-3 text-sm">
           {item.matter_id && (
             <button type="button" className="text-left text-wine underline" onClick={() => navigate(`/matters/${item.matter_id}`)}>
-              {item.matter_code} — {item.matter_title}
+              {[item.matter_number, item.matter_title].filter(Boolean).join(" — ")}
             </button>
           )}
           {item.notes && <p className="whitespace-pre-wrap text-muted-foreground">{item.notes}</p>}

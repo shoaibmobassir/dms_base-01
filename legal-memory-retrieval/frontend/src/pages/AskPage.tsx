@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteAskHistory, listAskHistory, useAskStream, useQuestionIdeas } from "@/api/ask";
+import { ApiError } from "@/api/client";
 import type { AskScopeType } from "@/api/resources";
 import type { AskHistoryItem, AskResult } from "@/api/types";
 import { AIAnswer, AIAssembling, AIStreaming, AnswerActions, AnswerContext, useOpenCitedDocument } from "@/components/ai/AIAnswer";
@@ -46,6 +47,16 @@ function RecentQuestions({
   const history = useQuery({ queryKey: key, queryFn: () => listAskHistory(), enabled: !!identityKey });
   const items = (history.data?.items ?? []).slice(0, limit);
   const refresh = () => queryClient.invalidateQueries({ queryKey: key });
+  const removeOne = (id: string) => {
+    void deleteAskHistory(id)
+      .catch((err: unknown) => {
+        // Already gone: the list is simply out of date.
+        if (!(err instanceof ApiError) || err.status !== 404) throw err;
+      })
+      .then(refresh)
+      .then(() => toast("Removed from recent questions"))
+      .catch((err: unknown) => toast(err instanceof Error ? err.message : "Could not remove that question"));
+  };
 
   if (!history.data?.items.length) return null;
   return (
@@ -105,7 +116,7 @@ function RecentQuestions({
                 type="button"
                 aria-label={`Remove “${h.query}” from recent questions`}
                 title="Remove"
-                onClick={() => void deleteAskHistory(h.id).then(refresh).then(() => toast("Removed from recent questions"))}
+                onClick={() => removeOne(h.id)}
                 className="mr-1 mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
               >
                 <Icon name="close" style={{ fontSize: 16 }} />
@@ -128,7 +139,17 @@ function AskView() {
   const rawType = params.get("scopeType");
   const scopeType: AskScopeType = rawType === "matter" || rawType === "client" ? rawType : "auto";
   const ideas = useQuestionIdeas();
+  // "Ask again" must rerun only the question on screen. This page stays mounted
+  // across /ask and /ask/:id, so a leftover retry would search again for every
+  // saved answer opened afterwards and trip the per-minute limit.
+  const askedKey = `${answerId ?? ""}\0${q ?? ""}\0${scope ?? ""}\0${rawType ?? ""}\0${follow ?? ""}`;
   const [runKey, setRunKey] = useState(0);
+  const [runFor, setRunFor] = useState(askedKey);
+  if (runFor !== askedKey) {
+    setRunFor(askedKey);
+    setRunKey(0);
+  }
+  const refreshKey = runFor === askedKey ? runKey : 0;
   const panel = useDocumentPanel();
   const { identityKey } = useApp();
   const queryClient = useQueryClient();
@@ -148,7 +169,7 @@ function AskView() {
     query: answerId ? null : q,
     scope: scope ? { type: scopeType, value: scope } : null,
     followUpOf: answerId ? null : follow,
-    runKey,
+    runKey: refreshKey,
     onSaved,
   });
 
@@ -198,7 +219,15 @@ function AskView() {
   const cards = context?.matter_cards ?? [];
   const km = context?.panel;
   const abstainedOnRecords = !!ask.result?.abstained && ask.result.status !== "not_found";
+  // A no-match answer already says the records do not contain what was asked.
+  // The passages retrieved along the way are not evidence, so they are not listed or highlighted.
+  const nothingMatched =
+    ask.result?.status === "not_found" ||
+    ask.result?.reason === "no_matching_matter" ||
+    ask.result?.reason === "scope_not_found";
   const scopeLabel = scope ?? (typeof ask.result?.scope === "string" ? ask.result.scope : null);
+  const rateLimited = /HTTP 429|Rate limit exceeded/i.test(ask.error ?? "");
+  const missingAnswer = ask.error === "That Ask answer is not available.";
 
   return (
     <div className={cn("mx-auto w-full px-6 py-8 lg:px-10 lg:py-10", split ? "max-w-3xl" : "max-w-[1180px]")}>
@@ -236,9 +265,15 @@ function AskView() {
           )}
           {ask.phase === "error" && (
             <ErrorState
-              title="The answer could not be produced"
-              description="The firm's search did not finish. Your question is kept above: try again now, or in a few minutes."
-              details={ask.error && ask.error !== "Unknown error" ? ask.error : undefined}
+              title={rateLimited ? "Ask the Firm needs a minute" : "The answer could not be produced"}
+              description={
+                rateLimited
+                  ? "Too many questions were sent in the last minute. Wait a minute, then try again. Your question is kept above."
+                  : missingAnswer
+                    ? "That saved answer is no longer available. Ask the question again from the box below."
+                    : "The firm's search did not finish. Your question is kept above: try again now, or in a few minutes."
+              }
+              details={ask.error && ask.error !== "Unknown error" && !rateLimited && !missingAnswer ? ask.error : undefined}
               onRetry={() => setRunKey((k) => k + 1)}
             />
           )}
@@ -265,7 +300,7 @@ function AskView() {
               )}
             </div>
           )}
-          {km && (km.matters.length > 0 || km.people.length > 0) && ask.phase !== "error" && (
+          {km && !nothingMatched && (km.matters.length > 0 || km.people.length > 0) && ask.phase !== "error" && (
             <div className="mt-10">
               {abstainedOnRecords && <p className="mb-2 text-xs text-muted-foreground">Closest records found:</p>}
               <KmPanel
@@ -275,7 +310,7 @@ function AskView() {
               />
             </div>
           )}
-          {cards.length === 1 && !abstainedOnRecords && (
+          {cards.length === 1 && !abstainedOnRecords && !nothingMatched && (
             <div className="mt-10">
               <MatterBrief cards={cards} />
             </div>
@@ -291,7 +326,11 @@ function AskView() {
           </div>
         </div>
 
-        {!split && <aside className="order-3 hidden lg:block">{context && <AnswerContext result={context} withPanel={!!km} />}</aside>}
+        {!split && (
+          <aside className="order-3 hidden lg:block">
+            {context && <AnswerContext result={context} withPanel={!!km || nothingMatched} />}
+          </aside>
+        )}
       </div>
     </div>
   );

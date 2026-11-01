@@ -1,9 +1,14 @@
 # `permissions` is compiled from the access model (migration 20260927a): screens
 # (denied_members) win over firm-open matters and over allow-list grants.
+# The firm the connection acts for, in SQL. Row-level security already filters on it for the request login; saying it
+# again here keeps firms apart even on a login it does not bind (plan 29 W1). No firm set (jobs spanning firms): no filter.
+_FIRM = "nullif(current_setting('app.firm_id', true), '')"
+
 ACL_CLAUSE = (
     "(%(member_id)s::text IS NULL"
     " OR ((p.restricted = FALSE OR %(member_id)s::text = ANY(p.allowed_members))"
-    " AND NOT (%(member_id)s::text = ANY(p.denied_members))))"
+    " AND NOT (%(member_id)s::text = ANY(p.denied_members))"
+    f" AND p.firm_id = coalesce({_FIRM}, p.firm_id)))"
 )
 
 
@@ -16,8 +21,8 @@ def doc_acl(alias: str = "d") -> str:
     ``visible_to``; NULL means it follows its matter. Always used *with* the matter clause
     (``ACL_CLAUSE``): document privacy narrows matter access, it never widens it.
     """
-    return (f"(%(member_id)s::text IS NULL OR {alias}.visible_to IS NULL"
-            f" OR %(member_id)s::text = ANY({alias}.visible_to))")
+    return (f"({alias}.firm_id = coalesce({_FIRM}, {alias}.firm_id) AND (%(member_id)s::text IS NULL OR {alias}.visible_to IS NULL"
+            f" OR %(member_id)s::text = ANY({alias}.visible_to)))")
 
 
 def doc_read(alias: str = "d") -> str:

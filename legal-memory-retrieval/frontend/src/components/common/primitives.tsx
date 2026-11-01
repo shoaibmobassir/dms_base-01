@@ -43,6 +43,7 @@ export function PageHeader({
   className,
   count,
   compact,
+  inline,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
@@ -54,13 +55,22 @@ export function PageHeader({
   count?: ReactNode;
   /** Work pages (lists, tools): a plain title instead of the display headline. */
   compact?: boolean;
+  /** Title and actions share one row, including on a phone. */
+  inline?: boolean;
 }) {
   return (
     <header className={cn("animate-rise", className)}>
       {eyebrow && <Eyebrow className={compact ? "mb-2" : "mb-3"}>{eyebrow}</Eyebrow>}
-      <div className={cn("flex flex-col md:flex-row md:items-end md:justify-between", compact ? "gap-3" : "gap-5")}>
-        <div className="max-w-2xl">
-          <h1 className={cn("font-display leading-[1.05] text-ink", compact ? "text-3xl" : "text-4xl sm:text-5xl")}>
+      <div className={cn(
+        "flex md:flex-row md:items-end md:justify-between",
+        inline ? "flex-row items-start justify-between gap-2" : "flex-col",
+        compact ? "gap-3" : "gap-5",
+      )}>
+        <div className="min-w-0 max-w-2xl lg:flex-1">
+          <h1 className={cn(
+            "font-display leading-[1.05] text-ink",
+            compact ? (inline ? "line-clamp-2 text-xl sm:text-3xl" : "line-clamp-2 text-2xl sm:text-3xl") : "text-4xl sm:text-5xl",
+          )}>
             {title}
             {count != null && (
               <span className="ml-3 align-middle font-sans text-base font-normal text-muted-foreground" data-testid="page-count">
@@ -70,7 +80,8 @@ export function PageHeader({
           </h1>
           {subtitle && <p className={cn("text-muted-foreground", compact ? "mt-1.5 text-sm" : "mt-3 text-base")}>{subtitle}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {/* On a desk the actions keep one row and the title gives way (a long matter title wrapped the ⋯ menu, 27d). */}
+        {actions && <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">{actions}</div>}
       </div>
       {children}
     </header>

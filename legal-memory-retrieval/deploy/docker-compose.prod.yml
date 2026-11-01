@@ -1,0 +1,110 @@
+# Precentis production stack for one server (plan 36): Caddy (automatic HTTPS) → api; ingest worker; background jobs;
+# Postgres 16 + pgvector; Redis; Gotenberg (Office previews); ClamAV (upload scanning).
+#
+#   cd deploy && docker compose -f docker-compose.prod.yml --env-file .env.compose up -d
+#
+# .env.compose (0600, never in git): PRECENTIS_DOMAIN, POSTGRES_PASSWORD, IMAGE (default precentis-api:latest).
+# .env.production (0600, never in git): the app settings — see deploy/env.production.example. Secrets may instead be files
+# in ./secrets (SECRETS_DIR). The api refuses to start with unsafe settings (app/config.py production_problems).
+name: precentis
+
+x-app: &app
+  image: ${IMAGE:-precentis-api:latest}
+  restart: unless-stopped
+  env_file: [.env.production]
+  environment:
+    REDIS_URL: redis://redis:6379
+    GOTENBERG_URL: http://gotenberg:3000
+    CLAMD_HOST: clamav
+    CLAMD_PORT: "3310"
+    SECRETS_DIR: /run/secrets/precentis
+    OBJECT_STORE_BACKEND: local
+    OBJECT_STORE_ROOT: /app/data/object_store
+  volumes:
+    - objects:/app/data/object_store
+    - ./secrets:/run/secrets/precentis:ro
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_started}
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      PRECENTIS_DOMAIN: ${PRECENTIS_DOMAIN:?set PRECENTIS_DOMAIN in .env.compose}
+      # Earlier addresses (space-separated) that now redirect to PRECENTIS_DOMAIN; localhost when there are none.
+      PRECENTIS_OLD_DOMAINS: ${PRECENTIS_OLD_DOMAINS:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+
+  api:
+    <<: *app
+    # Migrations are idempotent and run here only. The loops run once, in the jobs service.
+    command: ["sh", "-c", "python scripts/migrate.py && exec uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-2} --proxy-headers --forwarded-allow-ips='*'"]
+    environment:
+      REDIS_URL: redis://redis:6379
+      GOTENBERG_URL: http://gotenberg:3000
+      CLAMD_HOST: clamav
+      CLAMD_PORT: "3310"
+      SECRETS_DIR: /run/secrets/precentis
+      OBJECT_STORE_BACKEND: local
+      OBJECT_STORE_ROOT: /app/data/object_store
+      RUN_BACKGROUND_JOBS: "false"
+    expose: ["8000"]
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.workers.ingest"]
+    # The image's check calls the api's HTTP port, which the worker does not serve; Docker restarts it if it exits.
+    healthcheck: {disable: true}
+    depends_on:
+      api: {condition: service_healthy}
+
+  jobs:
+    <<: *app
+    command: ["python", "-m", "app.workers.jobs"]
+    healthcheck: {disable: true}
+    depends_on:
+      api: {condition: service_healthy}
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: legal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.compose}
+      POSTGRES_DB: legal_memory
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U legal -d legal_memory"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes: [clamdb:/var/lib/clamav]
+
+volumes:
+  pgdata:
+  redisdata:
+  objects:
+  clamdb:
+  caddy_data:
+  caddy_config:

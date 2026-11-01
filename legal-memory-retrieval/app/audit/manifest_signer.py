@@ -8,7 +8,7 @@ import hashlib
 import hmac
 import io
 import json
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import zipfile
 
 

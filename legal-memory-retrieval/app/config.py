@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Secrets may be files named after the setting (e.g. /run/secrets/precentis/oidc_client_secret),
@@ -12,6 +13,13 @@ _SECRETS_DIR = os.environ.get("SECRETS_DIR")
 _WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 
 
+# The switches PRODUCT_PROFILE=full turns on (unless set explicitly). Research needs a CourtListener key to be useful but
+# runs without one (citation extraction still works).
+FULL_PROFILE = ("feature_ask", "feature_assistant", "feature_ai_review", "feature_research", "feature_word_editor", "feature_projects",
+                "feature_knowledge", "feature_context_api", "feature_mcp", "feature_agent_protocol", "feature_agent_oauth",
+                "feature_agent_oauth_desktop", "workbench_enabled")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -21,6 +29,16 @@ class Settings(BaseSettings):
 
     # ── Deployment ───────────────────────────────────────────────────────
     env: str = "development"  # development | production
+    # Which product this deployment serves. "mvp": the DMS, Ask and the agent protocol (the defaults below). "full":
+    # every feature in the code base — assistant, AI review, research, projects, knowledge, the Word editor, MCP and agent
+    # OAuth with the desktop-client door. A feature switch set explicitly (environment or secrets) always wins.
+    product_profile: str = "mvp"
+    # Supabase Auth as the sign-in provider (plan 36): its project URL lets the sign-in approval page (/ui/oauth/consent)
+    # talk to Supabase under the page's security policy. The provider itself is configured as the firm's OIDC issuer.
+    supabase_url: str = ""
+    # The access refresher and the webhooks loop run inside the API process unless this is false (then run
+    # `python -m app.workers.jobs` once per deployment).
+    run_background_jobs: bool = True
     # false trusts the X-Member-Id header (dev only); true requires X-Api-Key.
     auth_enabled: bool = False
     # With auth off, X-Member-Id is trusted only from loopback clients unless this is
@@ -60,6 +78,7 @@ class Settings(BaseSettings):
     # ── Integrations ─────────────────────────────────────────────────────
     # Webhooks go to public HTTPS addresses only. True (development, tests) also allows http and private addresses.
     webhooks_allow_private: bool = False
+    webhooks_legacy_signature: bool = True   # X-Precentis-Signature beside the Standard Webhooks headers, for one release (plan 35 R4)
     max_upload_batch_mb: int = 1024
     max_upload_files: int = 500
     # inline: process upload batches inside the request (development, tests)
@@ -91,6 +110,13 @@ class Settings(BaseSettings):
     feature_word_editor: bool = False  # in-browser editing (drafts, save, AI review markup)
     feature_projects: bool = False     # ad-hoc projects, personal library, firm templates
     feature_knowledge: bool = False    # arguments knowledge base page
+    feature_agent_protocol: bool = True  # /api/agent, /api/agents, /api/approvals: registered agents propose, people approve (plan 34)
+    feature_agent_oauth: bool = False    # /api/oauth + /.well-known metadata: short-lived agent tokens by token exchange (plan 35 C5, R3)
+    agent_token_minutes: int = 15        # lifetime of a token issued by /api/oauth/token (5–60)
+    feature_agent_oauth_desktop: bool = False   # the desktop-client door: authorization code + PKCE + refresh (plan 35 F1, R5); needs FEATURE_AGENT_OAUTH
+    agent_oauth_allow_localhost: bool = True    # admit exact-registered http://localhost:PORT/... redirects (owner decision F14; a firm may turn it off)
+    agent_refresh_hours: int = 12               # absolute life of a refresh-token chain from the sign-in (R5: the browser session length)
+    agent_refresh_grace_seconds: int = 10       # the same client re-presenting a just-rotated refresh token gets the same successor (owner decision F17)
     feature_context_api: bool = True   # /api/context: find, fetch and explain context for AI agents, under the key holder's access
     nl_filters_llm: bool = False       # plain-language search may ask the model to read a request the rules could not (words and date only)
     feature_mcp: bool = False          # /api/mcp: search and fetch for a person's own AI client, under their access
@@ -238,6 +264,17 @@ class Settings(BaseSettings):
             return self.session_cookie_secure
         base = self.public_base_url.lower()
         return not (base.startswith("http://localhost") or base.startswith("http://127.0.0.1"))
+
+    @model_validator(mode="after")
+    def _apply_product_profile(self):
+        if self.product_profile not in ("mvp", "full"):
+            raise ValueError("PRODUCT_PROFILE is mvp or full")
+        if self.product_profile == "full":
+            explicit = self.model_fields_set
+            for name in FULL_PROFILE:
+                if name not in explicit:
+                    object.__setattr__(self, name, True)
+        return self
 
     def production_problems(self) -> list[str]:
         """Settings that are unsafe outside local development."""

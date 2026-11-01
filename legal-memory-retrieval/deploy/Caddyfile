@@ -1,0 +1,20 @@
+# Automatic HTTPS (Let's Encrypt) for the domain in PRECENTIS_DOMAIN, proxied to the api. A temporary address such as
+# <elastic-ip-with-dashes>.sslip.io works until the real domain's DNS points here.
+{$PRECENTIS_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 1100MB
+	}
+	reverse_proxy api:8000 {
+		header_up X-Forwarded-Proto {scheme}
+		transport http {
+			read_timeout 10m
+			write_timeout 10m
+		}
+	}
+}
+
+# Addresses the service answered at before (PRECENTIS_OLD_DOMAINS) send people to the current one, path and all.
+{$PRECENTIS_OLD_DOMAINS} {
+	redir https://{$PRECENTIS_DOMAIN}{uri} permanent
+}
