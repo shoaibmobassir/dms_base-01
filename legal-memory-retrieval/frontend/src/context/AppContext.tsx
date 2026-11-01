@@ -163,7 +163,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return
         }
 
-        const people = (await apiFetch<{ items: Person[] }>('/api/people')).items
+        const people = (await apiFetch<{ items: Person[] }>(`/api/auth/dev-directory${suffix}`)).items
         if (cancelled) return
         setPersonas(people)
         const saved = readStore('local', PERSONA_KEY)
