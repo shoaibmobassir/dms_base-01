@@ -124,6 +124,27 @@ sentences. **C6 adopted** — words p50 56 → 49, p90 92 → 75, accuracy uncha
 - Under an answer about one matter: that matter, its team, its documents (cited first). Other matters appear only
   through a recorded relationship or when asked for.
 
+### F. One question, one result page (owner request, 1 November 2026)
+
+Requirement (from the owner's screenshot of a competitor's matter overview; designed from the requirement, no code,
+layout or assets taken): Ask the Firm is a one-time ask and search, not a conversation. One question gives one page
+with several sections, every row clickable, and the URL stays the record of that answer (`/ask/{id}`).
+
+- `AskResults.tsx`: left column (8/12) the checked answer, then **Documents** (cited first with their `[n]`, each
+  opens the side panel on the cited words, ↗ to `/documents/{id}`, "All documents" → the matter's Documents tab)
+  and **People and parties** (client and opposing party, then the team lead first → `/people/{id}`, "Team" → the
+  People tab). Right column (4/12) **Matter** (code, status, client → `/clients/{id}`, opposing party, forum,
+  practice, opened, claim, first facts/issues; "Open matter"), **Important dates** (deadlines and diary entries,
+  coming first then past → Deadlines / Timeline tab or the source document), **Related matters**
+  (`/api/matters/{id}/related` + recorded panel relationships → `/matters/{id}`), **Recent activity**
+  (`/api/matters/{id}/activity`, repeats merged, documents open in the panel, people → `/people/{id}`).
+- A client or firm-wide question shows "Matters (n)" instead of one matter card; a no-match answer shows no records.
+- Breadcrumb Ask the Firm › client › matter; "New question" → `/ask`. The follow-up composer is gone: "Ask another
+  question" starts a fresh, standalone question (saved follow-ups still open and show "In reply to").
+- Sections appear while the answer is written (from the evidence event) and stay empty-free (a section with nothing
+  is not rendered). `KmPanel` and `MatterBrief` were removed; `useMatterActivity` added.
+- Browser tests rewritten for the sections: `e2e/ask.spec.ts` 10 passed, 1 skipped (live model).
+
 ### E. Graph preview (next; design only in this plan)
 
 Goal: from an answer or a matter, see how it connects — client → matters → documents → people, plus recorded

@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:legal-memory-retrieval/static/assets/NotFoundPage-B0YNw3Y5.js
-import{t as e}from"./jsx-runtime-DKj5X9O4.js";import{b as t}from"./primitives-BOHyK30b.js";import{t as n}from"./WayOn-Dy9wIc48.js";import{Ht as r}from"./index-DX-mGZug.js";var i=e();function a(){r(`Not found`);let{pathname:e}=t();return(0,i.jsx)(`div`,{"data-testid":`not-found`,children:(0,i.jsx)(n,{title:`There is nothing at this address`,description:`“${e}” is not a page here. The link may be old, or mistyped.`})})}export{a as NotFoundPage};
-========
-import{t as e}from"./jsx-runtime-DKj5X9O4.js";import{b as t}from"./primitives-DigsxphO.js";import{t as n}from"./WayOn-C0hPUAOA.js";import{Jt as r}from"./index-BlmDI9yC.js";var i=e();function a(){r(`Not found`);let{pathname:e}=t();return(0,i.jsx)(`div`,{"data-testid":`not-found`,children:(0,i.jsx)(n,{title:`There is nothing at this address`,description:`“${e}” is not a page here. The link may be old, or mistyped.`})})}export{a as NotFoundPage};
->>>>>>>> mvp-v1:legal-memory-retrieval/static/assets/NotFoundPage-DLxp6uud.js

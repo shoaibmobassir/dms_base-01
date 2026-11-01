@@ -237,7 +237,7 @@ def test_replaying_a_saved_answer_does_not_spend_the_ask_limit(client, seeded, m
             "answer": "stored", "key_finding": "stored", "status": "answered",
             "provider": "records", "abstained": False, "citations": [],
             "panel": {"matters": [], "documents": [], "people": []},
-            "matter_cards": [], "sources": [], "people": [], "hits": [],
+            "matter_cards": [], "sources": [], "people": [], "hits": [], "answer_version": ANSWER_VERSION,
         })
 
     def fake_ask(conn, q, member_id, scope=None, **_k):

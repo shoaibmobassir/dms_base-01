@@ -78,9 +78,10 @@ export function useMatters(p: { q?: string; status?: string; mine?: boolean; sor
 export const useMatter = (id: string) =>
   useScopedQuery(['matter', id], () => apiFetch<MatterDetail>(`/api/matters/${enc(id)}`), !!id)
 
-export const useMatterTimeline = (id: string) =>
+export const useMatterTimeline = (id: string, enabled = true) =>
   useScopedQuery(['matter', id, 'timeline'], () =>
     apiFetch<{ timeline: TimelineEvent[] }>(`/api/matters/${enc(id)}/timeline`).then((r) => r.timeline),
+    !!id && enabled,
   )
 
 export const useMatterArguments = (id: string) =>
@@ -88,9 +89,27 @@ export const useMatterArguments = (id: string) =>
     apiFetch<{ arguments: MatterArgument[] }>(`/api/matters/${enc(id)}/arguments`).then((r) => r.arguments),
   )
 
-export const useMatterRelated = (id: string) =>
+/** What people did on a matter lately (uploads, new versions, edits, team and diary changes). */
+export type MatterActivityItem = {
+  seq: number
+  occurred_at: string
+  action: string
+  object_type: string | null
+  object_id: string | null
+  member_id: string | null
+  member_name: string | null
+}
+
+export const useMatterActivity = (id: string, enabled = true) =>
+  useScopedQuery(['matter', id, 'activity'], () =>
+    apiFetch<{ items: MatterActivityItem[] }>(`/api/matters/${enc(id)}/activity?limit=12`).then((r) => r.items),
+    !!id && enabled,
+  )
+
+export const useMatterRelated = (id: string, enabled = true) =>
   useScopedQuery(['matter', id, 'related'], () =>
     apiFetch<{ related: RelatedMatter[] }>(`/api/matters/${enc(id)}/related`).then((r) => r.related),
+    !!id && enabled,
   )
 
 // ── Documents ─────────────────────────────────────────────────────────────

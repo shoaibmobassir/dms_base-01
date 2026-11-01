@@ -417,7 +417,7 @@ export function AIStreaming({ text, verifying = false }: { keyFinding: string; t
 }
 
 /** Document ids the answer cites: its citation list, verified spans and ids in the text. */
-function answerDocumentIds(result: AskResult): Set<string> {
+export function answerDocumentIds(result: AskResult): Set<string> {
   const ids = new Set<string>();
   for (const c of (result.citations as unknown[] | undefined) ?? []) if (typeof c === "string") ids.add(c.toUpperCase());
   for (const c of result.span_citations ?? []) if (c.document_id) ids.add(String(c.document_id).toUpperCase());
