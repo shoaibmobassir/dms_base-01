@@ -406,7 +406,12 @@ export type GroundingReport = {
   supported: number
   partial: number
   contradicted?: number
+  /** Statements the sources do not support (removed). Statements the checker never ruled on are `unverified`. */
   removed: number
+  /** Statements the checker gave no verdict on: not shown, but not found unsupported either. */
+  unverified?: number
+  /** Part of the answer was checked and part was not; asking again checks the rest. */
+  incomplete?: boolean
   removed_statements?: { text: string; verdict: string; reason?: string }[]
 }
 

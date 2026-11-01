@@ -230,6 +230,7 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
       }
     : undefined;
   const removed = result.grounding?.removed ?? 0;
+  const unchecked = result.grounding?.unverified ?? 0;
 
   if (result.abstained && (status === "not_found" || result.reason === "scope_not_found") && answer) {
     return (
@@ -302,7 +303,21 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
           The records found concern this matter but do not fully answer the question.
         </p>
       )}
-      <AnswerBody text={answer} onCite={openDoc} spans={spans} />
+      {answer && <AnswerBody text={answer} onCite={openDoc} spans={spans} />}
+      {unchecked > 0 && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="ai-grounding-unchecked">
+          <span>
+            {unchecked === 1 ? "1 statement" : `${unchecked} statements`} could not be checked just now
+            and {unchecked === 1 ? "is" : "are"} not shown. What is shown was checked against the sources.
+          </span>
+          {onRetry && (
+            <button type="button" onClick={onRetry} data-testid="ai-unchecked-retry"
+              className="font-medium text-wine hover:underline">
+              Check again
+            </button>
+          )}
+        </p>
+      )}
       {removed > 0 && (
         <p className="rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="ai-grounding-removed">
           {removed === 1 ? "1 statement was" : `${removed} statements were`} removed because the cited sources did not

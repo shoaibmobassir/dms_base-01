@@ -93,6 +93,9 @@ test("answer renders evidence chips, people and not-found states", async ({ page
   const brief = page.getByTestId("matter-brief");
   await expect(brief).toContainText("Acme Technologies — Series B Financing");
   await expect(brief).toContainText("Northbridge Growth Fund II");
+  // One line until opened: the full card would repeat what the answer's panel lists.
+  await expect(page.getByTestId("brief-team")).toHaveCount(0);
+  await page.getByTestId("matter-brief-toggle").click();
   await expect(page.getByTestId("brief-team")).toContainText("Helena Voss");
   await expect(page.getByTestId("brief-team")).toContainText("Lead");
   await expect(page.getByTestId("brief-deadlines")).toContainText("Long stop date");
@@ -296,4 +299,58 @@ test.describe("Ask the Firm with the language model", () => {
     await expect(page.getByTestId("ai-provider")).not.toContainText("Assembled from retrieved passages");
     await expect(page.getByTestId("answer-sources")).toBeVisible();
   });
+});
+
+// A related-records panel that supports the answer instead of burying it.
+test("the related records panel shows the cited documents first and keeps the rest behind a button", async ({ page }) => {
+  const docs = Array.from({ length: 10 }, (_, i) => ({
+    document_id: `DOC-${String(i + 1).padStart(10, "0")}`, title: `Related file ${i + 1}.pdf`, document_type: "Pleading",
+    matter_id: "MTR-2026-10044", matter_code: "DISP/HQ/10044/2026", why: "relevant passage", cited: i === 7,
+  }));
+  const people = Array.from({ length: 5 }, (_, i) => ({
+    member_id: `MEM-0000${i + 1}`, name: `Person ${i + 1}`, role: "Associate", office: "Geneva", on_matters: [], why: "author",
+  }));
+  const panel = {
+    matters: [{ matter_id: "MTR-2026-10044", matter_code: "DISP/HQ/10044/2026", title: "Verification protocol dispute",
+      client_name: "Evergreen", status: "Open", lead: "Helena Voss", document_count: 13, relation: "asked", why: "14 relevant passages" }],
+    documents: docs, people,
+  };
+  await page.route("**/api/answers/stream", (route) =>
+    route.fulfill(sse({ status: "answered", abstained: false, provider: "azure", key_finding: "Damages of USD 3,200,000.",
+      answer: "The claim is for damages.", panel }, { panel })),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ui/ask?q=what%20relief");
+  await expect(page.getByTestId("km-document")).toHaveCount(4);
+  await expect(page.getByTestId("km-document").first()).toContainText("Related file 8.pdf"); // the cited one leads
+  await expect(page.getByTestId("km-person")).toHaveCount(3);
+  await expect(page.getByTestId("km-documents")).toContainText("Documents (10)"); // the count stays honest
+  await page.getByTestId("km-more-documents").click();
+  await expect(page.getByTestId("km-document")).toHaveCount(10);
+  await page.getByTestId("km-more-documents").click();
+  await expect(page.getByTestId("km-document")).toHaveCount(4);
+  await page.getByTestId("km-more-people").click();
+  await expect(page.getByTestId("km-person")).toHaveCount(5);
+});
+
+// The answer that read "In short …" and then "the records do not contain a supported answer": a checker that failed
+// on part of an answer is reported as that, never as the records being empty.
+test("an answer the checker only partly checked says so and offers to check again", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/api/answers/stream", (route) => {
+    asked += 1;
+    return route.fulfill(sse({
+      status: "answered", abstained: false, provider: "azure",
+      key_finding: "The relief sought is a declaration of breach, damages of USD 3,200,000, and interest and costs.",
+      answer: "", grounding: { checked: 9, supported: 1, partial: 0, removed: 0, unverified: 8, incomplete: true },
+    }));
+  });
+  await page.goto("/ui/ask?q=what%20relief");
+  await expect(page.getByTestId("ai-answer")).toContainText("In short");
+  await expect(page.getByTestId("ai-answer")).toContainText("declaration of breach");
+  await expect(page.getByTestId("ai-grounding-unchecked")).toContainText("8 statements could not be checked just now");
+  await expect(page.getByTestId("ai-grounding-removed")).toHaveCount(0);
+  await expect(page.getByTestId("ai-answer")).not.toContainText("do not contain a supported answer");
+  await page.getByTestId("ai-unchecked-retry").click();
+  await expect.poll(() => asked).toBeGreaterThan(1);
 });

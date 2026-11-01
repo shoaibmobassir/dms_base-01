@@ -241,14 +241,36 @@ export function MatterBrief({ cards }: { cards: MatterCard[] }) {
   if (!cards.length) return null;
 
   if (cards.length === 1) {
+    // One line until it is opened: the full card repeats the documents and people the answer's panel already lists,
+    // and under a four-line answer it pushed everything else off the screen.
     const card = cards[0];
+    const open = openId === card.matter_id;
+    const lead = card.team?.find((t) => t.role_on_matter?.toLowerCase() === "lead");
     return (
-      <section className="rounded-lg border border-border bg-card p-5" data-testid="matter-brief">
-        <div className="meta-label mb-3 text-xs text-wine">The matter</div>
-        <div className="mb-5">
-          <MatterHeading card={card} />
-        </div>
-        <MatterDetail card={card} />
+      <section className="rounded-lg border border-border bg-card" data-testid="matter-brief">
+        <button
+          type="button"
+          onClick={() => setOpenId(open ? null : card.matter_id)}
+          aria-expanded={open}
+          data-testid="matter-brief-toggle"
+          className="flex w-full items-start gap-3 p-5 text-left hover:bg-secondary/40"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="meta-label mb-2 text-xs text-wine">The matter</div>
+            <MatterHeading card={card} />
+          </div>
+          <span className="hidden shrink-0 text-right text-xs text-muted-foreground sm:block">
+            {lead && <span className="block">Lead: {lead.name}</span>}
+            <span className="block">{card.document_count ?? 0} documents</span>
+            <span className="mt-1 block font-medium text-wine">{open ? "Hide details" : "Show details"}</span>
+          </span>
+          <Icon name={open ? "expand_less" : "expand_more"} className="shrink-0 text-muted-foreground" />
+        </button>
+        {open && (
+          <div className="border-t border-border p-5">
+            <MatterDetail card={card} />
+          </div>
+        )}
       </section>
     );
   }

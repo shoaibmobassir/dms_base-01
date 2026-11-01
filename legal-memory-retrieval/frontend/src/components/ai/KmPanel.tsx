@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatDate } from "@/lib/format";
 import { IfFeature } from "@/components/common/IfFeature";
 import { Link } from "react-router-dom";
@@ -11,6 +12,28 @@ const RELATION_LABEL: Record<string, string> = {
   similar: "Similar",
   related: "Related",
 };
+
+// A question about one matter can touch dozens of documents and people. The ones the answer cites come first, and
+// the rest wait behind a button, so the panel supports the answer instead of burying it.
+const DOCUMENT_LIMIT = 4;
+const PEOPLE_LIMIT = 3;
+
+function Capped<T>({ items, limit, noun, testId, children }: {
+  items: T[]; limit: number; noun: string; testId: string; children: (shown: T[]) => React.ReactNode;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, limit);
+  return (
+    <>
+      {children(shown)}
+      {items.length > limit && (
+        <button type="button" onClick={() => setAll(!all)} data-testid={testId} className="mt-3 text-xs font-medium text-wine hover:underline">
+          {all ? "Show fewer" : `Show ${items.length - shown.length} more ${noun}`}
+        </button>
+      )}
+    </>
+  );
+}
 
 function Column({ title, count, testId, children }: { title: string; count: number; testId: string; children: React.ReactNode }) {
   return (
@@ -71,8 +94,10 @@ export function KmPanel({
         </Column>
 
         <Column title="Documents" count={panel.documents.length} testId="km-documents">
+          <Capped items={[...panel.documents].sort((a, b) => Number(!!b.cited) - Number(!!a.cited))} limit={DOCUMENT_LIMIT} noun="documents" testId="km-more-documents">
+          {(shown) => (
           <ul className="space-y-3">
-            {panel.documents.map((d) => (
+            {shown.map((d) => (
               <li key={d.document_id} data-testid="km-document">
                 <button type="button" onClick={() => onOpenDocument(d.document_id, d.title ?? undefined)} className="group block w-full text-left">
                   <span className="flex items-start gap-1 text-sm leading-snug group-hover:text-wine">
@@ -87,11 +112,15 @@ export function KmPanel({
               </li>
             ))}
           </ul>
+          )}
+          </Capped>
         </Column>
 
         <Column title="People" count={panel.people.length} testId="km-people">
+          <Capped items={panel.people} limit={PEOPLE_LIMIT} noun="people" testId="km-more-people">
+          {(shown) => (
           <ul className="space-y-3">
-            {panel.people.map((p) => (
+            {shown.map((p) => (
               <li key={p.member_id} data-testid="km-person">
                 <Link to={`/people/${p.member_id}`} className="group block">
                   <span className="block text-sm group-hover:text-wine">{p.name}</span>
@@ -101,6 +130,8 @@ export function KmPanel({
               </li>
             ))}
           </ul>
+          )}
+          </Capped>
         </Column>
       </div>
 
