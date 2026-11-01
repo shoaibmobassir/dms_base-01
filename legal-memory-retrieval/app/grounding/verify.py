@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable
 
@@ -220,10 +221,16 @@ def _terms(text: str) -> list[str]:
     return [_stem(w) for w in _WORD.findall(text.lower()) if w not in _STOP and len(w) > 1]
 
 
+_RUNNING_HEADER = re.compile(r"\bPage\s+\d+\s+of\s+\d+$", re.I)
+
 # A span that is only a heading or title ("Approval of transfer of shares") names a topic; it
 # cannot state that something happened.
 def is_heading(text: str) -> bool:
     t = " ".join(text.split())
+    # A running header ("DISP/HQ/10044/2026 · Request for arbitration Page 1 of 2") is on every page of a document
+    # and says nothing about what the document states.
+    if len(t) < 160 and _RUNNING_HEADER.search(t):
+        return True
     return len(t) < 90 and len(t.split()) <= 12 and not re.search(r"[.;:,\"”]$", t)
 
 
@@ -399,10 +406,33 @@ def _judge(claims: list[Claim], pools: list[Pool], llm: LLMCall) -> tuple[dict[i
         return {}, ids
 
 
+# A judge call that fails (timeout, rate limit, unreadable output) is usually fine a moment later. Units still
+# without a verdict after this many further tries are left unchecked.
+JUDGE_RETRIES = 1
+RETRY_PAUSE_SECONDS = 1.0
+
+
 def _judge_sharded(
     claims: list[Claim], pools: list[Pool], llm: LLMCall, batch_size: int,
 ) -> list[tuple[dict[str, Any] | None, CandidateIds]]:
-    """Per claim: its verdict (or None) and the candidate ids it may use.
+    """Per claim: its verdict (or None) and the candidate ids it may use; units without one are tried again."""
+    out = _judge_pass(claims, pools, llm, batch_size)
+    for _ in range(JUDGE_RETRIES):
+        todo = [i for i, (verdict, _) in enumerate(out) if verdict is None]
+        if not todo:
+            break
+        logger.warning("[grounding] %d of %d units had no verdict; asking again", len(todo), len(claims))
+        time.sleep(RETRY_PAUSE_SECONDS)
+        again = _judge_pass([claims[i] for i in todo], [pools[i] for i in todo], llm, batch_size)
+        for i, result in zip(todo, again):
+            out[i] = result
+    return out
+
+
+def _judge_pass(
+    claims: list[Claim], pools: list[Pool], llm: LLMCall, batch_size: int,
+) -> list[tuple[dict[str, Any] | None, CandidateIds]]:
+    """One round of judge calls: per claim its verdict (or None) and the candidate ids it may use.
 
     The judge decides each unit only from the candidates listed under it, so units can be
     split across parallel calls. Output tokens dominate the call's time, so several short
@@ -482,14 +512,14 @@ def verify_claims(
             return src.document_id is None or not is_heading(src.text[s:e])
 
         def usable(e: dict) -> list[str]:
-            got = [x for x in e.get("use") or [] if x in ids]
-            # An element resting only on headings has no source that states it.
-            return got if any(states_fact(x) for x in got) else []
+            # A heading or running header can sit beside the passage that states an element, but it is not
+            # support: it would be cited, and opening that citation would highlight a line that proves nothing.
+            return [x for x in e.get("use") or [] if x in ids and states_fact(x)]
 
         picked: list[str] = []
         for e in elements:
             picked += usable(e)
-        picked += [x for x in v.get("use") or [] if x in ids]  # older single-list form
+        picked += [x for x in v.get("use") or [] if x in ids and states_fact(x)]  # older single-list form
         chosen = [ids[x] for x in dict.fromkeys(picked)]
         c.spans = [_span(src, s, e) for src, s, e in chosen]
         verdict = v.get("verdict")

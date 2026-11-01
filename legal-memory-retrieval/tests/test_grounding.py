@@ -469,3 +469,133 @@ def test_the_shipped_verifier_deployment_is_deepseek_v4_pro(monkeypatch):
     # The shipped default, not what this machine's .env (or an earlier import that loaded it) put in the environment.
     monkeypatch.delenv("GROUNDING_VERIFIER_MODEL", raising=False)
     assert Settings(_env_file=None).grounding_verifier_model == "DeepSeek-V4-Pro"
+
+
+# ── a checker that fails, and page furniture that is not evidence (the Ask answer that contradicted itself) ──
+
+RELIEF = (
+    "[Page 1]\nDISP/HQ/10044/2026 · Request for arbitration Page 1 of 2\n\n"
+    "The Claimant seeks (i) a declaration of breach; (ii) damages presently estimated at USD 3,200,000; "
+    "(iii) interest and costs.\n"
+)
+HEADER = "DISP/HQ/10044/2026 · Request for arbitration Page 1 of 2"
+
+
+def test_a_running_header_is_a_heading_but_a_sentence_that_mentions_a_page_is_not():
+    from app.grounding.verify import is_heading
+
+    assert is_heading(HEADER)
+    assert is_heading("IN THE MATTER OF AN ARBITRATION UNDER THE RULES OF SIAC")
+    assert not is_heading("The relief is set out in the Request for Arbitration at Page 1 of 2.")
+    assert not is_heading("The Claimant seeks a declaration of breach and damages of USD 3,200,000 under clause 7.")
+
+
+def test_a_running_header_beside_the_passage_that_states_a_fact_is_not_cited(monkeypatch):
+    """The judge listed the header and the relief paragraph for one element; only the paragraph may become a citation."""
+    src = Source("doc-0", "DOC-1283AD4F98", "Request for arbitration.pdf", RELIEF)
+    claim = Claim("The relief sought is a declaration of breach and damages of USD 3,200,000.", cited=["doc-0"], quotes=[HEADER])
+
+    def judge_both(messages):
+        cands = re.findall(r"^\s+(c\d+) \[", messages[-1]["content"], re.M)
+        return json.dumps({"units": [{"i": 1, "kind": "claim", "verdict": "supported",
+                                      "elements": [{"element": "the relief", "use": cands}], "use": cands}]})
+
+    [out] = verify_claims([claim], [src], judge_both)
+    assert out.support == SUPPORTED
+    assert out.spans and all("Page 1 of 2" not in sp.quote for sp in out.spans)
+    assert any("declaration of breach" in sp.quote for sp in out.spans)
+
+
+def test_a_claim_resting_only_on_a_running_header_is_not_supported():
+    src = Source("doc-0", "DOC-1283AD4F98", "Request for arbitration.pdf", RELIEF)
+    claim = Claim("The relief sought is a declaration of breach.", cited=["doc-0"], quotes=[HEADER])
+
+    def judge_header_only(messages):
+        header_ids = re.findall(r"^\s+(c\d+) \[[^\]]*\]: " + re.escape(HEADER), messages[-1]["content"], re.M)
+        return json.dumps({"units": [{"i": 1, "kind": "claim", "verdict": "supported",
+                                      "elements": [{"element": "the relief", "use": header_ids}]}]})
+
+    [out] = verify_claims([claim], [src], judge_header_only)
+    assert out.support != SUPPORTED and not out.spans
+
+
+def test_a_unit_the_judge_gave_no_verdict_on_is_asked_again(monkeypatch):
+    monkeypatch.setattr("app.grounding.verify.RETRY_PAUSE_SECONDS", 0)
+    src = Source("doc-0", "DOC-06D46C4AD1", "Board Resolution.docx", BOARD)
+    claims = [Claim("The Board approved the transfer.", cited=["doc-0"]),
+              Claim("The meeting was held in Bengaluru.", cited=["doc-0"])]
+    inner = scripted_judge({"approved": (SUPPORTED, ["RESOLVED THAT"]), "Bengaluru": (SUPPORTED, ["Bengaluru"])})
+    failures = {"left": 1}
+
+    def flaky_once(messages):
+        if "Bengaluru" in messages[-1]["content"].split("\n")[0] and failures["left"]:
+            failures["left"] -= 1
+            raise RuntimeError("rate limited")
+        return inner(messages)
+
+    verify_claims(claims, [src], flaky_once, batch_size=1)
+    assert [c.support for c in claims] == [SUPPORTED, SUPPORTED]
+
+
+def test_a_judge_that_keeps_failing_is_tried_once_more_and_then_left_unchecked(monkeypatch):
+    monkeypatch.setattr("app.grounding.verify.RETRY_PAUSE_SECONDS", 0)
+    src = Source("doc-0", "DOC-06D46C4AD1", "Board Resolution.docx", BOARD)
+    calls: list[int] = []
+
+    def down(_messages):
+        calls.append(1)
+        raise RuntimeError("provider down")
+
+    [out] = verify_claims([Claim("The Board approved the transfer.", cited=["doc-0"])], [src], down)
+    assert len(calls) == 2
+    assert out.support == UNSUPPORTED and out.reason == "not verified"
+
+
+def _ids_text_and_sources():
+    sources = [Source("DOC-06D46C4AD1", "DOC-06D46C4AD1", "Board Resolution.docx", BOARD, chunk_id="CHK-1")]
+    text = ("The Board accorded consent to the transfer (DOC-06D46C4AD1).\n"
+            "The meeting was held in Bengaluru (DOC-06D46C4AD1).")
+    return text, sources
+
+
+def test_statements_the_checker_never_ruled_on_are_not_reported_as_unsupported(monkeypatch):
+    monkeypatch.setattr("app.grounding.verify.RETRY_PAUSE_SECONDS", 0)
+    monkeypatch.setattr("app.config.settings.grounding_verify_batch", 1)  # one sentence per judge call: one can fail alone
+    text, sources = _ids_text_and_sources()
+    inner = scripted_judge({"consent": (SUPPORTED, ["RESOLVED THAT"])})
+
+    def only_the_first(messages):
+        if "Bengaluru" in messages[-1]["content"].split("\n")[0]:
+            raise RuntimeError("timeout")
+        return inner(messages)
+
+    g = ground_answer(text, ref_style="ids", cited_keys=lambda u: u.refs, offered_quotes=lambda u: [],
+                      sources=sources, llm=only_the_first)
+    report = g.report()
+    assert g.unchecked == 1 and report["unverified"] == 1
+    assert report["removed"] == 0 and report["removed_statements"] == []
+    assert "removed because the cited sources did not support" not in g.text
+    assert "could not be checked just now and is not shown" in g.text
+    assert "Bengaluru" not in g.text and "accorded consent" in g.text
+
+
+def test_when_nothing_could_be_checked_the_answer_says_so_and_does_not_blame_the_records(monkeypatch):
+    monkeypatch.setattr("app.grounding.verify.RETRY_PAUSE_SECONDS", 0)
+    text, sources = _ids_text_and_sources()
+
+    def down(_messages):
+        raise RuntimeError("provider down")
+
+    g = ground_answer(text, ref_style="ids", cited_keys=lambda u: u.refs, offered_quotes=lambda u: [], sources=sources, llm=down)
+    assert g.text == "The answer could not be checked against the sources just now, so it is not shown."
+    assert "do not contain a supported answer" not in g.text
+
+
+def test_an_answer_with_unchecked_statements_is_never_stored_or_replayed():
+    from app.api.routers.answers import _withheld
+
+    assert _withheld({"status": "unverified"})
+    assert _withheld({"reason": "verifier_unavailable"})
+    assert _withheld({"status": "answered", "grounding": {"checked": 9, "supported": 1, "unverified": 8}})
+    assert not _withheld({"status": "answered", "grounding": {"checked": 9, "supported": 6, "partial": 3, "unverified": 0}})
+    assert not _withheld({"status": "answered"}) and not _withheld(None)

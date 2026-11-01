@@ -403,9 +403,11 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
         key_job = pool.submit(ground_answer, base.get("key_finding") or "", ref_style="ids",
                               cited_keys=lambda u: u.refs, offered_quotes=lambda u: [], sources=sources,
                               llm=llm, removed_note=False, empty_message=None, full_sources=full)
+        # No empty_message here: with a checked key finding above it, an emptied body must not announce that the
+        # records "do not contain a supported answer". The wording for a withheld answer is chosen below.
         body_job = pool.submit(ground_answer, base.get("answer") or "", ref_style="ids",
                                cited_keys=lambda u: u.refs, offered_quotes=lambda u: [], sources=sources,
-                               llm=llm, removed_note=False, full_sources=full)
+                               llm=llm, removed_note=False, empty_message=None, full_sources=full)
         key, body = key_job.result(), body_job.result()
     # One numbering for the page: the key finding's citations come first.
     offset = len(key.citations)
@@ -419,13 +421,18 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
     report["claims"] = key.report()["claims"] + report["claims"]
     kept = report["supported"] + report["partial"]
     base.update(answer=answer, key_finding=key.text, span_citations=spans, grounding=report)
-    if report["checked"] and not kept and report.get("unverified") == report["checked"]:
-        # The checker gave no verdict on anything: say that, rather than blame the records (plan 27, F-50).
+    if report["checked"] and not kept and report.get("unverified"):
+        # The checker gave no verdict on some or all of it and nothing was confirmed: say that, rather than blame the
+        # records (plan 27, F-50). Some statements may have been ruled unsupported, but that is not the whole story.
         base.update(abstained=True, reason="verifier_unavailable", status="unverified",
                     answer="The answer could not be checked against the sources just now, so it is not shown.")
     elif report["checked"] and not kept:
         base.update(abstained=True, reason="not_supported_by_sources", status="insufficient",
                     answer="The records you can access do not contain a supported answer to this question.")
+    elif report.get("unverified"):
+        # Part of the answer was confirmed and part never got a verdict. What is shown is checked; the rest is
+        # withheld, and the answer is not stored so that asking again checks it again (see answers._withheld).
+        report["incomplete"] = True
     g.timings["grounding_ms"] = round((time.perf_counter() - t) * 1000, 1)
     g.timings["grounding"] = {"key": key.timings, "body": body.timings}
 
