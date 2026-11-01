@@ -235,8 +235,16 @@ def _limit(member_id: str | None) -> None:
 
 
 def _withheld(result: dict | None) -> bool:
-    """An answer held back because it could not be checked: asking again should check again, never replay it."""
-    return bool(result) and (result.get("reason") == "verifier_unavailable" or result.get("status") == "unverified")
+    """An answer held back, or only partly shown, because it could not be checked: asking again should check again.
+
+    A stored answer that carries unchecked statements is never replayed either, so one bad run is not repeated
+    for as long as the question stays in the person's saved answers.
+    """
+    if not result:
+        return False
+    if result.get("reason") == "verifier_unavailable" or result.get("status") == "unverified":
+        return True
+    return bool((result.get("grounding") or {}).get("unverified"))
 
 
 def _store(result: dict, query: str, scope: dict | None, member_id: str | None) -> str | None:
