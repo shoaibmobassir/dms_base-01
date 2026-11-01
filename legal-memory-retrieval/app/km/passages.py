@@ -16,6 +16,13 @@ from app.km.scope import ACL_SQL, DOC_SQL, _fetch
 from app.retrieval.matter_resolver import chunk_or_tsquery
 
 MIN_PASSAGE_CHARS = 60
+# The cross-encoder is the slow step on CPU. In scope, candidates are first ordered by reciprocal-rank fusion of the
+# BM25 and vector lists; only the best CE_CANDIDATES are scored, on their first CE_CHARS characters (None scores all).
+# Plan 37 C1 (evals/scoped_rerank_bench.py, 80 questions, interleaved): 40 x 700 cut the scoped search from 736 to
+# 429 ms p50 and 1,612 to 897 ms p95 with the same supporting-document and fact recall in the top 14.
+CE_CANDIDATES: int | None = 40
+CE_CHARS = 700
+RRF_K = 60
 
 _SELECT = """
     c.chunk_id, c.chunk_index, c.document_id, c.matter_id, c.text, c.page_number,
@@ -68,11 +75,11 @@ def _embed(question: str) -> str | None:
         return None
 
 
-def _cross_encode(question: str, rows: list[dict]) -> list[float]:
+def _cross_encode(question: str, rows: list[dict], chars: int = 1200) -> list[float]:
     try:
         from app.retrieval.reranker import _predict
 
-        pairs = [(question, f"{r.get('title') or ''}\n{(r.get('text') or '')[:1200]}") for r in rows]
+        pairs = [(question, f"{r.get('title') or ''}\n{(r.get('text') or '')[:chars]}") for r in rows]
         return _predict(pairs)
     except Exception:
         return [float(r.get("_lex", 0)) + float(r.get("_vec", 0)) for r in rows]
@@ -138,7 +145,33 @@ def scoped_passages(
             base,
         )
     rows = [r for r in _collapse(cands) if not _is_heading(r)]
-    return rank_passages(question, rows, limit=limit, per_doc=per_doc, overview=overview)
+    return rank_passages(question, _fused_top(rows, CE_CANDIDATES, keep_openings=overview),
+                         limit=limit, per_doc=per_doc, overview=overview, ce_chars=CE_CHARS)
+
+
+def _fused_top(rows: list[dict], n: int | None, *, keep_openings: bool) -> list[dict]:
+    """The ``n`` rows ranked best by reciprocal-rank fusion of the BM25 and vector lists (all rows when ``n`` is None).
+
+    An overview keeps every document's opening passages as well: they carry neither score but answer "what is this".
+    """
+    if n is None or len(rows) <= n:
+        return rows
+
+    def ranks(key: str) -> dict[str, int]:
+        scored = sorted((r for r in rows if key in r), key=lambda r: -float(r[key]))
+        return {r["chunk_id"]: i for i, r in enumerate(scored)}
+
+    lex, vec = ranks("_lex"), ranks("_vec")
+
+    def fused(r: dict) -> float:
+        cid = r["chunk_id"]
+        return sum(1.0 / (RRF_K + rk[cid] + 1) for rk in (lex, vec) if cid in rk)
+
+    ordered = sorted(rows, key=lambda r: -fused(r))
+    top = ordered[:n]
+    if keep_openings:
+        top += [r for r in ordered[n:] if "_lex" not in r and "_vec" not in r]
+    return top
 
 
 def rank_passages(
@@ -148,11 +181,12 @@ def rank_passages(
     limit: int = 14,
     per_doc: int = 4,
     overview: bool = False,
+    ce_chars: int = 1200,
 ) -> list[dict]:
     rows = [r for r in rows if not _is_heading(r)]
     if not rows:
         return []
-    ce = _cross_encode(question, rows)
+    ce = _cross_encode(question, rows, ce_chars)
     for r, s in zip(rows, ce):
         r["ce_score"] = float(s)
         r["score"] = float(s)

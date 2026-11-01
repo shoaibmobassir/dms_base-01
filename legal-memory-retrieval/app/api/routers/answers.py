@@ -137,7 +137,7 @@ def _load_saved(query: str, scope: dict | None, member_id: str | None) -> dict |
     try:
         with connect() as conn:
             saved = ask_answers.load(conn, member_id, query, scope)
-            return None if _withheld(saved) else saved
+            return None if _withheld(saved) or _outdated(saved) else saved
     except Exception as exc:
         logger.warning("[ask] could not load saved answer: %s", type(exc).__name__)
         return None
@@ -232,6 +232,13 @@ def _limit(member_id: str | None) -> None:
         window_seconds=60.0,
     )
     REQUEST_TOTAL.labels(endpoint="ask").inc()
+
+
+def _outdated(saved: dict | None) -> bool:
+    """Stored before the current answer format: asking again re-runs it (the new answer replaces the row)."""
+    from app.km.answer import ANSWER_VERSION
+
+    return bool(saved) and int(saved.get("answer_version") or 0) < ANSWER_VERSION
 
 
 def _withheld(result: dict | None) -> bool:

@@ -79,7 +79,10 @@ class _Index:
     n: int
 
 
-_index: _Index | None = None
+# One index per firm: rows are read under the caller's firm (row-level security), so an index built for one firm
+# does not hold another firm's matters. A single shared index served the first firm's matters to everyone for five
+# minutes, and a member of another firm then hit a KeyError on their own matters (plan 37).
+_indexes: dict[str | None, _Index] = {}
 _lock = threading.Lock()
 
 
@@ -122,17 +125,19 @@ def _build_index(conn) -> _Index:
 
 
 def _get_index(conn) -> _Index:
-    global _index
+    from app.db.firm_context import get_firm
+
+    firm = get_firm()
     with _lock:
-        if _index is None or time.monotonic() - _index.built_at > _CACHE_TTL:
-            _index = _build_index(conn)
-        return _index
+        idx = _indexes.get(firm)
+        if idx is None or time.monotonic() - idx.built_at > _CACHE_TTL:
+            idx = _indexes[firm] = _build_index(conn)
+        return idx
 
 
 def invalidate() -> None:
-    global _index
     with _lock:
-        _index = None
+        _indexes.clear()
 
 
 def _accessible_ids(conn, member_id: str | None) -> set[str]:
@@ -222,6 +227,8 @@ def resolve_matter(conn, question: str, member_id: str | None, *, top: int = 8) 
     pool = set(sorted(lexical, key=lexical.get, reverse=True)[:25]) | set(vector)
     scored = []
     for mid in pool:
+        if mid not in idx.meta:
+            continue  # a matter added since the index was built; it is picked up when the index is rebuilt
         lex = lexical.get(mid, 0.0)
         vec = vector.get(mid)
         # Vector cosine for MiniLM profiles rarely exceeds ~0.7; rescale 0.25..0.65 → 0..1.

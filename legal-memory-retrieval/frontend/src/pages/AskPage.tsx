@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteAskHistory, listAskHistory, useAskStream, useQuestionIdeas } from "@/api/ask";
 import type { AskScopeType } from "@/api/resources";
 import type { AskHistoryItem, AskResult } from "@/api/types";
-import { AIAnswer, AIAssembling, AIStreaming, AnswerActions, AnswerContext } from "@/components/ai/AIAnswer";
+import { AIAnswer, AIAssembling, AIStreaming, AnswerActions, AnswerContext, useOpenCitedDocument } from "@/components/ai/AIAnswer";
 import { AskComposer } from "@/components/ai/AskComposer";
 import { DocumentPanelProvider, useDocumentPanel } from "@/components/ai/DocumentPanelDrawer";
 import { KmPanel } from "@/components/ai/KmPanel";
@@ -170,6 +170,8 @@ function AskView() {
     if ((answerId || q) && gathered) void queryClient.invalidateQueries({ queryKey: [identityKey, "ask-history"] });
   }, [answerId, q, gathered, identityKey, queryClient]);
 
+  // A document in the panel opens with the passages the answer cites from it, or with nothing marked.
+  const openDocument = useOpenCitedDocument(ask.result ?? undefined);
   const closePanel = panel?.close;
   useEffect(() => closePanel?.(), [answerId, q, closePanel]);
 
@@ -269,7 +271,7 @@ function AskView() {
               <KmPanel
                 panel={km}
                 question={questionText}
-                onOpenDocument={(id, title) => panel?.openDocument(id, { title })}
+                onOpenDocument={(id, title) => openDocument(id, title)}
               />
             </div>
           )}

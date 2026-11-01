@@ -5,7 +5,7 @@ import uuid
 
 from app.db.connection import connect
 from app.km import ask_answers
-from app.km.answer import _dedupe_key_finding, gather_evidence
+from app.km.answer import ANSWER_VERSION, _dedupe_key_finding, gather_evidence
 from app.km.docket import parse_docket, pin_docket, title_contains_docket
 from app.query.understand import understand
 from tests.conftest import as_member
@@ -111,6 +111,7 @@ def test_saved_answer_skips_model_on_second_ask(client, seeded, monkeypatch):
             "matter_ids": ["MTR-2018-00166"],
         },
         "hits": [],
+        "answer_version": ANSWER_VERSION,  # an answer stored before the current format is asked again (plan 37)
     }
     with connect() as conn:
         saved_id = ask_answers.save(conn, "MEM-00001", question, None, payload)

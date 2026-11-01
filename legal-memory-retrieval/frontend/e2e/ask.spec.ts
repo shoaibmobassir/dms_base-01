@@ -354,3 +354,45 @@ test("an answer the checker only partly checked says so and offers to check agai
   await page.getByTestId("ai-unchecked-retry").click();
   await expect.poll(() => asked).toBeGreaterThan(1);
 });
+
+test("a spreadsheet citation opens as a table with only the cited row marked; an uncited document marks nothing", async ({ page }) => {
+  // Plan 37: the rendered sheet clips cells, so spreadsheets open as a table of their text, and a document the answer
+  // does not cite opens without a highlight instead of its search snippet.
+  await page.route("**/api/documents/DOC-5EE7000001/text", (route) =>
+    route.fulfill({ json: {
+      document_id: "DOC-5EE7000001", title: "Key terms schedule.xlsx", chunk_count: 1,
+      text: "Key terms\nItem\tDescription\tValue\tNotes\nroyalty_pct\troyalty pct\t4%\tagreed\nterm_years\tterm years\t5\tagreed",
+      pages: [{ page: 1, text: "Key terms\nItem\tDescription\tValue\tNotes\nroyalty_pct\troyalty pct\t4%\tagreed\nterm_years\tterm years\t5\tagreed" }],
+    } }),
+  );
+  await page.route("**/api/answers/stream", (route) =>
+    route.fulfill(sse({
+      status: "answered", abstained: false, provider: "azure",
+      key_finding: "The royalty is 4% [1].", answer: "",
+      citations: ["DOC-5EE7000001"],
+      span_citations: [{
+        ref: 1, document_id: "DOC-5EE7000001", title: "Key terms schedule.xlsx", support: "supported", page: 1,
+        quotes: [{ quote: "royalty_pct royalty pct 4% agreed", page: 1 }],
+      }],
+      sources: [
+        { document_id: "DOC-5EE7000001", title: "Key terms schedule.xlsx" },
+        { document_id: "DOC-5EE7000002", title: "Licence agreement (draft).docx", snippet: "Royalty pct | 35%" },
+      ],
+      grounding: { checked: 1, supported: 1, partial: 0, removed: 0 },
+    })),
+  );
+  await page.goto("/ui/ask?q=what%20is%20the%20royalty");
+  await page.getByTestId("span-citation-1").first().click();
+  await expect(page.getByTestId("panel-view-text")).toHaveText("Table");
+  const marked = page.getByTestId("citation-highlight");
+  await expect(marked).toHaveCount(1);
+  await expect(marked).toContainText("royalty pct");
+  await expect(marked).not.toContainText("term years");
+  await expect(page.getByTestId("panel-locate-status")).toContainText("cited row is highlighted");
+
+  await page.keyboard.press("Escape");
+  await page.getByTestId("answer-sources-searched").getByText("Licence agreement (draft).docx").click();
+  const panel = page.getByTestId("citation-document-panel");
+  await expect(panel).toContainText("Not cited in this answer");
+  await expect(page.getByTestId("panel-quote")).toHaveCount(0);
+});

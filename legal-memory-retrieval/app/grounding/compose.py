@@ -190,6 +190,9 @@ def _drop_orphan_lead_ins(lines: list[str | None], emptied: set[int]) -> None:
             lines[i] = None
 
 
+MAX_DOCS_PER_UNIT = 2
+
+
 def ground_answer(
     text: str,
     *,
@@ -275,7 +278,9 @@ def ground_answer(
                         record_ids.append(sp.key.upper())
                 else:
                     doc_spans.setdefault(sp.key, []).append(sp)
-            marks = " ".join(f"[{cite(v[:3], c.support)}]" for v in doc_spans.values())
+            # Two documents per statement at most: the first is the best support the checker found, a second may carry
+            # another element of it. More chips add reading, not proof.
+            marks = " ".join(f"[{cite(v[:3], c.support)}]" for v in list(doc_spans.values())[:MAX_DOCS_PER_UNIT])
             if ref_style == "ids" and record_ids:
                 marks = (marks + " " if marks else "") + "(" + ", ".join(record_ids) + ")"
             body = _strip_refs(u.text, ref_style)

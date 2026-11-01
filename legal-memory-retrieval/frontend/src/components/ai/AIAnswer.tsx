@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { Icon, SectionLabel } from "@/components/common/primitives";
 import { useDocumentPanel } from "@/components/ai/DocumentPanelDrawer";
 import { useApp } from "@/context/AppContext";
-import type { AskResult, Citation } from "@/api/types";
+import type { AskResult, Citation, CitationQuote } from "@/api/types";
 import { citationChipClass } from "@/components/common/citation";
 import { Markdown } from "@/components/chat/Markdown";
 
@@ -39,14 +39,26 @@ function str(v: unknown): string | undefined {
   return v === null || v === undefined || v === "" ? undefined : String(v);
 }
 
-/** Open a document in the side panel, highlighting its verified quotes when the answer has them. */
-function useOpenCitedDocument(result?: AskResult) {
+/**
+ * Open a document in the side panel. When the answer cites it, every verified passage it relies on is highlighted,
+ * in answer order, behind the quote switcher. A document the answer does not cite opens with nothing highlighted:
+ * the search passage that brought it up is not a source, and marking it would look like one.
+ */
+export function useOpenCitedDocument(result?: AskResult) {
   const panel = useDocumentPanel();
-  return (documentId: string) => {
-    const span = (result?.span_citations ?? []).find((c) => String(c.document_id ?? "") === documentId);
-    if (span) return panel?.openCitation(span);
-    const src = result ? citedSources(result).find((s) => s.document_id === documentId) : undefined;
-    panel?.openDocument(documentId, { title: src?.title, snippet: src?.snippet });
+  return (documentId: string, title?: string) => {
+    const id = documentId.toUpperCase();
+    const spans = (result?.span_citations ?? []).filter((c) => String(c.document_id ?? "").toUpperCase() === id);
+    if (spans.length) {
+      const quotes: CitationQuote[] = spans.flatMap((c) =>
+        c.quotes?.length ? c.quotes : [{ quote: c.quote, page: c.page as CitationQuote["page"], verification: { verified: true } }],
+      );
+      return panel?.openCitation({ ...spans[0], quotes, ref: spans.length === 1 ? spans[0].ref : undefined });
+    }
+    const src = result ? citedSources(result).find((s) => s.document_id.toUpperCase() === id) : undefined;
+    // Cited without a checked passage (checker off, or a records-only answer): open it as a source, unmarked.
+    const cited = result ? answerDocumentIds(result).has(id) : false;
+    panel?.openDocument(documentId, { title: src?.title ?? title, label: cited ? "Cited source" : "Not cited in this answer" });
   };
 }
 
@@ -236,7 +248,13 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
     return (
       <div className="space-y-4 rounded-lg border border-border bg-card p-6" data-testid="ai-not-found">
         <div className="eyebrow text-muted-foreground">No matching matter</div>
-        <AnswerBody text={answer} onCite={openDoc} />
+        {/* The ids here name records that do not hold the answer. As chips they would open a file and highlight a
+            passage that does not answer the question, so they stay as text. */}
+        <Markdown
+          text={answer}
+          preserveLineBreaks
+          paragraphClassName="my-0 whitespace-pre-wrap text-[16px] leading-[1.75] text-foreground"
+        />
       </div>
     );
   }

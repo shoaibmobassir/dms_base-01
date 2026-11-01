@@ -44,11 +44,12 @@ Evidence blocks are headed by an id in square brackets:
 Rules:
 1. Use only facts stated in the evidence. Never guess dates, amounts, names or outcomes.
 2. Cite every factual sentence inline with the id(s) it came from, e.g. (DOC-E9058749C1) or (MTR-2026-00901) or (MEM-00001). Only cite ids that appear in the evidence.
-3. Be direct: answer the question in the first sentence. Then give supporting detail. Use short paragraphs; use "- " bullet lists for lists of people, matters or documents. Keep answers under about 180 words unless the question asks for an overview, a summary or a list.
+3. Be direct: answer the question in the first sentence. Then give supporting detail, without restating the key finding. Cite the one document that best states each fact (rule 8 says which); do not add sentences or bullets that only say another document or the matter record repeats the same figure. A question asking for one fact gets a one-sentence key finding and an answer of at most two sentences: where it is stated, and a differing draft if there is one. Use short paragraphs; use "- " bullet lists for lists of people, matters or documents. Keep answers under about 180 words unless the question asks for an overview, a summary or a list.
 4. People questions: name each person with their role and role on the matter, citing their MEM id or the matter record.
 5. Overview/"explain this" questions: cover what the matter is, the parties, key terms or issues, status, key documents and the team.
 6. If the question is about a specific matter, party, event or document and none of the evidence concerns it, use status "not_found": say plainly that no matter in the records available to the user matches, and mention the closest candidate matters (cited) if any seem related.
 7. If the evidence concerns the right matter but does not contain the requested fact, use status "insufficient" and say exactly what is missing, citing what you did find.
+8. Documents can disagree: a draft, an execution version, a filed or issued copy. Give the figure from the executed, signed, filed or issued document and cite that document; if a draft differs, say so in one sentence, naming it as the draft.
 
 Return JSON only (no markdown fences):
 {"status": "answered" | "not_found" | "insufficient", "key_finding": "<one or two sentences with citations>", "answer": "<full answer with inline citations>", "citations": ["<every id cited>"]}"""
@@ -193,7 +194,7 @@ def _new_base(raw_question: str, timings: dict[str, Any]) -> dict[str, Any]:
         "query": raw_question, "answer": "", "key_finding": "", "citations": [], "abstained": True,
         "reason": "no_evidence", "provider": "none", "hits": [], "people": [], "matter_cards": [],
         "resolved_scope": None, "resolution": None, "km_intent": None, "latency_ms": timings,
-        "panel": None,
+        "panel": None, "answer_version": ANSWER_VERSION,
     }
 
 
@@ -307,13 +308,16 @@ def gather_evidence(
     if intent.people and sc.kind != "matter":
         people = directory.people_search(conn, q, member_id)
     timings["evidence_ms"] = round((time.perf_counter() - t) * 1000, 1)
-    experts = people if intent.people else [
+    # A question about one matter's facts is answered by that matter's team; firm-wide specialists are added only
+    # when no matter was settled.
+    experts = people if intent.people else [] if cards else [
         p for p in directory.people_search(conn, q, member_id, limit=3) if p["score"] >= 1.0
     ]
     panel = build_panel(
         conn, member_id=member_id, scope_ids=[c["matter_id"] for c in cards] or sc.matter_ids[:12],
         cards=cards, passages=passages, candidates=(resolution.candidates if resolution else []),
         experts=experts, people_first=intent.people and sc.kind != "matter",
+        wants_similar=bool(_SIMILAR_RE.search(q)),
     )
     timings["panel_ms"] = panel.pop("ms")
     timings["engine"] = {k: engine_latency.get(k) for k in ("intent", "matter_scope_ms", "parallel_wall_ms", "scoped", "cache", "channel_timeouts") if k in engine_latency}
@@ -343,7 +347,7 @@ def _grounding_sources(g: "_Gathered"):
     sources = [
         Source(key=str(h["document_id"]).upper(), document_id=str(h["document_id"]).upper(),
                title=str(h.get("title") or h["document_id"]), text=str(h.get("text") or ""),
-               chunk_id=h.get("chunk_id"))
+               chunk_id=h.get("chunk_id"), page=h.get("page_number"))
         for h in g.passages if h.get("text")
     ]
     sources += [Source(key=c["matter_id"], document_id=None, title=c["title"], text=matter_block(c))
@@ -409,11 +413,19 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
                                cited_keys=lambda u: u.refs, offered_quotes=lambda u: [], sources=sources,
                                llm=llm, removed_note=False, empty_message=None, full_sources=full)
         key, body = key_job.result(), body_job.result()
-    # One numbering for the page: the key finding's citations come first.
-    offset = len(key.citations)
-    renum = {c["ref"]: c["ref"] + offset for c in body.citations}
+    # One numbering for the page: the key finding's citations come first, and a passage the body cites again keeps
+    # the number it already has (the same words under [1] and [3] read as two sources).
+    spans = list(key.citations)
+    known = {_span_key(c): c["ref"] for c in spans}
+    renum: dict[int, int] = {}
+    for c in body.citations:
+        sig = _span_key(c)
+        if sig not in known:
+            known[sig] = len(spans) + 1
+            spans.append({**c, "ref": known[sig]})
+        renum[c["ref"]] = known[sig]
     answer = re.sub(r"\[(\d{1,3})\]", lambda m: f"[{renum.get(int(m.group(1)), int(m.group(1)))}]", body.text)
-    spans = key.citations + [{**c, "ref": renum[c["ref"]]} for c in body.citations]
+    answer = re.sub(r"(\[\d{1,3}\])(?:\s*\1)+", r"\1", answer)  # "[1] [1]" after merging
     report = body.report()
     for k in ("checked", "supported", "partial", "contradicted", "unverified", "removed"):
         report[k] = report.get(k, 0) + key.report().get(k, 0)
@@ -435,6 +447,25 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
         report["incomplete"] = True
     g.timings["grounding_ms"] = round((time.perf_counter() - t) * 1000, 1)
     g.timings["grounding"] = {"key": key.timings, "body": body.timings}
+
+
+# Bumped when a stored answer would show something the current pipeline no longer shows (plan 37: whole-table
+# quotes, citations to removed statements, runners-up in the panel). Asking an older stored answer's question again
+# runs it afresh instead of replaying it.
+ANSWER_VERSION = 37
+_SIMILAR_RE = re.compile(r"\b(?:similar|comparable|analogous|precedents?|like (?:this|that|it)|other matters)\b", re.I)
+_EVIDENCE_ID = re.compile(r"DOC-(?:\d+|[0-9A-F]{8,})|MTR-(?:\d{4}-\d+|[A-Z]+(?:-[A-Z]+)*-\d+)|MEM-\d+", re.I)
+
+
+def shown_citations(base: dict[str, Any]) -> list[str]:
+    """Ids the shown answer cites: in its text, then behind its [n] markers, in order of first use."""
+    ids = [m.upper() for t in (base.get("key_finding"), base.get("answer")) for m in _EVIDENCE_ID.findall(str(t or ""))]
+    ids += [str(c.get("document_id") or "").upper() for c in base.get("span_citations") or [] if c.get("document_id")]
+    return list(dict.fromkeys(ids))
+
+
+def _span_key(c: dict[str, Any]) -> tuple:
+    return (c.get("document_id"), tuple(q.get("quote") for q in c.get("quotes") or []) or c.get("quote"))
 
 
 def _claim_core(text: str) -> str:
@@ -501,6 +532,9 @@ def _finish(
             else:
                 key, body = _dedupe_key_finding(base.get("key_finding") or "", base.get("answer") or "")
                 base.update(key_finding=key, answer=body)
+            # The writer's list named everything it cited, including statements the checker then removed. Keep only
+            # what the shown answer still cites, so no page lists a document the answer no longer relies on.
+            base["citations"] = [] if base.get("abstained") else shown_citations(base)
     else:
         key, body, cited = _fallback(g.intent, g.cards, g.people, g.passages)
         base.update(

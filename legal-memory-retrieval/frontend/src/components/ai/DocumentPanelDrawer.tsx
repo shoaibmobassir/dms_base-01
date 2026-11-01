@@ -11,7 +11,7 @@ import { CitationDocumentPanel, sourceFromCitation, type PanelSource } from "@/c
 type DocumentPanelValue = {
   isOpen: boolean;
   openCitation: (c: Citation) => void;
-  openDocument: (documentId: string, opts?: { title?: string; snippet?: string }) => void;
+  openDocument: (documentId: string, opts?: { title?: string; snippet?: string; label?: string }) => void;
   close: () => void;
 };
 
@@ -35,11 +35,11 @@ export function DocumentPanelProvider({ children }: { children: ReactNode }) {
   }, []);
   const openCitation = useCallback((c: Citation) => show(sourceFromCitation(c, 0)), [show]);
   const openDocument = useCallback(
-    (documentId: string, opts?: { title?: string; snippet?: string }) =>
+    (documentId: string, opts?: { title?: string; snippet?: string; label?: string }) =>
       show({
         documentId,
         title: opts?.title,
-        label: "Cited source",
+        label: opts?.label ?? "Document",
         quotes: opts?.snippet ? [{ page: null, quote: opts.snippet }] : [],
       }),
     [show],
