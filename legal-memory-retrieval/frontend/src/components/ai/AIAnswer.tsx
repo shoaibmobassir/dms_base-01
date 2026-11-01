@@ -234,10 +234,16 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
   const removed = result.grounding?.removed ?? 0;
 
   if (result.abstained && (status === "not_found" || result.reason === "scope_not_found") && answer) {
+    // The ids in this sentence name records that do not contain the answer.
+    // They stay as text: a chip would open the file and highlight a passage that does not support the question.
     return (
       <div className="space-y-4 rounded-lg border border-border bg-card p-6" data-testid="ai-not-found">
         <div className="eyebrow text-muted-foreground">No matching matter</div>
-        <AnswerBody text={answer} onCite={openDoc} />
+        <Markdown
+          text={answer}
+          preserveLineBreaks
+          paragraphClassName="my-0 whitespace-pre-wrap text-[16px] leading-[1.75] text-foreground"
+        />
       </div>
     );
   }

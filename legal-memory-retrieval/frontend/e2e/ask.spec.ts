@@ -123,11 +123,20 @@ test("answer renders evidence chips, people and not-found states", async ({ page
   await page.route("**/api/answers/stream", (route) =>
     route.fulfill(sse({
         status: "not_found", abstained: true, reason: "no_matching_matter", provider: "azure",
-        answer: "No matter in the records available to you matches. The closest is MTR-2026-00901.",
+        answer: "No matter in the records available to you matches. DOC-E9058749C1 does not mention it.",
+        panel: {
+          matters: [{ matter_id: "MTR-2026-00901", matter_code: "CORP/BLR/0901/2026", title: "Unrelated matter",
+            client_name: "Other", status: "open", relation: "evidence", why: "1 relevant passage" }],
+          documents: [{ document_id: "DOC-E9058749C1", title: "Unrelated.docx", why: "relevant passage", cited: false }],
+          people: [{ member_id: "MEM-00001", name: "Helena Voss", role: "Partner", why: "Lead on CORP/BLR/0901/2026", on_matters: [] }],
+        },
     })),
   );
   await page.goto("/ui/ask?q=the%20case%20where%20acme%20challenged%20the%20bank");
   await expect(page.getByTestId("ai-not-found")).toContainText("No matter in the records");
+  await expect(page.getByTestId("ai-not-found")).toContainText("DOC-E9058749C1");
+  await expect(page.getByTestId("citation-DOC-E9058749C1")).toHaveCount(0);
+  await expect(page.getByTestId("km-panel")).toHaveCount(0);
 });
 
 test("KM panel lists matters, documents and people and hands off to the Assistant", async ({ page }) => {
