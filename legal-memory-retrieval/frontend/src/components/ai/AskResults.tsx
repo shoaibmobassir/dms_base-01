@@ -118,19 +118,23 @@ function focusOnCited(result: AskResult): AskResult {
   const matterIds = new Set(documents.map((d) => d.matter_id).filter(Boolean) as string[]);
   for (const m of panel.matters) if (m.relation === "asked") matterIds.add(m.matter_id);
   const onMatters = <T extends { matter_id: string }>(rows: T[]) => (matterIds.size ? rows.filter((r) => matterIds.has(r.matter_id)) : rows);
+  // A person with no matter here stays when they wrote a cited document ("author of …").
+  const titles = documents.map((d) => d.title).filter((t): t is string => !!t);
+  const authorOfCited = (why?: string | null) => !!why && titles.some((t) => why.includes(t));
   return {
     ...result,
     matter_cards: result.matter_cards ? onMatters(result.matter_cards) : result.matter_cards,
     people: [],
     panel: {
       ...panel,
-      matters: onMatters(panel.matters),
+      // Matters linked to the one asked about stay for Related matters; they carry no cited documents.
+      matters: panel.matters.filter((m) => matterIds.has(m.matter_id) || m.relation === "related"),
       documents,
       // Each person with only the matters shown here (the panel also counts the runners-up it looked at).
       people: matterIds.size
         ? panel.people
             .map((p) => ({ ...p, on_matters: p.on_matters.filter((m) => matterIds.has(m.matter_id)) }))
-            .filter((p) => p.on_matters.length)
+            .filter((p) => p.on_matters.length || authorOfCited(p.why))
         : panel.people,
     },
   };
@@ -147,10 +151,15 @@ function citedPerMatter(result: AskResult): Map<string, number> {
   return counts;
 }
 
+/** The matters the answer draws on; linked ones are listed under Related matters instead. */
+function shownMatters(result: AskResult) {
+  return (result.panel?.matters ?? []).filter((m) => m.relation !== "related");
+}
+
 function primaryMatter(result: AskResult): { id: string; card: MatterCard | null } | null {
   const cards = result.matter_cards ?? [];
   if (cards.length === 1) return { id: cards[0].matter_id, card: cards[0] };
-  const matters = result.panel?.matters ?? [];
+  const matters = shownMatters(result);
   const asked = matters.filter((m) => m.relation === "asked");
   // The matter asked about, else the one matter every cited document belongs to.
   const one = asked.length === 1 ? asked[0] : !asked.length && matters.length === 1 ? matters[0] : null;
@@ -188,7 +197,7 @@ function amount(v: unknown): string | null {
 
 function MatterSection({ result, matterId, card }: { result: AskResult; matterId: string | null; card: MatterCard | null }) {
   const detail = useMatter(matterId ?? "");
-  const matters = result.panel?.matters ?? [];
+  const matters = shownMatters(result);
   if (!matterId) {
     // A client or firm-wide question: the matters it covers.
     const listed = matters.length ? matters : (result.matter_cards ?? []).map((c) => ({ ...c, relation: "asked", why: "" }));
@@ -367,7 +376,7 @@ function PeopleSection({ result, card, matterId }: { result: AskResult; card: Ma
         member_id: p.member_id,
         name: p.name,
         role: p.role,
-        detail: card ? p.why : p.on_matters.map((m) => label.get(m.matter_id) ?? m.matter_code).join(", "),
+        detail: card || !p.on_matters.length ? p.why : p.on_matters.map((m) => label.get(m.matter_id) ?? m.matter_code).join(", "),
         tag: p.on_matters[0]?.role_on_matter,
       });
   }
