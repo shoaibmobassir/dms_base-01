@@ -597,5 +597,6 @@ def test_an_answer_with_unchecked_statements_is_never_stored_or_replayed():
     assert _withheld({"status": "unverified"})
     assert _withheld({"reason": "verifier_unavailable"})
     assert _withheld({"status": "answered", "grounding": {"checked": 9, "supported": 1, "unverified": 8}})
+    assert _withheld({"status": "fallback", "provider": "extractive_after_azure"})  # passages stood in for the model
     assert not _withheld({"status": "answered", "grounding": {"checked": 9, "supported": 6, "partial": 3, "unverified": 0}})
     assert not _withheld({"status": "answered"}) and not _withheld(None)

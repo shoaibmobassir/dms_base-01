@@ -256,6 +256,9 @@ def _withheld(result: dict | None) -> bool:
         return False
     if result.get("reason") == "verifier_unavailable" or result.get("status") == "unverified":
         return True
+    # The model's reply could not be used and passages stood in for it: asking again asks the model again.
+    if result.get("status") == "fallback":
+        return True
     return bool((result.get("grounding") or {}).get("unverified"))
 
 
@@ -287,7 +290,9 @@ def _publish(result: dict, body: AskRequest, scope: dict | None, member_id: str 
     # ── DMS portal format: add structured fields ─────────────────────
     try:
         dms = format_dms_response(body.query, result, _cited_first(hits, result.get("citations") or []), latency)
-        result["key_finding"] = result.get("key_finding") or dms.get("key_finding", "")
+        # The key finding is Ask's own, checked like the body. When the checker removed it, the answer stands alone:
+        # the first 300 characters of the body would repeat it, cut mid-sentence and without citations.
+        result.setdefault("key_finding", "")
         result["structured_citations"] = dms.get("structured_citations", [])
         result["sources"] = dms.get("sources", [])
         result["matchedMatters"] = _matched_matters(result) or dms.get("matchedMatters", [])

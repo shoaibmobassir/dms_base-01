@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type { AskResult, MatterCard, TimelineEvent } from "@/api/types";
+import type { AskResult, MatterCard, MatterDetail, TimelineEvent } from "@/api/types";
 import { useMatter, useMatterActivity, useMatterRelated, useMatterTimeline, type MatterActivityItem } from "@/api/resources";
 import { AIAnswer, AnswerActions, answerDocumentIds, useOpenCitedDocument } from "@/components/ai/AIAnswer";
 import { Icon } from "@/components/common/primitives";
@@ -106,12 +106,78 @@ function Avatar({ name }: { name: string }) {
 
 // ── the matter the answer is about ────────────────────────────────────────────
 
+/** What the answer rests on. Once it cites documents, the page lists those documents, their matters and the people on
+ *  those matters, not everything retrieval looked at on the way (a firm-wide question would otherwise list matters
+ *  and documents the answer never uses). The matter the question was asked about always stays. */
+function focusOnCited(result: AskResult): AskResult {
+  const panel = result.panel;
+  if (!panel || result.abstained) return result;
+  const cited = answerDocumentIds(result);
+  const documents = panel.documents.filter((d) => d.cited || cited.has(d.document_id.toUpperCase()));
+  if (!documents.length) return result;
+  const matterIds = new Set(documents.map((d) => d.matter_id).filter(Boolean) as string[]);
+  for (const m of panel.matters) if (m.relation === "asked") matterIds.add(m.matter_id);
+  const onMatters = <T extends { matter_id: string }>(rows: T[]) => (matterIds.size ? rows.filter((r) => matterIds.has(r.matter_id)) : rows);
+  return {
+    ...result,
+    matter_cards: result.matter_cards ? onMatters(result.matter_cards) : result.matter_cards,
+    people: [],
+    panel: {
+      ...panel,
+      matters: onMatters(panel.matters),
+      documents,
+      // Each person with only the matters shown here (the panel also counts the runners-up it looked at).
+      people: matterIds.size
+        ? panel.people
+            .map((p) => ({ ...p, on_matters: p.on_matters.filter((m) => matterIds.has(m.matter_id)) }))
+            .filter((p) => p.on_matters.length)
+        : panel.people,
+    },
+  };
+}
+
+function plural(n: number, noun: string) {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
+/** Cited documents per matter, for a page whose answer draws on several matters. */
+function citedPerMatter(result: AskResult): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const d of result.panel?.documents ?? []) if (d.cited && d.matter_id) counts.set(d.matter_id, (counts.get(d.matter_id) ?? 0) + 1);
+  return counts;
+}
+
 function primaryMatter(result: AskResult): { id: string; card: MatterCard | null } | null {
   const cards = result.matter_cards ?? [];
   if (cards.length === 1) return { id: cards[0].matter_id, card: cards[0] };
-  const asked = (result.panel?.matters ?? []).filter((m) => m.relation === "asked");
-  if (asked.length === 1) return { id: asked[0].matter_id, card: cards.find((c) => c.matter_id === asked[0].matter_id) ?? null };
+  const matters = result.panel?.matters ?? [];
+  const asked = matters.filter((m) => m.relation === "asked");
+  // The matter asked about, else the one matter every cited document belongs to.
+  const one = asked.length === 1 ? asked[0] : !asked.length && matters.length === 1 ? matters[0] : null;
+  if (one) return { id: one.matter_id, card: cards.find((c) => c.matter_id === one.matter_id) ?? null };
   return null;
+}
+
+/** The matter record in the card's shape, for a matter the answer did not carry a card for. */
+function cardFromRecord(d: MatterDetail | undefined): MatterCard | null {
+  if (!d) return null;
+  const m = d.matter;
+  return {
+    matter_id: m.matter_id,
+    matter_code: m.matter_code,
+    matter_number: m.matter_number,
+    title: m.title,
+    client_name: m.client_name,
+    opposing_party: m.opposing_party,
+    practice_area: m.practice_area,
+    status: m.status,
+    court: m.court,
+    opened_date: m.opened_date,
+    claim_amount: m.claim_amount == null ? null : String(m.claim_amount),
+    facts: m.facts,
+    legal_issues: m.legal_issues,
+    team: d.team.filter((t) => t.active !== false),
+  };
 }
 
 function amount(v: unknown): string | null {
@@ -127,8 +193,13 @@ function MatterSection({ result, matterId, card }: { result: AskResult; matterId
     // A client or firm-wide question: the matters it covers.
     const listed = matters.length ? matters : (result.matter_cards ?? []).map((c) => ({ ...c, relation: "asked", why: "" }));
     if (!listed.length) return null;
+    const cited = citedPerMatter(result);
     return (
-      <Section title={`Matters (${listed.length})`} subtitle="The matters this answer draws on" testId="ask-matters">
+      <Section
+        title={`Matters (${listed.length})`}
+        subtitle={cited.size ? "The matters the cited documents belong to" : "The matters this answer draws on"}
+        testId="ask-matters"
+      >
         <More
           items={listed}
           first={5}
@@ -138,7 +209,11 @@ function MatterSection({ result, matterId, card }: { result: AskResult; matterId
               <Link to={`/matters/${m.matter_id}`} className="block text-sm font-medium text-foreground hover:text-wine">
                 {m.title}
               </Link>
-              <p className="text-xs text-muted-foreground">{[m.matter_code, m.client_name, m.status, m.why].filter(Boolean).join(" · ")}</p>
+              <p className="text-xs text-muted-foreground">
+                {[m.matter_code, m.client_name, m.status, cited.get(m.matter_id) ? plural(cited.get(m.matter_id)!, "cited document") : m.why]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
             </li>
           )}
         />
@@ -208,12 +283,22 @@ function DocumentsSection({ result, matterId }: { result: AskResult; matterId: s
     }
   }
   if (!docs.length) return null;
-  docs.sort((a, b) => Number(b.cited) - Number(a.cited));
+  const matterOrder = new Map((result.panel?.matters ?? []).map((m, i) => [m.matter_id, i]));
+  const manyMatters = !matterId && new Set(docs.map((d) => d.matter_id).filter(Boolean)).size > 1;
+  docs.sort(
+    (a, b) =>
+      Number(b.cited) - Number(a.cited) ||
+      (manyMatters ? (matterOrder.get(a.matter_id ?? "") ?? 99) - (matterOrder.get(b.matter_id ?? "") ?? 99) : 0),
+  );
   const cited = docs.filter((d) => d.cited).length;
   return (
     <Section
       title="Documents"
-      subtitle={cited ? `${cited} cited in the answer · opens on the cited words` : "Found for this question"}
+      subtitle={
+        cited
+          ? `${cited} cited in the answer${manyMatters ? ", across several matters" : ""} · opens on the cited words`
+          : "Found for this question"
+      }
       action={matterId ? <SectionLink to={`/matters/${matterId}?tab=documents`}>All documents</SectionLink> : undefined}
       testId="ask-documents"
     >
@@ -237,6 +322,14 @@ function DocumentsSection({ result, matterId }: { result: AskResult; matterId: s
                   {d.title ?? d.document_id}
                 </button>
                 <p className="truncate text-xs text-muted-foreground">
+                  {manyMatters && d.matter_id && (
+                    <>
+                      <Link to={`/matters/${d.matter_id}`} className="font-medium text-foreground/80 hover:text-wine">
+                        {d.matter_code ?? d.matter_id}
+                      </Link>
+                      {" · "}
+                    </>
+                  )}
                   {[d.document_type, d.doc_date ? formatDate(d.doc_date) : null, d.author_name].filter(Boolean).join(" · ")}
                 </p>
               </div>
@@ -265,9 +358,18 @@ type PersonRow = { member_id: string; name: string; role?: string | null; detail
 
 function PeopleSection({ result, card, matterId }: { result: AskResult; card: MatterCard | null; matterId: string | null }) {
   const people = new Map<string, PersonRow>();
+  // The same matter label the Matters list and the document rows use.
+  const label = new Map((result.panel?.matters ?? []).map((m) => [m.matter_id, m.matter_code]));
   for (const t of card?.team ?? []) people.set(t.member_id, { member_id: t.member_id, name: t.name, role: t.role, detail: t.office, tag: t.role_on_matter });
   for (const p of result.panel?.people ?? []) {
-    if (!people.has(p.member_id)) people.set(p.member_id, { member_id: p.member_id, name: p.name, role: p.role, detail: p.why, tag: p.on_matters[0]?.role_on_matter });
+    if (!people.has(p.member_id))
+      people.set(p.member_id, {
+        member_id: p.member_id,
+        name: p.name,
+        role: p.role,
+        detail: card ? p.why : p.on_matters.map((m) => label.get(m.matter_id) ?? m.matter_code).join(", "),
+        tag: p.on_matters[0]?.role_on_matter,
+      });
   }
   for (const p of (result.people as PersonRow[] | undefined) ?? []) {
     if (p?.member_id && !people.has(p.member_id)) people.set(p.member_id, { member_id: p.member_id, name: p.name, role: p.role });
@@ -281,7 +383,7 @@ function PeopleSection({ result, card, matterId }: { result: AskResult; card: Ma
   return (
     <Section
       title="People and parties"
-      subtitle="Who the matter involves and who works on it"
+      subtitle={card ? "Who the matter involves and who works on it" : "Who works on the matters the answer cites"}
       action={matterId ? <SectionLink to={`/matters/${matterId}?tab=people`}>Team</SectionLink> : undefined}
       testId="ask-people"
     >
@@ -494,22 +596,28 @@ function ActivitySection({ result, matterId }: { result: AskResult; matterId: st
 // ── the page ──────────────────────────────────────────────────────────────────
 
 export function AskResults({
-  result,
+  result: given,
   question,
   onRetry,
   narrow,
   pending,
+  rail = false,
 }: {
   result: AskResult;
   question: string;
   onRetry: () => void;
   narrow: boolean;
+  /** Recent questions take a column beside the page, so the two columns here start at a wider screen. */
+  rail?: boolean;
   /** While the answer is written and checked: shown in its place; the records found so far are shown around it. */
   pending?: ReactNode;
 }) {
+  const result = useMemo(() => focusOnCited(given), [given]);
   // A no-match answer: the records found on the way are not evidence, so nothing is listed beside it.
   const nothingMatched = result.status === "not_found" || result.reason === "no_matching_matter" || result.reason === "scope_not_found";
-  const primary = nothingMatched ? null : primaryMatter(result);
+  const found = nothingMatched ? null : primaryMatter(result);
+  const record = useMatter(found && !found.card ? found.id : "");
+  const primary = found && { id: found.id, card: found.card ?? cardFromRecord(record.data) };
   const showRecords = !nothingMatched && !(result.abstained && result.reason === "verifier_unavailable");
   const answer = (
     <section className="min-w-0 rounded-lg border border-border bg-card p-5" data-testid="ask-answer-section">
@@ -525,10 +633,13 @@ export function AskResults({
   // Left: the answer, then what it rests on (documents, people). Right: the matter and what surrounds it. Each
   // column is a stack, so a section with nothing to show leaves no hole.
   return (
-    <div className={cn("grid gap-5", !narrow && "lg:grid-cols-12")} data-testid="ask-results">
-      <div className={cn("min-w-0 space-y-5", !narrow && "lg:col-span-8")}>
+    <div
+      className={cn("grid gap-5", !narrow && (rail ? "xl:grid-cols-[minmax(0,1fr)_320px]" : "lg:grid-cols-12"))}
+      data-testid="ask-results"
+    >
+      <div className={cn("min-w-0 space-y-5", !narrow && !rail && "lg:col-span-8")}>
         {answer}
-        <div className={cn("grid gap-5", !narrow && "xl:grid-cols-2")}>
+        <div className={cn("grid gap-5", !narrow && (rail ? "2xl:grid-cols-2" : "xl:grid-cols-2"))}>
           <div className="min-w-0 empty:hidden">
             <DocumentsSection result={result} matterId={primary?.id ?? null} />
           </div>
@@ -537,7 +648,7 @@ export function AskResults({
           </div>
         </div>
       </div>
-      <div className={cn("min-w-0 space-y-5", !narrow && "lg:col-span-4")}>
+      <div className={cn("min-w-0 space-y-5", !narrow && !rail && "lg:col-span-4")}>
         <MatterSection result={result} matterId={primary?.id ?? null} card={primary?.card ?? null} />
         <DatesSection result={result} matterId={primary?.id ?? null} card={primary?.card ?? null} />
         {primary && <RelatedSection result={result} matterId={primary.id} />}

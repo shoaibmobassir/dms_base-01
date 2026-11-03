@@ -97,7 +97,13 @@ const CHIP =
 const DocTitles = createContext<Map<string, string>>(new Map());
 
 function shortTitle(title: string) {
-  return title.replace(/\.(docx?|pdf|txt|xlsx?|pptx?)$/i, "").replace(/[_]+/g, " ").trim();
+  // A trailing bracketed description ("… 43 (1948) [calling for a truce …]") stays in the tooltip: the chip names
+  // the document, it does not summarise it.
+  return title
+    .replace(/\.(docx?|pdf|txt|xlsx?|pptx?)$/i, "")
+    .replace(/[_]+/g, " ")
+    .replace(/(\S)\s*\[[^\]]*\]?\s*$/, "$1")
+    .trim();
 }
 
 function CitationChip({ id, onCite }: { id: string; onCite: (documentId: string) => void }) {
@@ -125,7 +131,7 @@ function CitationChip({ id, onCite }: { id: string; onCite: (documentId: string)
       data-testid={`citation-${upper}`}
       title={titles.get(upper) ? `${titles.get(upper)} (${upper})` : upper}
     >
-      {titles.get(upper) ? shortTitle(titles.get(upper)!) : upper}
+      <span className="truncate">{titles.get(upper) ? shortTitle(titles.get(upper)!) : upper}</span>
     </button>
   );
 }

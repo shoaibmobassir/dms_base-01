@@ -459,9 +459,9 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
 
 
 # Bumped when a stored answer would show something the current pipeline no longer shows (plan 37: whole-table
-# quotes, citations to removed statements, runners-up in the panel). Asking an older stored answer's question again
-# runs it afresh instead of replaying it.
-ANSWER_VERSION = 37
+# quotes, citations to removed statements, runners-up in the panel; 38: a writer's "STATUS:" label shown as the
+# answer). Asking an older stored answer's question again runs it afresh instead of replaying it.
+ANSWER_VERSION = 38
 _SIMILAR_RE = re.compile(r"\b(?:similar|comparable|analogous|precedents?|like (?:this|that|it)|other matters)\b", re.I)
 _EVIDENCE_ID = re.compile(r"DOC-(?:\d+|[0-9A-F]{8,})|MTR-(?:\d{4}-\d+|[A-Z]+(?:-[A-Z]+)*-\d+)|MEM-\d+", re.I)
 
@@ -615,6 +615,23 @@ KEY FINDING: <one or two sentences with citations>
 <the full answer, markdown, with inline citations>"""
 
 _HEADER_RE = re.compile(r"STATUS:\s*(\w+)\s*\n\s*KEY FINDING:\s*(.*?)\n\s*-{3,}\s*\n", re.S | re.I)
+_STATUS_LINE_RE = re.compile(r"^[ \t]*STATUS:[ \t]*(\w+)[ \t]*$\n?", re.I | re.M)
+_KEY_LINE_RE = re.compile(r"^[ \t]*KEY FINDING:[ \t]*(.+)$\n?", re.I | re.M)
+_RULE_LINE_RE = re.compile(r"^[ \t]*-{3,}[ \t]*$\n?", re.M)
+
+
+def _loose_payload(text: str) -> dict:
+    """The writer's reply when it bent the STATUS / KEY FINDING / --- format (a line left out or reordered): the
+    format's labels are taken out, so "STATUS: answered" never reaches the lawyer as part of the answer."""
+    status, key_finding = "answered", ""
+    if m := _STATUS_LINE_RE.search(text):
+        status, text = m.group(1), text[: m.start()] + text[m.end():]
+    if m := _KEY_LINE_RE.search(text):
+        key_finding, text = m.group(1).strip(), text[: m.start()] + text[m.end():]
+    answer = _RULE_LINE_RE.sub("", text, count=1).strip()
+    if not answer:  # the whole answer on the KEY FINDING line: it is the answer, and the summary is taken from it
+        answer, key_finding = key_finding, ""
+    return {"status": status, "key_finding": key_finding, "answer": answer}
 
 
 def _stream_llm(question: str, context: str, scope_note: str) -> tuple[Iterator[str], str]:
@@ -691,7 +708,7 @@ def ask_the_firm_stream(
         payload = {"status": header.group(1), "key_finding": header.group(2).strip(), "answer": text[header.end():].strip()}
         parsed = _validate(payload, allowed)
     elif text.strip() and provider == "azure":
-        parsed = _validate({"status": "answered", "key_finding": "", "answer": text.strip()}, allowed)
+        parsed = _validate(_loose_payload(text), allowed)
     yield {"type": "verifying"}
     result = _finish(g, parsed, provider, model, conn)
     yield {"type": "final", "result": result, "replaced": result.get("status") == "fallback"}
