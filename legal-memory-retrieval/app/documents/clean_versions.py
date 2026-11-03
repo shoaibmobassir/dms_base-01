@@ -5,8 +5,8 @@ version of such a document is not clean and a download carries its whole edit tr
 unchecked (``is_clean IS NULL``):
 
 - no tracked changes: just marked clean;
-- tracked changes: the file with every change accepted is stored beside it (``versions/vNNN/clean.docx``), the
-  version points at that, and the file it had is kept as ``source_storage_uri``. ``body`` is unchanged (it already
+- tracked changes: the file with every change accepted is stored under the hash of its bytes (a blob), the
+  version points at that (and records its ``file_sha256``), and the file it had is kept as ``source_storage_uri``. ``body`` is unchanged (it already
   holds the accepted text), so chunks, vectors and search are untouched.
 
 Nothing is deleted and the run can be repeated or resumed: a row is only touched while ``is_clean IS NULL``.
@@ -18,7 +18,9 @@ import logging
 from collections import Counter
 from typing import Any
 
+from app.db.firm_context import use_firm
 from app.documents import docx_review
+from app.storage.blobs import store_file
 from app.storage.object_store import get_object_store
 
 log = logging.getLogger(__name__)
@@ -42,7 +44,7 @@ def clean_versions(conn, *, apply: bool = False, document_id: str | None = None,
     """Convert (or, without ``apply``, only count) unchecked Word versions. Returns counts and examples."""
     store = get_object_store()
     rows = conn.execute(
-        """SELECT version_id, document_id, version_number, storage_uri FROM document_versions
+        """SELECT version_id, document_id, version_number, storage_uri, firm_id FROM document_versions
            WHERE is_clean IS NULL AND storage_uri IS NOT NULL AND (%s::text IS NULL OR document_id = %s)
            ORDER BY document_id, version_number LIMIT %s""",
         (document_id, document_id, limit or 1_000_000)).fetchall()
@@ -69,14 +71,16 @@ def clean_versions(conn, *, apply: bool = False, document_id: str | None = None,
         if not apply:
             continue
         clean = docx_review.accept_everything(data)
-        folder = r["storage_uri"].rsplit("/", 1)[0]
-        new_uri = store.put(folder + "/clean.docx", clean, content_type=DOCX_MIME)
-        if new_uri == r["storage_uri"]:  # the store keyed both to one file: never overwrite the only copy
+        # A name beside the original (``…/clean.docx``) is shared by every blob in the same hash folder, so two
+        # documents' clean copies would overwrite each other; the clean bytes get their own content-addressed key.
+        with use_firm(r["firm_id"]):
+            stored = store_file(f"{r['document_id']}.docx", clean, DOCX_MIME)
+        if stored.storage_uri == r["storage_uri"]:  # never point the version away from its only copy
             raise RuntimeError(f"clean copy of {r['version_id']} would overwrite its original")
         conn.execute(
             "UPDATE document_versions SET storage_uri = %s, source_storage_uri = coalesce(source_storage_uri, %s), "
-            "is_clean = true, file_size_bytes = %s WHERE version_id = %s",
-            (new_uri, r["storage_uri"], len(clean), r["version_id"]))
+            "is_clean = true, file_size_bytes = %s, file_sha256 = %s WHERE version_id = %s",
+            (stored.storage_uri, r["storage_uri"], stored.size, stored.sha256, r["version_id"]))
     if apply:
         conn.commit()
     return {"applied": apply, "checked": len(rows), **dict(counts),

@@ -3,8 +3,11 @@
 Default: local filesystem (dev / single-node).
 Optional: S3-compatible (MinIO) when OBJECT_STORE_BACKEND=s3.
 
-Key layout (deterministic):
+Key layouts:
+  {tenant}/blobs/sha256/{aa}/{bb}/{sha}.{ext}   every version file (``blob_key``; ``blobs.store_file``)
   {tenant}/{client}/{matter}/{document}/versions/v{NNN}/original.{ext}
+                                                older rows and seed scripts (``build_storage_key``); new versions do
+                                                not use it, because two saves that read one number shared one key
 """
 from __future__ import annotations
 

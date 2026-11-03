@@ -79,7 +79,7 @@ def _headline(instruction: str, limit: int = 100) -> str:
 def apply_accepted(conn, document_id: str, member_id: str | None, edits: list[dict[str, Any]], instruction: str = "",
                    turn_id: str | None = None) -> dict:
     """Write ``edits`` into the document as one clean version. Edits accepted later from the same Assistant turn
-    (``turn_id``) amend that version while it is still the newest, so one turn makes one version (plan 22 W-R9).
+    (``turn_id``) make further versions in the turn's group; no version is ever rewritten (plan 38).
 
     Returns ``{version_id, version_number, applied: [edit ids], failed: {edit id: reason}}``. Raises
     ``EditError`` when the document cannot be written (read-only PDF, locked by someone else, no permission).

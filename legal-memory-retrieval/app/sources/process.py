@@ -9,18 +9,13 @@ from pathlib import Path
 from psycopg.rows import dict_row
 
 from app.config import settings
-from app.storage.tenant import current_tenant
 from app.db.connection import connect
 from app.documents import create_version
 from app.ingest.extractors.dispatch import extract_from_bytes
 from app.sources.factory import get_connector
 from app.sources import registry, store
-from app.storage.object_store import (
-    build_storage_key,
-    content_sha256_bytes,
-    get_object_store,
-    guess_mime,
-)
+from app.storage.blobs import store_file
+from app.storage.object_store import content_sha256_bytes, guess_mime
 
 log = logging.getLogger(__name__)
 
@@ -118,21 +113,13 @@ def process_download(
         )
         return {"status": "failed", "error": "matter_not_found"}
 
-    client_id = matter["client_id"] or "CLIENT-UNKNOWN"
     doc_id = row.get("document_id") or f"DOC-{uuid.uuid4().hex[:10].upper()}"
     filename = meta.name or Path(meta.path or "file.bin").name
     mime = meta.mime_type or guess_mime(filename)
 
-    key = build_storage_key(
-        tenant_id=current_tenant(),
-        client_id=client_id,
-        matter_id=matter_id,
-        document_id=doc_id,
-        version_number=1 if not row.get("document_id") else 2,
-        filename=filename,
-    )
-    store_obj = get_object_store()
-    storage_uri = store_obj.put(key, data, content_type=mime)
+    # Stored under the hash of the bytes: a later sync of the same file never overwrites an earlier version's copy.
+    stored = store_file(filename, data, mime)
+    storage_uri = stored.storage_uri
 
     try:
         extracted = extract_from_bytes(filename, data)
@@ -277,6 +264,7 @@ def process_download(
         storage_uri=storage_uri,
         page_spans=getattr(extracted, "pages", None),
         folder_path=folder_path,
+        file_sha256=stored.sha256,
     )
 
     try:

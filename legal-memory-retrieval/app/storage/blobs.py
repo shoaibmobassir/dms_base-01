@@ -6,12 +6,44 @@ collected underneath it.
 """
 from __future__ import annotations
 
+import io
 import logging
+from dataclasses import dataclass
 from datetime import timedelta
 
-from app.storage.object_store import get_object_store
+from app.storage.object_store import content_sha256_bytes, get_object_store, guess_mime, put_blob
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    storage_uri: str
+    sha256: str
+    size: int
+
+
+def store_file(filename: str, data: bytes, content_type: str | None = None) -> StoredFile:
+    """Store a version's file under its content hash and register the blob (plan 38, phase 1).
+
+    The key is the hash of the bytes, so what a key holds can never change: two saves of one document at the same
+    moment cannot overwrite each other's file, and a restore reuses the bytes it restores. The blob row is
+    committed on its own connection at once, so a save that fails after this point leaves a blob that ``collect``
+    removes after its grace period instead of an object nothing knows about.
+    """
+    from app.db.connection import connect
+    from app.storage.tenant import current_tenant
+
+    sha = content_sha256_bytes(data)
+    mime = content_type or guess_mime(filename)
+    uri, _ = put_blob(get_object_store(), tenant_id=current_tenant(), content_sha256=sha, filename=filename,
+                      fileobj=io.BytesIO(data), content_type=mime)
+    with connect() as conn:
+        conn.execute("""INSERT INTO blobs (content_sha256, storage_uri, byte_size, mime_type)
+                        VALUES (%s, %s, %s, %s) ON CONFLICT (firm_id, content_sha256) DO NOTHING""",
+                     (sha, uri, len(data), mime))
+        conn.commit()
+    return StoredFile(storage_uri=uri, sha256=sha, size=len(data))
 
 _REFERENCED = """
     EXISTS (SELECT 1 FROM document_versions v WHERE v.storage_uri = b.storage_uri OR v.source_storage_uri = b.storage_uri)

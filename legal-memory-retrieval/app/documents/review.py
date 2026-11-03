@@ -28,7 +28,6 @@ from app.documents.editing import (
     _document,
     _file_of,
     _member_name,
-    _next_number,
     _one,
     _require,
     _store_version_file,
@@ -262,12 +261,11 @@ def apply_review(conn, document_id: str, member_id: str | None, *, base_version_
 
     from app.ingest.extractors.dispatch import extract_from_bytes
 
-    number = _next_number(conn, document_id)
     name = Path(doc["title"]).stem + ".docx"
-    uri = _store_version_file(doc, number, name, out, DOCX_MIME)
+    stored = _store_version_file(name, out, DOCX_MIME)
     extracted = extract_from_bytes(name, docx_review.accept_everything(out))
     version = _create(conn, doc, member_id, text=extracted.text, note=summary[:1000], origin="review", label=None,
-                      storage_uri=uri, mime=DOCX_MIME, size=len(out), page_spans=extracted.pages)
+                      stored=stored, mime=DOCX_MIME, page_spans=extracted.pages)
     stats = {"action": action, "changes": done, "by_author": by_author}
     record_event(conn, document_id, member_id, f"review.{action}", version["version_id"], stats)
     conn.commit()

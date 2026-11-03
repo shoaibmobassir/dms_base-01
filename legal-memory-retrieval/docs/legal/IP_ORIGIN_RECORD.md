@@ -553,3 +553,21 @@ at run time, not bundled: caddy:2 (Apache-2.0), pgvector/pgvector:pg16 (PostgreS
 by Docker Official Images), gotenberg/gotenberg:8 (MIT), clamav/clamav:stable (GPL-2.0, run as a separate service over
 its network protocol, not linked).
 IP notes: Not legal advice. ClamAV is GPL-2.0 and is used as an unmodified separate container reached over TCP.
+
+### Feature: Plan 38 phase 1 — versions you can trust (locked numbering, files no save can overwrite, file hashes, no rewriting)
+Date: 2026-11-04
+Mike observation (product level only): in Mike, a version's file can be replaced under the same number, accepting
+an edit overwrites the current file, and version numbers are taken without coordination. Observed as product
+weaknesses from the plan-38 dossier's product sections; no Mike code, schema, route or test was used.
+Requirement (technology-independent): once a version exists, what it says never changes; two saves at the same
+moment get distinct consecutive numbers and each keeps exactly its own bytes; every version carries a fingerprint
+of its stored file, not only of its text.
+Our design decisions: `allocate_version_number` in `app/documents/__init__.py` (row lock on the document, held to the
+end of the version's transaction); version files stored under the hash of their bytes through
+`app/storage/blobs.store_file` (extends our plan-22 content-addressed blob store); `file_sha256` and `revision_group`
+on `document_versions` (migration 20261104a); the plan-22 in-place amend removed, edits accepted one by one from an
+Assistant turn become grouped new versions, collapsed in `HistoryPanel.tsx`; `scripts/backfill_file_sha256.py`.
+Prior Precentis basis: plan 22 blobs (W0), commits (C2), restore-as-new-version and purge (W-R8).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

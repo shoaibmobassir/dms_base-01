@@ -30,8 +30,10 @@ Services: `app/workspaces/` (projects, documents, state). Routes: `/api/projects
 
 Plan 21's commit model (clean current version, commit log, diff, blame, restore) plus:
 - `origin` kinds `upload | editor | assistant | import | restore | review | copy`;
-- one Assistant turn makes one version: accepted edits from the same turn amend that turn's version while it is the
-  newest, the same person's and nothing is attached (`editing._amendable`);
+- a version is never rewritten (plan 38): edits accepted one by one from an Assistant turn each make a new version,
+  tied by `revision_group` (the turn) and shown as one entry in the history until expanded;
+- numbers come from `allocate_version_number` (a lock on the document row), and every version file is stored under
+  the hash of its bytes (`app/storage/blobs.store_file`) with that hash in `file_sha256`;
 - purge (`POST …/versions/{id}/purge`): content, file (unless shared), index and comments go; the history keeps the
   entry; every later use answers 410;
 - copy-from: another document's content as this document's next version.

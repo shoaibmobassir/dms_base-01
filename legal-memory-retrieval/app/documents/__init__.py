@@ -42,13 +42,30 @@ def content_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _next_version_number(cur, document_id: str) -> int:
-    """Return the next version number for a document (max + 1)."""
+def allocate_version_number(cur, document_id: str) -> int:
+    """The document's next version number, allocated under a lock on its row (plan 38, phase 1).
+
+    The lock is held until the caller's transaction ends, so two saves of one document at the same moment get
+    consecutive numbers instead of both reading the same maximum. This is the only place numbers are computed.
+    """
+    cur.execute("SELECT 1 FROM documents WHERE document_id = %(doc_id)s FOR UPDATE", {"doc_id": document_id})
     cur.execute(
         "SELECT COALESCE(MAX(version_number), 0) AS mx FROM document_versions WHERE document_id = %(doc_id)s",
         {"doc_id": document_id},
     )
     return cur.fetchone()["mx"] + 1
+
+
+def stored_file_sha256(storage_uri: str | None) -> str | None:
+    """SHA-256 of a stored file's bytes, read back from the store; None when there is no file or it cannot be read."""
+    if not storage_uri:
+        return None
+    try:
+        from app.storage.object_store import content_sha256_bytes, get_object_store
+
+        return content_sha256_bytes(get_object_store().get(storage_uri))
+    except Exception:  # noqa: BLE001 — a version without a readable file is recorded as not verifiable
+        return None
 
 
 def stored_headings(storage_uri: str | None) -> list[str] | None:
@@ -77,13 +94,21 @@ def create_version(
     parent_version_id: str | None = None,
     page_spans: list | None = None,
     folder_path: str | None = None,
+    file_sha256: str | None = None,
+    revision_group: str | None = None,
+    label_suffix: str = "",
 ) -> dict:
     """Create a new immutable version for an existing document with canonical blocks.
+
+    ``file_sha256`` is the hash of the stored file's bytes; when a caller does not know it, the file is read back
+    and hashed. ``revision_group`` ties versions made by one piece of work (an Assistant turn) so the history can
+    show them as one entry. ``label_suffix`` follows the default ``vN.0`` label.
 
     Returns the newly created version row (includes ``block_count`` / ``chunk_count``).
     """
     version_id = f"VER-{uuid.uuid4().hex[:10].upper()}"
     sha = content_sha256(body)
+    file_sha = file_sha256 or stored_file_sha256(storage_uri)
 
     with connect() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
@@ -100,8 +125,11 @@ def create_version(
                 raise ValueError(f"Document {document_id} not found")
 
             ver_title = title or doc["title"]
-            ver_num = _next_version_number(cur, document_id)
-            label = version_label or f"v{ver_num}.0"
+            ver_num = allocate_version_number(cur, document_id)
+            # The row is locked now: read the current version again, a save that finished meanwhile moved it.
+            cur.execute("SELECT current_version_id FROM documents WHERE document_id = %(doc_id)s", {"doc_id": document_id})
+            doc["current_version_id"] = cur.fetchone()["current_version_id"]
+            label = version_label or f"v{ver_num}.0{label_suffix}"
             parent_vid = parent_version_id or doc.get("current_version_id")
             status_map = {
                 "draft": "Draft",
@@ -121,11 +149,11 @@ def create_version(
                 INSERT INTO document_versions (
                     version_id, document_id, version_number, title, body,
                     content_sha256, author_name, source, version_status, version_label,
-                    parent_version_id, storage_uri, change_summary
+                    parent_version_id, storage_uri, change_summary, file_sha256, revision_group
                 ) VALUES (
                     %(vid)s, %(doc_id)s, %(vnum)s, %(title)s, %(body)s,
                     %(sha)s, %(author)s, %(source)s, %(vstatus)s, %(vlabel)s,
-                    %(parent)s, %(storage)s, %(summary)s
+                    %(parent)s, %(storage)s, %(summary)s, %(file_sha)s, %(group)s
                 )
                 RETURNING *
                 """,
@@ -143,6 +171,8 @@ def create_version(
                     "parent": parent_vid,
                     "storage": storage_uri,
                     "summary": summary,
+                    "file_sha": file_sha,
+                    "group": revision_group,
                 },
             )
             version = cur.fetchone()
@@ -503,9 +533,6 @@ def create_developing_version(
     if marker.strip() not in body:
         body = body + marker
 
-    cur_ver = _next_version_number_standalone(document_id)
-    label = f"v{cur_ver}.0 Developing"
-
     return create_version(
         document_id=document_id,
         body=body,
@@ -513,12 +540,6 @@ def create_developing_version(
         author_name=author_name or doc.get("author_name"),
         source="developing",
         version_status="developing",
-        version_label=label,
+        label_suffix=" Developing",
     )
-
-
-def _next_version_number_standalone(document_id: str) -> int:
-    with connect() as conn:
-        with conn.cursor(row_factory=dict_row) as cur:
-            return _next_version_number(cur, document_id)
 

@@ -1,7 +1,7 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useCheckout } from "@/api/checkout";
 import { useAskReason } from "@/components/common/Confirm";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lockVersion, setOfficial, unlockVersion } from "@/api/checkout";
 import {
@@ -36,6 +36,17 @@ const KIND: Record<string, string> = {
 
 const sizeChange = (delta: number | null) =>
   delta === null || delta === 0 ? null : `${delta > 0 ? "+" : "−"}${Math.abs(delta).toLocaleString()} chars`;
+
+/** Consecutive versions made by one piece of work (one Assistant turn), newest first, as runs: [[v16, v15, v14], [v13]]. */
+function revisionRuns(rows: Commit[]): Commit[][] {
+  const runs: Commit[][] = [];
+  for (const c of rows) {
+    const last = runs[runs.length - 1];
+    if (last && c.revision_group && last[0].revision_group === c.revision_group) last.push(c);
+    else runs.push([c]);
+  }
+  return runs;
+}
 
 /**
  * The document's versions as a commit log: what each one says it did, who made it, how much it changed. A version's
@@ -89,6 +100,7 @@ export function HistoryPanel({
       void mark(() => lockVersion(documentId, c.version_id, ""), `Version ${c.version_number} locked: it cannot be deleted`);
     }
   };
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const rows = commits.data ?? [];
   const head = rows.find((c) => c.is_current);
   useEffect(() => {
@@ -106,9 +118,43 @@ export function HistoryPanel({
     <div data-testid="document-versions">
       <SectionLabel>History</SectionLabel>
       <ol className="mt-3 space-y-2" data-testid="commit-log">
-        {rows.map((c) => c.deleted ? (
+        {revisionRuns(rows).map(([top, ...earlier]) => {
+          // A version is never rewritten, so one Assistant turn can make several; they read as one entry until opened.
+          const open = expanded.has(top.version_id) || earlier.some((c) => c.version_id === openVersionId);
+          const toggle = earlier.length > 0 && (
+            <button type="button" className="mt-1.5 text-xs text-muted-foreground hover:underline" data-testid="commit-group-toggle"
+              aria-expanded={open}
+              onClick={() => setExpanded((s) => {
+                const next = new Set(s);
+                if (next.has(top.version_id)) next.delete(top.version_id); else next.add(top.version_id);
+                return next;
+              })}>
+              {open ? "Hide" : "Show"} {earlier.length} earlier step{earlier.length === 1 ? "" : "s"} from this turn
+              {` (versions ${earlier[earlier.length - 1].version_number}–${top.version_number})`}
+            </button>
+          );
+          return (
+            <Fragment key={top.version_id}>
+              {renderCommit(top, toggle)}
+              {open && earlier.map((c) => renderCommit(c, null, true))}
+            </Fragment>
+          );
+        })}
+      </ol>
+
+      {changes && <ChangesDialog documentId={documentId} commit={changes} onClose={() => setChanges(null)} />}
+      {purging && <PurgeDialog documentId={documentId} target={purging} onClose={() => setPurging(null)} />}
+      {restoring && head && (
+        <RestoreDialog documentId={documentId} target={restoring} head={head} onClose={() => setRestoring(null)}
+          onDone={(versionId) => { setRestoring(null); onOpen(versionId); }} />
+      )}
+    </div>
+  );
+
+  function renderCommit(c: Commit, extra: ReactNode, nested = false) {
+    return c.deleted ? (
           <li key={c.version_id} data-testid="commit-deleted" data-version={c.version_number}
-            className="rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
+            className={cn("rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground", nested && "ml-4")}>
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium line-through">{versionText(c)}</span>
               <span className="rounded bg-secondary px-1.5 py-0.5 text-xs">Deleted</span>
@@ -117,10 +163,11 @@ export function HistoryPanel({
               Content deleted{c.deleted_by_name ? ` by ${c.deleted_by_name}` : ""}{c.delete_reason ? ` — ${c.delete_reason}` : ""}. It cannot be
               opened, compared or restored.
             </p>
+            {extra}
           </li>
         ) : (
           <li key={c.version_id} data-testid="commit" data-version={c.version_number}
-            className={cn("rounded-md border px-3 py-2 text-sm", c.version_id === openVersionId ? "border-border bg-wine-soft" : "border-transparent hover:bg-secondary")}>
+            className={cn("rounded-md border px-3 py-2 text-sm", nested && "ml-4", c.version_id === openVersionId ? "border-border bg-wine-soft" : "border-transparent hover:bg-secondary")}>
             <div className="flex items-center justify-between gap-2">
               <button type="button" className="font-medium hover:underline" onClick={() => onOpen(c.version_id)}>
                 {versionText(c)}
@@ -187,18 +234,10 @@ export function HistoryPanel({
                 </DropdownMenu>
               )}
             </div>
+            {extra}
           </li>
-        ))}
-      </ol>
-
-      {changes && <ChangesDialog documentId={documentId} commit={changes} onClose={() => setChanges(null)} />}
-      {purging && <PurgeDialog documentId={documentId} target={purging} onClose={() => setPurging(null)} />}
-      {restoring && head && (
-        <RestoreDialog documentId={documentId} target={restoring} head={head} onClose={() => setRestoring(null)}
-          onDone={(versionId) => { setRestoring(null); onOpen(versionId); }} />
-      )}
-    </div>
-  );
+        );
+  }
 }
 
 function ChangesDialog({ documentId, commit, onClose }: { documentId: string; commit: Commit; onClose: () => void }) {

@@ -91,6 +91,11 @@ export type Commit = {
   deleted?: boolean
   delete_reason?: string | null
   deleted_by_name?: string | null
+  /** Versions made by one piece of work (one Assistant turn) share this; the history shows them as one entry (plan 38). */
+  revision_group?: string | null
+  /** SHA-256 of the stored file's bytes; null when there is no file or it is not yet verifiable. */
+  file_sha256?: string | null
+  content_sha256?: string | null
 }
 
 export type BlameParagraph = {

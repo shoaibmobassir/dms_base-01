@@ -512,41 +512,23 @@ def _apply_text_ops(paragraphs: list[str], ops: list[dict]) -> list[str]:
 
 # ── save / upload → new version ──────────────────────────────────────────────
 
-def _store_version_file(doc: dict, version_number: int, filename: str, data: bytes, mime: str) -> str:
-    from app.config import settings
-    from app.storage.object_store import build_storage_key, get_object_store
+def _store_version_file(filename: str, data: bytes, mime: str):
+    """Store a version's file (or the raw file an upload came as) under the hash of its bytes: no version number
+    in the key, so two saves at once never write to the same place and stored bytes never change (plan 38)."""
+    from app.storage.blobs import store_file
 
-    key = build_storage_key(tenant_id=current_tenant(), client_id=doc.get("client_id") or "unknown",
-                            matter_id=doc["matter_id"], document_id=doc["document_id"],
-                            version_number=version_number, filename=filename)
-    return get_object_store().put(key, data, content_type=mime)
-
-
-def _store_source_file(doc: dict, version_number: int, filename: str, data: bytes, mime: str) -> str:
-    """The file as it was uploaded, beside the version's own (clean) file: ``versions/vNNN/uploaded.<ext>``.
-
-    The store names a version's file ``original.<ext>``, so the raw copy needs its own key.
-    """
-    from app.config import settings
-    from app.storage.object_store import build_storage_key, get_object_store
-
-    key = build_storage_key(tenant_id=current_tenant(), client_id=doc.get("client_id") or "unknown",
-                            matter_id=doc["matter_id"], document_id=doc["document_id"],
-                            version_number=version_number, filename=filename)
-    return get_object_store().put(key.rsplit("/", 1)[0] + "/uploaded." + key.rsplit(".", 1)[-1], data, content_type=mime)
-
-
-def _next_number(conn, document_id: str) -> int:
-    row = _one(conn, "SELECT coalesce(max(version_number), 0) + 1 AS n FROM document_versions WHERE document_id = %s", (document_id,))
-    return int(row["n"]) if row else 1
+    return store_file(filename, data, mime)
 
 
 def _create(conn, doc: dict, member_id: str | None, *, text: str, note: str, origin: str, label: str | None,
-            storage_uri: str | None, mime: str | None, size: int | None, page_spans=None,
+            stored=None, mime: str | None = None, page_spans=None,
             is_clean: bool | None = None, restored_from: str | None = None, source_uri: str | None = None,
-            author_name: str | None = None) -> dict:
+            author_name: str | None = None, revision_group: str | None = None) -> dict:
+    """A new version from ``text`` and, for a file, ``stored`` (what ``_store_version_file`` returned)."""
     from app.documents import create_version, sync_page_count
 
+    storage_uri = stored.storage_uri if stored else None
+    size = stored.size if stored else None
     author = author_name or _member_name(conn, member_id)
     # Replacing the document's chunks must not interleave with the background embedder
     # writing vectors to them (row locks taken in opposite orders deadlock).
@@ -557,6 +539,7 @@ def _create(conn, doc: dict, member_id: str | None, *, text: str, note: str, ori
             document_id=doc["document_id"], body=text[:500_000], author_name=author,
             source="edit" if origin in ("editor", "restore") else "upload", version_status="developing", version_label=label,
             change_summary=note or None, storage_uri=storage_uri, page_spans=page_spans,
+            file_sha256=stored.sha256 if stored else None, revision_group=revision_group,
         )
     finally:
         conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (_INDEX_LOCK + doc["document_id"],))
@@ -717,96 +700,14 @@ def _edit_docx(data: bytes, ops: list[dict], author: str, mode: str = "tracked")
     return out, stats
 
 
-def _amendable(conn, doc: dict, member_id: str | None, turn_id: str | None) -> dict | None:
-    """The current version, when more edits accepted from the same Assistant turn should amend it rather than make
-    another version (plan 22 W2a, W-R9): it was made by this person from this turn, is still the newest, and nobody
-    has commented on it or reviewed it yet. Anything else makes a new version, so nothing is rewritten under someone
-    else's feet."""
-    if not turn_id or not member_id:
-        return None
-    head = _one(conn, """SELECT v.* FROM document_versions v WHERE v.version_id = %s""", (doc["current_version_id"],))
-    if not head or head.get("source_turn_id") != turn_id or head.get("created_by_member_id") != member_id:
-        return None
-    if head.get("origin") != "assistant" or head.get("deleted_at") is not None:
-        return None
-    attached = _one(conn, """SELECT (EXISTS (SELECT 1 FROM annotations WHERE version_id = %(v)s)
-                                     OR EXISTS (SELECT 1 FROM findings WHERE version_id = %(v)s)) AS used""",
-                    {"v": head["version_id"]})
-    return None if attached and attached["used"] else head
-
-
-def _amend(conn, doc: dict, head: dict, member_id: str, *, text: str, note: str, storage_uri: str | None,
-           size: int | None, page_spans=None, is_clean: bool | None = None) -> dict:
-    """Rewrite the newest version in place (same number): its text, file, and index."""
-    from app.documents import content_sha256, save_canonical_blocks, stored_headings, sync_page_count
-    from app.documents.canonical import parse_canonical_blocks
-    from app.documents.hierarchical_chunks import build_hierarchical_chunks, save_version_chunks
-
-    vid = head["version_id"]
-    summary = head.get("change_summary") or ""
-    if note and note not in summary:
-        summary = f"{summary}; {note.removeprefix('Assistant: ')}" if summary else note
-    conn.execute("SELECT pg_advisory_lock(hashtext(%s))", (_INDEX_LOCK + doc["document_id"],))
-    try:
-        _snapshot_vectors(conn, doc["document_id"])
-        conn.execute(
-            """UPDATE document_versions SET body = %s, content_sha256 = %s, storage_uri = coalesce(%s, storage_uri),
-                      file_size_bytes = coalesce(%s, file_size_bytes), change_summary = %s, is_clean = %s
-               WHERE version_id = %s""",
-            (text[:500_000], content_sha256(text[:500_000]), storage_uri, size, summary, is_clean, vid))
-        conn.execute("UPDATE documents SET body = %s, updated_at = now() WHERE document_id = %s",
-                     (text[:500_000], doc["document_id"]))
-        for table in ("document_blocks", "document_intelligence", "evidence_anchors"):
-            conn.execute(f"DELETE FROM {table} WHERE version_id = %s", (vid,))
-        conn.execute("DELETE FROM version_diffs WHERE source_version_id = %s OR target_version_id = %s", (vid, vid))
-        conn.commit()
-        blocks = parse_canonical_blocks(text[:500_000], doc["document_id"], vid, page_spans=page_spans,
-                                        headings=stored_headings(storage_uri or head.get("storage_uri")))
-        save_canonical_blocks(blocks)
-        save_version_chunks(build_hierarchical_chunks(blocks, document_id=doc["document_id"], version_id=vid,
-                                                      matter_id=doc["matter_id"], folder_path=doc.get("folder_path") or ""))
-    finally:
-        conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (_INDEX_LOCK + doc["document_id"],))
-    conn.commit()
-    sync_page_count(vid)
-    _index_vectors(conn, doc["document_id"], vid)
-    return {**head, "change_summary": summary}
-
-
-def _add_revision_authors(conn, doc: dict, version_id: str, marked: bytes) -> None:
-    """An amended version: add this save's changes to who-changed-what (the earlier steps are already counted)."""
-    from app.documents import docx_review
-    from app.documents.review import _members_by_name
-
-    people = docx_review.contributors(marked)
-    names = _members_by_name(conn, [p["author"] for p in people])
-    for p in people:
-        conn.execute(
-            """INSERT INTO document_revision_authors (version_id, document_id, author_name, member_id, insertions, deletions,
-                   formats, moves, paragraphs, words_added, words_removed, comments, replies, first_at, last_at)
-               VALUES (%(v)s, %(d)s, %(a)s, %(m)s, %(ins)s, %(del)s, %(fmt)s, %(mov)s, %(par)s, %(wa)s, %(wr)s, 0, 0, %(f)s, %(l)s)
-               ON CONFLICT (version_id, author_name) DO UPDATE SET
-                   insertions = document_revision_authors.insertions + EXCLUDED.insertions,
-                   deletions = document_revision_authors.deletions + EXCLUDED.deletions,
-                   formats = document_revision_authors.formats + EXCLUDED.formats,
-                   moves = document_revision_authors.moves + EXCLUDED.moves,
-                   paragraphs = document_revision_authors.paragraphs + EXCLUDED.paragraphs,
-                   words_added = document_revision_authors.words_added + EXCLUDED.words_added,
-                   words_removed = document_revision_authors.words_removed + EXCLUDED.words_removed,
-                   last_at = greatest(document_revision_authors.last_at, EXCLUDED.last_at)""",
-            {"v": version_id, "d": doc["document_id"], "a": p["author"], "m": names.get(p["author"].lower()),
-             "ins": p["insertions"], "del": p["deletions"], "fmt": p["formats"], "mov": p["moves"], "par": p["paragraphs"],
-             "wa": p["words_added"], "wr": p["words_removed"], "f": p["first_at"], "l": p["last_at"]})
-    conn.commit()
-
-
 def save_edits(conn, document_id: str, member_id: str | None, base_version_id: str, ops: list[dict],
                note: str = "", mode: str = "tracked", token: str | None = None, origin: str = "editor",
                turn_id: str | None = None) -> dict:
     """Write the editor's paragraph edits as the next version (see module docstring).
 
-    ``origin`` names who made it ("editor", "assistant"); edits accepted from one Assistant turn (``turn_id``) amend
-    that turn's version while it is still the newest (see ``_amendable``)."""
+    ``origin`` names who made it ("editor", "assistant"). A version is never rewritten (plan 38): edits accepted one by
+    one from an Assistant turn (``turn_id``) each make a new version, grouped by the turn so the history shows one
+    entry."""
     from app.ingest.extractors.dispatch import extract_from_bytes
 
     doc = _document(conn, document_id)
@@ -826,8 +727,6 @@ def save_edits(conn, document_id: str, member_id: str | None, base_version_id: s
     ver = _version(conn, document_id, base_version_id)
     data, kind = _file_of(doc, ver)
     author = _member_name(conn, member_id)
-    head = _amendable(conn, doc, member_id, turn_id) if origin == "assistant" else None
-    number = head["version_number"] if head else _next_number(conn, document_id)
     if kind == "docx":
         from app.documents import docx_review
         from app.documents.review import index_version, sync_comments
@@ -843,17 +742,12 @@ def save_edits(conn, document_id: str, member_id: str | None, base_version_id: s
             mode = "clean"
         out = sync_comments(conn, doc, out)
         name = Path(doc["title"]).stem + ".docx"
-        uri = _store_version_file(doc, number, name, out, DOCX_MIME)
+        stored = _store_version_file(name, out, DOCX_MIME)
         extracted = extract_from_bytes(name, docx_review.accept_everything(out))
-        if head:
-            version = _amend(conn, doc, head, member_id, text=extracted.text, note=note, storage_uri=uri, size=len(out),
-                             page_spans=extracted.pages, is_clean=clean)
-            _add_revision_authors(conn, doc, version["version_id"], marked)
-        else:
-            version = _create(conn, doc, member_id, text=extracted.text, note=note, origin=origin, label=None,
-                              storage_uri=uri, mime=DOCX_MIME, size=len(out), page_spans=extracted.pages,
-                              is_clean=clean)
-            index_version(conn, doc, version["version_id"], marked if clean else out)
+        version = _create(conn, doc, member_id, text=extracted.text, note=note, origin=origin, label=None,
+                          stored=stored, mime=DOCX_MIME, page_spans=extracted.pages, is_clean=clean,
+                          revision_group=turn_id)
+        index_version(conn, doc, version["version_id"], marked if clean else out)
     elif kind == "pdf":
         raise EditError(422, "PDFs cannot be edited in the browser; upload a Word version to edit the text")
     else:
@@ -866,26 +760,22 @@ def save_edits(conn, document_id: str, member_id: str | None, base_version_id: s
         new_text = "\n".join(_apply_text_ops(paras, ops))
         stats = {"replaced": sum(o["op"] == "replace" for o in ops), "deleted": sum(o["op"] == "delete" for o in ops),
                  "inserted": sum(o["op"] == "insert_after" for o in ops)}
-        if head:
-            version = _amend(conn, doc, head, member_id, text=new_text, note=note, storage_uri=None, size=None)
-        else:
-            version = _create(conn, doc, member_id, text=new_text, note=note, origin=origin, label=None,
-                              storage_uri=None, mime=None, size=None)
-    if turn_id and not head:
+        version = _create(conn, doc, member_id, text=new_text, note=note, origin=origin, label=None,
+                          revision_group=turn_id)
+    if turn_id:
         conn.execute("UPDATE document_versions SET source_turn_id = %s WHERE version_id = %s", (turn_id, version["version_id"]))
     if origin == "editor":
         conn.execute("DELETE FROM document_drafts WHERE document_id = %s AND member_id = %s", (document_id, member_id))
     from app.observability.metrics import WORKBENCH_SAVES
 
-    WORKBENCH_SAVES.labels(path="assistant_amend" if head else ("assistant" if origin == "assistant" else "paragraph_editor")).inc()
-    record_event(conn, document_id, member_id, "edit.amend" if head else "edit.save", version["version_id"],
+    WORKBENCH_SAVES.labels(path="assistant" if origin == "assistant" else "paragraph_editor").inc()
+    record_event(conn, document_id, member_id, "edit.save", version["version_id"],
                  {"mode": mode, **stats, "note": note, "origin": origin})
     conn.commit()
     audit.record("document.edit", member_id=member_id, object_type="document", object_id=document_id,
                  matter_id=doc["matter_id"], detail={"version_id": version["version_id"], "mode": mode, "origin": origin,
-                                                     "amended": bool(head), **stats})
-    return {"version_id": version["version_id"], "version_number": version["version_number"], "stats": stats, "mode": mode,
-            "amended": bool(head)}
+                                                     **stats})
+    return {"version_id": version["version_id"], "version_number": version["version_number"], "stats": stats, "mode": mode}
 
 
 def _timed_save(path: str):
@@ -944,12 +834,11 @@ def save_docx(conn, document_id: str, member_id: str | None, base_version_id: st
     clean = base is None or not docx_review.has_revisions(base)
     out = docx_review.accept_everything(marked) if clean else marked
     out = sync_comments(conn, doc, out)
-    number = _next_number(conn, document_id)
     name = Path(doc["title"]).stem + ".docx"
-    uri = _store_version_file(doc, number, name, out, DOCX_MIME)
+    stored = _store_version_file(name, out, DOCX_MIME)
     extracted = extract_from_bytes(name, docx_review.accept_everything(out))
     version = _create(conn, doc, member_id, text=extracted.text, note=note, origin="editor", label=None,
-                      storage_uri=uri, mime=DOCX_MIME, size=len(out), page_spans=extracted.pages, is_clean=clean)
+                      stored=stored, mime=DOCX_MIME, page_spans=extracted.pages, is_clean=clean)
     index_version(conn, doc, version["version_id"], marked if clean else out)
     conn.execute("DELETE FROM document_drafts WHERE document_id = %s AND member_id = %s", (document_id, member_id))
     conn.commit()
@@ -1070,11 +959,10 @@ def upload_version(conn, document_id: str, member_id: str | None, filename: str,
     if suffix == ".docx" and _zip_has_revisions(data):
         return _import_reviewed(conn, doc, member_id, filename, data, note, label)
     extracted = extract_from_bytes(filename, _accepted(data) if suffix == ".docx" else data)
-    number = _next_number(conn, document_id)
     mime = guess_mime(filename)
-    uri = _store_version_file(doc, number, filename, data, mime)
+    stored = _store_version_file(filename, data, mime)
     version = _create(conn, doc, member_id, text=extracted.text, note=note, origin="upload", label=label,
-                      storage_uri=uri, mime=mime, size=len(data), page_spans=extracted.pages,
+                      stored=stored, mime=mime, page_spans=extracted.pages,
                       is_clean=True if suffix == ".docx" else None)
     if suffix == ".docx":  # who changed what in the file, and its Word comments
         from app.documents.review import index_version
@@ -1117,8 +1005,7 @@ def copy_from(conn, document_id: str, member_id: str | None, source_document_id:
         if base_version_id and base_version_id != doc["current_version_id"]:
             raise EditError(409, "A newer version was saved since you opened this document",
                             {"current_version_id": doc["current_version_id"]})
-        version = _create(conn, doc, member_id, text=ver.get("body") or "", note=message, origin="copy", label=None,
-                          storage_uri=None, mime=None, size=None)
+        version = _create(conn, doc, member_id, text=ver.get("body") or "", note=message, origin="copy", label=None)
         out = {"version_id": version["version_id"], "version_number": version["version_number"]}
     conn.execute("UPDATE document_versions SET origin = 'copy' WHERE version_id = %s", (out["version_id"],))
     record_event(conn, document_id, member_id, "version.copy_from", out["version_id"],
@@ -1155,20 +1042,18 @@ def _import_reviewed(conn, doc: dict, member_id: str | None, filename: str, data
     made: list[dict] = []
 
     if head is None or not _same_text(base_text.text, head.get("body") or ""):
-        number = _next_number(conn, doc["document_id"])
-        uri = _store_version_file(doc, number, name, base_file, DOCX_MIME)
-        v = _create(conn, doc, member_id, text=base_text.text, origin="import", label=None, storage_uri=uri,
+        v = _create(conn, doc, member_id, text=base_text.text, origin="import", label=None,
+                    stored=_store_version_file(name, base_file, DOCX_MIME),
                     note=f"Text of {filename} before its {len(revs)} tracked changes", mime=DOCX_MIME,
-                    size=len(base_file), page_spans=base_text.pages, is_clean=True)
+                    page_spans=base_text.pages, is_clean=True)
         made.append(v)
 
-    number = _next_number(conn, doc["document_id"])
-    uri = _store_version_file(doc, number, name, final_file, DOCX_MIME)
-    raw_uri = _store_source_file(doc, number, name, data, DOCX_MIME)
+    stored = _store_version_file(name, final_file, DOCX_MIME)
+    raw = _store_version_file(name, data, DOCX_MIME)  # the file as it was uploaded, kept as evidence
     message = f"Imported {len(revs)} tracked change{'s' if len(revs) != 1 else ''} from {credited}"
-    v = _create(conn, doc, member_id, text=final_text.text, origin="upload", label=label, storage_uri=uri,
-                note=message + (f": {note}" if note else ""), mime=DOCX_MIME, size=len(final_file),
-                page_spans=final_text.pages, is_clean=True, source_uri=raw_uri, author_name=credited)
+    v = _create(conn, doc, member_id, text=final_text.text, origin="upload", label=label, stored=stored,
+                note=message + (f": {note}" if note else ""), mime=DOCX_MIME,
+                page_spans=final_text.pages, is_clean=True, source_uri=raw.storage_uri, author_name=credited)
     made.append(v)
     index_version(conn, doc, v["version_id"], data)  # who changed what, and the Word comments, from the raw file
     record_event(conn, doc["document_id"], member_id, "version.upload", v["version_id"],
@@ -1206,7 +1091,6 @@ def restore_version(conn, document_id: str, member_id: str | None, version_id: s
         raise EditError(422, "That is already the current version")
 
     message = f"Restored version {target['version_number']}" + (f": {note}" if note else "")
-    number = _next_number(conn, document_id)
     data, kind = _file_of(doc, target) if target.get("storage_uri") else (None, "none")
     if target.get("storage_uri") and data is None:
         raise EditError(422, "The file of that version is not available, so it cannot be restored")
@@ -1219,15 +1103,14 @@ def restore_version(conn, document_id: str, member_id: str | None, version_id: s
         mime = target.get("mime_type") or guess_mime(name)
     if data is not None:
         extracted = extract_from_bytes(name, data)
-        uri = _store_version_file(doc, number, name, data, mime)
         version = _create(conn, doc, member_id, text=extracted.text, note=message, origin="restore", label=None,
-                          storage_uri=uri, mime=mime, size=len(data), page_spans=extracted.pages,
+                          stored=_store_version_file(name, data, mime), mime=mime, page_spans=extracted.pages,
                           is_clean=True if kind == "docx" else None, restored_from=target["version_id"])
         if kind == "docx":
             index_version(conn, doc, version["version_id"], data)
     else:  # a text-only document: the version is its text
         version = _create(conn, doc, member_id, text=target.get("body") or "", note=message, origin="restore",
-                          label=None, storage_uri=None, mime=None, size=None, restored_from=target["version_id"])
+                          label=None, restored_from=target["version_id"])
     conn.execute("DELETE FROM document_drafts WHERE document_id = %s AND member_id = %s", (document_id, member_id))
     record_event(conn, document_id, member_id, "version.restore", version["version_id"],
                  {"restored": target["version_id"], "restored_number": target["version_number"], "note": note})
@@ -1403,7 +1286,8 @@ def commits(conn, document_id: str, member_id: str | None, limit: int = 100) -> 
                v.created_by_member_id, v.origin, v.created_at, v.parent_version_id, v.restored_from_version_id,
                v.is_clean, v.mime_type, v.source_storage_uri IS NOT NULL AS has_source_file, length(v.body) AS chars,
                v.deleted_at, v.delete_reason, dm.name AS deleted_by_name,
-               v.is_official, v.locked_at, v.lock_reason, lm.name AS locked_by_name
+               v.is_official, v.locked_at, v.lock_reason, lm.name AS locked_by_name,
+               coalesce(v.revision_group, v.source_turn_id) AS revision_group, v.content_sha256, v.file_sha256
         FROM document_versions v LEFT JOIN members dm ON dm.member_id = v.deleted_by
         LEFT JOIN members lm ON lm.member_id = v.locked_by
         WHERE v.document_id = %s ORDER BY v.version_number DESC LIMIT %s

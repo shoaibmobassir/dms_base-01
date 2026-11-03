@@ -9,7 +9,6 @@ Clean-room independent implementation for FirmOS legal assistant chatbot.
 from __future__ import annotations
 
 import re
-import uuid
 
 import json
 import logging
@@ -759,10 +758,9 @@ def _export_paragraph_edits(conn, document_id: str, groups: list[dict], member_i
         # The new version keeps a clean Word file of its own (changes accepted, formatting kept), so the
         # next edit reads paragraphs that match this version.
         from app.drafting.docx_tracked import accept_all
-        from app.storage.object_store import get_object_store
+        from app.storage.blobs import store_file
 
-        storage_uri = get_object_store().put(f"assistant_edits/{document_id}/{uuid.uuid4().hex}.docx",
-                                             accept_all(data), content_type=DOCX_MIME)
+        storage_uri = store_file(f"{document_id}.docx", accept_all(data), DOCX_MIME).storage_uri
     version = create_version(
         document_id, "\n\n".join(apply_plan(doc.paragraphs, ops)), source="assistant_edit",
         version_status="developing", storage_uri=storage_uri,
