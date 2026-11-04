@@ -155,6 +155,7 @@ def create_review(conn, actor: str | None, data: dict) -> dict:
     if not title or len(title) > 200:
         raise FirmError(422, "Give the review a title (at most 200 characters)")
     columns = [_column_input(c) for c in (data.get("columns") or [])]
+    pb = None
     if data.get("playbook_id"):
         from app.playbooks import get_playbook
 
@@ -168,9 +169,10 @@ def create_review(conn, actor: str | None, data: dict) -> dict:
     group_by = "folder" if data.get("group_by") == "folder" else "document"
     review_id = _new("TRV")
     conn.execute("""INSERT INTO tab_reviews (review_id, title, container_kind, container_id, owner_member_id, group_by,
-                                             model, playbook_id)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
-                 (review_id, title, kind, cid, actor, group_by, data.get("model"), data.get("playbook_id")))
+                                             model, playbook_id, playbook_version)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                 (review_id, title, kind, cid, actor, group_by, data.get("model"), data.get("playbook_id"),
+                  pb["version"] if pb else None))
     for i, c in enumerate(columns):
         conn.execute("""INSERT INTO tab_columns (column_id, review_id, position, label, question, answer_format, choices,
                                                  assess, risk_position)
@@ -278,7 +280,7 @@ def get_review(conn, actor: str | None, review_id: str) -> dict:
     for c in cells:
         counts[c["status"]] = counts.get(c["status"], 0) + 1
     return {**{k: review[k] for k in ("review_id", "title", "container_kind", "container_id", "group_by", "owner_member_id",
-                                      "playbook_id", "created_at", "updated_at", "row_version", "run_started_at", "archived_at")},
+                                      "playbook_id", "playbook_version", "created_at", "updated_at", "row_version", "run_started_at", "archived_at")},
             "my_level": level, "columns": cols, "rows": out_rows, "cells": out_cells, "counts": counts,
             "running": any(r["running"] for r in out_rows) or counts.get("running", 0) > 0}
 

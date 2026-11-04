@@ -29,6 +29,22 @@ class Column(BaseModel):
     question: str = Field(max_length=2000)
     answer_format: Literal["text", "date", "yes_no", "number", "money", "list", "choice"] = "text"
     choices: list[str] = Field(default_factory=list, max_length=20)
+    assess: Literal["none", "risk"] = "none"
+    risk_position: str | None = Field(default=None, max_length=500)
+
+
+class Position(BaseModel):
+    topic: str = Field(max_length=120)
+    standard: str = Field(max_length=500)
+    fallback: str | None = Field(default=None, max_length=500)
+    walk_away: str | None = Field(default=None, max_length=500)
+
+
+class Ask(BaseModel):
+    id: str | None = Field(default=None, max_length=40)
+    question: str = Field(max_length=300)
+    kind: Literal["text", "choice", "documents"] = "text"
+    options: list[str] = Field(default_factory=list, max_length=10)
 
 
 class PlaybookIn(BaseModel):
@@ -41,6 +57,9 @@ class PlaybookIn(BaseModel):
     body_md: str = Field(default="", max_length=60000)
     columns: list[Column] = Field(default_factory=list, max_length=30)
     document_ids: list[str] = Field(default_factory=list, max_length=20)
+    positions: list[Position] = Field(default_factory=list, max_length=40)
+    asks: list[Ask] = Field(default_factory=list, max_length=12)
+    forum: list[Literal["international", "india"]] = Field(default_factory=list)
 
 
 class PlaybookPatch(BaseModel):
@@ -52,6 +71,9 @@ class PlaybookPatch(BaseModel):
     body_md: str | None = Field(default=None, max_length=60000)
     columns: list[Column] | None = Field(default=None, max_length=30)
     document_ids: list[str] | None = Field(default=None, max_length=20)
+    positions: list[Position] | None = Field(default=None, max_length=40)
+    asks: list[Ask] | None = Field(default=None, max_length=12)
+    forum: list[Literal["international", "india"]] | None = None
     row_version: int | None = None
 
 
@@ -93,6 +115,27 @@ def update_playbook(playbook_id: str, body: PlaybookPatch, member_id: str | None
 @router.post("/{playbook_id}/duplicate", status_code=201)
 def duplicate_playbook(playbook_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(svc.duplicate_playbook, member_id, playbook_id)
+
+
+@router.get("/{playbook_id}/versions")
+def playbook_versions(playbook_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    return {"items": _run(svc.list_versions, member_id, playbook_id)}
+
+
+@router.get("/{playbook_id}/versions/{version}")
+def playbook_version(playbook_id: str, version: int, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(svc.get_version, member_id, playbook_id, version)
+
+
+@router.get("/{playbook_id}/update")
+def playbook_update_diff(playbook_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """For a copy: what changed in the playbook it was copied from since then, and what you changed."""
+    return _run(svc.update_diff, member_id, playbook_id)
+
+
+@router.post("/{playbook_id}/update")
+def playbook_take_update(playbook_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(svc.take_update, member_id, playbook_id)
 
 
 @router.post("/{playbook_id}/publish")

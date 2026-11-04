@@ -722,3 +722,20 @@ Prior Precentis basis: `read_review_cells` (plan 22), citation verification and 
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.4 — playbook versions, copies told of updates, positions / asks / forum
+Date: 2026-11-04
+Mike observation (product level only): Mike's workflows have no edit history and never tell a user their copy is
+out of date. Observed as product weaknesses; no Mike code, prompt, schema or workflow text was used (our catalog is
+our own, doc 10 §4).
+Requirement (technology-independent): every saved playbook version is kept and a review records which it used; a
+copy says when the playbook it came from changed, shows what changed, and can take the change; playbooks can state the
+firm's positions, the facts to ask for first, and the legal systems they apply to.
+Our design decisions: `playbook_versions`, `playbooks.positions/asks/forum/origin_version`, `tab_reviews.playbook_version`
+(migration 20261104h); `app/playbooks` `_snapshot`, `update_diff`, `take_update`; `/api/playbooks/{id}/versions`,
+`/update`; front matter in `catalog/msa-review.md` and risk columns in `contract-key-terms.columns.md`; the Assistant
+receives positions and asks when it reads a playbook; Playbooks dialog banner, diff, positions table, history.
+Prior Precentis basis: playbooks and copies (plan 22 W5), risk flags (phase 5.2), resumable questions (phase 3.1).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

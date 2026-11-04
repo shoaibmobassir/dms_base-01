@@ -10,8 +10,10 @@ review questions that starts a tabular review). Three sources:
 """
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
+import re
 import threading
 import uuid
 from pathlib import Path
@@ -68,17 +70,21 @@ def sync_shipped(conn, force: bool = False) -> int:
                 continue
             conn.execute(
                 """INSERT INTO playbooks (playbook_id, kind, source, title, summary, practice_area, jurisdiction, language,
-                                         body_md, columns, content_sha256)
+                                         body_md, columns, content_sha256, positions, asks, forum)
                    VALUES (%(id)s, %(kind)s, 'shipped', %(title)s, %(summary)s, %(pa)s, %(jur)s, %(lang)s, %(body)s,
-                           %(cols)s::jsonb, %(sha)s)
+                           %(cols)s::jsonb, %(sha)s, %(pos)s::jsonb, %(asks)s::jsonb, %(forum)s)
                    ON CONFLICT (playbook_id) DO UPDATE SET kind = EXCLUDED.kind, title = EXCLUDED.title,
                        summary = EXCLUDED.summary, practice_area = EXCLUDED.practice_area,
                        jurisdiction = EXCLUDED.jurisdiction, language = EXCLUDED.language, body_md = EXCLUDED.body_md,
                        columns = EXCLUDED.columns, content_sha256 = EXCLUDED.content_sha256,
+                       positions = EXCLUDED.positions, asks = EXCLUDED.asks, forum = EXCLUDED.forum,
                        version = playbooks.version + 1, updated_at = now(), archived_at = NULL""",
                 {"id": pid, "kind": kind, "title": meta.get("title") or path.stem, "summary": meta.get("summary"),
                  "pa": meta.get("practice_area"), "jur": meta.get("jurisdiction"), "lang": meta.get("language"),
-                 "body": parsed["body"], "cols": json.dumps(columns), "sha": parsed["sha"]})
+                 "body": parsed["body"], "cols": json.dumps(columns), "sha": parsed["sha"],
+                 "pos": json.dumps(_positions(meta.get("positions"))), "asks": json.dumps(_asks(meta.get("asks"))),
+                 "forum": _forum(meta.get("forum"))})
+            _snapshot(conn, pid, None)
             changed += 1
         gone = conn.execute("""UPDATE playbooks SET archived_at = now() WHERE source = 'shipped' AND archived_at IS NULL
                                AND NOT (playbook_id = ANY(%s)) RETURNING playbook_id""", (seen,)).fetchall()
@@ -94,6 +100,60 @@ def _clean_columns(columns: list) -> list[dict]:
         return [_column_input(dict(c)) for c in columns]
     except FirmError as exc:
         raise FirmError(422, f"Columns: {exc.detail}") from exc
+
+
+_SYSTEMS = ("international", "india")
+
+
+def _positions(raw: Any) -> list[dict]:
+    """The firm's stance per topic: what is standard, what it will accept, where it walks away."""
+    out = []
+    for p in raw or []:
+        if not isinstance(p, dict) or not str(p.get("topic") or "").strip():
+            raise FirmError(422, "Each position needs a topic")
+        item = {"topic": str(p["topic"]).strip()[:120]}
+        for k in ("standard", "fallback", "walk_away"):
+            if str(p.get(k) or "").strip():
+                item[k] = " ".join(str(p[k]).split())[:500]
+        if "standard" not in item:
+            raise FirmError(422, f"Position {item['topic']}: state the firm's standard")
+        out.append(item)
+    return out[:40]
+
+
+def _asks(raw: Any) -> list[dict]:
+    """Facts to get from the lawyer before following the playbook (asked with a form that continues the answer)."""
+    out, seen = [], set()
+    for a in raw or []:
+        if not isinstance(a, dict) or not str(a.get("question") or "").strip():
+            raise FirmError(422, "Each ask needs a question")
+        aid = re.sub(r"[^a-z0-9_]+", "_", str(a.get("id") or a["question"]).lower()).strip("_")[:40] or f"ask_{len(out) + 1}"
+        if aid in seen:
+            raise FirmError(422, f"Two asks share the id {aid}")
+        seen.add(aid)
+        kind = a.get("kind") if a.get("kind") in ("text", "choice", "documents") else "text"
+        item = {"id": aid, "question": str(a["question"]).strip()[:300], "kind": kind}
+        if kind == "choice":
+            item["options"] = [str(o).strip()[:80] for o in a.get("options") or [] if str(o).strip()][:10]
+        out.append(item)
+    return out[:12]
+
+
+def _forum(raw: Any) -> list[str]:
+    systems = [str(x).strip().lower() for x in raw or [] if str(x).strip()]
+    bad = [x for x in systems if x not in _SYSTEMS]
+    if bad:
+        raise FirmError(422, f"forum must name legal systems from: {', '.join(_SYSTEMS)}")
+    return sorted(set(systems))
+
+
+def _snapshot(conn, playbook_id: str, actor: str | None) -> None:
+    """Keep this version of the playbook (every create, edit, sync, copy and update taken)."""
+    conn.execute(
+        """INSERT INTO playbook_versions (playbook_id, version, title, summary, body_md, columns, positions, asks, forum,
+                                          saved_by)
+           SELECT playbook_id, version, title, summary, body_md, columns, positions, asks, forum, %s FROM playbooks
+           WHERE playbook_id = %s ON CONFLICT (playbook_id, version) DO NOTHING""", (actor, playbook_id))
 
 
 def _shared_level(conn, actor: str, playbook_id: str) -> int:
@@ -151,6 +211,9 @@ def _input(data: dict, kind: str) -> dict:
            "language": _text(data.get("language"), "language", 50),
            "body_md": _text(data.get("body_md"), "body_md", 60000) or ""}
     out["columns"] = _clean_columns(data.get("columns") or []) if kind == "columns" else []
+    out["positions"] = _positions(data.get("positions"))
+    out["asks"] = _asks(data.get("asks"))
+    out["forum"] = _forum(data.get("forum"))
     if kind == "columns" and not out["columns"]:
         raise FirmError(422, "A column set needs at least one column")
     if kind == "instructions" and not out["body_md"]:
@@ -163,6 +226,15 @@ def _out(conn, actor: str | None, pb: dict, full: bool = False) -> dict:
                                "owner_member_id", "origin_playbook_id", "version", "row_version", "updated_at", "archived_at")}
     base["my_level"] = pb.get("my_level") or level_of(conn, actor, pb)
     base["column_count"] = len(pb["columns"] or [])
+    base["positions"], base["asks"], base["forum"] = pb.get("positions") or [], pb.get("asks") or [], pb.get("forum") or []
+    base["origin_version"] = pb.get("origin_version")
+    base["update_available"] = None
+    if pb.get("origin_playbook_id") and pb.get("origin_version"):
+        origin = one(conn, "SELECT version, title, archived_at FROM playbooks WHERE playbook_id = %s",
+                     (pb["origin_playbook_id"],))
+        if origin and origin["archived_at"] is None and origin["version"] > pb["origin_version"]:
+            base["update_available"] = {"from_version": pb["origin_version"], "to_version": origin["version"],
+                                        "origin_title": origin["title"]}
     if full:
         base["body_md"] = pb["body_md"]
         base["columns"] = pb["columns"]
@@ -229,11 +301,13 @@ def create_playbook(conn, actor: str | None, data: dict) -> dict:
     pid = f"PBK-{uuid.uuid4().hex[:10].upper()}"
     conn.execute(
         """INSERT INTO playbooks (playbook_id, kind, source, title, summary, practice_area, jurisdiction, language, body_md,
-                                  columns, owner_member_id)
+                                  columns, owner_member_id, positions, asks, forum)
            VALUES (%(id)s, %(kind)s, 'personal', %(title)s, %(summary)s, %(practice_area)s, %(jurisdiction)s, %(language)s,
-                   %(body_md)s, %(columns)s::jsonb, %(owner)s)""",
-        {**clean, "columns": json.dumps(clean["columns"]), "id": pid, "kind": kind, "owner": actor})
+                   %(body_md)s, %(columns)s::jsonb, %(owner)s, %(positions)s::jsonb, %(asks)s::jsonb, %(forum)s)""",
+        {**clean, "columns": json.dumps(clean["columns"]), "positions": json.dumps(clean["positions"]),
+         "asks": json.dumps(clean["asks"]), "id": pid, "kind": kind, "owner": actor})
     _set_files(conn, actor, pid, data.get("document_ids") or [])
+    _snapshot(conn, pid, actor)
     conn.commit()
     audit.record("playbook.create", member_id=actor, object_type="playbook", object_id=pid, detail={"kind": kind})
     return get_playbook(conn, actor, pid)
@@ -243,16 +317,19 @@ def create_playbook(conn, actor: str | None, data: dict) -> dict:
 def update_playbook(conn, actor: str | None, playbook_id: str, changes: dict, row_version: int | None) -> dict:
     pb = _playbook(conn, actor, playbook_id, "edit")
     check_version(pb["row_version"], row_version, "playbook")
-    merged = _input({**{k: pb[k] for k in ("title", "summary", "practice_area", "jurisdiction", "language", "body_md", "columns")},
-                     **{k: v for k, v in changes.items() if k != "document_ids"}}, pb["kind"])
+    keep = ("title", "summary", "practice_area", "jurisdiction", "language", "body_md", "columns", "positions", "asks", "forum")
+    merged = _input({**{k: pb[k] for k in keep}, **{k: v for k, v in changes.items() if k != "document_ids"}}, pb["kind"])
     conn.execute(
         """UPDATE playbooks SET title = %(title)s, summary = %(summary)s, practice_area = %(practice_area)s,
                   jurisdiction = %(jurisdiction)s, language = %(language)s, body_md = %(body_md)s, columns = %(columns)s::jsonb,
+                  positions = %(positions)s::jsonb, asks = %(asks)s::jsonb, forum = %(forum)s,
                   version = version + 1, row_version = row_version + 1, updated_at = now()
            WHERE playbook_id = %(id)s""",
-        {**merged, "columns": json.dumps(merged["columns"]), "id": playbook_id})
+        {**merged, "columns": json.dumps(merged["columns"]), "positions": json.dumps(merged["positions"]),
+         "asks": json.dumps(merged["asks"]), "id": playbook_id})
     if "document_ids" in changes:
         _set_files(conn, actor, playbook_id, changes["document_ids"] or [])
+    _snapshot(conn, playbook_id, actor)
     conn.commit()
     audit.record("playbook.update", member_id=actor, object_type="playbook", object_id=playbook_id)
     return get_playbook(conn, actor, playbook_id)
@@ -264,15 +341,76 @@ def duplicate_playbook(conn, actor: str | None, playbook_id: str, title: str | N
     pid = f"PBK-{uuid.uuid4().hex[:10].upper()}"
     conn.execute(
         """INSERT INTO playbooks (playbook_id, kind, source, title, summary, practice_area, jurisdiction, language, body_md,
-                                  columns, owner_member_id, origin_playbook_id)
-           SELECT %s, kind, 'personal', %s, summary, practice_area, jurisdiction, language, body_md, columns, %s, playbook_id
+                                  columns, owner_member_id, origin_playbook_id, origin_version, positions, asks, forum)
+           SELECT %s, kind, 'personal', %s, summary, practice_area, jurisdiction, language, body_md, columns, %s, playbook_id,
+                  version, positions, asks, forum
            FROM playbooks WHERE playbook_id = %s""",
         (pid, (title or "").strip()[:200] or f"{pb['title']} (my copy)", actor, playbook_id))
+    _snapshot(conn, pid, actor)
     conn.execute("""INSERT INTO playbook_files (playbook_id, document_id, position)
                     SELECT %s, document_id, position FROM playbook_files WHERE playbook_id = %s""", (pid, playbook_id))
     conn.commit()
     audit.record("playbook.duplicate", member_id=actor, object_type="playbook", object_id=pid, detail={"from": playbook_id})
     return get_playbook(conn, actor, pid)
+
+
+@guard
+def list_versions(conn, actor: str | None, playbook_id: str) -> list[dict]:
+    _playbook(conn, actor, playbook_id, "read")
+    return rows(conn, """SELECT version, title, saved_by, saved_at FROM playbook_versions WHERE playbook_id = %s
+                         ORDER BY version DESC""", (playbook_id,))
+
+
+@guard
+def get_version(conn, actor: str | None, playbook_id: str, version: int) -> dict:
+    _playbook(conn, actor, playbook_id, "read")
+    row = one(conn, "SELECT * FROM playbook_versions WHERE playbook_id = %s AND version = %s", (playbook_id, version))
+    if row is None:
+        raise FirmError(404, "Version not found")
+    return {k: row[k] for k in ("playbook_id", "version", "title", "summary", "body_md", "columns", "positions", "asks",
+                                "forum", "saved_by", "saved_at")}
+
+
+def _diff(before: dict, after: dict) -> dict:
+    """What changed between two versions: the instructions as a line diff, the other parts as before/after."""
+    lines = list(difflib.unified_diff((before.get("body_md") or "").splitlines(), (after.get("body_md") or "").splitlines(),
+                                      "before", "after", lineterm="", n=2))
+    parts = {k: {"before": before.get(k), "after": after.get(k)}
+             for k in ("title", "summary", "columns", "positions", "asks", "forum") if before.get(k) != after.get(k)}
+    return {"instructions": lines, "changed": parts}
+
+
+@guard
+def update_diff(conn, actor: str | None, playbook_id: str) -> dict:
+    """For a copy whose origin has moved on: what changed in the origin since the copy was made or last updated."""
+    pb = _playbook(conn, actor, playbook_id, "read")
+    if not pb.get("origin_playbook_id") or not pb.get("origin_version"):
+        raise FirmError(404, "This playbook is not a copy")
+    origin = _playbook(conn, actor, pb["origin_playbook_id"], "read")
+    base = one(conn, "SELECT * FROM playbook_versions WHERE playbook_id = %s AND version = %s",
+               (origin["playbook_id"], pb["origin_version"])) or {}
+    return {"from_version": pb["origin_version"], "to_version": origin["version"], "origin_title": origin["title"],
+            "origin_changes": _diff(dict(base), dict(origin)), "your_changes": _diff(dict(base), dict(pb))}
+
+
+@guard
+def take_update(conn, actor: str | None, playbook_id: str) -> dict:
+    """The copy takes its origin's current content (its own edits are replaced; the copy's history keeps them)."""
+    pb = _playbook(conn, actor, playbook_id, "edit")
+    if not pb.get("origin_playbook_id"):
+        raise FirmError(404, "This playbook is not a copy")
+    origin = _playbook(conn, actor, pb["origin_playbook_id"], "read")
+    conn.execute(
+        """UPDATE playbooks c SET summary = o.summary, body_md = o.body_md, columns = o.columns, positions = o.positions,
+                  asks = o.asks, forum = o.forum, origin_version = o.version, version = c.version + 1,
+                  row_version = c.row_version + 1, updated_at = now()
+           FROM playbooks o WHERE c.playbook_id = %s AND o.playbook_id = %s""", (playbook_id, origin["playbook_id"]))
+    _snapshot(conn, playbook_id, actor)
+    audit.record_in(conn, "playbook.update_taken", member_id=actor, object_type="playbook", object_id=playbook_id,
+                    detail={"origin": origin["playbook_id"], "from_version": pb.get("origin_version"),
+                            "to_version": origin["version"]})
+    conn.commit()
+    return get_playbook(conn, actor, playbook_id)
 
 
 @guard
@@ -343,6 +481,16 @@ def for_assistant_read(conn, actor: str | None, playbook_id: str, nonce: str) ->
     out = {"id": pb["playbook_id"], "title": pb["title"], "kind": pb["kind"],
            "instructions": spotlight_workflow(pb["body_md"], nonce) if pb["body_md"] else "",
            "reference_documents": [{"document_id": f["document_id"], "title": f["title"]} for f in pb["files"]]}
+    out["version"] = pb["version"]
+    if pb["positions"]:
+        out["positions"] = pb["positions"]
+        out["how_to_use_positions"] = ("Judge the document against each position: say whether it meets the standard, "
+                                       "falls back within the fallback, or reaches the walk-away point.")
+    if pb["asks"]:
+        out["asks"] = pb["asks"]
+        out["before_you_start"] = "Ask the user for any of these you do not know yet, with ask_inputs, before following it."
+    if pb["forum"]:
+        out["forum"] = pb["forum"]
     if pb["kind"] == "columns":
         out["columns"] = pb["columns"]
         out["how_to_use"] = "This is a set of review questions: offer to start a tabular review with them, or use review_documents."

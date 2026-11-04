@@ -6,6 +6,10 @@ import {
   archivePlaybook,
   createPlaybook,
   duplicatePlaybook,
+  playbookUpdateDiff,
+  playbookVersions,
+  takePlaybookUpdate,
+  type PlaybookUpdateDiff,
   publishPlaybook,
   sharePlaybook,
   updatePlaybook,
@@ -103,6 +107,8 @@ function PlaybookDialog({ id, onClose, onOpenOther, onUse, onStartReview }: {
   const access = useMyAccess();
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [diff, setDiff] = useState<PlaybookUpdateDiff | null>(null);
+  const [history, setHistory] = useState<{ version: number; saved_at: string }[] | null>(null);
   const refresh = () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("playbooks") || q.queryKey.includes("playbook") });
   const act = async (fn: () => Promise<Playbook | unknown>, done: string) => {
     try {
@@ -130,7 +136,53 @@ function PlaybookDialog({ id, onClose, onOpenOther, onUse, onStartReview }: {
                 {p.practice_area ? ` · ${p.practice_area}` : ""}{p.version > 1 ? ` · version ${p.version}` : ""}
               </DialogDescription>
             </DialogHeader>
+            {p.update_available && (
+              <div className="space-y-2 rounded-md border border-warning/40 bg-warning-soft/40 px-3 py-2 text-sm" data-testid="playbook-update-available">
+                <p>
+                  “{p.update_available.origin_title}”, which this copy came from, has changed
+                  (version {p.update_available.from_version} → {p.update_available.to_version}).
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => void playbookUpdateDiff(p.playbook_id).then(setDiff).catch((e) => toast(firmError(e)))}>See what changed</Button>
+                  {p.my_level !== "read" && (
+                    <Button size="sm" data-testid="playbook-take-update" onClick={async () => {
+                      if (!(await confirm({ title: "Take the update?", description: "This copy takes the new version. Your own changes to it are replaced (its history keeps them).", confirmLabel: "Take the update" }))) return;
+                      await act(() => takePlaybookUpdate(p.playbook_id), "Copy brought up to date");
+                      setDiff(null);
+                    }}>Take the update</Button>
+                  )}
+                </div>
+                {diff && (
+                  <pre className="max-h-56 overflow-auto rounded bg-background p-2 text-xs" data-testid="playbook-update-diff">
+                    {diff.origin_changes.instructions.slice(2).join("\n") || "The instructions are the same."}
+                    {Object.keys(diff.origin_changes.changed).length > 0 && `\n\nAlso changed: ${Object.keys(diff.origin_changes.changed).join(", ")}`}
+                    {diff.your_changes.instructions.length > 0 && "\n\nYou changed this copy too: taking the update replaces your changes."}
+                  </pre>
+                )}
+              </div>
+            )}
             {p.summary && <p className="text-sm">{p.summary}</p>}
+            {p.asks.length > 0 && (
+              <div className="text-sm" data-testid="playbook-asks">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">The Assistant asks first</p>
+                <ul className="ml-4 list-disc">{p.asks.map((a) => <li key={a.id}>{a.question}{a.options?.length ? ` (${a.options.join(" / ")})` : ""}</li>)}</ul>
+              </div>
+            )}
+            {p.positions.length > 0 && (
+              <div className="overflow-x-auto" data-testid="playbook-positions">
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">The firm's positions</p>
+                <table className="w-full text-left text-xs">
+                  <thead><tr className="text-muted-foreground"><th className="py-1 pr-2">Topic</th><th className="pr-2">Standard</th><th className="pr-2">Fallback</th><th>Walk away</th></tr></thead>
+                  <tbody>
+                    {p.positions.map((x) => (
+                      <tr key={x.topic} className="border-t border-border align-top">
+                        <td className="py-1 pr-2 font-medium">{x.topic}</td><td className="pr-2">{x.standard}</td><td className="pr-2">{x.fallback ?? "—"}</td><td>{x.walk_away ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
             {p.kind === "columns" ? (
               <ol className="space-y-1.5 text-sm">
                 {p.columns.map((c, i) => (
@@ -176,6 +228,17 @@ function PlaybookDialog({ id, onClose, onOpenOther, onUse, onStartReview }: {
               )}
             </div>
             {sharing && <ShareBox playbook={p} onChanged={refresh} />}
+            <div className="text-xs text-muted-foreground">
+              <button type="button" className="underline" data-testid="playbook-history"
+                onClick={() => void playbookVersions(p.playbook_id).then((r) => setHistory(r.items)).catch(() => setHistory([]))}>
+                Version {p.version} · history
+              </button>
+              {history && (
+                <ul className="mt-1 space-y-0.5">
+                  {history.map((h) => <li key={h.version}>Version {h.version} · saved {new Date(h.saved_at).toLocaleString()}</li>)}
+                </ul>
+              )}
+            </div>
           </>
         )}
       </DialogContent>
