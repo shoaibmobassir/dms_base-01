@@ -21,7 +21,7 @@ export type ReviewRow = {
 export type Citation = { document_id: string | null; chunk_id: string | null; page: number | null; quote: string; verified: boolean }
 export type CellStatus = 'pending' | 'running' | 'done' | 'not_found' | 'failed' | 'stale'
 export type ReviewCell = {
-  row_id: string; column_id: string; status: CellStatus; stale: boolean; restricted: boolean; updated_at: string
+  row_id: string; column_id: string; status: CellStatus; stale: boolean; stale_reason?: string | null; restricted: boolean; updated_at: string
   answer?: string | null; citations?: Citation[]; error?: string | null; edited?: boolean; edited_by?: string | null; model_answer?: string | null
 }
 export type Review = {

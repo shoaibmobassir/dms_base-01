@@ -188,10 +188,43 @@ def list_reviews(conn, actor: str | None, kind: str, cid: str) -> list[dict]:
 
 
 @guard
+def mark_source_changed(conn, document_id: str, new_version_id: str, reason: str) -> int:
+    """Answers drawn from an earlier version of this document go stale, with the reason shown in the grid. Answers a
+    lawyer typed in are left alone. Runs in the new version's transaction."""
+    return conn.execute(
+        """UPDATE tab_cells SET status = 'stale', stale_reason = %(why)s
+           WHERE source_versions ? %(doc)s AND source_versions ->> %(doc)s IS DISTINCT FROM %(ver)s
+             AND status IN ('done', 'not_found') AND edited_by IS NULL""",
+        {"why": reason[:300], "doc": document_id, "ver": new_version_id}).rowcount
+
+
+def refresh_folder_rows(conn, review: dict) -> int:
+    """A folder row whose documents changed since it was run (added, removed) goes stale."""
+    from app.tabular.runner import _folder_documents, _readable
+
+    marked = 0
+    for r in conn.execute("SELECT row_id, folder_path, folder_documents FROM tab_rows WHERE review_id = %s "
+                          "AND folder_path IS NOT NULL AND folder_documents IS NOT NULL", (review["review_id"],)).fetchall():
+        now = set(_readable(conn, review["run_by"], _folder_documents(conn, review, r["folder_path"])))
+        before = set(r["folder_documents"] or [])
+        if now == before:
+            continue
+        added, removed = len(now - before), len(before - now)
+        why = "Folder changed: " + ", ".join(x for x in (f"{added} added" if added else "",
+                                                         f"{removed} removed" if removed else "") if x)
+        marked += conn.execute("""UPDATE tab_cells SET status = 'stale', stale_reason = %s WHERE row_id = %s
+                                  AND status IN ('done', 'not_found') AND edited_by IS NULL""", (why, r["row_id"])).rowcount
+    if marked:
+        conn.commit()
+    return marked
+
+
 def get_review(conn, actor: str | None, review_id: str) -> dict:
     """The table as the actor may see it: rows on documents they cannot read, and cells drawn from such documents,
     are redacted (no title, no answer, no quote)."""
     review = require_review(conn, actor, review_id, "read")
+    if review.get("run_by"):
+        refresh_folder_rows(conn, review)
     level = access.container_level(conn, actor, review["container_kind"], review["container_id"])
     cols = rows(conn, "SELECT column_id, position, label, question, answer_format, choices, revision FROM tab_columns "
                       "WHERE review_id = %s ORDER BY position", (review_id,))
@@ -217,7 +250,7 @@ def get_review(conn, actor: str | None, review_id: str) -> dict:
     for c in cells:
         restricted = c["row_id"] in hidden_rows or any(d not in readable for d in (c["source_documents"] or []))
         base = {"row_id": c["row_id"], "column_id": c["column_id"], "status": c["status"], "updated_at": c["updated_at"],
-                "stale": c["status"] == "stale"}
+                "stale": c["status"] == "stale", "stale_reason": c.get("stale_reason") if c["status"] == "stale" else None}
         if restricted:
             out_cells.append({**base, "restricted": True})
             continue

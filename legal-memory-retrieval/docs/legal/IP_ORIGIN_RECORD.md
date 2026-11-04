@@ -680,3 +680,17 @@ Mike source used as coding basis: NO
 New dependencies introduced: none (httpx already used). Firecrawl is an external service: hosted terms or a firm's own
 unmodified deployment (AGPL-3.0 server, not linked or vendored) — counsel to review the hosted terms before release.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.1 — review answers go stale when their sources change; lease-safe writes
+Date: 2026-11-04
+Mike observation (product level only): Mike keeps review answers after their source document changes, and its
+request-bound runs can lose work. Observed as product weaknesses; no Mike equivalent of version-aware staleness.
+Requirement (technology-independent): an answer in a review table says when what it read has changed, and only those
+answers are refreshed; a run that lost its claim on a row never overwrites a later answer.
+Our design decisions: `tab_cells.source_versions` / `stale_reason`, `tab_rows.folder_documents` (migration 20261104f);
+`tabular.mark_source_changed` called from `create_version`; `tabular.refresh_folder_rows`; lease-owner predicate on
+every cell write in `tabular/runner.py`; stale reason shown in `ReviewTable.tsx`.
+Prior Precentis basis: durable leased runs and stale-on-question-change (plan 22 W4), immutable versions (phase 1).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

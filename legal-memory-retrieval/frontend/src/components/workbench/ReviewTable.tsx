@@ -326,6 +326,7 @@ function CellView({ cell, rowRestricted, format, onSelect }: { cell?: ReviewCell
       style={{ width: COL_W, height: ROW_H }}
       data-testid="review-cell"
       data-status={restricted ? "restricted" : status}
+      title={status === "stale" && cell?.stale_reason ? `${cell.stale_reason}. Run open cells to answer again.` : undefined}
     >
       {restricted ? (
         <span className="flex items-center gap-1 text-xs italic text-muted-foreground"><Icon name="lock" style={{ fontSize: 13 }} /> Restricted</span>
@@ -341,7 +342,9 @@ function CellView({ cell, rowRestricted, format, onSelect }: { cell?: ReviewCell
           </span>
         </>
       ) : (
-        <span className={cn("text-xs", status === "running" ? "animate-pulse text-wine" : "text-muted-foreground")}>{STATUS_LABEL[status] ?? status}</span>
+        <span className={cn("text-xs", status === "running" ? "animate-pulse text-wine" : "text-muted-foreground")}>
+          {status === "stale" && cell?.stale_reason ? cell.stale_reason : STATUS_LABEL[status] ?? status}
+        </span>
       )}
     </button>
   );

@@ -60,6 +60,11 @@ open columns in one model call over the row's own best passages (`app/review/bat
 the passages), write cells with citations and the documents they drew on, release the row. A run is done as its
 starter; a viewer who cannot read a cell's source documents sees it as restricted (page, export and Assistant alike).
 Interrupted runs resume when the review is next opened. Baseline accuracy: `evals/tabular_review_eval.py`.
+Plan 38: a cell is written only by the worker that still holds its row's lease (a worker whose row was claimed again
+writes nothing). Each answer records the versions it read (`source_versions`); a new version of a source makes those
+answers stale in the version's own transaction ("Supply Agreement changed (v3 → v4)"), a folder row goes stale when
+its folder gains or loses documents (`folder_documents`, checked when the review is opened), and "Run open cells"
+refreshes only those. Answers a lawyer typed in are never marked stale.
 
 ## Playbooks
 

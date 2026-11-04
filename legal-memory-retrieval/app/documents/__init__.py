@@ -202,7 +202,12 @@ def create_version(
                     "status": doc_status,
                 },
             )
-            event = audit_event or {}
+            # Review answers drawn from the previous version go stale with this version (plan 38, phase 5).
+            from app.tabular import mark_source_changed
+
+            mark_source_changed(conn, document_id, version_id,
+                                f"{doc.get('title') or 'A source document'} changed (v{ver_num - 1} → v{ver_num})")
+            event = audit_event or {}  # the audit row is the last statement before the commit (chain lock)
             record_in(conn, event.get("action") or "document.version.create", member_id=event.get("member_id"),
                       object_type="document", object_id=document_id, matter_id=doc["matter_id"],
                       detail={"source": source, **(event.get("detail") or {}), "version_id": version_id,
