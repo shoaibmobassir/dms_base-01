@@ -11,6 +11,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
+from app.chat.events import EVENT_TYPES
+
 
 # ---------------------------------------------------------------------------
 # Enums
@@ -132,26 +134,23 @@ class ChatMessage(BaseModel):
     events: Optional[list[dict[str, Any]]] = None
     citations: Optional[list[dict[str, Any]]] = None
     model: Optional[str] = None
+    # The answer paused for the lawyer's answers and can continue where it stopped (plan 38).
+    resumable: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class InputAnswers(BaseModel):
+    """The lawyer's answers to a paused answer's questions, by question id. A documents question takes a list of
+    document ids (picked from the firm or just uploaded)."""
+    answers: dict[str, Any]
 
 
 # ---------------------------------------------------------------------------
 # SSE event types streamed to the client
 # ---------------------------------------------------------------------------
 
-class SSEEventType(str, Enum):
-    session_id = "session_id"
-    text_delta = "text_delta"
-    reasoning = "reasoning"
-    citation_data = "citation_data"
-    turn_plan = "turn_plan"
-    doc_read = "doc_read"
-    doc_find = "doc_find"
-    doc_created = "doc_created"
-    ask_inputs = "ask_inputs"
-    chat_title = "chat_title"
-    error = "error"
-    done = "done"
+# Every event type, declared once in app/chat/events.py.
+SSEEventType = Enum("SSEEventType", {name: name for name in EVENT_TYPES}, type=str)
 
 
 # ---------------------------------------------------------------------------

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Icon } from "@/components/common/primitives";
+import { DocumentPicker } from "@/components/chat/DocumentPicker";
 import { planStepLabel } from "@/components/chat/PlanChips";
 import { ApiError, authHeaders } from "@/api/client";
 import { decideAllEdits, decideEdit, exportEdits } from "@/api/chat";
@@ -203,21 +204,52 @@ export function StepTimeline({ events, streaming }: { events: ChatEvent[]; strea
 
 // ── clarifying questions ──────────────────────────────────────────────────────
 
+export type GivenAnswer = { id: string; question?: string | null; answer: string };
+
 export function AskInputsCard({
   items,
   answered,
+  given,
   onSubmit,
+  onContinue,
   onUpload,
 }: {
   items: AskInputItem[];
   answered: boolean;
+  /** The answers already given, when the same answer continued with them. */
+  given?: GivenAnswer[];
+  /** Fallback: the answers sent as a new message. */
   onSubmit: (text: string, files: Attachment[]) => void;
+  /** The same answer continues with these answers (by question id; documents as ids). */
+  onContinue?: (answers: Record<string, string | string[]>, asText: string, files: Attachment[]) => void;
   onUpload: (file: File) => Promise<Attachment | null>;
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<Record<string, Attachment[]>>({});
   const [uploading, setUploading] = useState<string | null>(null);
+  const [pickingFor, setPickingFor] = useState<string | null>(null);
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const addFile = (id: string, att: Attachment) =>
+    setFiles((f) => (f[id] ?? []).some((x) => x.document_id === att.document_id) ? f : { ...f, [id]: [...(f[id] ?? []), att] });
+
+  if (given?.length) {
+    return (
+      <div className="mb-3 rounded-lg border border-border bg-secondary/30 p-3" data-testid="ask-inputs-answered">
+        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
+          <CheckCircle2 className="h-3.5 w-3.5 text-wine" />
+          You answered, and the answer continued
+        </div>
+        <dl className="space-y-1.5 text-[13px]">
+          {given.map((g) => (
+            <div key={g.id}>
+              {g.question && <dt className="text-muted-foreground">{g.question}</dt>}
+              <dd className="font-medium text-foreground">{g.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
+  }
 
   const complete = items.every((it) =>
     it.kind === "documents" ? (files[it.id]?.length ?? 0) > 0 : (answers[it.id] ?? "").trim().length > 0,
@@ -229,7 +261,15 @@ export function AskInputsCard({
       const a = it.kind === "documents" ? (files[it.id] ?? []).map((f) => f.filename).join(", ") : answers[it.id];
       return `${q}\n→ ${a}`;
     });
-    onSubmit(lines.join("\n\n"), Object.values(files).flat());
+    const all = Object.values(files).flat();
+    if (onContinue) {
+      const structured: Record<string, string | string[]> = {};
+      for (const it of items)
+        structured[it.id] = it.kind === "documents" ? (files[it.id] ?? []).map((f) => String(f.document_id)) : answers[it.id];
+      onContinue(structured, lines.join("\n\n"), all);
+      return;
+    }
+    onSubmit(lines.join("\n\n"), all);
   };
 
   return (
@@ -289,7 +329,7 @@ export function AskInputsCard({
                     setUploading(it.id);
                     const att = await onUpload(file);
                     setUploading(null);
-                    if (att) setFiles((f) => ({ ...f, [it.id]: [...(f[it.id] ?? []), att] }));
+                    if (att) addFile(it.id, att);
                   }}
                 />
                 <button
@@ -300,6 +340,16 @@ export function AskInputsCard({
                 >
                   {uploading === it.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
                   Attach a document
+                </button>
+                <button
+                  type="button"
+                  disabled={answered}
+                  onClick={() => setPickingFor(it.id)}
+                  data-testid="ask-pick-documents"
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[12px] hover:bg-secondary disabled:opacity-60"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  Choose from the firm
                 </button>
                 {(files[it.id] ?? []).map((f) => (
                   <span key={f.document_id} className="rounded bg-secondary px-1.5 py-0.5 text-xs">
@@ -322,6 +372,12 @@ export function AskInputsCard({
           Continue
         </button>
       )}
+      <DocumentPicker
+        open={pickingFor !== null}
+        onOpenChange={(open) => !open && setPickingFor(null)}
+        selected={pickingFor ? (files[pickingFor] ?? []).map((f) => String(f.document_id)) : []}
+        onPick={(doc) => pickingFor && addFile(pickingFor, { document_id: doc.document_id, filename: doc.title })}
+      />
     </div>
   );
 }

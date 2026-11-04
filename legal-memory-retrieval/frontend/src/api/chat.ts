@@ -132,6 +132,30 @@ export async function streamMessage(
     body: JSON.stringify({ content, mode: options?.mode, plan, files: options?.files?.length ? options.files : undefined }),
     signal,
   })
+  await readStream(res, handlers)
+}
+
+/**
+ * Answer the questions an answer paused on: the same answer continues, streamed like a new one. Rejects with
+ * ApiError 409 when it can no longer continue (send the answers as a message instead).
+ */
+export async function answerInputs(
+  sessionId: string,
+  messageId: string,
+  answers: Record<string, string | string[]>,
+  handlers: StreamHandlers,
+  signal: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`/api/chat/sessions/${enc(sessionId)}/messages/${enc(messageId)}/inputs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ answers }),
+    signal,
+  })
+  await readStream(res, handlers)
+}
+
+async function readStream(res: Response, handlers: StreamHandlers): Promise<void> {
   if (!res.ok || !res.body) {
     throw new ApiError(res.status, await res.text())
   }

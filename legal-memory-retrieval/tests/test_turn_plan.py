@@ -84,6 +84,14 @@ def test_wording_sets_mode_deliverable_and_forum():
 
 # --- through the API -------------------------------------------------------------------------------------------
 
+@pytest.fixture(autouse=True)
+def _fresh_rate_limit():
+    """These tests send many chat messages as one member: each starts with the per-minute allowance unused."""
+    from app.resilience.rate_limit import reset_for_tests
+
+    reset_for_tests()
+
+
 @pytest.fixture
 def agent_calls(monkeypatch):
     """Replace the model loop: record what each turn was given, answer with a fixed line."""

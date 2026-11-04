@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { keys } from "@/lib/keys";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, previewPlan, renameSession, streamMessage, updateSession } from "@/api/chat";
+import { createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, previewPlan, renameSession, updateSession } from "@/api/chat";
 import type { PlanChoices, PlanForum, PlanMode, TurnPlan } from "@/api/types";
 import { ForumChip, ModeChip } from "@/components/chat/PlanChips";
 import type { Attachment, ChatSession, Citation } from "@/api/types";
@@ -24,10 +24,10 @@ import { cn } from "@/lib/utils";
 import { FileText, History, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import type { UiMessage } from "@/components/chat/chatTypes";
 import { ThreadSources } from "@/components/chat/ThreadSources";
 import { EmptyThread } from "@/components/chat/EmptyThread";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
+import { useAssistantTurns } from "@/components/chat/useAssistantTurns";
 import { Composer } from "@/components/chat/Composer";
 import { DocumentPicker } from "@/components/chat/DocumentPicker";
 import { MatterForUpload } from "@/components/chat/MatterForUpload";
@@ -43,7 +43,9 @@ export function ChatPage() {
   const models = useQuery({ queryKey: ["chat-models"], queryFn: listModels, staleTime: Infinity });
   const suggestions = useQuery({ queryKey: [identityKey, "chat-suggestions"], queryFn: listSuggestions, enabled: !!identityKey });
 
-  const [messages, setMessages] = useState<UiMessage[]>([]);
+  const refreshSessions = useCallback(() => queryClient.invalidateQueries({ queryKey: sessionsKey }), [queryClient, sessionsKey]);
+  const turns = useAssistantTurns({ onTitle: () => void refreshSessions(), onSettled: () => void refreshSessions() });
+  const { messages, setMessages, streaming } = turns;
   const [loadedSession, setLoadedSession] = useState<ChatSession | null>(null);
   // Matter chosen before the first message creates the conversation.
   const [pendingMatter, setPendingMatter] = useState<MatterChoice | null>(null);
@@ -54,13 +56,9 @@ export function ChatPage() {
   const [preview, setPreview] = useState<TurnPlan | null>(null);
   const [typed, setTyped] = useState("");
   const [loadingThread, setLoadingThread] = useState(false);
-  const [streaming, setStreaming] = useState(false);
   const [model, setModel] = useState<string | undefined>(undefined);
-  const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const skipLoadRef = useRef<string | null>(null);
-
-  const refreshSessions = useCallback(() => queryClient.invalidateQueries({ queryKey: sessionsKey }), [queryClient, sessionsKey]);
 
   useEffect(() => {
     const def = models.data?.models.find((m) => m.default) ?? models.data?.models[0];
@@ -101,10 +99,10 @@ export function ChatPage() {
     return () => {
       cancelled = true;
     };
-  }, [sessionId, navigate, appToast]);
+  }, [sessionId, navigate, appToast, setMessages]);
 
   // Stop any in-flight answer when leaving the page or switching persona.
-  useEffect(() => () => abortRef.current?.abort(), [identityKey]);
+  useEffect(() => () => turns.stop(), [identityKey, turns.stop]);
 
   // Follow the answer only while the reader is at the bottom; scrolling up to read stops it.
   const stickRef = useRef(true);
@@ -127,19 +125,10 @@ export function ChatPage() {
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
 
-  const patchLast = (fn: (m: UiMessage) => UiMessage) =>
-    setMessages((prev) => {
-      const next = [...prev];
-      const last = next[next.length - 1];
-      if (last?.role === "assistant") next[next.length - 1] = fn(last);
-      return next;
-    });
-
   const send = async (text: string, files: Attachment[] = attachments, choose: PlanChoices = {}) => {
     const content = text.trim();
     if (!content || streaming) return;
     const plan = { ...pendingPlan, ...choose };
-    const sentFiles = files;
     if (files === attachments) setAttachments([]);
     stickRef.current = true;
 
@@ -156,48 +145,19 @@ export function ChatPage() {
         return;
       }
     }
-
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", content, files: sentFiles, created_at: new Date().toISOString() },
-      { role: "assistant", content: "", events: [], citations: [], status: "streaming", prompt: content, promptFiles: sentFiles, created_at: new Date().toISOString() },
-    ]);
-    setStreaming(true);
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    try {
-      await streamMessage(
-        id,
-        content,
-        {
-          onDelta: (t) => patchLast((m) => ({ ...m, content: m.content + t })),
-          // The server re-sends the answer after checking every statement against its source.
-          onFinalText: (t) => patchLast((m) => ({ ...m, content: t, citations: [] })),
-          onEvent: (ev) => patchLast((m) => ({ ...m, events: [...(m.events ?? []), ev] })),
-          onCitation: (c) => patchLast((m) => ({ ...m, citations: [...(m.citations ?? []), c] })),
-          onTitle: () => void refreshSessions(),
-          onError: (message) => patchLast((m) => ({ ...m, status: "error", error: message })),
-          onStart: (messageId) => patchLast((m) => ({ ...m, id: messageId })),
-        },
-        controller.signal,
-        { files: sentFiles, plan },
-      );
-      patchLast((m) => (m.status === "streaming" ? { ...m, status: undefined } : m));
+    if ((await turns.ask(id, content, files, plan)) === "done") {
       // The server saved the chips sent with this message: they are now the conversation's choices.
       setPendingPlan({});
       setPreview(null);
-    } catch (err) {
-      if (controller.signal.aborted) {
-        patchLast((m) => ({ ...m, status: "stopped" }));
-      } else {
-        patchLast((m) => ({ ...m, status: "error", error: err instanceof Error ? err.message : "The request failed" }));
-      }
-    } finally {
-      abortRef.current = null;
-      setStreaming(false);
-      void refreshSessions();
     }
+  };
+
+  // The answer paused on questions: continue that same answer with the lawyer's answers (plan 38). If it can no
+  // longer continue (a newer message, or already answered elsewhere), the answers go as a new message as before.
+  const continueAnswer = async (messageId: string, answers: Record<string, string | string[]>, asText: string, files: Attachment[]) => {
+    if (!sessionId || streaming) return;
+    stickRef.current = true;
+    if ((await turns.continueAnswer(sessionId, messageId, answers)) === "conflict") void send(asText, files);
   };
 
   const retry = (prompt: string, files: Attachment[] = []) => {
@@ -596,7 +556,7 @@ export function ChatPage() {
           onUpload={(file) => void uploadDocument(file).then((att) => att && attach(att))}
           onPickDocuments={() => setPickerOpen(true)}
           onSend={(t) => void send(t)}
-          onStop={() => abortRef.current?.abort()}
+          onStop={turns.stop}
         />
   );
 
@@ -822,6 +782,7 @@ export function ChatPage() {
                   onOpenSource={openSource}
                   onAnswer={(text, files) => void send(text, files)}
                   onUpload={uploadDocument}
+                  onContinue={(id, answers, text, files) => void continueAnswer(id, answers, text, files)}
                   onChooseScope={(o) => {
                     const asked = messages[i - 1];
                     if (asked?.role === "user")

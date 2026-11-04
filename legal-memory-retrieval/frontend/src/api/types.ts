@@ -1,3 +1,4 @@
+import type { ChatEventType } from './chatEvents'
 // Response types mirror the FastAPI payloads (see app/api/routers/*).
 // Keep them in sync with tests/test_ui_contract.py.
 
@@ -457,7 +458,8 @@ export type GroundingReport = {
   removed_statements?: { text: string; verdict: string; reason?: string }[]
 }
 
-export type ChatEvent = { type: string; [key: string]: unknown }
+/** One Assistant event, streamed or saved with an answer. Types are declared in app/chat/events.py. */
+export type ChatEvent = { type: ChatEventType; [key: string]: unknown }
 
 /** A document attached to a user message. */
 /** The page (or part) of the document the lawyer pointed at, addressed as the viewer shows it. */
@@ -495,6 +497,8 @@ export type ChatMessage = {
   session_id?: string
   role: 'user' | 'assistant' | 'system'
   content: string
+  /** The answer paused on questions and can continue where it stopped once they are answered (plan 38). */
+  resumable?: boolean
   events?: ChatEvent[] | null
   citations?: Citation[] | null
   files?: Attachment[] | null

@@ -610,3 +610,23 @@ Prior Precentis basis: Ask-the-Firm scope resolution (`app/km/scope.py`, `app/km
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 3 — clarifying questions continue the same answer; one event contract; shared turn engine
+Date: 2026-11-04
+Mike observation (product level only): in Mike, answering a clarifying form continues the paused answer rather than
+starting a new one. Observed from the plan-38 dossier's product sections only; no Mike code, prompt, schema, route,
+event name or test was used. The declared event contract with a strict check and generated client type, and
+one-use claiming of a paused answer, have no Mike equivalent.
+Requirement (technology-independent): when the assistant must ask before it can finish, the lawyer's answers carry
+the same answer on with everything it had already read; answers are checked (only what was asked, documents the
+lawyer may open) and can be used once; every event the assistant sends is declared once and both server and browser
+are held to that list.
+Our design decisions: `agent.pause_state` / `index_from_state` / `resume_messages` and `run_chat_agent(resume=…)`;
+`chat_messages.resume_state` (migration 20261104d) claimed with `store.claim_resume_state`;
+`POST /api/chat/sessions/{id}/messages/{mid}/inputs` with `_checked_answers`; `app/chat/events.py`,
+`scripts/gen_chat_event_types.py`, `CHAT_EVENT_CONTRACT_STRICT`; `frontend/src/components/chat/useAssistantTurns.ts`.
+Prior Precentis basis: the existing ask_inputs step and AskInputsCard, the chat SSE stream (plan 22), the document
+picker, `doc_read` ACL.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

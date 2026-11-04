@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { formatDate } from "@/lib/format";
-import { createSession, getSession, listWorkspaceSessions, streamMessage } from "@/api/chat";
+import { createSession, getSession, listWorkspaceSessions } from "@/api/chat";
 import { usePlaybooks } from "@/api/playbooks";
 import type { Attachment, Citation } from "@/api/types";
 import type { WorkspaceKind } from "@/api/workspaces";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import type { PanelSource } from "@/components/chat/CitationDocumentPanel";
-import type { UiMessage } from "@/components/chat/chatTypes";
+import { useAssistantTurns } from "@/components/chat/useAssistantTurns";
 import { Icon } from "@/components/common/primitives";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
@@ -42,13 +42,15 @@ export function AssistantView({
   const queryClient = useQueryClient();
   const { identityKey } = useApp();
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<UiMessage[]>([]);
+  // Accepted edits change documents open in tabs: after each answer, show their new versions.
+  const turns = useAssistantTurns({
+    onSettled: () => void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("document") || q.queryKey.includes("doc-commits") }),
+  });
+  const { messages, setMessages, streaming } = turns;
   const [text, setText] = useState("");
   const [left, setLeft] = useState<Set<string>>(new Set());
   const [pages, setPages] = useState<Attachment[]>([]);
-  const [streaming, setStreaming] = useState(false);
   const [dropping, setDropping] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const slash = text.startsWith("/") ? text.slice(1).toLowerCase() : null;
   const playbooks = usePlaybooks({ kind: "instructions", enabled: slash !== null });
@@ -62,7 +64,7 @@ export function AssistantView({
     enabled: showHistory && identityKey !== null,
   });
   const openSession = async (sid: string) => {
-    abortRef.current?.abort();
+    turns.stop();
     const d = await getSession(sid);
     setSessionId(sid);
     setMessages(d.messages);
@@ -89,9 +91,9 @@ export function AssistantView({
       });
     return () => {
       cancelled = true;
-      abortRef.current?.abort();
+      turns.stop();
     };
-  }, [kind, id, identityKey]);
+  }, [kind, id, identityKey, setMessages, turns.stop]);
 
   useLayoutEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -102,10 +104,6 @@ export function AssistantView({
     ...pages,
   ];
 
-  const patchLast = useCallback((fn: (m: UiMessage) => UiMessage) => {
-    setMessages((prev) => (prev.length ? [...prev.slice(0, -1), fn(prev[prev.length - 1])] : prev));
-  }, []);
-
   const send = async (content: string, files: Attachment[] = attached) => {
     const prompt = content.trim();
     if (!prompt || streaming) return;
@@ -115,42 +113,15 @@ export function AssistantView({
       sid = s.id;
       setSessionId(sid);
     }
-    const now = new Date().toISOString();
-    setMessages((prev) => [
-      ...prev,
-      { id: `u-${now}`, session_id: sid!, role: "user", content: prompt, files, created_at: now } as UiMessage,
-      { id: `a-${now}`, session_id: sid!, role: "assistant", content: "", events: [], citations: [], created_at: now, status: "streaming", prompt, promptFiles: files } as UiMessage,
-    ]);
     setText("");
     setPages([]);
-    setStreaming(true);
-    const controller = new AbortController();
-    abortRef.current = controller;
-    try {
-      await streamMessage(
-        sid,
-        prompt,
-        {
-          onDelta: (t) => patchLast((m) => ({ ...m, content: m.content + t })),
-          onFinalText: (t) => patchLast((m) => ({ ...m, content: t, citations: [] })),
-          onEvent: (ev) => patchLast((m) => ({ ...m, events: [...(m.events ?? []), ev] })),
-          onCitation: (c) => patchLast((m) => ({ ...m, citations: [...(m.citations ?? []), c] })),
-          onTitle: () => undefined,
-          onError: (message) => patchLast((m) => ({ ...m, status: "error", error: message })),
-          onStart: (messageId) => patchLast((m) => ({ ...m, id: messageId })),
-        },
-        controller.signal,
-        { files },
-      );
-      patchLast((m) => (m.status === "streaming" ? { ...m, status: undefined } : m));
-    } catch (err) {
-      patchLast((m) => ({ ...m, status: controller.signal.aborted ? "stopped" : "error", error: err instanceof Error ? err.message : "The request failed" }));
-    } finally {
-      abortRef.current = null;
-      setStreaming(false);
-      // Accepted edits change documents open in tabs: show the new version.
-      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("document") || q.queryKey.includes("doc-commits") });
-    }
+    await turns.ask(sid, prompt, files);
+  };
+
+  // An answer that paused on questions continues with the answers; if it no longer can, they go as a message.
+  const continueAnswer = async (messageId: string, answers: Record<string, string | string[]>, asText: string, files: Attachment[]) => {
+    if (!sessionId || streaming) return;
+    if ((await turns.continueAnswer(sessionId, messageId, answers)) === "conflict") void send(asText, files);
   };
 
   // A seed fills the composer; one marked ``send`` is asked straight away, once the conversation has loaded.
@@ -208,7 +179,7 @@ export function AssistantView({
         )}
         <button type="button" title="New conversation" aria-label="New conversation"
           className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
-          onClick={() => { abortRef.current?.abort(); setSessionId(null); setMessages([]); }} data-testid="assistant-new">
+          onClick={() => { turns.stop(); setSessionId(null); setMessages([]); }} data-testid="assistant-new">
           <Icon name="add_comment" style={{ fontSize: 17 }} />
         </button>
       </div>
@@ -267,6 +238,12 @@ export function AssistantView({
                   onOpenSource={openSource}
                   onAnswer={(t, files) => void send(t, files)}
                   onUpload={async () => null}
+                  onContinue={(mid, answers, t, files) => void continueAnswer(mid, answers, t, files)}
+                  onChooseScope={(o) => {
+                    const asked = messages[i - 1];
+                    if (asked?.role === "user" && sessionId)
+                      void turns.ask(sessionId, asked.content, asked.files ?? [], o.kind === "firm" ? { scope: { kind: "firm" } } : { scope: { kind: "matter", value: o.value } });
+                  }}
                 />
               </div>
             ),
@@ -342,7 +319,7 @@ export function AssistantView({
             data-testid="assistant-input"
           />
           {streaming ? (
-            <Button type="button" size="sm" variant="outline" onClick={() => abortRef.current?.abort()}>Stop</Button>
+            <Button type="button" size="sm" variant="outline" onClick={turns.stop}>Stop</Button>
           ) : (
             <Button type="submit" size="sm" disabled={!text.trim()} aria-label="Send" data-testid="assistant-send">
               <Icon name="arrow_upward" style={{ fontSize: 16 }} />

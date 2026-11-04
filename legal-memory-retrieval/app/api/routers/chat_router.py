@@ -27,6 +27,7 @@ from app.chat.models import (
     ChatSessionCreate,
     ChatSessionPatch,
     FileAttachment,
+    InputAnswers,
     MessageRole,
     PlanChoices,
     SessionStatus,
@@ -40,8 +41,10 @@ from app.chat.store import (
     get_messages,
     get_session,
     list_sessions,
+    claim_resume_state,
     patch_session,
     set_plan_choices,
+    set_resume_state,
     update_assistant_message,
 )
 from app.chat.title_generator import generate_chat_title
@@ -532,6 +535,7 @@ def send_message(
         # answer so a reopened conversation shows what was used.
         plan_events = [plan.to_event()] if plan else []
         all_events.extend(plan_events)
+        resume_state: dict[str, Any] | None = None
         if plan:
             yield sse_event("turn_plan", {k: v for k, v in plan_events[0].items() if k != "type"})
 
@@ -583,6 +587,7 @@ def send_message(
                     full_text = result.get("full_text", full_text)
                     all_events = plan_events + list(result.get("events", all_events[len(plan_events):]))
                     all_citations = result.get("citations", all_citations)
+                    resume_state = result.get("resume_state")
                     completed = True
 
                 # Auto-generate title if this is the first user message
@@ -614,6 +619,8 @@ def send_message(
                         events=all_events if all_events else None,
                         citations=all_citations if all_citations else None,
                     )
+                    if resume_state:
+                        set_resume_state(stream_conn, assistant_msg.id, resume_state)
                 except Exception as exc:
                     logger.error("[chat] failed to save assistant message: %s", exc)
 
@@ -626,6 +633,150 @@ def send_message(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Answers to a paused answer's questions: the same answer continues (plan 38, phase 3)
+# ---------------------------------------------------------------------------
+
+MAX_ANSWER_CHARS = 4000
+MAX_PICKED_DOCUMENTS = 20
+
+
+def _checked_answers(conn, items: list[dict[str, Any]], answers: dict[str, Any], member_id: str | None) -> list[dict]:
+    """Each question answered, nothing else; choices among the offered ones; documents the member may open."""
+    asked = {str(it.get("id")): it for it in items if isinstance(it, dict) and it.get("id") is not None}
+    unknown = sorted(set(answers) - set(asked))
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Not a question that was asked: {', '.join(unknown)}")
+    out: list[dict] = []
+    for qid, item in asked.items():
+        value = answers.get(qid)
+        kind = item.get("kind") or "text"
+        if kind == "documents":
+            ids = [str(v) for v in value] if isinstance(value, list) else []
+            if not ids or len(ids) > MAX_PICKED_DOCUMENTS:
+                raise HTTPException(status_code=422, detail="Choose at least one document for every documents question.")
+            rows = conn.execute(
+                f"""SELECT d.document_id, d.title FROM documents d LEFT JOIN permissions p ON p.matter_id = d.matter_id
+                    WHERE d.document_id = ANY(%(ids)s) AND {doc_read('d')}""",
+                {"ids": ids, "member_id": member_id},
+            ).fetchall()
+            found = {r["document_id"]: r["title"] for r in rows}
+            if set(ids) - set(found):  # unknown or not readable: the same answer either way
+                raise HTTPException(status_code=404, detail="Document not found")
+            out.append({"id": qid, "question": item.get("question"), "kind": kind,
+                        "documents": [{"document_id": i, "title": found[i]} for i in ids]})
+            continue
+        text = str(value or "").strip()
+        if not text:
+            raise HTTPException(status_code=422, detail="Answer every question before continuing.")
+        if len(text) > MAX_ANSWER_CHARS:
+            raise HTTPException(status_code=422, detail="That answer is too long.")
+        offered = [str(o.get("value")) for o in item.get("options") or [] if isinstance(o, dict)]
+        if kind == "choice" and offered and text not in offered:
+            raise HTTPException(status_code=422, detail="Choose one of the offered answers.")
+        out.append({"id": qid, "question": item.get("question"), "kind": kind, "answer": text})
+    return out
+
+
+@router.post("/sessions/{session_id}/messages/{message_id}/inputs")
+def answer_inputs(
+    session_id: str,
+    message_id: str,
+    req: InputAnswers,
+    member_id: str | None = Depends(resolve_member),
+):
+    """Continue an answer that paused for the lawyer's answers, streaming into the same message. 409 when it can no
+    longer continue (a newer message was sent, or it was already continued): send the answers as a new message."""
+    from app.chat.agent import index_from_state, resume_messages
+    from app.chat.tools.document_tools import DocEntry
+
+    check_rate_limit(f"chat:{member_id or 'anon'}", limit=settings.rate_limit_chat_per_minute, window_seconds=60.0)
+    with connect() as conn:
+        session = _owned_session(conn, session_id, member_id)
+        msg = get_message(conn, session_id, message_id)
+        if not msg or msg.role != MessageRole.assistant:
+            raise HTTPException(status_code=404, detail="Message not found")
+        row = conn.execute("SELECT resume_state FROM chat_messages WHERE id = %s", (message_id,)).fetchone()
+        saved = row["resume_state"] if row else None
+        if not saved:
+            raise HTTPException(status_code=409, detail="This answer can no longer continue. Send your answers as a message.")
+        checked = _checked_answers(conn, saved.get("items") or [], req.answers, session.member_id)
+        state = claim_resume_state(conn, session_id, message_id)
+        if state is None:
+            raise HTTPException(status_code=409, detail="This answer can no longer continue. Send your answers as a message.")
+        index = index_from_state(state)
+        picked = [(d["document_id"], d["title"]) for a in checked for d in a.get("documents", [])]
+        # New labels after the saved ones: the saved messages already use doc-0 … doc-N.
+        next_n = 1 + max((int(k.split("-")[1]) for k in index if k.split("-")[-1].isdigit()), default=-1)
+        known = {e.document_id for e in index.values()}
+        for document_id, title in picked:
+            if document_id not in known:
+                index[f"doc-{next_n}"] = DocEntry(f"doc-{next_n}", document_id, title, attached=True)
+                known.add(document_id)
+                next_n += 1
+        slug_of = {e.document_id: slug for slug, e in index.items()}
+        for_model = [{"id": a["id"], "question": a["question"],
+                      "answer": a.get("answer") or [{"doc_id": slug_of[d["document_id"]], "title": d["title"]}
+                                                    for d in a["documents"]]} for a in checked]
+        shown = {"type": "inputs_answered", "answers": [
+            {"id": a["id"], "question": a["question"],
+             "answer": a.get("answer") or ", ".join(d["title"] for d in a["documents"])} for a in checked]}
+        prior_events = [*(msg.events or []), shown]
+        prior_text = msg.content or ""
+        turn = state.get("turn") or {}
+        audit.record("chat.inputs", member_id=member_id, object_type="chat_session", object_id=session_id,
+                     matter_id=session.matter_id, detail={"message_id": message_id, "questions": len(checked),
+                                                          "documents": [d for d, _ in picked]})
+
+    model = _resolve_model(session.model)
+
+    def stream_response():
+        yield sse_event("session_id", {"session_id": session_id, "assistant_message_id": message_id})
+        yield sse_event("inputs_answered", {k: v for k, v in shown.items() if k != "type"})
+        text, events, citations, completed, again = prior_text, [], [], False, None
+        with connect() as stream_conn:
+            try:
+                gen = run_chat_agent(stream_conn, "", [], index, model, member_id=session.member_id,
+                                     mode=turn.get("mode"), matter=turn.get("matter"), workspace=turn.get("workspace"),
+                                     resume=resume_messages(state, for_model))
+                try:
+                    while True:
+                        chunk = next(gen)
+                        if chunk.startswith("data: ") and chunk[6:].strip() not in ("", "[DONE]"):
+                            try:
+                                data = json.loads(chunk[6:])
+                            except json.JSONDecodeError:
+                                data = {}
+                            if data.get("type") == "text_delta":
+                                text += data.get("text", "")
+                            elif data.get("type") not in ("session_id", "done", "citation_data", "text_final"):
+                                events.append(data)
+                        yield chunk
+                except StopIteration as e:
+                    result = e.value or {}
+                    text = result.get("full_text") or text
+                    events = list(result.get("events", events))
+                    citations = list(result.get("citations") or [])
+                    again = result.get("resume_state")
+                    completed = True
+            finally:
+                if not completed:
+                    events.append({"type": "stopped"})
+                audit.record("chat.answer", member_id=member_id, object_type="chat_session", object_id=session_id,
+                             matter_id=session.matter_id, detail={"completed": completed, "resumed": True,
+                                                                  "chars": len(text)})
+                try:
+                    update_assistant_message(stream_conn, message_id, content=text, events=prior_events + events,
+                                             citations=citations or None)
+                    if again:
+                        set_resume_state(stream_conn, message_id, again)
+                except Exception as exc:
+                    logger.error("[chat] failed to save the continued answer: %s", exc)
+
+    return StreamingResponse(stream_response(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"})
 
 
 # ---------------------------------------------------------------------------
@@ -693,6 +844,8 @@ def ask_sync(
             citations=result.get("citations"),
             model=session.model,
         )
+        if result.get("resume_state"):
+            set_resume_state(conn, assistant_msg.id, result["resume_state"])
 
         # Auto-generate title
         if not session.title:

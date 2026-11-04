@@ -32,7 +32,9 @@ from app.chat.models import (
 )
 from app.chat.spotlight import generate_nonce, spotlight
 from app.chat.system_prompt import build_system_prompt
+from app.chat.events import is_declared
 from app.chat.tools.document_tools import (
+    DocEntry,
     DocIndex,
     DocStore,
     build_doc_availability,
@@ -119,7 +121,11 @@ DEADLINE_EXCEEDED = _DeadlineExceeded()
 # ---------------------------------------------------------------------------
 
 def sse_event(event_type: str, data: dict[str, Any]) -> str:
-    """Format a single SSE event string."""
+    """Format a single SSE event string. The type must be declared in app/chat/events.py."""
+    if not is_declared(event_type):
+        logger.error("[chat] undeclared event type %r: add it to app/chat/events.py", event_type)
+        if settings.chat_event_contract_strict:
+            raise ValueError(f"undeclared chat event type: {event_type}")
     payload = json.dumps({"type": event_type, **data}, default=str)
     return f"data: {payload}\n\n"
 
@@ -1103,34 +1109,45 @@ def run_chat_agent(
     matter: dict[str, str] | None = None,
     workspace: dict[str, str] | None = None,
     page_note: str | None = None,
+    resume: dict[str, Any] | None = None,
 ) -> Generator[str, None, dict[str, Any]]:
     """
     Execute the multi-round tool-use agent loop.
     Yields SSE event strings. Returns the final result dict
     with {full_text, events, citations}.
 
+    ``resume`` continues a turn that paused for the lawyer's answers (``resume_messages``): the saved messages,
+    documents read and records are used as they were, so nothing is read twice. ``events`` then holds only what
+    this part added.
+
     Tool calls open their own database connection so a timeout cannot race
     the request connection. `conn` is accepted for caller compatibility.
     """
     if conn is None:
         logger.debug("[chat/agent] no request connection, request_id pending")
-    nonce = generate_nonce()
-    doc_store: DocStore = {}
     all_events: list[dict[str, Any]] = []
-    document_count = hit_count if hit_count is not None else len(doc_index)
-    opening = {
-        "type": "reasoning",
-        "text": reasoning_status(mode, document_count),
-        "mode": mode or "answer",
-    }
+    if resume:
+        nonce = resume["nonce"]
+        doc_store: DocStore = dict(resume.get("store") or {})
+        opening = {"type": "reasoning", "text": "Continuing with your answers", "mode": mode or "answer"}
+        messages = list(resume["messages"])
+    else:
+        nonce = generate_nonce()
+        doc_store = {}
+        document_count = hit_count if hit_count is not None else len(doc_index)
+        opening = {
+            "type": "reasoning",
+            "text": reasoning_status(mode, document_count),
+            "mode": mode or "answer",
+        }
+        messages = build_llm_messages(history, user_message, doc_index, nonce, mode=mode, matter=matter, workspace=workspace, page_note=page_note)
     all_events.append(opening)
     yield sse_event("reasoning", {"text": opening["text"], "mode": opening["mode"]})
-    messages = build_llm_messages(history, user_message, doc_index, nonce, mode=mode, matter=matter, workspace=workspace, page_note=page_note)
     tools = ALL_TOOLS if workspace else [t for t in ALL_TOOLS if t["function"]["name"] != "search_workspace"]
     request_id = current_request_id() or "-"
 
-    full_text = ""
-    records: list[str] = []
+    full_text = str((resume or {}).get("full_text") or "")
+    records: list[str] = list((resume or {}).get("records") or [])
     grounding = settings.grounding_enabled
     started_at = time.perf_counter()
     # Per-stage wall time for this turn (returned to callers; read by evals/grounding_eval.py).
@@ -1270,15 +1287,22 @@ def run_chat_agent(
             all_events.append(finished)
             yield sse_event("tool_finished", finished)
 
-            # If ask_inputs was called, stop the loop
+            # If ask_inputs was called, stop the loop and keep what the turn has so far, so the lawyer's answers
+            # continue this same answer (resume_messages) instead of starting a new one.
             if tool_name == "ask_inputs" and not result.get("error"):
                 CHAT_TURNS.labels(outcome="waiting_input").inc()
+                state = pause_state(
+                    messages, [str(c[0].get("id") or c[3]) for c in calls[i + 1:]],
+                    str(tc.get("id") or call_id), nonce, doc_index, doc_store, records, full_text,
+                    result.get("items") or [], {"mode": mode, "matter": matter, "workspace": workspace},
+                )
                 yield sse_done()
                 return {
                     "full_text": full_text,
                     "events": all_events,
                     "citations": [],
                     "waiting_for_input": True,
+                    "resume_state": state,
                     "timings": finish_timings(),
                 }
 
@@ -1384,6 +1408,67 @@ def run_chat_agent(
 
 
 # ---------------------------------------------------------------------------
+# Pausing for the lawyer's answers, and continuing (plan 38, phase 3)
+# ---------------------------------------------------------------------------
+
+RESUME_STATE_MAX_BYTES = 2_000_000
+
+
+def pause_state(
+    messages: list[dict[str, Any]],
+    unrun_call_ids: list[str],
+    call_id: str,
+    nonce: str,
+    doc_index: DocIndex,
+    doc_store: DocStore,
+    records: list[str],
+    full_text: str,
+    items: list[dict[str, Any]],
+    turn: dict[str, Any],
+) -> dict[str, Any] | None:
+    """What a paused turn needs to continue: the model's messages up to the question, the documents in play and
+    their text already read. None when it would be too large to keep (the answers then start a new turn)."""
+    # Calls the model asked for in the same round after the question were not run: say so, so every call has a reply.
+    skipped = [{"role": "tool", "tool_call_id": cid, "content": json.dumps({"error": "Not run: waiting for the "
+                                                                             "user's answers. Ask again if needed."})}
+               for cid in unrun_call_ids]
+    state = {
+        "v": 1,
+        "messages": messages + skipped,
+        "call_id": call_id,
+        "nonce": nonce,
+        "index": [[slug, e.document_id, e.filename, e.version_id, e.version_number, e.attached]
+                  for slug, e in doc_index.items()],
+        "store": doc_store,
+        "records": records,
+        "full_text": full_text,
+        "items": items,
+        "turn": turn,  # mode, matter, workspace the turn ran with
+    }
+    size = len(json.dumps(state, default=str))
+    if size > RESUME_STATE_MAX_BYTES:
+        logger.info("[chat/agent] paused turn not kept for resuming: %d bytes", size)
+        return None
+    return state
+
+
+def index_from_state(state: dict[str, Any]) -> DocIndex:
+    """The paused turn's documents, under the same doc-N labels the saved messages use."""
+    index: DocIndex = {}
+    for slug, document_id, filename, version_id, version_number, attached in state.get("index") or []:
+        index[slug] = DocEntry(doc_id=slug, document_id=document_id, filename=filename, version_id=version_id,
+                               version_number=version_number, attached=bool(attached))
+    return index
+
+
+def resume_messages(state: dict[str, Any], answers: list[dict[str, Any]]) -> dict[str, Any]:
+    """The saved state with the lawyer's answers given back to the model as the reply to its question."""
+    reply = {"role": "tool", "tool_call_id": state["call_id"], "name": "ask_inputs",
+             "content": json.dumps({"status": "answered", "answers": answers}, default=str)}
+    return {**state, "messages": [*state["messages"], reply]}
+
+
+# ---------------------------------------------------------------------------
 # Synchronous wrapper for non-streaming use
 # ---------------------------------------------------------------------------
 
@@ -1399,6 +1484,7 @@ def run_chat_agent_sync(
     matter: dict[str, str] | None = None,
     workspace: dict[str, str] | None = None,
     page_note: str | None = None,
+    resume: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Run the agent loop synchronously, collecting all SSE events.
@@ -1417,6 +1503,7 @@ def run_chat_agent_sync(
         hit_count=hit_count,
         matter=matter, workspace=workspace,
         page_note=page_note,
+        resume=resume,
     )
 
     result = {"full_text": "", "events": [], "citations": []}

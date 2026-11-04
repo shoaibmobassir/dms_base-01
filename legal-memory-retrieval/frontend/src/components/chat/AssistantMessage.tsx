@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { AskInputItem, Attachment, ChatEvent, Citation, EditProposal, TurnPlan } from "@/api/types";
 import type { PanelSource } from "@/components/chat/CitationDocumentPanel";
 import { ReviewTableCard, type ReviewTableEvent } from "@/components/chat/ReviewTableCard";
-import { AskInputsCard, CommentsAddedCard, type CommentsAddedEvent, type EditGroup, EditProposalsCard, FileCard, StepTimeline } from "@/components/chat/MessageParts";
+import { AskInputsCard, type GivenAnswer, CommentsAddedCard, type CommentsAddedEvent, type EditGroup, EditProposalsCard, FileCard, StepTimeline } from "@/components/chat/MessageParts";
 import { Markdown } from "@/components/chat/Markdown";
 import { ScopeQuestion } from "@/components/chat/PlanChips";
 import { citationChipClass } from "@/components/common/citation";
@@ -22,6 +22,7 @@ export function AssistantMessage({
   onAnswer,
   onUpload,
   onChooseScope,
+  onContinue,
 }: {
   message: UiMessage;
   sessionId?: string;
@@ -33,6 +34,8 @@ export function AssistantMessage({
   onUpload: (file: File) => Promise<Attachment | null>;
   /** The lawyer picked one of the matters the Assistant asked about. */
   onChooseScope?: (option: NonNullable<TurnPlan["ask"]>["options"][number]) => void;
+  /** This answer paused on questions: continue it with the lawyer's answers (falls back to a new message). */
+  onContinue?: (messageId: string, answers: Record<string, string | string[]>, asText: string, files: Attachment[]) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [showSources, setShowSources] = useState(false);
@@ -41,6 +44,7 @@ export function AssistantMessage({
   const events = (m.events ?? []) as ChatEvent[];
   const byRef = (n: number) => citations.find((c) => Number(c.ref) === n);
   const scopeAsk = (events.find((e) => e.type === "turn_plan") as unknown as TurnPlan | undefined)?.ask ?? null;
+  const given = events.filter((e) => e.type === "inputs_answered").flatMap((e) => (e.answers ?? []) as GivenAnswer[]);
   const askItems = events.filter((e) => e.type === "ask_inputs").flatMap((e) => (e.items ?? []) as AskInputItem[]);
   const editGroups = events.filter((e) => e.type === "edit_proposals") as unknown as EditGroup[];
   const commentGroups = events.filter((e) => e.type === "comments_added") as unknown as CommentsAddedEvent[];
@@ -131,7 +135,14 @@ export function AssistantMessage({
           )}
 
           {askItems.length > 0 && (
-            <AskInputsCard items={askItems} answered={!isLast || streaming} onSubmit={onAnswer} onUpload={onUpload} />
+            <AskInputsCard
+              items={askItems}
+              answered={!isLast || streaming}
+              given={given}
+              onSubmit={onAnswer}
+              onContinue={m.resumable && m.id && onContinue ? (answers, text, files) => onContinue(m.id!, answers, text, files) : undefined}
+              onUpload={onUpload}
+            />
           )}
 
           {reviewTables.map((table, ti) => (
