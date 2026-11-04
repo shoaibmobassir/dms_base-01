@@ -710,3 +710,15 @@ Prior Precentis basis: tabular reviews (plan 22 W4), lawyer cell overrides, veri
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.3 — chat over a review checks citations against the documents
+Date: 2026-11-04
+Mike observation (product level only): Mike's chat over a review reads cells but does not verify citations.
+Requirement (technology-independent): when the assistant relies on a review cell, the citation is checked against the
+document the cell drew on and opens that passage.
+Our design decisions: `cells_for_assistant` returns each cell's source document, quote check and flag; `agent._cite_review_cells`
+registers those documents as doc-N with their full text (up to 20) so citations verify and open the document.
+Prior Precentis basis: `read_review_cells` (plan 22), citation verification and the citation panel.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

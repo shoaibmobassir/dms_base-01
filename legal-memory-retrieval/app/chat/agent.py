@@ -343,10 +343,12 @@ def dispatch_tool_call(
         from app.tabular.runner import cells_for_assistant
 
         try:
-            return cells_for_assistant(conn, member_id, str(arguments.get("review_id") or ""),
-                                       arguments.get("row_ids") or None, arguments.get("column_ids") or None), events
+            result = cells_for_assistant(conn, member_id, str(arguments.get("review_id") or ""),
+                                         arguments.get("row_ids") or None, arguments.get("column_ids") or None)
         except FirmError as exc:
             return {"error": exc.detail}, events
+        _cite_review_cells(result, doc_index, doc_store, conn, member_id)
+        return result, events
 
     elif name == "ask_inputs":
         items = _named_items(arguments.get("items", []), doc_index)
@@ -381,6 +383,33 @@ def _load_passage_documents(
             text = "\n\n".join(p.get("text") or "" for p in result.get("passages") or [] if p.get("doc_id") == slug)
             if text:
                 doc_store[slug] = text
+
+
+REVIEW_CITE_DOCUMENTS = 20
+
+
+def _cite_review_cells(result: dict[str, Any], doc_index: DocIndex, doc_store: DocStore, conn: Any,
+                       member_id: str | None) -> None:
+    """A cell's quote was verified against its document when the review ran. Each source document joins the turn's
+    documents (doc-N) with its full text, so a citation of a cell checks the quote against the document again and
+    opens the passage in the document, not only the cell (plan 38, phase 5.3)."""
+    from app.chat.tools.firm_tools import _register
+
+    loaded: set[str] = set()
+    for cell in result.get("cells") or []:
+        doc = cell.get("source_document_id")
+        if not doc or not cell.get("quote"):
+            continue
+        slug = _register(doc_index, doc, str(cell.get("row") or doc))
+        cell["doc_id"] = slug
+        if slug not in doc_store and slug not in loaded and len(loaded) < REVIEW_CITE_DOCUMENTS:
+            loaded.add(slug)
+            try:
+                resolve_document_text(doc_index[slug], doc_store, conn, member_id)
+            except Exception as exc:  # the cell can still be used; its citation then shows as unchecked
+                logger.warning("[chat/agent] could not load %s for review citations: %s", doc, exc)
+    result["note"] = ("To rely on a cell, cite its doc_id with the cell's quote copied exactly (the answer is the "
+                      "review's summary, not a quote). Flags are AI assessments unless flag_by is lawyer; say so.")
 
 
 _RECORD_TOOLS = frozenset({"ask_firm", "resolve_matter", "get_matter_profile", "find_people", "review_documents",

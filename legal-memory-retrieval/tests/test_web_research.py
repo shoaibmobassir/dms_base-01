@@ -200,7 +200,7 @@ def test_a_web_answer_cites_the_snapshot_and_its_quote_is_checked(web, client, m
         assert "search_web" in seen_tools[0]
         cites = [e for e in events if e["type"] == "citation_data"]
         assert cites and cites[0]["document_id"].startswith("WEB-")
-        assert (cites[0].get("verification") or cites[0]["quotes"][0].get("verification") or {}).get("found", True)
+        assert cites[0]["verified"] is True and cites[0]["quotes"][0]["verification"]["verified"] is True
         snap = client.get(f"/api/web/snapshots/{cites[0]['document_id']}", headers=as_member(ME))
         assert snap.status_code == 200 and "regulation 22" in snap.json()["text"]
         assert client.get(f"/api/web/snapshots/{cites[0]['document_id']}", headers=as_member("MEM-00002")).status_code == 404

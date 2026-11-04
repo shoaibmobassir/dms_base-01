@@ -315,9 +315,15 @@ def cells_for_assistant(conn, member_id: str | None, review_id: str, row_ids: li
         if c.get("restricted") or r["restricted"]:
             continue
         cit = (c.get("citations") or [{}])[0] if c.get("citations") else {}
-        out.append({"row": r["title"], "document_id": r["document_id"], "column": cols[c["column_id"]]["label"],
+        col = cols[c["column_id"]]
+        out.append({"row": r["title"], "document_id": r["document_id"], "column": col["label"],
                     "answer": c.get("answer") or ("(not found)" if c["status"] == "not_found" else f"({c['status']})"),
-                    "quote": cit.get("quote"), "page": cit.get("page"), "edited_by_lawyer": c.get("edited")})
+                    "quote": cit.get("quote"), "page": cit.get("page"), "edited_by_lawyer": c.get("edited"),
+                    # The document the quote was found in (a folder row's passage names its own document).
+                    "source_document_id": cit.get("document_id") or r["document_id"],
+                    "quote_verified": bool(cit.get("verified")),
+                    **({"flag": c.get("flag"), "flag_reason": c.get("flag_reason"), "flag_by": c.get("flag_by"),
+                        "position": col.get("risk_position")} if c.get("flag") else {})})
         if len(out) >= limit:
             break
     return {"review_id": review_id, "title": view["title"], "columns": [c["label"] for c in cols.values()],

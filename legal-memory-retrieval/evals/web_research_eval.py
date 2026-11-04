@@ -75,7 +75,7 @@ def main() -> int:
         web_cites = [e for e in ev if e["type"] == "citation_data" and str(e.get("document_id", "")).startswith("WEB-")]
         official_ids = {r["snapshot_id"] for r in reads if r.get("official")}
         quotes = [q for c in web_cites for q in c.get("quotes") or []]
-        verified = [q for q in quotes if (q.get("verification") or {}).get("found", True) and q.get("verified") is not False]
+        verified = [q for q in quotes if (q.get("verification") or {}).get("verified")]
         rows.append({"question": question, "matter": matter, "web": (plan.get("sources") or {}).get("web"),
                      "seconds": round(turn["seconds"], 1), "searches": sum(e["type"] == "web_search" for e in ev),
                      "reads": len(reads), "web_citations": len(web_cites),

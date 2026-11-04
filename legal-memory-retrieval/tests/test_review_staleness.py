@@ -13,8 +13,8 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def _indexing_done_before_cleanup():
-    """New versions are indexed in the background; let that finish before the fixtures delete the documents."""
+def _indexing_done_before_cleanup(made):  # noqa: F811 — set up after ``made``, so it is torn down before it
+    """New versions are indexed in the background; let that finish before ``made`` deletes the documents."""
     yield
     editing.wait_for_indexing()
 
