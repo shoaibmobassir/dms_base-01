@@ -249,3 +249,18 @@ def test_snapshot_files_are_kept_by_stored_file_cleanup_and_a_lost_one_is_read_a
     get_object_store().delete(snap["storage_uri"])
     again, _ = _call("read_web_page", {"hit_id": "w1"}, nonce, {}, {})
     assert "resolution 2799" in again["text"]
+
+
+def test_a_long_page_says_how_to_read_on_and_the_rest_can_be_found_without_fetching_again(web, monkeypatch):
+    from app.chat.tools import web_tools
+
+    monkeypatch.setattr(web_tools, "READ_BUDGET_CHARS", 60)
+    nonce = uuid.uuid4().hex
+    index, store = {}, {}
+    _call("search_web", {"query": "CERC connectivity amendment regulations"}, nonce)
+    page, _ = _call("read_web_page", {"hit_id": "w1"}, nonce, index, store)
+    assert page["truncated"] is True and "find_in_document(doc_id='doc-0'" in page["note"]
+    sent = len(FakeProvider.sent)
+    found, _ = _call("find_in_document", {"doc_id": "doc-0", "query": "transmission charges"}, nonce, index, store)
+    assert "transmission charges" in json.dumps(found).lower()  # past the shown start, from the saved snapshot
+    assert len(FakeProvider.sent) == sent

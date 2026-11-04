@@ -202,6 +202,8 @@ class Settings(BaseSettings):
     firecrawl_base_url: str = "https://api.firecrawl.dev"   # or the firm's own Firecrawl service
     web_search_timeout: float = 12.0
     web_fetch_timeout: float = 15.0
+    web_pdf_fetch_timeout: float = 45.0      # long judgments as PDF (Firecrawl takes about 0.2 s a page)
+    web_pdf_fetch_timeout_cap: float = 90.0  # the most a read waits when Firecrawl says it needs longer
     web_searches_per_turn: int = 3
     web_reads_per_turn: int = 5
     embedding_provider: str = "minilm"

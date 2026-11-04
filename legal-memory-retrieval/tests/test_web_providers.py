@@ -139,3 +139,25 @@ def test_a_rate_limited_model_call_waits_as_long_as_it_is_told_capped():
     assert _retry_wait(httpx.Response(429, headers={"retry-after": "600"}, request=req)) == RETRY_AFTER_CAP_SECONDS
     assert 2.0 <= _retry_wait(httpx.Response(429, request=req)) < 3.0
     assert _retry_wait(httpx.Response(503, request=req)) < 1.0
+
+
+def test_a_long_pdf_gets_time_and_one_more_try_with_the_time_firecrawl_asks_for(monkeypatch):
+    from app.research.web.firecrawl import FirecrawlProvider
+
+    asked = []
+
+    def post(url, json=None, headers=None, timeout=None):
+        asked.append(json["timeout"])
+        req = httpx.Request("POST", url)
+        if len(asked) == 1:
+            return httpx.Response(408, json={"success": False, "error": "The PDF has 300 pages ... increase the timeout "
+                                             "parameter in your scrape request to at least 61000ms (61 seconds)."}, request=req)
+        return httpx.Response(200, json={"success": True, "data": {"markdown": "JUDGMENT", "metadata": {"title": "J"}}}, request=req)
+
+    monkeypatch.setattr(httpx, "post", post)
+    page = FirecrawlProvider("fc-test", "https://api.firecrawl.dev").fetch("https://api.sci.gov.in/judgment.pdf")
+    assert page.text == "JUDGMENT"
+    assert asked == [int(settings.web_pdf_fetch_timeout * 1000), int(61 * 1.2 * 1000)]
+    asked.clear()
+    FirecrawlProvider("fc-test", "https://api.firecrawl.dev").fetch("https://example.org/page")
+    assert asked[0] == int(settings.web_fetch_timeout * 1000)  # an ordinary page keeps the short timeout
