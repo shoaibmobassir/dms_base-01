@@ -182,6 +182,9 @@ class Settings(BaseSettings):
     turn_plan_model_timeout: float = 1.5
     # Refuse to stream a chat event type not declared in app/chat/events.py (on in the test suite).
     chat_event_contract_strict: bool = False
+    # A .pptx whose theme, fonts and master the Assistant's slide decks use (else a .pptx in the firm's template
+    # library titled "...template...", else the standard layout).
+    presentation_template_path: str = ""
     embedding_provider: str = "minilm"
     redis_url: str = "redis://localhost:6380"
     cache_ttl_seconds: int = 300

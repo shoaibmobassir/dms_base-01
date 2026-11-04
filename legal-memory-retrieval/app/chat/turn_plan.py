@@ -33,7 +33,7 @@ from typing import Any, Callable
 log = logging.getLogger(__name__)
 
 MODES = ("cite", "reason", "research", "review")
-DELIVERABLES = ("answer", "memo", "table", "edits", "document")
+DELIVERABLES = ("answer", "memo", "table", "edits", "document", "presentation")
 LEGAL_SYSTEMS = ("international", "india")
 SCOPE_KINDS = ("matter", "client", "firm", "attachments")
 
@@ -155,6 +155,8 @@ _DOCUMENT_WORDS = _rx(r"\b(attached|clauses?|contract|agreement|draft|documents?
                       r"term sheet|spa|sha|nda|lease|policy|deed|letter|terms|filing|transaction documents)\b")
 
 _DELIVERABLE_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
+    ("presentation", _rx(r"\b(slides?|slide deck|deck|power ?point|pptx|presentation|pitch deck)\b"),
+     "The question asks for slides."),
     ("edits", _rx(r"\b(redline|mark ?up|tracked? changes|suggest (changes|edits|wording)|propose (changes|edits|"
                   r"wording)|(amend|revise|edit|rewrite|tighten|fix|reword) (this|the|that|clause|section|paragraph|"
                   r"draft|wording))\b"),
@@ -792,6 +794,9 @@ def turn_note(plan: TurnPlan) -> str:
         lines.append("The user wants a memo: use headings.")
     elif plan.deliverable.value == "table":
         lines.append("The user wants the result as a table.")
+    elif plan.deliverable.value == "presentation":
+        lines.append("The user wants slides: build them with create_presentation, one point per slide, with "
+                     "speaker notes and the documents each slide relies on.")
     elif plan.deliverable.value == "document":
         lines.append("The user wants a new document: draft it and offer it as a Word document.")
     elif plan.deliverable.value == "edits":

@@ -406,7 +406,7 @@ export type TurnPlan = {
   }
   mode: { value: PlanMode; confidence: PlanConfidence; why: string; source: string }
   forum: { legal_system: string | null; court: string | null; label: string; confidence: PlanConfidence; why: string; source: string }
-  deliverable: { value: 'answer' | 'memo' | 'table' | 'edits' | 'document'; confidence: PlanConfidence; why: string; source: string }
+  deliverable: { value: 'answer' | 'memo' | 'table' | 'edits' | 'document' | 'presentation'; confidence: PlanConfidence; why: string; source: string }
   sources: { firm: boolean; authorities: boolean; attachments: boolean; web: 'off' | 'suggest' | 'on' }
   ask: { question: string; options: { kind: 'matter' | 'firm'; value: string; label: string; detail: string }[] } | null
 }

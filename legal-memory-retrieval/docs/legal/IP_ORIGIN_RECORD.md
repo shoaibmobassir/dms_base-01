@@ -630,3 +630,21 @@ picker, `doc_read` ACL.
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 3.2 — slide decks from the Assistant (create_presentation)
+Date: 2026-11-04
+Mike observation (product level only): Mike can produce a basic 16:9 white title-and-bullet .pptx; it has no images,
+charts or speaker notes. The owner pasted a short description of Mike's implementation approach; only these
+product-level facts were used. No Mike code, tool name, function, XML or packaging approach was used: our design was
+already set in plan doc 04 §6 (python-pptx rendering a structured outline) before the paste.
+Requirement (technology-independent): the assistant turns an outline into a deck a lawyer can present and edit, with
+speaker notes, tables, editable charts, a source line and a sources slide naming the firm documents relied on, slide
+numbers, long content continued rather than shrunk, and the firm's own template when it has one.
+Our design decisions: `app/chat/tools/presentation_tools.py` (`create_presentation`, `expand_outline`,
+`render_presentation`, `firm_template`, notes-master listing fix for Keynote/Quick Look); "presentation" deliverable
+in the turn plan; `PRESENTATION_TEMPLATE_PATH`.
+Prior Precentis basis: generated artifacts (`generation_tools._store`), DocIndex document names.
+Mike source used as coding basis: NO
+New dependencies introduced: python-pptx 1.0.2 (MIT), Pillow (MIT-CMU), XlsxWriter (BSD-2-Clause); lxml already present.
+Open action: doc 10 §3 similarity audit of app/chat/tools/schema.py is still recommended before release.
+IP notes: Not legal advice.
