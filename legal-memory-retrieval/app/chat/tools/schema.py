@@ -763,7 +763,8 @@ WORKSPACE_TOOLS = [SEARCH_WORKSPACE, READ_REVIEW_CELLS]
 
 # Plan 38 tools, each defined beside its implementation.
 from app.chat.tools.presentation_tools import CREATE_PRESENTATION  # noqa: E402
+from app.chat.tools.template_tools import DRAFT_FROM_TEMPLATE  # noqa: E402
 
-CORE_TOOLS.append(CREATE_PRESENTATION)
+CORE_TOOLS.extend([CREATE_PRESENTATION, DRAFT_FROM_TEMPLATE])
 
 ALL_TOOLS = CORE_TOOLS + RESEARCH_TOOLS + WORKFLOW_TOOLS + WORKSPACE_TOOLS

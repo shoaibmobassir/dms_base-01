@@ -30,6 +30,7 @@ def test_long_slides_continue_and_bad_charts_are_dropped_with_a_warning():
     slides, warnings = expand_outline(OUTLINE)
     headings = [s["heading"] + (" +" if s.get("continued") else "") for s in slides]
     assert headings == ["Background", "What happened", "Timeline", "Timeline +", "Votes", "Long", "Long +", "Long +"]
+    assert [len(s["bullets"]) for s in slides if s["heading"] == "Long"] == [5, 5, 5]  # even, no orphan slide
     assert any("Bad" in w for w in warnings)
     assert slides[1]["bullets"] == [("Collision", 0), ("Two ships", 1)]
 
@@ -87,3 +88,17 @@ def test_the_planner_hands_slide_requests_to_the_deck_tool():
 
     assert classify_wording("Make me a deck for the client meeting")[1].value == "presentation"
     assert classify_wording("Prepare five slides on the Lotus case")[1].value == "presentation"
+
+
+def test_a_divider_on_the_same_topic_is_folded_and_short_overflow_stays_on_one_slide():
+    outline = [{"kind": "section", "heading": "1. Background", "notes": "Intro."},
+               {"kind": "bullets", "heading": "Background", "bullets": [f"b{i}" for i in range(8)]},
+               {"kind": "section", "heading": "2. Outcome"},
+               {"kind": "bullets", "heading": "What the Court decided", "bullets": ["x"]}]
+    slides, _ = expand_outline(outline)
+    assert [(s["kind"], s["heading"]) for s in slides] == [("bullets", "Background"), ("section", "2. Outcome"),
+                                                           ("bullets", "What the Court decided")]
+    assert slides[0]["notes"] == "Intro." and len(slides[0]["bullets"]) == 8
+    deck = _deck(render_presentation("T", "", slides, {}, agenda=True))
+    agenda = " ".join(sh.text_frame.text for sh in deck.slides[1].shapes if sh.has_text_frame)
+    assert "1. Background" in agenda and "2. Outcome" in agenda

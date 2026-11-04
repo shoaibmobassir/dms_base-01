@@ -50,3 +50,24 @@ differs: how the conversation is created and found, its composer, and what happe
 refreshes its history; the workbench refreshes documents open in tabs). Both now show the turn plan step, the
 "which matter?" card and continued answers. A single shared thread component (composer and message list) is the
 next step.
+
+## Slide decks
+
+`create_presentation` (`app/chat/tools/presentation_tools.py`): the model writes an outline (section, bullets, two
+columns, table, chart, quote; speaker notes and doc-N sources per slide); python-pptx lays it out at 16:9 with slide
+numbers, a source line, a closing Sources slide and an optional agenda. Lists split evenly (one over the limit still
+fits), tables repeat their header on continuation slides, a divider on the same topic as the next slide is folded
+in, charts are native and editable, a chart without usable numbers is left out with a warning. The firm's template
+is used when `PRESENTATION_TEMPLATE_PATH` is set or the template library has a `.pptx` titled "…template…". The
+notes master is listed in the presentation part (python-pptx leaves it out; Keynote and Quick Look hang without it).
+The turn plan's "presentation" deliverable points the model at the tool. Saved like other generated files (owner-only
+download).
+
+## Drafting from a template or precedent
+
+`draft_from_template` (`app/chat/tools/template_tools.py`): finds the template (doc-N, DOC id, or the template
+library by title, ACL'd), lists its blanks (`[Client Name]`, `{{date}}`, `<<party>>`, `[●]`, `____`; numbers such as
+`[1]` are not blanks). Missing facts → `needs_facts` with each blank's context, nothing copied (the model asks, the
+answer continues via `/inputs`). All facts → `copy_document` into the matter (lineage recorded, template untouched,
+stored file shared) and one edit card per filled paragraph; accepted cards export into the Word file as tracked
+changes. A precedent without blanks → `needs_instructions` with its text, then a copy adapted by `edit_document`.

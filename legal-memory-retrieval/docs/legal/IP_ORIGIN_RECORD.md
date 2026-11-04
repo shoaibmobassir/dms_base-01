@@ -648,3 +648,18 @@ Mike source used as coding basis: NO
 New dependencies introduced: python-pptx 1.0.2 (MIT), Pillow (MIT-CMU), XlsxWriter (BSD-2-Clause); lxml already present.
 Open action: doc 10 §3 similarity audit of app/chat/tools/schema.py is still recommended before release.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 3.3 — draft from a template or precedent (draft_from_template)
+Date: 2026-11-04
+Mike observation (product level only): Mike lets a user copy a template and fill it. No Mike code, tool name,
+prompt or schema was used.
+Requirement (technology-independent): a new document starts from the firm's form without changing the form; the
+lawyer sees exactly what was filled; nothing missing is invented; the copy records where it came from.
+Our design decisions: `app/chat/tools/template_tools.py` (blank detection, needs_facts / needs_instructions, copy via
+`workspaces.documents.copy_document` with `copied_from_*`, fills as edit cards exported as tracked changes,
+precedent adaptation through `edit_document`).
+Prior Precentis basis: workspace copy (plan 22), version lineage (plan 38 phase 1), edit cards and tracked-change
+export (plan 16/22), resumable questions (plan 38 phase 3.1).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

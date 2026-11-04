@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 from datetime import date
 from typing import Any
 
@@ -42,7 +43,9 @@ CREATE_PRESENTATION = {
             "hearing or a pitch. Use when the user asks for slides, a deck or a presentation. Keep each slide to one "
             "point: a short heading and at most about 6 bullets of a few words; put what the presenter will say in "
             "notes. Name the documents a slide relies on in its sources (doc-N labels), so the deck carries a "
-            "source line and a Sources slide. Use a chart only for real numbers from the documents."
+            "source line and a Sources slide. Use a chart only for real numbers from the documents. Make the "
+            "number of slides asked for; section slides are dividers for decks of ten slides or more, never a "
+            "second slide on the same topic."
         ),
         "parameters": {
             "type": "object",
@@ -105,7 +108,16 @@ def _bullets(raw: Any) -> list[tuple[str, int]]:
 
 
 def _chunks(items: list, size: int) -> list[list]:
-    return [items[i:i + size] for i in range(0, len(items), size)] or [[]]
+    """Split evenly (8 bullets at 7 a slide make 4 + 4, not 7 + 1); one over the limit still fits."""
+    if len(items) <= size + 1:
+        return [items]
+    parts = -(-len(items) // size)
+    step = -(-len(items) // parts)
+    return [items[i:i + step] for i in range(0, len(items), step)]
+
+
+def _topic(heading: str) -> str:
+    return re.sub(r"^\s*(\d+[.)]|[ivx]+[.)])\s*", "", heading or "", flags=re.I).strip().lower()
 
 
 def expand_outline(slides: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -166,6 +178,17 @@ def expand_outline(slides: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], 
             out.append({**base, "text": _text(q.get("text"), 600), "source": _text(q.get("source"), 160)})
         else:
             out.append(base)
+    # A divider straight before a slide on the same topic adds nothing: fold it in (the agenda still lists it).
+    folded: list[dict[str, Any]] = []
+    for i, spec in enumerate(out):
+        nxt = out[i + 1] if i + 1 < len(out) else None
+        if spec["kind"] == "section" and nxt and nxt["kind"] != "section" and _topic(spec["heading"]) == _topic(nxt["heading"]):
+            nxt["agenda_item"] = spec["heading"]
+            if not nxt.get("notes"):
+                nxt["notes"] = spec.get("notes", "")
+            continue
+        folded.append(spec)
+    out = folded
     if len(out) > MAX_RENDERED:
         warnings.append(f"The deck was cut at {MAX_RENDERED} slides.")
         out = out[:MAX_RENDERED]
@@ -268,7 +291,8 @@ def render_presentation(title: str, subtitle: str, slides: list[dict[str, Any]],
     text_box(slide, margin, H - Emu(int(H * 0.14)), W - 2 * margin, Emu(int(H * 0.06)),
              " · ".join(x for x in (firm_name, f"{date.today():%d %B %Y}") if x), 12, color=MUTED)
 
-    sections = [s["heading"] for s in slides if s["kind"] == "section" and s["heading"]]
+    sections = [s["heading"] if s["kind"] == "section" else s["agenda_item"] for s in slides
+                if (s["kind"] == "section" and s["heading"]) or s.get("agenda_item")]
     if agenda and sections:
         a = content_slide("Agenda")
         bullet_frame(a, margin, body_top, W - 2 * margin, body_h, [(s, 0) for s in sections], 24)

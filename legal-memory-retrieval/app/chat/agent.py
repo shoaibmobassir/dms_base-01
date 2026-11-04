@@ -102,6 +102,7 @@ _DB_TOOLS = frozenset({
     "find_in_document",
     "propose_edits",
     "create_presentation",  # reads the firm's template and name
+    "draft_from_template",
 }) | frozenset(RESEARCH_TOOLS)
 _KNOWN_TOOLS = _DB_TOOLS | frozenset({
     "generate_docx",
@@ -221,6 +222,13 @@ def dispatch_tool_call(
         )
         if "event" in result:
             events.append(result.pop("event"))
+        return result, events
+
+    elif name == "draft_from_template":
+        from app.chat.tools.template_tools import draft_from_template
+
+        result, template_events = draft_from_template(arguments, doc_index, conn, member_id, matter)
+        events.extend(template_events)
         return result, events
 
     elif name == "create_presentation":
@@ -565,6 +573,8 @@ def tool_step_label(name: str, arguments: dict[str, Any], doc_index: DocIndex) -
         return f"Drafting {arguments.get('title') or 'a Word document'}"
     if name == "generate_excel":
         return f"Building {arguments.get('title') or 'a spreadsheet'}"
+    if name == "draft_from_template":
+        return f"Drafting “{arguments.get('title') or 'a new document'}” from {arguments.get('template') or 'a template'}"
     if name == "create_presentation":
         return f"Building the slides “{arguments.get('title') or 'Presentation'}”"
     if name == "propose_edits":
