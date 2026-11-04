@@ -100,6 +100,32 @@ def create_playbook(body: PlaybookIn, member_id: str | None = Depends(resolve_me
     return _run(svc.create_playbook, member_id, body.model_dump())
 
 
+class QuickActionIn(BaseModel):
+    on: bool = True
+    prompt: str | None = Field(default=None, max_length=300)
+    needs_documents: bool = False
+
+
+class PinIn(BaseModel):
+    pinned: bool = True
+
+
+@router.get("/quick-actions")
+def quick_actions(member_id: str | None = Depends(resolve_member)) -> dict:
+    """Tiles for the Assistant's empty thread: the firm's quick actions and your pinned playbooks."""
+    return {"items": _run(svc.quick_actions, member_id)}
+
+
+@router.put("/{playbook_id}/pin")
+def pin_playbook(playbook_id: str, body: PinIn, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(svc.pin_playbook, member_id, playbook_id, body.pinned)
+
+
+@router.put("/{playbook_id}/quick-action")
+def set_quick_action(playbook_id: str, body: QuickActionIn, member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(svc.set_quick_action, member_id, playbook_id, body.on, body.prompt, body.needs_documents)
+
+
 @router.get("/{playbook_id}")
 def get_playbook(playbook_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(svc.get_playbook, member_id, playbook_id)

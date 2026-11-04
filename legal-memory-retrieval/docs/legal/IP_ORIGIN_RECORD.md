@@ -739,3 +739,19 @@ Prior Precentis basis: playbooks and copies (plan 22 W5), risk flags (phase 5.2)
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.5 — "/" playbook commands and quick-action tiles
+Date: 2026-11-04
+Mike observation (product level only): Mike offers quick actions and "/" commands in its composer. No Mike code,
+component, prompt or catalog entry was used.
+Requirement (technology-independent): the lawyer can attach a playbook to a message from the keyboard or a tile; the
+server reads the playbook (its text never comes from the browser), a playbook the lawyer cannot use cannot be
+attached, and the firm and each lawyer choose the tiles.
+Our design decisions: `ChatMessageCreate.playbook`; `agent._attach_playbook` (the playbook enters as a read_workflow
+result fenced with the turn's nonce; `playbook_used` event); `playbooks.quick_action/quick_prompt/needs_documents`,
+`playbook_pins` (migration 20261104i), `/api/playbooks/quick-actions`, `/pin`, `/quick-action` (km.publish);
+Composer "/" menu with keyboard selection, EmptyThread tiles, workbench "/" attaches instead of pasting text.
+Prior Precentis basis: playbooks (plan 22 W5), the workbench "/" menu, workflow fence.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

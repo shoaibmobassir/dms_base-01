@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { PlaybookChoice } from "@/api/chat";
+import { usePlaybooks } from "@/api/playbooks";
 import type { Attachment } from "@/api/types";
 import { Icon } from "@/components/common/primitives";
 import { cn } from "@/lib/utils";
 import { attachmentKey, attachmentLabel, hasPageDrag, readPageDrag, type PageDrag } from "@/lib/pageDrag";
-import { FileText, Paperclip, Plus, Search, ShieldCheck, Sparkles, X } from "lucide-react";
+import { BookOpen, FileText, Paperclip, Plus, Search, ShieldCheck, Sparkles, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export function Composer({
@@ -20,9 +22,14 @@ export function Composer({
   onSend,
   onStop,
   onDraftChange,
+  playbook,
+  onPlaybook,
   leading,
   hero = false,
 }: {
+  /** The playbook chosen for the next message ("/" or a quick action). */
+  playbook?: PlaybookChoice | null;
+  onPlaybook?: (p: PlaybookChoice | null) => void;
   /** Chips beside the add button: what the Assistant will use (scope, mode, forum) and the model. */
   leading?: ReactNode;
   /** The text being typed, for a preview of the plan. */
@@ -71,6 +78,21 @@ export function Composer({
     }
   }, [draft]);
 
+  // "/" lists the playbooks the member may use; choosing one attaches it (the server reads it, plan 38).
+  const slash = onPlaybook && text.startsWith("/") && !text.includes("\n") ? text.slice(1).trim().toLowerCase() : null;
+  const playbooks = usePlaybooks({ kind: "instructions", enabled: slash !== null });
+  const matches = slash === null ? [] : (playbooks.data ?? [])
+    .filter((p) => p.title.toLowerCase().includes(slash))
+    .sort((a, b) => Number(!a.title.toLowerCase().startsWith(slash)) - Number(!b.title.toLowerCase().startsWith(slash)))
+    .slice(0, 8);
+  const [highlight, setHighlight] = useState(0);
+  useEffect(() => setHighlight(0), [slash]);
+  const choosePlaybook = (p: { playbook_id: string; version: number; title: string }) => {
+    onPlaybook?.({ playbook_id: p.playbook_id, version: p.version, title: p.title });
+    setText("");
+    ref.current?.focus();
+  };
+
   const submit = () => {
     if (!text.trim() || streaming || disabled) return;
     onSend(text);
@@ -113,6 +135,35 @@ export function Composer({
           {dropping && (
             <p className="px-4 pt-3 text-xs font-medium text-wine" data-testid="composer-drop-hint">Drop the page to add it to this message</p>
           )}
+          {slash !== null && (
+            <ul role="listbox" aria-label="Playbooks" data-testid="composer-slash"
+              className="mx-3 mt-3 max-h-60 overflow-y-auto rounded-xl border border-border bg-popover p-1 text-[13px] shadow-md">
+              {matches.length === 0 && (
+                <li className="px-3 py-2 text-muted-foreground">{playbooks.isPending ? "Loading playbooks…" : "No playbook matches"}</li>
+              )}
+              {matches.map((p, i) => (
+                <li key={p.playbook_id} role="option" aria-selected={i === highlight} id={`slash-${p.playbook_id}`}>
+                  <button type="button" onMouseDown={(e) => { e.preventDefault(); choosePlaybook(p); }} onMouseEnter={() => setHighlight(i)}
+                    data-testid="composer-slash-option"
+                    className={cn("w-full rounded-lg px-3 py-1.5 text-left", i === highlight ? "bg-secondary" : "hover:bg-secondary/60")}>
+                    <span className="font-medium text-foreground">{p.title}</span>
+                    {p.summary && <span className="block truncate text-xs text-muted-foreground">{p.summary}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {playbook && (
+            <div className="flex px-4 pt-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-wine/40 bg-wine-soft py-1 pl-2.5 pr-1 text-xs text-wine" data-testid="composer-playbook">
+                <BookOpen className="h-3.5 w-3.5" />
+                <span className="max-w-[260px] truncate">Playbook: {playbook.title}{playbook.version ? ` (v${playbook.version})` : ""}</span>
+                <button type="button" aria-label="Remove playbook" onClick={() => onPlaybook?.(null)} className="rounded-full p-1 hover:bg-wine/10">
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            </div>
+          )}
           {(attachments.length > 0 || uploading) && (
             <div className="flex flex-wrap gap-1.5 px-4 pt-3" data-testid="composer-attachments">
               {attachments.map((a) => (
@@ -154,12 +205,29 @@ export function Composer({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
+              if (slash !== null && matches.length) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setHighlight((h) => (h + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length);
+                  return;
+                }
+                if ((e.key === "Enter" || e.key === "Tab") && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  choosePlaybook(matches[highlight]);
+                  return;
+                }
+              }
+              if (slash !== null && e.key === "Escape") {
+                e.preventDefault();
+                setText("");
+                return;
+              }
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 submit();
               }
             }}
-            placeholder={disabled ? "The assistant is not available: no language model is set up." : "Ask, draft or review…"}
+            placeholder={disabled ? "The assistant is not available: no language model is set up." : onPlaybook ? "Ask, draft or review… (type / for a playbook)" : "Ask, draft or review…"}
             disabled={disabled}
             aria-label="Message"
             data-testid="chat-input"

@@ -45,6 +45,7 @@ EVENT_TYPES: dict[str, str] = {
     # Questions to the lawyer
     "ask_inputs": "The answer needs details from the lawyer before it continues.",
     "inputs_answered": "The lawyer's answers; the same answer continues.",
+    "playbook_used": "The playbook the lawyer chose for this message (title and version).",
 }
 
 

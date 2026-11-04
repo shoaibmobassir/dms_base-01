@@ -385,6 +385,28 @@ def _load_passage_documents(
                 doc_store[slug] = text
 
 
+def _attach_playbook(messages: list[dict[str, Any]], choice: dict[str, Any], member_id: str | None,
+                     nonce: str) -> dict[str, Any] | None:
+    """Add the chosen playbook to the conversation as a read the model made itself (read_workflow), so it is fenced
+    with this turn's nonce. Returns the event to show, or None when it cannot be read (access ended)."""
+    from app.db.connection import connect
+    from app.firm import FirmError
+    from app.playbooks import for_assistant_read
+
+    try:
+        with connect() as conn:
+            read = for_assistant_read(conn, member_id, choice["playbook_id"], nonce, choice.get("version"))
+    except FirmError:
+        return None
+    call_id = f"pb-{uuid.uuid4().hex[:8]}"
+    messages.append({"role": "assistant", "content": "", "tool_calls": [{
+        "id": call_id, "type": "function",
+        "function": {"name": "read_workflow", "arguments": json.dumps({"workflow_id": choice["playbook_id"]})}}]})
+    messages.append({"role": "tool", "tool_call_id": call_id, "name": "read_workflow",
+                     "content": json.dumps({**read, "chosen_by_user": True}, default=str)})
+    return {"type": "playbook_used", "playbook_id": read["id"], "title": read["title"], "version": read.get("version")}
+
+
 REVIEW_CITE_DOCUMENTS = 20
 
 
@@ -1182,6 +1204,7 @@ def run_chat_agent(
     page_note: str | None = None,
     resume: dict[str, Any] | None = None,
     web: dict[str, Any] | None = None,
+    playbook: dict[str, Any] | None = None,
 ) -> Generator[str, None, dict[str, Any]]:
     """
     Execute the multi-round tool-use agent loop.
@@ -1217,6 +1240,12 @@ def run_chat_agent(
         messages = build_llm_messages(history, user_message, doc_index, nonce, mode=mode, matter=matter, workspace=workspace, page_note=page_note)
     all_events.append(opening)
     yield sse_event("reasoning", {"text": opening["text"], "mode": opening["mode"]})
+    if playbook and not resume:
+        # The lawyer chose a playbook: the model starts as if it had read it, fenced like any playbook it reads.
+        used = _attach_playbook(messages, playbook, member_id, nonce)
+        if used:
+            all_events.append(used)
+            yield sse_event("playbook_used", {k: v for k, v in used.items() if k != "type"})
     tools = ALL_TOOLS if workspace else [t for t in ALL_TOOLS if t["function"]["name"] != "search_workspace"]
     if resume and not web:
         web = (resume.get("turn") or {}).get("web")
@@ -1568,6 +1597,7 @@ def run_chat_agent_sync(
     page_note: str | None = None,
     resume: dict[str, Any] | None = None,
     web: dict[str, Any] | None = None,
+    playbook: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Run the agent loop synchronously, collecting all SSE events.
@@ -1588,6 +1618,7 @@ def run_chat_agent_sync(
         page_note=page_note,
         resume=resume,
         web=web,
+        playbook=playbook,
     )
 
     result = {"full_text": "", "events": [], "citations": []}

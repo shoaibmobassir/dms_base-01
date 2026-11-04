@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { keys } from "@/lib/keys";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, previewPlan, renameSession, updateSession } from "@/api/chat";
+import { type PlaybookChoice, createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, previewPlan, renameSession, updateSession } from "@/api/chat";
 import type { PlanChoices, PlanForum, PlanMode, TurnPlan } from "@/api/types";
 import { ForumChip, ModeChip, WebChip } from "@/components/chat/PlanChips";
 import type { Attachment, ChatSession, Citation } from "@/api/types";
@@ -55,6 +55,8 @@ export function ChatPage() {
   // What the Assistant would do with the question being typed, so the chips show it before sending.
   const [preview, setPreview] = useState<TurnPlan | null>(null);
   const [typed, setTyped] = useState("");
+  // A playbook chosen with "/" or a quick action, sent with the next message (plan 38).
+  const [chosenPlaybook, setChosenPlaybook] = useState<PlaybookChoice | null>(null);
   const [loadingThread, setLoadingThread] = useState(false);
   const [model, setModel] = useState<string | undefined>(undefined);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -145,7 +147,9 @@ export function ChatPage() {
         return;
       }
     }
-    if ((await turns.ask(id, content, files, plan)) === "done") {
+    const playbook = chosenPlaybook ?? undefined;
+    setChosenPlaybook(null);
+    if ((await turns.ask(id, content, files, plan, playbook)) === "done") {
       // The server saved the chips sent with this message: they are now the conversation's choices.
       setPendingPlan({});
       setPreview(null);
@@ -554,6 +558,8 @@ export function ChatPage() {
           streaming={streaming}
           disabled={models.data ? !models.data.configured : false}
           onDraftChange={setTyped}
+          playbook={chosenPlaybook}
+          onPlaybook={setChosenPlaybook}
           uploading={uploading}
           attachments={attachments}
           draft={draft}
@@ -696,6 +702,11 @@ export function ChatPage() {
                 onInsert={(text, file) => {
                   if (file) attach(file);
                   setDraft({ text, nonce: Date.now() });
+                }}
+                onQuickAction={(q) => {
+                  setChosenPlaybook({ playbook_id: q.playbook_id, version: q.version, title: q.title });
+                  setDraft({ text: q.prompt, nonce: Date.now() });
+                  if (q.needs_documents) setPickerOpen(true);
                 }}
               />
             )}

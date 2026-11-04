@@ -29,6 +29,9 @@ export function previewPlan(content: string, sessionId?: string, plan?: PlanChoi
   })
 }
 
+/** A playbook chosen for one message ("/" or a quick action); the server reads it. */
+export type PlaybookChoice = { playbook_id: string; version?: number; title: string }
+
 export function updateSession(sessionId: string, patch: { pinned?: boolean; matter_id?: string }) {
   return apiFetch<ChatSession>(`/api/chat/sessions/${enc(sessionId)}`, {
     method: 'PATCH',
@@ -123,13 +126,14 @@ export async function streamMessage(
   content: string,
   handlers: StreamHandlers,
   signal: AbortSignal,
-  options?: { mode?: WorkMode; files?: Attachment[]; plan?: PlanChoices },
+  options?: { mode?: WorkMode; files?: Attachment[]; plan?: PlanChoices; playbook?: PlaybookChoice },
 ): Promise<void> {
   const plan = options?.plan && Object.keys(options.plan).length ? options.plan : undefined
+  const playbook = options?.playbook ? { playbook_id: options.playbook.playbook_id, version: options.playbook.version } : undefined
   const res = await fetch(`/api/chat/sessions/${enc(sessionId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ content, mode: options?.mode, plan, files: options?.files?.length ? options.files : undefined }),
+    body: JSON.stringify({ content, mode: options?.mode, plan, playbook, files: options?.files?.length ? options.files : undefined }),
     signal,
   })
   await readStream(res, handlers)

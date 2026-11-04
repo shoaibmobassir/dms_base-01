@@ -250,6 +250,20 @@ def _search_planned(conn, session: ChatSession, plan: TurnPlan | None, query: st
     return hits
 
 
+def _readable_playbook(conn, member_id: str | None, req: ChatMessageCreate) -> dict[str, Any] | None:
+    """The playbook chosen with this message, if the member may use it (404 otherwise: it may have been revoked)."""
+    if not req.playbook:
+        return None
+    from app.firm import FirmError
+    from app.playbooks import get_playbook
+
+    try:
+        get_playbook(conn, member_id, req.playbook.playbook_id)
+    except FirmError:
+        raise HTTPException(status_code=404, detail="That playbook is not available to you") from None
+    return {"playbook_id": req.playbook.playbook_id, "version": req.playbook.version}
+
+
 def _web_for(plan: TurnPlan | None) -> dict[str, Any] | None:
     """The web tools for this turn, when the plan turned web research on."""
     if plan is None or plan.sources.get("web") != "on":
@@ -477,6 +491,7 @@ def send_message(
     )
     with connect() as conn:
         session = _apply_choices(conn, _owned_session(conn, session_id, member_id), req.plan)
+        chosen_playbook = _readable_playbook(conn, session.member_id, req)
 
         audit.record("chat.prompt", member_id=member_id, object_type="chat_session", object_id=session_id,
                      matter_id=session.matter_id, detail={"prompt": req.content})
@@ -571,6 +586,7 @@ def send_message(
                     workspace=workspace,
                     page_note=page_note,
                     web=_web_for(plan),
+                    playbook=chosen_playbook,
                 )
                 try:
                     while True:
@@ -805,6 +821,7 @@ def ask_sync(
 
     with connect() as conn:
         session = _apply_choices(conn, _owned_session(conn, session_id, member_id), req.plan)
+        chosen_playbook = _readable_playbook(conn, session.member_id, req)
 
         # Persist user message
         append_message(conn, session_id, role=MessageRole.user, content=req.content, files=req.files)
@@ -839,6 +856,7 @@ def ask_sync(
             matter=_planned_matter(conn, session, plan),
             page_note=note,
             web=_web_for(plan),
+            playbook=chosen_playbook,
         )
         if plan:
             result["events"] = [plan.to_event(), *(result.get("events") or [])]

@@ -69,6 +69,8 @@ export const CHAT_EVENT_TYPES = [
   'ask_inputs',
   /** The lawyer's answers; the same answer continues. */
   'inputs_answered',
+  /** The playbook the lawyer chose for this message (title and version). */
+  'playbook_used',
 ] as const
 
 export type ChatEventType = (typeof CHAT_EVENT_TYPES)[number]

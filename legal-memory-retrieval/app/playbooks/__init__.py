@@ -414,6 +414,54 @@ def take_update(conn, actor: str | None, playbook_id: str) -> dict:
 
 
 @guard
+def quick_actions(conn, actor: str | None) -> list[dict]:
+    """The empty thread's tiles: the firm's quick actions, then the member's pinned playbooks (only ones they can use)."""
+    usable = {p["playbook_id"]: p for p in list_playbooks(conn, actor)}
+    pinned = [r["playbook_id"] for r in rows(conn, "SELECT playbook_id FROM playbook_pins WHERE member_id = %s "
+                                                   "ORDER BY pinned_at", (actor,))] if actor else []
+    firm = [r["playbook_id"] for r in rows(conn, "SELECT playbook_id FROM playbooks WHERE quick_action AND archived_at IS NULL "
+                                                 "ORDER BY lower(title)")]
+    out = []
+    for pid, origin in [(p, "firm") for p in firm] + [(p, "pinned") for p in pinned]:
+        if pid in usable and all(o["playbook_id"] != pid for o in out):
+            row = one(conn, "SELECT quick_prompt, needs_documents FROM playbooks WHERE playbook_id = %s", (pid,))
+            p = usable[pid]
+            out.append({"playbook_id": pid, "title": p["title"], "summary": p["summary"], "kind": p["kind"],
+                        "version": p["version"], "origin": origin, "prompt": row["quick_prompt"] or p["title"],
+                        "needs_documents": bool(row["needs_documents"])})
+    return out[:12]
+
+
+@guard
+def pin_playbook(conn, actor: str | None, playbook_id: str, pinned: bool) -> dict:
+    _playbook(conn, actor, playbook_id, "read")
+    if pinned:
+        conn.execute("INSERT INTO playbook_pins (member_id, playbook_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                     (actor, playbook_id))
+    else:
+        conn.execute("DELETE FROM playbook_pins WHERE member_id = %s AND playbook_id = %s", (actor, playbook_id))
+    conn.commit()
+    return {"playbook_id": playbook_id, "pinned": pinned}
+
+
+@guard
+def set_quick_action(conn, actor: str | None, playbook_id: str, on: bool, prompt: str | None,
+                     needs_documents: bool) -> dict:
+    """A firm tile for everyone: people who may publish for the firm (km.publish), on shipped or firm playbooks."""
+    pb = _playbook(conn, actor, playbook_id, "read")
+    if not access.has_permission(conn, actor, "km.publish"):
+        raise FirmError(403, "Only people who publish for the firm can choose its quick actions")
+    if pb["source"] == "personal":
+        raise FirmError(422, "Publish the playbook for the firm first")
+    conn.execute("UPDATE playbooks SET quick_action = %s, quick_prompt = %s, needs_documents = %s WHERE playbook_id = %s",
+                 (on, " ".join((prompt or "").split())[:300] or None, needs_documents, playbook_id))
+    audit.record_in(conn, "playbook.quick_action", member_id=actor, object_type="playbook", object_id=playbook_id,
+                    detail={"on": on})
+    conn.commit()
+    return {"playbook_id": playbook_id, "quick_action": on}
+
+
+@guard
 def publish_playbook(conn, actor: str | None, playbook_id: str) -> dict:
     """A personal playbook becomes a firm playbook everyone can use (km.publish)."""
     access.require_permission(conn, actor, "km.publish")
@@ -473,11 +521,16 @@ def for_assistant_list(conn, actor: str | None) -> list[dict]:
              "practice_area": p["practice_area"]} for p in list_playbooks(conn, actor)]
 
 
-def for_assistant_read(conn, actor: str | None, playbook_id: str, nonce: str) -> dict:
-    """The playbook to follow, fenced as user-selected instructions (the system prompt's workflow policy)."""
+def for_assistant_read(conn, actor: str | None, playbook_id: str, nonce: str, version: int | None = None) -> dict:
+    """The playbook to follow, fenced as user-selected instructions (the system prompt's workflow policy). ``version``
+    reads a kept version (the one the user picked) instead of the current one."""
     from app.chat.spotlight import spotlight_workflow
 
     pb = get_playbook(conn, actor, playbook_id)
+    if version and version != pb["version"]:
+        kept = get_version(conn, actor, playbook_id, int(version))
+        pb = {**pb, **{k: kept[k] for k in ("title", "body_md", "columns", "positions", "asks", "forum")},
+              "version": kept["version"]}
     out = {"id": pb["playbook_id"], "title": pb["title"], "kind": pb["kind"],
            "instructions": spotlight_workflow(pb["body_md"], nonce) if pb["body_md"] else "",
            "reference_documents": [{"document_id": f["document_id"], "title": f["title"]} for f in pb["files"]]}

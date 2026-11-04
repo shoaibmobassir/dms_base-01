@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "re
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { formatDate } from "@/lib/format";
-import { createSession, getSession, listWorkspaceSessions } from "@/api/chat";
+import { type PlaybookChoice, createSession, getSession, listWorkspaceSessions } from "@/api/chat";
 import { usePlaybooks } from "@/api/playbooks";
 import type { Attachment, Citation } from "@/api/types";
 import type { WorkspaceKind } from "@/api/workspaces";
@@ -51,6 +51,8 @@ export function AssistantView({
   const [left, setLeft] = useState<Set<string>>(new Set());
   const [pages, setPages] = useState<Attachment[]>([]);
   const [dropping, setDropping] = useState(false);
+  // A playbook chosen with "/": attached to the next message, read by the server (plan 38).
+  const [playbook, setPlaybook] = useState<PlaybookChoice | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const slash = text.startsWith("/") ? text.slice(1).toLowerCase() : null;
   const playbooks = usePlaybooks({ kind: "instructions", enabled: slash !== null });
@@ -105,7 +107,7 @@ export function AssistantView({
   ];
 
   const send = async (content: string, files: Attachment[] = attached) => {
-    const prompt = content.trim();
+    const prompt = content.trim() || (playbook ? `Follow the playbook “${playbook.title}”.` : "");
     if (!prompt || streaming) return;
     let sid = sessionId;
     if (!sid) {
@@ -115,7 +117,9 @@ export function AssistantView({
     }
     setText("");
     setPages([]);
-    await turns.ask(sid, prompt, files);
+    const chosen = playbook ?? undefined;
+    setPlaybook(null);
+    await turns.ask(sid, prompt, files, undefined, chosen);
   };
 
   // An answer that paused on questions continues with the answers; if it no longer can, they go as a message.
@@ -282,13 +286,21 @@ export function AssistantView({
             ))}
           </div>
         )}
+        {playbook && (
+          <div className="mb-1.5 flex">
+            <span className="flex max-w-full items-center gap-1 rounded-full border border-wine/40 bg-wine-soft px-2 py-0.5 text-xs text-wine" data-testid="assistant-playbook">
+              <Icon name="menu_book" style={{ fontSize: 12 }} /> <span className="truncate">Playbook: {playbook.title} (v{playbook.version})</span>
+              <button type="button" aria-label="Remove playbook" onClick={() => setPlaybook(null)}><Icon name="close" style={{ fontSize: 11 }} /></button>
+            </span>
+          </div>
+        )}
         {slash !== null && (
           <ul className="mb-1.5 max-h-48 overflow-y-auto rounded-md border border-border bg-card text-[12px]" role="listbox" aria-label="Playbooks" data-testid="assistant-slash">
             {matches.length === 0 && <li className="px-2.5 py-1.5 text-muted-foreground">{playbooks.isPending ? "Loading playbooks…" : "No playbook matches"}</li>}
             {matches.map((p) => (
               <li key={p.playbook_id}>
                 <button type="button" className="w-full px-2.5 py-1.5 text-left hover:bg-secondary" role="option" aria-selected={false}
-                  onClick={() => setText(`Follow the playbook “${p.title}” (${p.playbook_id}). `)}>
+                  onClick={() => { setPlaybook({ playbook_id: p.playbook_id, version: p.version, title: p.title }); setText(""); }}>
                   <span className="font-medium">{p.title}</span>
                   {p.summary && <span className="block truncate text-muted-foreground">{p.summary}</span>}
                 </button>
@@ -321,7 +333,7 @@ export function AssistantView({
           {streaming ? (
             <Button type="button" size="sm" variant="outline" onClick={turns.stop}>Stop</Button>
           ) : (
-            <Button type="submit" size="sm" disabled={!text.trim()} aria-label="Send" data-testid="assistant-send">
+            <Button type="submit" size="sm" disabled={!text.trim() && !playbook} aria-label="Send" data-testid="assistant-send">
               <Icon name="arrow_upward" style={{ fontSize: 16 }} />
             </Button>
           )}

@@ -118,6 +118,11 @@ class PlanChoices(BaseModel):
     web: Optional[str] = Field(default=None, pattern="^(on|off|auto)$")
 
 
+class PlaybookChoice(BaseModel):
+    playbook_id: str = Field(max_length=60)
+    version: Optional[int] = Field(default=None, ge=1)
+
+
 class ChatMessageCreate(BaseModel):
     content: str
     role: MessageRole = MessageRole.user
@@ -125,6 +130,9 @@ class ChatMessageCreate(BaseModel):
     # This turn only (older clients send it every turn). The composer chips use ``plan``, which stays.
     mode: Optional[WorkMode] = None
     plan: Optional[PlanChoices] = None
+    # A playbook the lawyer chose with "/" or a quick action: the server reads it; its text never comes from the browser.
+    playbook: Optional[PlaybookChoice] = None
+
 
 
 class ChatMessage(BaseModel):

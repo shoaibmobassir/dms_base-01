@@ -68,6 +68,19 @@ export const playbookVersions = (id: string) =>
   apiFetch<{ items: { version: number; title: string; saved_by: string | null; saved_at: string }[] }>(`/api/playbooks/${enc(id)}/versions`)
 export const playbookUpdateDiff = (id: string) => apiFetch<PlaybookUpdateDiff>(`/api/playbooks/${enc(id)}/update`)
 export const takePlaybookUpdate = (id: string) => apiFetch<Playbook>(`/api/playbooks/${enc(id)}/update`, json('POST'))
+export type QuickAction = {
+  playbook_id: string; title: string; summary: string | null; kind: PlaybookKind; version: number
+  origin: 'firm' | 'pinned'; prompt: string; needs_documents: boolean
+}
+export const useQuickActions = () => {
+  const { identityKey } = useApp()
+  return useQuery({
+    queryKey: [identityKey, 'quick-actions'],
+    queryFn: () => apiFetch<{ items: QuickAction[] }>('/api/playbooks/quick-actions').then((r) => r.items),
+    enabled: identityKey !== null,
+  })
+}
+export const pinPlaybook = (id: string, pinned: boolean) => apiFetch(`/api/playbooks/${enc(id)}/pin`, json('PUT', { pinned }))
 export const archivePlaybook = (id: string) => apiFetch(`/api/playbooks/${enc(id)}`, json('DELETE'))
 export const saveReviewAsPlaybook = (reviewId: string, title?: string) =>
   apiFetch<Playbook>(`/api/tabular/reviews/${enc(reviewId)}/save-as-playbook`, json('POST', { title }))
