@@ -293,9 +293,10 @@ export function useDocumentSearch(documentId: string, versionId: string | undefi
 }
 
 // ── Download the original file ────────────────────────────────────────────
-/** Save the original file of a document version (the server records the download). */
-export function downloadDocument(documentId: string, versionId?: string): Promise<void> {
-  return downloadFile(`/api/documents/${encodeURIComponent(documentId)}/download${qs({ version_id: versionId })}`, documentId)
+/** Save the original file of a document version (the server records the download). ``forWord``: a Word file carries
+ * which document and version it is, so the Word pane can save it back as the next version (plan 38, phase 6). */
+export function downloadDocument(documentId: string, versionId?: string, forWord = false): Promise<void> {
+  return downloadFile(`/api/documents/${encodeURIComponent(documentId)}/download${qs({ version_id: versionId, for_word: forWord ? "true" : undefined })}`, documentId)
 }
 
 // ── What changed between two versions ─────────────────────────────────────

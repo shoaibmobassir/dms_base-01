@@ -963,7 +963,11 @@ function Toolbar({
         {!doc.record?.is_record && (
           <CheckOutControl
             documentId={doc.document_id}
-            onDownload={doc.has_original && doc.can_download !== false ? () => void downloadDocument(doc.document_id, undefined).catch(() => undefined) : undefined}
+            onDownload={doc.has_original && doc.can_download !== false
+              // Checked out to edit: with the Assistant on, a Word file knows which document it is (the Word pane; the server
+              // stamps .docx files only).
+              ? () => void downloadDocument(doc.document_id, undefined, surface.assistant).catch(() => undefined)
+              : undefined}
           />
         )}
         {doc.matter_id && <ShareOutside documentId={doc.document_id} title={doc.title} sharedOutside={doc.shared_outside} />}
