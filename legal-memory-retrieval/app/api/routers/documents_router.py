@@ -991,6 +991,7 @@ def _require_download(member_id: str | None, document_id: str) -> None:
 def document_download(
     document_id: str,
     version_id: str | None = Query(default=None, description="defaults to the current version"),
+    for_word: bool = Query(default=False, description="a Word file to edit with the Word pane: it carries which document and version it is"),
     member_id: str | None = Depends(resolve_member),
 ):
     """Download the original file of a document version, or an assistant-generated file."""
@@ -1005,6 +1006,10 @@ def document_download(
     else:
         audit.record("document.download", member_id=member_id, object_type="document", object_id=document_id,
                      matter_id=audit.matter_of_document(document_id), detail={"version_id": vid})
+        if for_word and filename.lower().endswith(".docx") and vid:
+            from app.documents import docx_identity
+
+            data = docx_identity.stamp(data, document_id.upper(), vid)
     return Response(
         content=data,
         media_type=mime,

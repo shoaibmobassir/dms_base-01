@@ -1,8 +1,9 @@
 // Caller identity. With AUTH_ENABLED=true the API needs X-Api-Key; in local dev
 // (auth off) it trusts X-Member-Id so the persona switcher can demo the ethical wall.
-type Identity = { apiKey: string | null; memberId: string | null }
+// The Word pane (plan 38, phase 6) carries its own session as a bearer token instead of a cookie.
+type Identity = { apiKey: string | null; memberId: string | null; bearer?: string | null }
 
-const identity: Identity = { apiKey: null, memberId: null }
+const identity: Identity = { apiKey: null, memberId: null, bearer: null }
 
 export function setIdentity(next: Partial<Identity>) {
   Object.assign(identity, next)
@@ -21,7 +22,8 @@ export function authHeaders(): Record<string, string> {
   const headers: Record<string, string> = {}
   const csrf = cookie('precentis_csrf')
   if (csrf) headers['X-CSRF-Token'] = csrf
-  if (identity.apiKey) headers['X-Api-Key'] = identity.apiKey
+  if (identity.bearer) headers['Authorization'] = `Bearer ${identity.bearer}`
+  else if (identity.apiKey) headers['X-Api-Key'] = identity.apiKey
   else if (identity.memberId) headers['X-Member-Id'] = identity.memberId
   return headers
 }

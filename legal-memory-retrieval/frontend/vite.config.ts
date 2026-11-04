@@ -16,6 +16,10 @@ export default defineConfig({
   build: {
     outDir: "../static",
     emptyOutDir: false,
+    rollupOptions: {
+      // The web app, and the Word pane (plan 38, phase 6) served at /ui/addin/word.html.
+      input: { main: path.resolve(rootDir, "index.html"), word: path.resolve(rootDir, "addin/word.html") },
+    },
   },
   server: {
     // Bind IPv4 so http://127.0.0.1:5173 works (default is often [::1] only).

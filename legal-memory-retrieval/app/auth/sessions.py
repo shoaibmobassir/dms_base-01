@@ -45,10 +45,12 @@ def issue(member_id: str, *, subject: str | None, ip: str | None, user_agent: st
     with connect("auth") as conn:
         conn.execute(
             """
-            INSERT INTO auth_sessions (session_hash, member_id, csrf_hash, idp_subject, expires_at, ip, user_agent, firm_id, amr, kind)
-            SELECT %s, member_id, %s, %s, %s, %s, %s, firm_id, %s, %s FROM members WHERE member_id = %s
+            INSERT INTO auth_sessions (session_hash, member_id, csrf_hash, idp_subject, expires_at, last_seen_at, ip, user_agent,
+                                       firm_id, amr, kind)
+            SELECT %s, member_id, %s, %s, %s, %s, %s, %s, firm_id, %s, %s FROM members WHERE member_id = %s
             """,
-            (_sha(token), _sha(csrf), subject, now + timedelta(hours=hours or settings.session_ttl_hours),
+            # One clock: ``load`` compares expiry and idle time with this process's clock, so both start from it.
+            (_sha(token), _sha(csrf), subject, now + timedelta(hours=hours or settings.session_ttl_hours), now,
              ip, (user_agent or "")[:300], amr, kind, member_id),
         )
         conn.commit()

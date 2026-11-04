@@ -768,3 +768,21 @@ and `model_used` event, firm default verifier in `app/grounding`.
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 3.4 + 6.1 — one conversation component; the Word pane's shell, sign-in and document identity
+Date: 2026-11-05
+Mike observation (product level only): Mike has a Word task pane that chats about the open document. Its identity for
+a document is its own id per file. No Mike code, manifest, component or prose was used.
+Requirement (technology-independent): a lawyer in Word signs in without retyping a password, sees which firm document
+and matter the open file is and whether a newer version was saved since, and talks to the same Assistant as on the web.
+Our design decisions: `components/chat/AssistantThread.tsx` (`ThreadMessages`, `useThreadScroll`) and a `pane` variant
+of our `Composer`, shared by the Assistant page, the workbench and the pane. Sign-in reuses plan 25's one-time ticket
+(`app/auth/handoff.py`, `auth_handoff_tickets`) brought back at `/api/word/handoff/*`; the pane's bearer session
+reaches `/api/word`, `/api/chat`, `/api/playbooks`, `/api/ai/models` only. The DMS document is the identity: custom
+document properties `PrecentisDocumentId`/`PrecentisVersionId` written on `download?for_word=true`
+(`app/documents/docx_identity.py`) and read by the pane; `/api/word/identify`. Separate Vite entry
+`frontend/addin/word.html` → `src/addin/` (Office.js host and a browser stand-in behind one `WordHost` interface).
+Prior Precentis basis: plan 25 Word sign-in and ticket design; plan 31 Outlook pane; workbench Assistant.
+Mike source used as coding basis: NO
+New dependencies introduced: none (Office.js is loaded from Microsoft's CDN at run time; no typings package added).
+IP notes: Not legal advice.

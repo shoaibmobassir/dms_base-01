@@ -15,7 +15,7 @@ from app.config import Settings
 # Feature flag -> the service names (URL prefix /api/<name>) it owns outright.
 FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "ask": ("answers",),
-    "assistant": ("chat", "drafting", "workflows", "playbooks", "web", "ai"),
+    "assistant": ("chat", "drafting", "workflows", "playbooks", "web", "ai", "word"),
     "ai_review": ("reviews", "tabular"),
     "research": ("caselaw",),
     "projects": ("projects",),
@@ -139,6 +139,10 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     mount("system", system.router, authed=False, extra=[Depends(_public_firm.branding_firm)])
     # Sign-in endpoints create identity, so they can't require it (revocation checks the caller itself).
     mount("auth", auth_router.router, authed=False, listed=False)
+    # The Word pane trades its one-time ticket for a session here, before it has an identity (plan 38, phase 6).
+    from app.api.routers import word_router
+
+    mount("word", word_router.public_router, authed=False, listed=False)
 
     # Everything else requires an identity: with AUTH_ENABLED=true that means a valid API
     # key, even on routers whose handlers don't read the member themselves.
@@ -160,6 +164,7 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
         ("tabular", tabular.router),
         ("workflows", workflows_router.router),
         ("drafting", drafting_router.router),
+        ("word", word_router.router),
         ("caselaw", caselaw_router.router),
         ("audit", audit_router.router),
         ("access", access.router),

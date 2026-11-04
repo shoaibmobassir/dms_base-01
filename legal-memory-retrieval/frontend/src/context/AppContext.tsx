@@ -50,7 +50,7 @@ export type AuthOptions = {
   anyFirmSignIn: boolean
 }
 
-type AppContextValue = {
+export type AppContextValue = {
   boot: BootState
   /** Sign-in methods the server offers (when auth is on). */
   authOptions: AuthOptions
@@ -72,7 +72,8 @@ type AppContextValue = {
   toast: (msg: string, opts?: { action?: { label: string; onClick: () => void } }) => void
 }
 
-const AppContext = createContext<AppContextValue | null>(null)
+// Exported for the Word pane, which supplies a small value of its own (it has no app shell or persona switcher).
+export const AppContext = createContext<AppContextValue | null>(null)
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
