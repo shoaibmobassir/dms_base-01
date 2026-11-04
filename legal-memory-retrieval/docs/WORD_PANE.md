@@ -59,4 +59,7 @@ were built from Microsoft's documentation and checked only through the stand-in.
 | Save to Precentis (new version; tracked changes and comments imported); stale copy offers "save on top" | | | |
 | File an unfiled document in a matter; save again makes v2 | | | |
 
-Accept/Reject from the pane needs WordApi 1.6; older Word is told to use Review.
+Requirement sets (checked against Microsoft's Word API reference on 2026-11-05): the pane runs on WordApi 1.3
+(custom properties, `expandTo`, `getRange`; search, `insertText` and `getSelection` are 1.1). Placing a tracked change
+needs 1.4 (`changeTrackingMode`): on older Word the pane refuses rather than risk an untracked edit. Accept/Reject
+from the pane needs 1.6 (`getTrackedChanges`, `TrackedChange.type` "Added"/"Deleted"); older Word is told to use Review.
