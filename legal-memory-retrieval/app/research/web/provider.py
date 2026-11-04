@@ -43,7 +43,7 @@ def publisher(url: str) -> str:
 
 
 def get_provider() -> WebProvider | None:
-    """The configured provider, or None when web research cannot run here (no key for Firecrawl)."""
+    """The configured provider, or None when web research cannot run here (no key for the chosen provider)."""
     from app.config import settings
 
     if settings.web_provider == "fake":
@@ -54,4 +54,8 @@ def get_provider() -> WebProvider | None:
         from app.research.web.firecrawl import FirecrawlProvider
 
         return FirecrawlProvider(settings.firecrawl_api_key, settings.firecrawl_base_url)
+    if settings.web_provider == "langsearch" and settings.langsearch_api_key:
+        from app.research.web.langsearch import LangSearchProvider
+
+        return LangSearchProvider(settings.langsearch_api_key, settings.langsearch_base_url)
     return None
