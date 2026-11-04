@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Attachment, Citation, PlanChoices } from "@/api/types";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import type { PanelSource } from "@/components/chat/CitationDocumentPanel";
+import type { EditGroup } from "@/components/chat/MessageParts";
 import type { UiMessage } from "@/components/chat/chatTypes";
 import { Icon } from "@/components/common/primitives";
 import { attachmentLabel } from "@/lib/pageDrag";
@@ -73,6 +74,7 @@ export function ThreadMessages({
   onUpload,
   onOpenCitation,
   onOpenSource,
+  renderEdits,
 }: {
   messages: UiMessage[];
   setMessages: Dispatch<SetStateAction<UiMessage[]>>;
@@ -86,6 +88,8 @@ export function ThreadMessages({
   onUpload?: (file: File) => Promise<Attachment | null>;
   onOpenCitation: (c?: Citation) => void;
   onOpenSource: (s: Omit<PanelSource, "nonce"> | null) => void;
+  /** Suggested edits to a document outside the DMS (the Word pane places them as tracked changes). */
+  renderEdits?: (group: EditGroup, messageId?: string) => ReactNode;
 }) {
   const pane = density === "pane";
   // Editing the last question: the answer to it is dropped and the new wording is sent.
@@ -191,6 +195,7 @@ export function ThreadMessages({
               isLast={i === messages.length - 1}
               onOpenCitation={onOpenCitation}
               onOpenSource={onOpenSource}
+              renderEdits={renderEdits}
               onAnswer={(text, files) => onSend(text, files)}
               onUpload={onUpload ?? (async () => null)}
               onContinue={onContinue}

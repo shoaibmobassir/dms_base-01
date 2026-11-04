@@ -175,7 +175,20 @@ function StandInLayout({ children }: { children: React.ReactNode }) {
                 )}
                 data-testid="standin-paragraph"
               >
-                {p.text}
+                {(() => {
+                  // A tracked change shows the old words struck through before the new ones, as Word does.
+                  const rev = doc.revisions.find((r) => r.paragraph === i && p.text.includes(r.proposed));
+                  if (!rev) return p.text;
+                  const at = p.text.indexOf(rev.proposed);
+                  return (
+                    <>
+                      {p.text.slice(0, at)}
+                      <del className="text-red-700" data-testid="standin-deleted">{rev.original}</del>
+                      <ins className="text-blue-700 underline" data-testid="standin-inserted">{rev.proposed}</ins>
+                      {p.text.slice(at + rev.proposed.length)}
+                    </>
+                  );
+                })()}
               </Tag>
             );
           })}

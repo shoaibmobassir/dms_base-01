@@ -12,6 +12,8 @@ export const VERSION_PROP = "PrecentisVersionId";
 
 export type DocIdentity = { documentId: string | null; versionId: string | null };
 export type DocParagraph = { text: string; style: string; heading: number | null; list: boolean; table: boolean };
+/** The result of placing one edit: done, or why not (never a guess). */
+export type Placed = { ok: true } | { ok: false; reason: string };
 
 export interface WordHost {
   kind: "office" | "standin";
@@ -23,6 +25,11 @@ export interface WordHost {
   selection(): Promise<string>;
   /** Select the first place the words appear; false when they are not in the document. */
   select(quote: string): Promise<boolean>;
+  /** Replace the one place ``original`` appears with ``proposed``, as a tracked change. Refused when the words are
+   * missing or appear more than once (the lawyer then places it by hand). */
+  track(original: string, proposed: string): Promise<Placed>;
+  /** Accept or reject the tracked change this pane made for that edit, and no other revision. */
+  resolve(original: string, proposed: string, accept: boolean): Promise<Placed>;
   /** Open a page of ours in a dialog and resolve with the first message it sends back. */
   dialog(url: string): Promise<string>;
 }
@@ -41,6 +48,35 @@ function headingLevel(style: string): number | null {
 function searchable(quote: string): string {
   const q = quote.replace(/\s+/g, " ").trim();
   return q.length > 200 ? q.slice(0, 200).replace(/\s\S*$/, "") : q;
+}
+
+const MISSING = "These words are not in the document any more (they may have been edited).";
+const TWICE = "These words appear more than once; place this change by hand.";
+
+/** The one range holding ``text`` exactly: searched whole when short, else by its start and end. */
+async function uniqueRange(ctx: any, text: string): Promise<{ range: any } | { reason: string }> {
+  const body = ctx.document.body;
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= 250) {
+    const found = body.search(flat, { matchCase: true });
+    found.load("items");
+    await ctx.sync();
+    if (found.items.length === 0) return { reason: MISSING };
+    if (found.items.length > 1) return { reason: TWICE };
+    return { range: found.items[0] };
+  }
+  const heads = body.search(flat.slice(0, 120).replace(/\s\S*$/, ""), { matchCase: true });
+  const tails = body.search(flat.slice(-120).replace(/^\S*\s/, ""), { matchCase: true });
+  heads.load("items");
+  tails.load("items");
+  await ctx.sync();
+  if (!heads.items.length || !tails.items.length) return { reason: MISSING };
+  if (heads.items.length > 1 || tails.items.length > 1) return { reason: TWICE };
+  const range = heads.items[0].expandTo(tails.items[0]);
+  range.load("text");
+  await ctx.sync();
+  if (String(range.text).replace(/\s+/g, " ").trim() !== flat) return { reason: MISSING };
+  return { range };
 }
 
 export const officeHost: WordHost = {
@@ -102,6 +138,42 @@ export const officeHost: WordHost = {
       return true;
     });
   },
+  async track(original, proposed) {
+    return Word.run(async (ctx: any) => {
+      const hit = await uniqueRange(ctx, original);
+      if ("reason" in hit) return { ok: false as const, reason: hit.reason };
+      const doc = ctx.document;
+      doc.load("changeTrackingMode");
+      await ctx.sync();
+      const before = doc.changeTrackingMode;
+      doc.changeTrackingMode = Word.ChangeTrackingMode.trackAll; // always a revision, never a silent change
+      hit.range.insertText(proposed, "Replace");
+      await ctx.sync();
+      doc.changeTrackingMode = before;
+      await ctx.sync();
+      return { ok: true as const };
+    });
+  },
+  async resolve(original, proposed, accept) {
+    if (!Office.context.requirements.isSetSupported("WordApi", "1.6"))
+      return { ok: false, reason: "This version of Word cannot do it from the pane: use Review → Accept or Reject." };
+    return Word.run(async (ctx: any) => {
+      const hit = await uniqueRange(ctx, proposed || original);
+      if ("reason" in hit) return { ok: false as const, reason: hit.reason };
+      // The paragraph around it holds both halves of the change; only the revisions matching this edit are touched.
+      const around = hit.range.paragraphs.getFirst().getRange("Whole");
+      const changes = around.getTrackedChanges();
+      changes.load("items/text,items/type");
+      await ctx.sync();
+      const flat = (t: string) => t.replace(/\s+/g, " ").trim();
+      const mine = changes.items.filter((c: any) =>
+        (c.type === "Added" && flat(c.text) === flat(proposed)) || (c.type === "Deleted" && flat(c.text) === flat(original)));
+      if (!mine.length) return { ok: false as const, reason: "The tracked change is not there any more." };
+      for (const c of mine) (accept ? c.accept() : c.reject());
+      await ctx.sync();
+      return { ok: true as const };
+    });
+  },
   dialog(url) {
     return new Promise((resolve, reject) => {
       Office.context.ui.displayDialogAsync(url, { height: 60, width: 35, displayInIframe: false }, (res: any) => {
@@ -122,7 +194,15 @@ export const officeHost: WordHost = {
 
 // ── the browser stand-in ─────────────────────────────────────────────────────
 
-type StandInDoc = { name: string; props: Record<string, string>; paragraphs: DocParagraph[]; selected: string | null };
+/** A tracked change in the stand-in: the paragraph shows ``original`` struck through and ``proposed`` inserted. */
+export type StandInRevision = { paragraph: number; original: string; proposed: string };
+type StandInDoc = {
+  name: string;
+  props: Record<string, string>;
+  paragraphs: DocParagraph[];
+  selected: string | null;
+  revisions: StandInRevision[];
+};
 const listeners = new Set<() => void>();
 let revision = 0;
 
@@ -136,6 +216,7 @@ export const standIn: StandInDoc = {
   props: {},
   paragraphs: [],
   selected: null,
+  revisions: [],
 };
 
 export function setStandIn(next: Partial<StandInDoc>) {
@@ -174,6 +255,23 @@ export const standInHost: WordHost = {
   },
   async selection() {
     return "";
+  },
+  async track(original, proposed) {
+    const hits = standIn.paragraphs.flatMap((p, i) => p.text.split(original).length - 1 > 0 ? Array(p.text.split(original).length - 1).fill(i) : []);
+    if (!hits.length) return { ok: false, reason: MISSING };
+    if (hits.length > 1) return { ok: false, reason: TWICE };
+    const i = hits[0] as number;
+    const paragraphs = standIn.paragraphs.map((p, k) => (k === i ? { ...p, text: p.text.replace(original, proposed) } : p));
+    setStandIn({ paragraphs, revisions: [...standIn.revisions, { paragraph: i, original, proposed }] });
+    return { ok: true };
+  },
+  async resolve(original, proposed, accept) {
+    const rev = standIn.revisions.find((r) => r.original === original && r.proposed === proposed);
+    if (!rev) return { ok: false, reason: "The tracked change is not there any more." };
+    const paragraphs = accept ? standIn.paragraphs : standIn.paragraphs.map((p, k) =>
+      (k === rev.paragraph ? { ...p, text: p.text.replace(proposed, original) } : p));
+    setStandIn({ paragraphs, revisions: standIn.revisions.filter((r) => r !== rev) });
+    return { ok: true };
   },
   async select(quote) {
     const q = searchable(quote).toLowerCase();

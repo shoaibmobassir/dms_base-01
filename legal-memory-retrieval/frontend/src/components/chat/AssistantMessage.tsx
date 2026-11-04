@@ -7,6 +7,7 @@ import { Markdown } from "@/components/chat/Markdown";
 import { ScopeQuestion } from "@/components/chat/PlanChips";
 import { citationChipClass } from "@/components/common/citation";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 import { ArrowUpRight, Check, Copy, FileText, Link2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import type { UiMessage } from "@/components/chat/chatTypes";
@@ -19,6 +20,7 @@ export function AssistantMessage({
   onRetry,
   onOpenCitation,
   onOpenSource,
+  renderEdits,
   onAnswer,
   onUpload,
   onChooseScope,
@@ -29,6 +31,8 @@ export function AssistantMessage({
   isLast: boolean;
   onRetry?: () => void;
   onOpenCitation: (c?: Citation) => void;
+  /** Draws suggested edits to a document that is not in the DMS (the one open in Word); the default cards act on DMS documents. */
+  renderEdits?: (group: EditGroup, messageId?: string) => ReactNode;
   onOpenSource: (source: Omit<PanelSource, "nonce">) => void;
   onAnswer: (text: string, files: Attachment[]) => void;
   onUpload: (file: File) => Promise<Attachment | null>;
@@ -155,7 +159,9 @@ export function AssistantMessage({
             <CommentsAddedCard key={`${m.id ?? "live"}-comments-${gi}`} event={group} />
           ))}
 
-          {editGroups.map((group, gi) => (
+          {editGroups.map((group, gi) => !group.document_id && renderEdits ? (
+            <div key={`${m.id ?? "live"}-${gi}`}>{renderEdits(group, streaming ? undefined : m.id)}</div>
+          ) : (
             <EditProposalsCard
               key={`${m.id ?? "live"}-${gi}`}
               group={group}

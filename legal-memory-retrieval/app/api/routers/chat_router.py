@@ -976,7 +976,10 @@ def decide_edit(
                 detail=f"This edit is already in the document (version {found.get('applied_version_number')}). "
                        "Restore an earlier version from History to undo it.")
         version = None
-        if body.status == "accepted" and not found.get("applied_version_id") and not found_group.get("read_only"):
+        # Edits to the document open in Word (no DMS id) are placed by the Word pane as tracked changes; the server
+        # keeps the decision only (plan 38, phase 6.3).
+        if body.status == "accepted" and not found.get("applied_version_id") and not found_group.get("read_only") \
+                and found_group.get("document_id"):
             version = _apply_to_document(conn, found_group, [found], member_id, turn_id=message_id)
             if found.get("apply_error"):
                 set_message_events(conn, message_id, events)
@@ -1017,7 +1020,7 @@ def decide_edits_bulk(
             if group.get("document_id") != body.document_id:
                 continue
             edits = group.get("edits", [])
-            if body.status == "accepted" and not group.get("read_only"):
+            if body.status == "accepted" and not group.get("read_only") and group.get("document_id"):
                 todo = [e for e in edits if not e.get("applied_version_id")]
                 if todo:
                     version = _apply_to_document(conn, group, todo, member_id, turn_id=message_id) or version

@@ -65,3 +65,40 @@ def test_a_long_document_gives_the_outline_and_is_read_in_parts(monkeypatch):
     assert "item 599" not in seen["system"] and "Liability" in seen["system"]  # outline, not the whole text
     assert "twice the annual fees" in seen["found"]
     assert out["citations"][0]["verified"] is True
+
+
+def test_edits_to_the_open_document_are_proposed_and_recorded_but_never_written_to_the_dms(client, seeded, monkeypatch):
+    from app.api.routers import chat_router
+    from app.resilience.rate_limit import reset_for_tests
+    from tests.conftest import as_member
+
+    reset_for_tests()
+    monkeypatch.setattr(agent.settings, "grounding_enabled", False)
+    monkeypatch.setattr(chat_router, "generate_chat_title", lambda text: "Test")
+    import re
+
+    calls = []
+
+    def model(messages, tools, model=None):
+        calls.append(1)
+        if len(calls) > 1:
+            return {"content": "Two changes suggested.", "tool_calls": []}
+        slug = re.search(r"THE DOCUMENT OPEN IN WORD: \[(doc-\d+)\]", _system(messages)).group(1)
+        return {"content": "", "tool_calls": [{"id": "e1", "function": {"name": "propose_edits", "arguments": json.dumps({
+            "doc_id": slug, "edits": [
+                {"original": "continues for seven years", "proposed": "continues for three years", "reason": "Market term."},
+                {"original": "words that are nowhere", "proposed": "x", "reason": "A miss."}]})}}]}
+
+    monkeypatch.setattr(agent, "_call_llm", model)
+    who = as_member("MEM-00001")
+    sid = client.post("/api/chat/sessions", json={}, headers=who).json()["id"]
+    resp = client.post(f"/api/chat/sessions/{sid}/messages", json={"content": "Shorten the term", "open_document": LIVE},
+                       headers=who)
+    events = [json.loads(line[6:]) for line in resp.text.splitlines() if line.startswith("data: ") and line[6:].strip() not in ("", "[DONE]")]
+    group = next(e for e in events if e["type"] == "edit_proposals")
+    assert group["document_id"] == "" and [e["located"] for e in group["edits"]] == [True, False]
+    mid = client.get(f"/api/chat/sessions/{sid}", headers=who).json()["messages"][-1]["id"]
+    edit_id = group["edits"][0]["id"]
+    r = client.patch(f"/api/chat/sessions/{sid}/messages/{mid}/edits/{edit_id}", json={"status": "accepted"}, headers=who)
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "accepted" and not r.json().get("applied_version_id")

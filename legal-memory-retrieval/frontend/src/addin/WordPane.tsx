@@ -8,6 +8,7 @@ import { type PanelSource, sourceFromCitation } from "@/components/chat/Citation
 import { Composer } from "@/components/chat/Composer";
 import { useAssistantTurns } from "@/components/chat/useAssistantTurns";
 import { Icon } from "@/components/common/primitives";
+import { WordEditsCard } from "./WordEdits";
 import type { WordHost } from "./wordHost";
 
 /** What the server knows about the DMS document an open file says it is (``POST /api/word/identify``). */
@@ -194,6 +195,7 @@ export function WordPane({ host, who, onSignOut }: { host: WordHost; who: string
               onContinue={(mid, answers, t, files) => void continueAnswer(mid, answers, t, files)}
               onOpenCitation={openCitation}
               onOpenSource={(s) => void openSource(s)}
+              renderEdits={(group, messageId) => <WordEditsCard group={group} host={host} sessionId={sessionId} messageId={messageId} />}
             />
           )}
         </div>
