@@ -89,8 +89,10 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
   const tabular = isTabular(source.title);
   // A web page the Assistant read (plan 38): its saved snapshot, as text, with the live address beside it.
   const web = documentId.startsWith("WEB-");
+  // A US opinion the Assistant read from CourtListener (plan 38): kept as read, with whose opinion it is.
+  const opinion = documentId.startsWith("AS-");
   const [active, setActive] = useState(source.startAt ?? 0);
-  const [view, setView] = useState<"pages" | "text">(tabular || web ? "text" : "pages");
+  const [view, setView] = useState<"pages" | "text">(tabular || web || opinion ? "text" : "pages");
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
   // Where the quote was actually found: a passage that starts on page 1 can hold the cited words on page 2.
@@ -101,7 +103,7 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
   useEffect(() => {
     setActive(source.startAt ?? 0);
     setUnavailable(null);
-    setView(tabular || web ? "text" : "pages");
+    setView(tabular || web || opinion ? "text" : "pages");
     setStatus(null);
     setFoundPage(null);
     setJump((n) => n + 1);
@@ -176,6 +178,7 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
       </header>
 
       {web && <WebSnapshotBanner snapshotId={documentId} />}
+      {opinion && <WebSnapshotBanner snapshotId={documentId} url={`/api/caselaw/us/snapshots/${encodeURIComponent(documentId)}`} />}
 
       {newer && (
         <p className="flex items-center gap-1 border-b border-border bg-secondary px-3 py-1.5 text-xs text-muted-foreground" data-testid="panel-older-version">
@@ -236,7 +239,7 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
         </div>
       )}
 
-      {web ? null : unavailable ? (
+      {web || opinion ? null : unavailable ? (
         <p className="border-b border-border px-3 py-1.5 text-xs text-muted-foreground" data-testid="panel-text-only">
           Page view isn't available for this file. Showing its text.
         </p>
@@ -280,7 +283,8 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
             quote={quote}
             table={tabular}
             onLocate={onLocate}
-            url={web ? `/api/web/snapshots/${encodeURIComponent(documentId)}` : undefined}
+            url={web ? `/api/web/snapshots/${encodeURIComponent(documentId)}`
+              : opinion ? `/api/caselaw/us/snapshots/${encodeURIComponent(documentId)}` : undefined}
           />
         )}
       </div>
@@ -352,17 +356,17 @@ type Located = { found: boolean; page: number | null; exact: boolean };
 type WebSnapshot = { final_url: string; publisher: string; fetched_at: string; official: boolean; label: string };
 
 /** What a web citation rests on: the page as the Assistant read it, who published it, when, and the live page. */
-function WebSnapshotBanner({ snapshotId }: { snapshotId: string }) {
+function WebSnapshotBanner({ snapshotId, url }: { snapshotId: string; url?: string }) {
   const [snap, setSnap] = useState<WebSnapshot | null>(null);
   useEffect(() => {
     let cancelled = false;
-    apiFetch<WebSnapshot>(`/api/web/snapshots/${encodeURIComponent(snapshotId)}`)
+    apiFetch<WebSnapshot>(url ?? `/api/web/snapshots/${encodeURIComponent(snapshotId)}`)
       .then((d) => !cancelled && setSnap(d))
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [snapshotId]);
+  }, [snapshotId, url]);
   if (!snap) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-secondary/60 px-3 py-1.5 text-xs" data-testid="panel-web-snapshot">

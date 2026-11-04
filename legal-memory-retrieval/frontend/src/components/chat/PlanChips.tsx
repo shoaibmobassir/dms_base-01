@@ -14,6 +14,7 @@ export const MODES: { id: PlanMode; label: string; description: string }[] = [
 const FORUMS: { id: PlanForum; label: string; description: string }[] = [
   { id: "international", label: "International", description: "PCIJ, Security Council and treaty law." },
   { id: "india", label: "India", description: "Indian courts, tribunals and regulators." },
+  { id: "us", label: "United States", description: "US federal and state courts, from CourtListener when the firm has set it up." },
   { id: "none", label: "No forum", description: "Do not weigh authorities for a particular forum." },
 ];
 

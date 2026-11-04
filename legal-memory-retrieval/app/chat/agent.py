@@ -1206,6 +1206,7 @@ def run_chat_agent(
     web: dict[str, Any] | None = None,
     playbook: dict[str, Any] | None = None,
     open_document: dict[str, Any] | None = None,
+    forum: dict[str, Any] | None = None,
 ) -> Generator[str, None, dict[str, Any]]:
     """
     Execute the multi-round tool-use agent loop.
@@ -1259,6 +1260,13 @@ def run_chat_agent(
     tools = ALL_TOOLS if workspace else [t for t in ALL_TOOLS if t["function"]["name"] != "search_workspace"]
     if resume and not web:
         web = (resume.get("turn") or {}).get("web")
+    if resume and not forum:
+        forum = (resume.get("turn") or {}).get("forum")
+    if forum:
+        # The turn plan's forum, so research tools weigh authorities for it (and use US case law for a US forum).
+        from app.chat.tools.us_caselaw import set_turn_forum
+
+        set_turn_forum(nonce, forum)
     if web:
         from app.chat.tools.web_tools import READ_WEB_PAGE, SEARCH_WEB, turn_state
 
@@ -1415,7 +1423,8 @@ def run_chat_agent(
                 state = pause_state(
                     messages, [str(c[0].get("id") or c[3]) for c in calls[i + 1:]],
                     str(tc.get("id") or call_id), nonce, doc_index, doc_store, records, full_text,
-                    result.get("items") or [], {"mode": mode, "matter": matter, "workspace": workspace, "web": web},
+                    result.get("items") or [], {"mode": mode, "matter": matter, "workspace": workspace, "web": web,
+                     "forum": forum},
                 )
                 yield sse_done()
                 return {
@@ -1609,6 +1618,7 @@ def run_chat_agent_sync(
     web: dict[str, Any] | None = None,
     playbook: dict[str, Any] | None = None,
     open_document: dict[str, Any] | None = None,
+    forum: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Run the agent loop synchronously, collecting all SSE events.
@@ -1631,6 +1641,7 @@ def run_chat_agent_sync(
         web=web,
         playbook=playbook,
         open_document=open_document,
+        forum=forum,
     )
 
     result = {"full_text": "", "events": [], "citations": []}

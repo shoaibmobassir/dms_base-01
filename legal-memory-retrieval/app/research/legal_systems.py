@@ -43,11 +43,15 @@ def config() -> dict[str, Any]:
         return yaml.safe_load(fh)
 
 
+_US_JURISDICTIONS = frozenset({"us", "usa", "u.s.", "united states", "united states of america"})
+
+
 def forum_from_matter(matter: dict[str, Any] | None) -> Forum:
     if not matter:
         return Forum()
     juris = str(matter.get("jurisdiction") or "").lower()
-    system = "international" if juris == "international" else "india" if juris == "india" else (juris or None)
+    system = ("international" if juris == "international" else "india" if juris == "india"
+              else "us" if juris in _US_JURISDICTIONS else (juris or None))
     return Forum(legal_system=system, court=matter.get("court"), matter_id=matter.get("matter_id"))
 
 

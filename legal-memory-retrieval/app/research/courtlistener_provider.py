@@ -19,6 +19,7 @@ import hashlib
 import html
 import json
 import re
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -33,6 +34,7 @@ PROVIDER = "courtlistener"
 BASE = "https://www.courtlistener.com/api/rest/v4"
 SITE = "https://www.courtlistener.com"
 MAX_OPINIONS = 6
+COMBINED = "010combined"
 MAX_BYTES = 4_000_000
 _ROLE = {"040dissent": "dissent", "030concurrence": "concurrence", "035concurrenceinpart": "concurrence",
          "025plurality": "plurality"}
@@ -70,6 +72,19 @@ def capabilities() -> dict[str, Any]:
 # ── HTTP ─────────────────────────────────────────────────────────────────────
 
 def _request(method: str, path_or_url: str, budget: Budget, *, params: dict | None = None, form: dict | None = None) -> Any:
+    try:
+        return _request_once(method, path_or_url, budget, params=params, form=form)
+    except CourtListenerError as exc:
+        # A new account is limited to a few requests a minute: a short wait is waited out once (it does not count
+        # against the answer's budget twice); a long one is reported.
+        if exc.status != 429 or exc.retry_after is None or exc.retry_after > settings.courtlistener_max_wait_seconds:
+            raise
+        time.sleep(exc.retry_after + 0.5)
+        budget.used = max(0, budget.used - 1)
+        return _request_once(method, path_or_url, budget, params=params, form=form)
+
+
+def _request_once(method: str, path_or_url: str, budget: Budget, *, params: dict | None = None, form: dict | None = None) -> Any:
     if not settings.courtlistener_api_key:
         raise CourtListenerError("US case law is not set up for this firm (no CourtListener token)", status=503)
     budget.spend()
@@ -173,6 +188,10 @@ def _normal_args(c: dict) -> dict[str, Any]:
             "status": c.get("precedential_status")}
 
 
+def _same_case(name: str | None) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
+
+
 def _docket_court(cluster: dict, budget: Budget) -> str | None:
     ref = cluster.get("docket") or (f"/dockets/{int(cluster['docket_id'])}/" if str(cluster.get("docket_id") or "").isdigit() else None)
     if not ref or budget.used >= budget.limit:
@@ -194,6 +213,12 @@ def resolve_citations(text: str, *, forum: Forum | None = None, budget: Budget |
         status = {200: "resolved", 300: "ambiguous", 404: "not_found", 400: "invalid", 429: "rate_limited"}.get(code, "error")
         if status == "resolved" and len(found) != 1:
             status = "ambiguous" if found else "not_found"
+        duplicates = 0
+        if status == "ambiguous" and len(found) > 1 and len({_same_case(c.get("case_name")) for c in clusters}) == 1:
+            # CourtListener sometimes holds the same decision twice (same name, same citation). That is one decision,
+            # not a choice between cases: keep the most-cited record and say there were copies.
+            best = max(range(len(clusters)), key=lambda i: (clusters[i].get("citation_count") or 0, -int(clusters[i].get("id") or 0)))
+            clusters, found, duplicates, status = [clusters[best]], [found[best]], len(found), "resolved"
         if status == "resolved" and not found[0]["court"]["id"]:
             # The lookup names the decision but not its court; the court comes from the docket. Without it the
             # decision cannot be weighed for the forum, so it is fetched while this answer's budget allows.
@@ -203,7 +228,7 @@ def resolve_citations(text: str, *, forum: Forum | None = None, budget: Budget |
         for a in found:
             if a["court"]["id"]:
                 a["label"] = label(a, forum)
-        out.append({"citation": item.get("citation"), "normalized": item.get("normalized_citations") or [],
+        out.append({**({"duplicates": duplicates} if duplicates else {}), "citation": item.get("citation"), "normalized": item.get("normalized_citations") or [],
                     "start": item.get("start_index"), "end": item.get("end_index"), "status": status,
                     "authority": found[0] if status == "resolved" else None,
                     "candidates": found if status == "ambiguous" else [], "message": item.get("error_message") or None})
@@ -228,31 +253,47 @@ def _snapshot(conn, aid: str, part: str, url: str, text: str, meta: dict) -> tup
     return row["snapshot_id"], digest
 
 
-def read(conn, cluster_id: int | str, *, forum: Forum | None = None, budget: Budget | None = None) -> dict[str, Any]:
-    """A decision with each of its opinions (majority, concurrences, dissents), each kept as a snapshot and labelled."""
+def read(conn, cluster_id: int | str, *, forum: Forum | None = None, budget: Budget | None = None,
+         court_id: str | None = None) -> dict[str, Any]:
+    """A decision with each of its opinions (majority, concurrences, dissents), each kept as a snapshot and labelled.
+    ``court_id`` when already known (from a search hit) saves the docket request."""
     budget = budget or Budget()
     cluster = _request("GET", f"/clusters/{int(cluster_id)}/", budget)
-    court_id = None
-    if cluster.get("docket"):
+    if not court_id and cluster.get("docket"):
         docket = _request("GET", str(cluster["docket"]), budget, params={"fields": "court_id"})
         court_id = docket.get("court_id")
     a = normalize(cluster_id=cluster.get("id", cluster_id), case_name=cluster.get("case_name"), court_id=court_id, court_name=None,
                   date_filed=cluster.get("date_filed"), citations=_citations(cluster.get("citations")),
                   url=cluster.get("absolute_url"), status=cluster.get("precedential_status"))
+    # Every opinion of the decision in one request (a new account may make only a few requests a minute).
+    listed = _request("GET", "/opinions/", budget, params={
+        "cluster": int(cluster.get("id", cluster_id)), "page_size": MAX_OPINIONS + 2,
+        "fields": "id,type,author_str,plain_text,html_with_citations"})
+    ops = [o for o in (listed.get("results") or []) if isinstance(o, dict)]
+    if any(o.get("type") != COMBINED for o in ops):
+        # A "combined" text holds every opinion run together, dissents included: with the separate opinions at hand
+        # it is left out, so a dissent's words can never be quoted as the court's.
+        ops = [o for o in ops if o.get("type") != COMBINED]
+    ops.sort(key=lambda o: (role_of(o.get("type")) != "majority", str(o.get("type") or "")))
     opinions = []
-    for ref in (cluster.get("sub_opinions") or [])[:MAX_OPINIONS]:
-        op = _request("GET", str(ref), budget)
+    for op in ops[:MAX_OPINIONS]:
         text = _opinion_text(op)
         if not text:
             continue
         role = role_of(op.get("type"))
         part = f"opinion:{op.get('id')}"
-        sid, digest = _snapshot(conn, a["authority_id"], part, str(ref), text,
-                                {"role": role, "author": op.get("author_str"), "type": op.get("type"), "court_id": court_id,
-                                 "case_name": a["case_name"], "citation": a["citation"]["primary"]})
+        ref = f"{BASE}/opinions/{op.get('id')}/"
+        meta = {"role": role, "author": op.get("author_str"), "type": op.get("type"), "court_id": court_id,
+                "case_name": a["case_name"], "citation": a["citation"]["primary"], "page_url": a["url"]}
+        if op.get("type") == COMBINED:
+            meta["combined"] = True
+        sid, digest = _snapshot(conn, a["authority_id"], part, ref, text, meta)
         opinions.append({"opinion_id": op.get("id"), "part": part, "role": role, "author": op.get("author_str") or None,
                          "snapshot_id": sid, "sha256": digest, "chars": len(text), "text": text,
-                         "label": label(a, forum, role)})
+                         "label": label(a, forum, role),
+                         **({"warning": "CourtListener holds this decision as one combined text, which may include "
+                                        "concurring or dissenting opinions: check whose words a quote is."}
+                            if op.get("type") == COMBINED else {})})
     conn.commit()
     a["opinions"] = opinions
     a["label"] = label(a, forum)

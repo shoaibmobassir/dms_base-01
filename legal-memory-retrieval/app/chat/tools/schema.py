@@ -527,7 +527,7 @@ READ_WORKFLOW = {
 
 _LEGAL_SYSTEM = {
     "type": "string",
-    "description": "Legal system of the forum when it differs from the conversation's matter: 'international' or 'india'.",
+    "description": "Legal system of the forum when it differs from the conversation's matter: 'international', 'india' or 'us'.",
 }
 
 SEARCH_AUTHORITY = {
@@ -540,7 +540,9 @@ SEARCH_AUTHORITY = {
             "is, what a court held or what the Council decided, as opposed to facts in the firm's files "
             "(use ask_firm for those). Each result has a doc-N label, its citation, the matching passage's role "
             "(operative paragraph, preamble, majority, dissent...) and a binding label with its reason. Run "
-            "several searches in one round for different issues or angles."
+            "several searches in one round for different issues or angles. When the forum is the United States "
+            "(legal_system 'us') and the firm has set up CourtListener, US federal and state decisions are "
+            "searched instead; the query leaves the firm, so never put a client's, party's or matter's name in it."
         ),
         "parameters": {
             "type": "object",
@@ -569,7 +571,8 @@ READ_AUTHORITY = {
             "Read an authority before citing it. A resolution comes back as its operative paragraphs, each with "
             "its binding label, plus a list of preambular paragraphs. A PCIJ decision comes back page by page "
             "with [Page N] markers (PDF pages); continue with next_cursor or ask for pages. Says when the text is "
-            "a judge's dissent or separate opinion rather than the Court's decision."
+            "a judge's dissent or separate opinion rather than the Court's decision. A US decision comes back as "
+            "each of its opinions, the court's opinion and every concurrence or dissent under its own doc-N label."
         ),
         "parameters": {
             "type": "object",
@@ -591,7 +594,7 @@ RESOLVE_CITATION = {
         "name": "resolve_citation",
         "description": (
             "Check that a citation exists and find the authority it refers to, e.g. 'S/RES/1373 (2001)', "
-            "'P.C.I.J., Series A, No. 1'. Use it for any authority you recall from memory before relying on it: "
+            "'P.C.I.J., Series A, No. 1', or a US reporter citation such as '347 U.S. 483'. Use it for any authority you recall from memory before relying on it: "
             "an authority that does not resolve must not be cited."
         ),
         "parameters": {

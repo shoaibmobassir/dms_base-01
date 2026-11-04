@@ -71,6 +71,10 @@ class Fake:
                                "citations": [{"volume": 920, "reporter": "F.3d", "page": "1"}]}]},
                 {"citation": "1 U.S. 1", "status": 300, "clusters": [{"id": 7, "case_name": "A v. B"}, {"id": 8, "case_name": "C v. D"}]},
                 {"citation": "999 F.4th 999", "status": 404, "clusters": [], "error_message": "Citation not found"},
+                # The same decision held twice by CourtListener: one decision, not a choice between cases.
+                {"citation": "372 U.S. 335", "status": 300, "clusters": [
+                    {"id": 8954562, "case_name": "Gideon v. Wainwright", "citation_count": 3, "docket_id": 55},
+                    {"id": 106545, "case_name": "Gideon v. Wainwright", "citation_count": 900, "docket_id": 55}]},
             ]
         elif path.startswith("/clusters/101/"):
             data = {"id": 101, "case_name": "Roe v. Wade Motors", "date_filed": "2019-05-01", "absolute_url": "/opinion/101/roe/",
@@ -80,6 +84,12 @@ class Fake:
                                      "https://www.courtlistener.com/api/rest/v4/opinions/2/"]}
         elif path.startswith("/dockets/55/"):
             data = {"court_id": "ca9"}
+        elif path.startswith("/opinions/?"):
+            # One request lists every opinion of the decision; the combined text is dropped when separate ones exist.
+            data = {"results": [
+                {"id": 2, "type": "040dissent", "author_str": "Judge Byrne", "plain_text": DIS},
+                {"id": 3, "type": "010combined", "author_str": "", "plain_text": MAJ + " " + DIS},
+                {"id": 1, "type": "020lead", "author_str": "Judge Ames", "plain_text": "", "html_with_citations": f"<p>{MAJ}</p>"}]}
         elif path.startswith("/opinions/1/"):
             data = {"id": 1, "type": "020lead", "author_str": "Judge Ames", "plain_text": "", "html_with_citations": f"<p>{MAJ}</p>"}
         elif path.startswith("/opinions/2/"):
@@ -114,7 +124,9 @@ def test_search_normalises_and_labels_for_the_forum(fake):
 
 
 def test_citation_lookup_never_guesses_between_candidates(fake):
-    out = {r["citation"]: r for r in cl.resolve_citations("See 920 F.3d 1; 1 U.S. 1; 999 F.4th 999.", forum=SF)}
+    out = {r["citation"]: r for r in cl.resolve_citations("See 920 F.3d 1; 1 U.S. 1; 999 F.4th 999; 372 U.S. 335.", forum=SF)}
+    gideon = out["372 U.S. 335"]
+    assert gideon["status"] == "resolved" and gideon["authority"]["cluster_id"] == 106545 and gideon["duplicates"] == 2
     assert out["920 F.3d 1"]["status"] == "resolved" and out["920 F.3d 1"]["authority"]["case_name"] == "Roe v. Wade Motors"
     # The court comes from the docket, so the decision is weighed for the forum.
     assert out["920 F.3d 1"]["authority"]["court"]["id"] == "ca9" and out["920 F.3d 1"]["authority"]["label"]["label"] == "binding"
@@ -123,10 +135,10 @@ def test_citation_lookup_never_guesses_between_candidates(fake):
 
 
 def test_rate_limit_says_how_long_to_wait(fake, monkeypatch):
-    monkeypatch.setattr(outbound, "request", lambda *a, **k: outbound.Reply(status=429, headers={"retry-after": "15"}, body=b"{}", truncated=False))
+    monkeypatch.setattr(outbound, "request", lambda *a, **k: outbound.Reply(status=429, headers={"retry-after": "120"}, body=b"{}", truncated=False))
     with pytest.raises(cl.CourtListenerError) as exc:
         cl.resolve_citations("See 920 F.3d 1.")
-    assert exc.value.status == 429 and exc.value.retry_after == 15
+    assert exc.value.status == 429 and exc.value.retry_after == 120
 
 
 def test_read_keeps_each_opinion_and_quotes_are_checked_against_it(fake):
@@ -134,6 +146,8 @@ def test_read_keeps_each_opinion_and_quotes_are_checked_against_it(fake):
         a = cl.read(conn, 101, forum=SF)
         roles = {o["role"]: o for o in a["opinions"]}
         assert set(roles) == {"majority", "dissent"} and a["court"]["id"] == "ca9"
+        assert len(a["opinions"]) == 2                                        # the combined text was left out
+        assert sum("/opinions/?" in url for _, url, _, _ in fake.calls) == 1   # one request for every opinion
         assert roles["majority"]["label"]["label"] == "binding" and roles["dissent"]["label"]["label"] == "not_binding"
         assert roles["majority"]["text"] == MAJ                               # markup stripped
         # The court's words: found, binding here.

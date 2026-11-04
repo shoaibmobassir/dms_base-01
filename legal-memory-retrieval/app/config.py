@@ -83,6 +83,8 @@ class Settings(BaseSettings):
     # US case law from CourtListener (plan 38 R7.3). Empty: the provider answers that it is not configured.
     courtlistener_api_key: str = ""
     courtlistener_calls_per_turn: int = 8
+    # A short rate-limit wait (Retry-After up to this many seconds) is waited out once inside a request; longer is reported.
+    courtlistener_max_wait_seconds: int = 15
     webhooks_legacy_signature: bool = True   # X-Precentis-Signature beside the Standard Webhooks headers, for one release (plan 35 R4)
     max_upload_batch_mb: int = 1024
     max_upload_files: int = 500

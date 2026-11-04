@@ -271,6 +271,13 @@ def _web_for(plan: TurnPlan | None) -> dict[str, Any] | None:
     return {"scope_ids": list(plan.scope.matter_ids), "legal_system": plan.forum.legal_system}
 
 
+def _forum_for(plan: TurnPlan | None) -> dict[str, Any] | None:
+    """The turn's forum for the research tools, also when the conversation is not limited to one matter."""
+    if plan is None or not plan.forum.legal_system:
+        return None
+    return {"legal_system": plan.forum.legal_system, "court": plan.forum.court, "scope_ids": list(plan.scope.matter_ids)}
+
+
 def _planned_matter(conn, session: ChatSession, plan: TurnPlan | None) -> dict[str, str] | None:
     if plan is None or plan.scope.kind == "workspace":
         return _matter_scope(conn, session)
@@ -603,6 +610,7 @@ def send_message(
                     web=_web_for(plan),
                     playbook=chosen_playbook,
                     open_document=req.open_document.model_dump() if req.open_document else None,
+                    forum=_forum_for(plan),
                 )
                 try:
                     while True:
@@ -878,6 +886,7 @@ def ask_sync(
             web=_web_for(plan),
             playbook=chosen_playbook,
             open_document=req.open_document.model_dump() if req.open_document else None,
+            forum=_forum_for(plan),
         )
         if plan:
             result["events"] = [plan.to_event(), *(result.get("events") or [])]

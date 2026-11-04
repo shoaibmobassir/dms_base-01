@@ -388,7 +388,7 @@ export type ChatSession = {
 
 export type PlanConfidence = 'high' | 'medium' | 'low'
 export type PlanMode = 'cite' | 'reason' | 'research' | 'review'
-export type PlanForum = 'international' | 'india' | 'none'
+export type PlanForum = 'international' | 'india' | 'us' | 'none'
 export type PlanScopeKind = 'matter' | 'client' | 'firm' | 'attachments'
 
 /** What the Assistant decided a turn is about (app/chat/turn_plan.py): the first event of every answer. */

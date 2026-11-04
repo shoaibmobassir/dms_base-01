@@ -874,3 +874,21 @@ Prior Precentis basis: research layer and binding labels (plan 20), OCR-tolerant
 Mike source used as coding basis: NO
 New dependencies introduced: none (CourtListener REST over the outbound guard; Free Law Project terms — counsel).
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 7.3 (continued) — US case law in the Assistant's research tools
+Date: 2026-11-05
+Mike observation (product level only): none beyond the R7.3 entry above; this connects our own provider to our own tools.
+Requirement (technology-independent): when the forum is the United States, the Assistant finds, reads and checks US
+decisions from the firm's case-law provider; nothing confidential leaves the firm; a concurring or dissenting opinion
+can never be cited as the court's holding; the lawyer can choose the United States as the forum.
+Our design decisions: `app/chat/tools/us_caselaw.py` (turn forum by nonce, the web outbound guard and `web_queries`
+log for every query, matter opt-out honoured, one doc-N per opinion with its snapshot id, citation strings only for
+lookups); `research_tools` routes search/read/resolve for legal system `us`; turn plan detects US forums (SCOTUS,
+circuits, districts, state law, reporter citations); `forum` passed from the turn plan to the agent; Forum chip
+"United States"; citation panel opens an opinion snapshot (`/api/caselaw/us/snapshots/{id}`). Provider: all opinions
+in one request (combined text dropped when separate opinions exist), duplicate CourtListener records of one decision
+collapsed, short rate-limit waits waited out once.
+Prior Precentis basis: research tools and binding labels (design doc §22.5), web research guard (phase 4).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

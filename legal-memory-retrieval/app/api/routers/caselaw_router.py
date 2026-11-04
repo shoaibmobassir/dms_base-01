@@ -133,3 +133,22 @@ def us_verify_quote(cluster_id: int, body: QuoteIn, member_id: Optional[str] = D
     """Whether the words are in an opinion of the decision as read, and whose words they are."""
     with connect() as conn:
         return _cl(cl.verify_quote, conn, cl.authority_id(cluster_id), body.quote, forum=_forum(body.forum_court))
+
+
+@router.get("/us/snapshots/{snapshot_id}")
+def us_snapshot(snapshot_id: str, member_id: Optional[str] = Depends(resolve_member)) -> dict:
+    """An opinion as the Assistant read it (for the citation panel): its text, whose opinion it is, and the live page."""
+    with connect() as conn:
+        row = conn.execute("""SELECT snapshot_id, authority_id, part, text, sha256, meta, fetched_at FROM authority_snapshots
+                              WHERE snapshot_id = %s AND provider = %s""", (snapshot_id, cl.PROVIDER)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Snapshot not found")
+    meta = row["meta"] or {}
+    role = meta.get("role") or "majority"
+    who = {"majority": "Opinion of the court", "concurrence": "Concurring opinion", "dissent": "Dissenting opinion",
+           "plurality": "Plurality opinion"}.get(role, role.title())
+    return {"document_id": row["snapshot_id"], "snapshot_id": row["snapshot_id"], "title": meta.get("citation") or meta.get("case_name") or "",
+            "text": row["text"], "role": role, "author": meta.get("author"), "court_id": meta.get("court_id"),
+            "content_sha256": row["sha256"], "fetched_at": row["fetched_at"], "final_url": meta.get("page_url"),
+            "publisher": "CourtListener (Free Law Project)", "official": False,
+            "label": who + (f" — {meta['author']}" if meta.get("author") else "")}

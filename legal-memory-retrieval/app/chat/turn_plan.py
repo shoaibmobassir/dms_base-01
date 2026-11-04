@@ -34,7 +34,7 @@ log = logging.getLogger(__name__)
 
 MODES = ("cite", "reason", "research", "review")
 DELIVERABLES = ("answer", "memo", "table", "edits", "document", "presentation")
-LEGAL_SYSTEMS = ("international", "india")
+LEGAL_SYSTEMS = ("international", "india", "us")
 SCOPE_KINDS = ("matter", "client", "firm", "attachments")
 
 HIGH, MEDIUM, LOW = "high", "medium", "low"
@@ -174,7 +174,19 @@ _DELIVERABLE_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
 )
 
 # Explicit legal systems and courts in the question.
+# A court of "*" means the words found name the court (a US circuit or district).
+_US_STATES = (r"new york|california|delaware|texas|florida|illinois|massachusetts|new jersey|pennsylvania|"
+              r"washington|georgia|ohio|michigan|virginia")
 _FORUM_RULES: tuple[tuple[str, str | None, re.Pattern[str]], ...] = (
+    ("us", "Supreme Court of the United States",
+     _rx(r"\bSCOTUS\b|\bsupreme court of the united states\b|\bU\.\s?S\. supreme court\b|\bUS supreme court\b")),
+    ("us", "*", _rx(r"\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|D\.C\.|federal) "
+                    r"circuit\b|\b\d{1,2}(?:st|nd|rd|th|d) Cir\.")),
+    ("us", "*", re.compile(r"\b[NSEWCM]\.D\.\s?(?:N\.Y|Cal|Tex|Ill|Fla|Pa|Va|Ga|Mich|Ohio|Wash|La|Ala|Tenn|Ind|Okla|Wis|"
+                           r"Mo|N\.C)\.?|\bD\.\s?(?:Del|Mass|N\.J|Md|Colo|Ariz|Conn|Minn|Or|Nev|D\.C)\.")),
+    ("us", None, _rx(r"\b(?:US|U\.S\.|United States|American) (?:federal )?law\b|\bunder (?:" + _US_STATES + r") law\b|"
+                     r"\b\d+ U\.S\.C\.|\bFRCP\b|\bfederal rules of civil procedure\b|\bFERC\b|\bSEC rule\b|"
+                     r"\b\d{1,4} U\.S\. \d{1,4}\b|\b\d{1,4} F\.\s?(?:2d|3d|4th) \d{1,5}\b|\bF\. Supp\.")),
     ("india", "Supreme Court of India", _rx(r"\bsupreme court of india\b|\bSCI\b")),
     ("india", "Appellate Tribunal for Electricity", _rx(r"\bAPTEL\b|appellate tribunal for electricity")),
     ("india", "Central Electricity Regulatory Commission", _rx(r"\bCERC\b|central electricity regulatory commission")),
@@ -187,7 +199,7 @@ _FORUM_RULES: tuple[tuple[str, str | None, re.Pattern[str]], ...] = (
     ("international", None, _rx(r"\b(international law|public international|ICJ|league of nations|treaty law|"
                                 r"customary international)\b")),
 )
-_SYSTEM_LABEL = {"international": "International", "india": "India"}
+_SYSTEM_LABEL = {"international": "International", "india": "India", "us": "United States"}
 # The lawyer asks for the web; the question needs current outside facts.
 _WEB_ASKED = _rx(r"\b(search (the )?(web|internet)|(on|from) the (web|internet)|online|google|look (it |this )?up "
                  r"online|news (reports?|coverage)|web search)\b")
@@ -258,6 +270,9 @@ def forum_in_text(question: str) -> ForumChoice | None:
     for system, court, rx in _FORUM_RULES:
         hit = rx.search(question or "")
         if hit:
+            if court == "*":
+                court = " ".join(hit.group(0).split())
+                court = court[0].upper() + court[1:]
             label = court or _SYSTEM_LABEL[system]
             return ForumChoice(system, court, label, HIGH, f"The question names {hit.group(0).strip()}.", "text")
     return None
