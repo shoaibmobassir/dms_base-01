@@ -28,8 +28,11 @@ export function Composer({
   context,
   placeholder,
   variant = "page",
+  addItems,
   hero = false,
 }: {
+  /** Extra entries for the "+" menu (matters, clients, projects, library, people…); replaces "Choose firm documents". */
+  addItems?: ReactNode;
   /** "pane": the narrow composer of a side panel or task pane (the workbench, the Word add-in). */
   variant?: "page" | "pane";
   /** Shown above the box's attachments: e.g. the workbench's open documents, each of which can be left out. */
@@ -265,27 +268,27 @@ export function Composer({
                   if (onUpload) for (const file of picked) onUpload(file);
                 }}
               />
-              {(onUpload || onPickDocuments) && <DropdownMenu>
+              {(onUpload || onPickDocuments || addItems) && <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    title="Add documents"
-                    aria-label="Add documents"
+                    title={addItems ? "Add to the conversation" : "Add documents"}
+                    aria-label={addItems ? "Add to the conversation" : "Add documents"}
                     data-testid="composer-add"
                     className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" side="top" className="w-56">
+                <DropdownMenuContent align="start" side="top" className="w-60">
                   {onUpload && <DropdownMenuItem disabled={uploading} onSelect={() => fileRef.current?.click()}>
                     <Paperclip className="mr-2 h-3.5 w-3.5" />
                     {uploading ? "Filing document…" : "Upload files"}
                   </DropdownMenuItem>}
-                  {onPickDocuments && <DropdownMenuItem onSelect={onPickDocuments}>
+                  {addItems ?? (onPickDocuments && <DropdownMenuItem onSelect={onPickDocuments}>
                     <Search className="mr-2 h-3.5 w-3.5" />
                     Choose firm documents
-                  </DropdownMenuItem>}
+                  </DropdownMenuItem>)}
                 </DropdownMenuContent>
               </DropdownMenu>}
 

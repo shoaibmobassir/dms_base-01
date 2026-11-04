@@ -129,7 +129,7 @@ test("a matter opens the Assistant limited to it, with starters from its documen
   await page.getByTestId("matter-more").click();
   await page.getByTestId("matter-assistant").click();
   await expect(page).toHaveURL(/\/ui\/chat$/); // nothing is created until the first message
-  await expect(page.getByTestId("chat-scope")).toContainText(m.matter_code);
+  await expect(page.getByTestId("composer-scope")).toContainText(m.matter_code);
   await expect(page.getByTestId("chat-starters-label")).toHaveText(`Start on ${m.matter_code}`);
   // A document starter puts the prompt in the box and attaches that document.
   await page.getByTestId("chat-starter").filter({ hasText: "Review" }).first().click();

@@ -198,13 +198,14 @@ test("history docks beside the thread, is searchable, pins, renames and deletes"
   await expect(pane.getByTestId("chat-session-row")).toHaveCount(1);
   await page.getByTestId("chat-history-filter-all").click();
 
-  // Limit the conversation to one matter; the choice is saved with it.
-  await page.getByTestId("chat-scope").click();
-  await page.getByTestId("chat-scope-search").fill(matter.matter_code);
-  await page.getByTestId("chat-scope-option").filter({ hasText: matter.title }).first().click();
-  await expect(page.getByTestId("chat-scope")).toContainText(matter.matter_code);
+  // Limit the conversation to one matter through "+" → Matter…; the choice is saved with it.
+  await page.getByTestId("composer-add").click();
+  await page.getByTestId("composer-add-matters").click();
+  await page.getByTestId("context-search").fill(matter.matter_code);
+  await page.getByTestId("context-matter").filter({ hasText: matter.title }).first().click();
+  await expect(page.getByTestId("composer-scope")).toContainText(matter.matter_code);
   await page.reload();
-  await expect(page.getByTestId("chat-scope")).toContainText(matter.matter_code);
+  await expect(page.getByTestId("composer-scope")).toContainText(matter.matter_code);
   await expect(pane.locator('[data-testid="chat-session-row"]:has([aria-current="page"])')).toContainText(matter.matter_code);
 
   const renamed = `${title} (renamed)`;
@@ -223,7 +224,7 @@ test("history docks beside the thread, is searchable, pins, renames and deletes"
   await expect(page.getByTestId("chat-history")).toBeHidden();
 });
 
-test("starter cards fill the message box and the mode menu explains each mode", async ({ page }) => {
+test("starter cards fill the message box and the answer-style menu explains each style", async ({ page }) => {
   await page.goto("/ui/chat");
   const card = page.getByTestId("chat-starter").first();
   const prompt = (await card.getAttribute("title"))!; // the starter chip carries its prompt as its title
@@ -231,10 +232,11 @@ test("starter cards fill the message box and the mode menu explains each mode", 
   await expect(page.getByTestId("chat-input")).toHaveValue(prompt);
   await expect(page).toHaveURL(/\/ui\/chat$/); // nothing was sent
 
-  await page.getByTestId("chat-mode").click();
-  await expect(page.getByTestId("chat-mode-review")).toContainText("Table of issues");
-  await page.getByTestId("chat-mode-review").click();
-  await expect(page.getByTestId("chat-mode")).toContainText("Risk review");
+  await page.getByTestId("composer-add").click();
+  await page.getByTestId("composer-add-style").click();
+  await expect(page.getByTestId("composer-style-review")).toContainText("Table of issues");
+  await page.getByTestId("composer-style-review").click();
+  await expect(page.getByTestId("composer-style")).toContainText("Risk review");
   await expect(page.getByTestId("chat-review-note")).toBeVisible();
 });
 
@@ -310,9 +312,9 @@ test("attached PDF opens beside the chat with page and zoom controls", async ({ 
 
   await page.goto("/ui/chat");
   await page.getByTestId("composer-add").click();
-  await page.getByRole("menuitem", { name: "Choose firm documents" }).click();
-  await page.getByTestId("document-picker-search").fill(pdf!.document_id);
-  await page.getByTestId("document-picker-item").filter({ hasText: pdf!.document_id }).click();
+  await page.getByTestId("composer-add-documents").click();
+  await page.getByTestId("context-search").fill(pdf!.document_id);
+  await page.getByTestId("context-document").first().click();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("composer-attachments")).toContainText(pdf!.title);
 

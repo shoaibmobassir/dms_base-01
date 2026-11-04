@@ -314,7 +314,7 @@ test.describe("Assistant conversation layout", () => {
     await expect(box).toBeVisible();
     const empty = await box.boundingBox();
     expect(empty!.y).toBeLessThan(500); // in the middle of the page, under the greeting
-    await expect(page.getByTestId("chat-scope")).toBeVisible(); // the matter chip sits in the box
+    await expect(page.getByTestId("composer-add")).toBeVisible(); // "+" (documents, matters, clients, style) sits in the box
     await page.goto("/ui/chat/mock-1");
     await expect(page.getByTestId("assistant-message")).toBeVisible();
     const docked = await page.getByTestId("chat-input").boundingBox();

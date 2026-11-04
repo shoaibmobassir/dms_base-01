@@ -4,11 +4,13 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type PlaybookChoice, createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, previewPlan, renameSession, updateSession } from "@/api/chat";
 import type { PlanChoices, PlanForum, PlanMode, TurnPlan } from "@/api/types";
-import { ForumChip, ModeChip, WebChip } from "@/components/chat/PlanChips";
+import { ForumChip, MODES, WebChip } from "@/components/chat/PlanChips";
 import type { Attachment, ChatSession, Citation } from "@/api/types";
 import { CitationDocumentPanel, type PanelSource, sourceFromCitation } from "@/components/chat/CitationDocumentPanel";
 import { HistoryPane } from "@/components/chat/HistoryPane";
-import { type MatterChoice, MatterScopePicker } from "@/components/chat/MatterScopePicker";
+import type { MatterChoice } from "@/components/chat/MatterScopePicker";
+import { ContextChip, ContextPicker, type ContextTab, type ScopePick, visibleContextTabs } from "@/components/chat/ContextPicker";
+import { useSurface } from "@/api/surface";
 import type { MatterOption } from "@/components/common/MatterPicker";
 import { fileProblem, isZip, uploadToMatter } from "@/api/uploads";
 import { useMatter } from "@/api/resources";
@@ -16,12 +18,12 @@ import { errorText } from "@/components/chat/MessageParts";
 import { Icon } from "@/components/common/primitives";
 import { downloadFile } from "@/api/client";
 import { attachmentKey, pageAttachment } from "@/lib/pageDrag";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/AppContext";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { conversationAsMarkdown, downloadText, safeFilename } from "@/lib/exportConversation";
 import { cn } from "@/lib/utils";
-import { FileText, History, Plus, Sparkles, X } from "lucide-react";
+import { BookOpen, Briefcase, Building2, Check, FileText, FolderKanban, Globe2, History, Library, PenLine, Plus, Sparkles, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ThreadSources } from "@/components/chat/ThreadSources";
@@ -29,7 +31,6 @@ import { EmptyThread } from "@/components/chat/EmptyThread";
 import { JumpToLatest, ThreadMessages, useThreadScroll } from "@/components/chat/AssistantThread";
 import { useAssistantTurns } from "@/components/chat/useAssistantTurns";
 import { Composer } from "@/components/chat/Composer";
-import { DocumentPicker } from "@/components/chat/DocumentPicker";
 import { MatterForUpload } from "@/components/chat/MatterForUpload";
 
 export function ChatPage() {
@@ -244,7 +245,14 @@ export function ChatPage() {
   }, [matterParam, linkedMatter.data]);
   const [source, setSource] = useState<PanelSource | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  // The "+" menu's sheet: which list it shows (matters, clients, projects, library, people, documents).
+  const [contextTab, setContextTab] = useState<ContextTab>("documents");
+  const [pickerOpen, setPickerOpenState] = useState(false);
+  const setPickerOpen = (open: boolean, tab: ContextTab = "documents") => {
+    if (open) setContextTab(tab);
+    setPickerOpenState(open);
+  };
+  const surface = useSurface() as unknown as Record<string, boolean>;
   const [draft, setDraft] = useState<{ text: string; nonce: number }>();
   const nonceRef = useRef(0);
   // The document page hands over the pages the lawyer dragged to the Assistant. With a question sent at once
@@ -417,7 +425,13 @@ export function ChatPage() {
     navigate("/chat");
   };
 
-  const changeScope = async (picked: MatterChoice | null | "auto") => {
+  const changeScope = async (picked: MatterChoice | null | "auto" | { client: string }) => {
+    if (picked && typeof picked === "object" && "client" in picked) {
+      setPendingMatter(null);
+      setPendingPlan((p) => ({ ...p, scope: { kind: "client", value: picked.client } }));
+      appToast(`Searching only ${picked.client}'s matters`);
+      return;
+    }
     if (picked === null || picked === "auto") {
       // Every matter, or back to the Assistant's choice: sent with the next message, which also clears a matter.
       setPendingMatter(null);
@@ -476,26 +490,90 @@ export function ChatPage() {
     />
   );
 
+  // What the lawyer added through "+": the matter or client the conversation works in, and the answer style. With
+  // none chosen the Assistant works both out from each question (the answer's steps say what it chose).
+  const scopeMatterId = scopeChoice && scopeChoice.kind !== "matter" ? null : (sessionId ? active?.matter_id : pendingMatter?.matter_id) ?? null;
+  const scopePick = (pick: ScopePick) => {
+    if (pick.kind === "firm") void changeScope(null);
+    else if (pick.kind === "client") void changeScope({ client: pick.name });
+    else void changeScope({ matter_id: pick.matter_id, matter_code: pick.matter_code, matter_number: pick.matter_number, title: pick.title });
+  };
+  const tabIcon: Record<ContextTab, typeof Briefcase> = { matters: Briefcase, clients: Building2, projects: FolderKanban, library: Library, people: Users, documents: FileText };
+  const tabMenuLabel: Record<ContextTab, string> = {
+    matters: "Matter…", clients: "Client…", projects: "Documents from a project…", library: "From my library…",
+    people: "Documents by a person…", documents: "Firm documents…",
+  };
+  const tabs = visibleContextTabs(surface);
+  const menuTab = (t: ContextTab) => {
+    if (!tabs.some((x) => x.id === t)) return null;
+    const I = tabIcon[t];
+    return (
+      <DropdownMenuItem key={t} data-testid={`composer-add-${t}`} onSelect={() => setPickerOpen(true, t)}>
+        <I className="mr-2 h-3.5 w-3.5" />
+        {tabMenuLabel[t]}
+      </DropdownMenuItem>
+    );
+  };
+  const addItems = (
+    <>
+      {menuTab("documents")}
+      {menuTab("library")}
+      {menuTab("projects")}
+      {menuTab("people")}
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Work in</DropdownMenuLabel>
+      {menuTab("matters")}
+      {menuTab("clients")}
+      <DropdownMenuItem data-testid="composer-add-all-matters" onSelect={() => void changeScope(null)}>
+        <Globe2 className="mr-2 h-3.5 w-3.5" />
+        All matters
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger data-testid="composer-add-style">
+          <PenLine className="mr-2 h-3.5 w-3.5" />
+          Answer style
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className="w-64">
+          {[{ id: "auto" as const, label: "Auto", description: "Chosen from each question." }, ...MODES].map((m) => (
+            <DropdownMenuItem key={m.id} data-testid={`composer-style-${m.id}`} className="flex items-start gap-2 py-1.5"
+              onSelect={() => setPendingPlan((p) => ({ ...p, mode: m.id }))}>
+              <Check className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", (chosenMode ?? "auto") === m.id ? "text-wine" : "invisible")} />
+              <span>
+                <span className="block text-[13px] font-medium text-foreground">{m.label}</span>
+                <span className="block text-xs text-muted-foreground">{m.description}</span>
+              </span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+      {chosenPlaybook === null && (
+        <DropdownMenuItem data-testid="composer-add-playbook" onSelect={() => setDraft({ text: "/", nonce: Date.now() })}>
+          <BookOpen className="mr-2 h-3.5 w-3.5" />
+          Playbook…
+        </DropdownMenuItem>
+      )}
+    </>
+  );
+  const scopeChip = scopeChoice?.kind === "firm"
+    ? <ContextChip icon={Globe2} label="All matters" testId="composer-scope" title="Searching every matter you can access" onRemove={() => void changeScope("auto")} />
+    : scopeChoice?.kind === "client" && scopeChoice.value
+      ? <ContextChip icon={Building2} label={`Client · ${scopeChoice.value}`} testId="composer-scope" onRemove={() => void changeScope("auto")} />
+      : scopeMatterId
+        ? <MatterChip matterId={scopeMatterId} pending={sessionId ? null : pendingMatter} onRemove={() => void changeScope("auto")} />
+        : null;
+  const styleChip = chosenMode
+    ? <ContextChip icon={PenLine} label={MODES.find((m) => m.id === chosenMode)?.label ?? chosenMode} testId="composer-style"
+        title="How the answer is written" onRemove={() => setPendingPlan((p) => ({ ...p, mode: "auto" }))} />
+    : null;
+  const contextChips = scopeChip || styleChip ? <>{scopeChip}{styleChip}</> : null;
+
   const empty = !loadingThread && messages.length === 0;
   const composerEl = (
     <Composer
           hero={empty}
           leading={
             <>
-              <MatterScopePicker
-                matterId={scopeChoice && scopeChoice.kind !== "matter" ? null : active?.matter_id}
-                pending={sessionId ? null : pendingMatter}
-                allMatters={scopeChoice?.kind === "firm"}
-                plan={shownPlan}
-                onChange={(picked) => void changeScope(picked)}
-                disabled={streaming}
-              />
-              <ModeChip
-                chosen={chosenMode}
-                plan={shownPlan}
-                disabled={streaming}
-                onChange={(mode) => setPendingPlan((p) => ({ ...p, mode }))}
-              />
               <ForumChip
                 chosen={chosenForum}
                 plan={shownPlan}
@@ -524,6 +602,8 @@ export function ChatPage() {
               )}
             </>
           }
+          addItems={addItems}
+          context={contextChips}
           streaming={streaming}
           disabled={models.data ? !models.data.configured : false}
           onDraftChange={setTyped}
@@ -769,12 +849,23 @@ export function ChatPage() {
 
       {matterPrompt && <MatterForUpload onChoose={matterPrompt.resolve} />}
 
-      <DocumentPicker
+      <ContextPicker
         open={pickerOpen}
-        onOpenChange={setPickerOpen}
-        selected={attachments.map((a) => a.document_id)}
-        onPick={(doc) => attach({ document_id: doc.document_id, filename: doc.title })}
+        tab={contextTab}
+        onTabChange={setContextTab}
+        onOpenChange={(open) => setPickerOpen(open, contextTab)}
+        attached={attachments.map((a) => a.document_id)}
+        onAttach={(doc) => attach({ document_id: doc.document_id, filename: doc.title })}
+        onScope={scopePick}
       />
     </div>
   );
+}
+
+/** The matter the conversation works in, by its number (the title on hover). */
+function MatterChip({ matterId, pending, onRemove }: { matterId: string; pending: MatterChoice | null; onRemove: () => void }) {
+  const saved = useMatter(pending ? "" : matterId);
+  const m = pending ?? (saved.data ? { matter_code: saved.data.matter.matter_code, matter_number: saved.data.matter.matter_number, title: saved.data.matter.title } : null);
+  const label = m ? `${m.matter_number || m.matter_code} · ${m.title}` : "Matter";
+  return <ContextChip icon={Briefcase} label={label} title={`Searching only ${m?.title ?? "this matter"}`} testId="composer-scope" onRemove={onRemove} />;
 }
