@@ -227,3 +227,23 @@ def test_the_lawyers_web_choice_decides_within_the_firms_rules(web):
         assert plan_web(conn, "What are the latest CERC rules?", [], "off")[0] == "off"
         web["web.mode"] = "off"
         assert plan_web(conn, "Summarise the Lotus judgment", [], "on")[0] == "off"  # the firm's switch wins
+
+
+
+def test_snapshot_files_are_kept_by_stored_file_cleanup_and_a_lost_one_is_read_again(web):
+    from datetime import timedelta
+
+    from app.storage import blobs
+    from app.storage.object_store import get_object_store
+
+    nonce = uuid.uuid4().hex
+    _call("search_web", {"query": "security council resolution 2799 mandate"}, nonce)
+    _, events = _call("read_web_page", {"hit_id": "w1"}, nonce, {}, {})
+    with connect() as conn:
+        snap = conn.execute("SELECT storage_uri, content_sha256 FROM web_snapshots WHERE snapshot_id = %s",
+                            (events[0]["snapshot_id"],)).fetchone()
+        assert blobs.is_referenced(conn, snap["storage_uri"])
+        assert blobs.collect(conn, grace=timedelta(0), only=[snap["content_sha256"]], dry_run=True) == []
+    get_object_store().delete(snap["storage_uri"])
+    again, _ = _call("read_web_page", {"hit_id": "w1"}, nonce, {}, {})
+    assert "resolution 2799" in again["text"]

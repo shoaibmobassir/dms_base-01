@@ -188,8 +188,11 @@ def read_web_page(arguments: dict, doc_index: DocIndex, doc_store: DocStore, con
     state.reads += 1
     snap = snapshots.recent(conn, hit["url"])
     if snap:
-        snap = {**snap, "text": snapshots.text_of(snap)}
-    else:
+        try:
+            snap = {**snap, "text": snapshots.text_of(snap)}
+        except FileNotFoundError:  # its stored text is gone: read the page again
+            snap = None
+    if not snap:
         try:
             page = provider.fetch(hit["url"])
         except WebProviderError as exc:

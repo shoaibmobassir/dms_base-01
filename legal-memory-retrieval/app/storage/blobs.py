@@ -49,6 +49,7 @@ _REFERENCED = """
     EXISTS (SELECT 1 FROM document_versions v WHERE v.storage_uri = b.storage_uri OR v.source_storage_uri = b.storage_uri)
     OR EXISTS (SELECT 1 FROM documents d WHERE d.source_uri = b.storage_uri)
     OR EXISTS (SELECT 1 FROM upload_batch_files f WHERE f.storage_uri = b.storage_uri)
+    OR EXISTS (SELECT 1 FROM web_snapshots w WHERE w.storage_uri = b.storage_uri)
 """
 
 
