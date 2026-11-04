@@ -195,10 +195,12 @@ class Settings(BaseSettings):
     # library titled "...template...", else the standard layout).
     presentation_template_path: str = ""
     # Web research (plan 38, phase 4): the provider and its secret are the deployment's, not the firm settings'.
-    web_provider: str = "firecrawl"          # firecrawl | fake (local development and tests)
+    web_provider: str = "auto"               # auto (LangSearch search + Firecrawl reading, whichever keys are set) | langsearch | firecrawl | fake
+    langsearch_api_key: str = ""
+    langsearch_base_url: str = "https://api.langsearch.com"
     firecrawl_api_key: str = ""
     firecrawl_base_url: str = "https://api.firecrawl.dev"   # or the firm's own Firecrawl service
-    web_search_timeout: float = 8.0
+    web_search_timeout: float = 12.0
     web_fetch_timeout: float = 15.0
     web_searches_per_turn: int = 3
     web_reads_per_turn: int = 5

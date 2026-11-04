@@ -943,12 +943,30 @@ def build_llm_messages(
 # LLM call abstraction
 # ---------------------------------------------------------------------------
 
+RETRY_AFTER_CAP_SECONDS = 20.0
+
+
+def _retry_wait(resp: httpx.Response) -> float:
+    """How long to wait before the one retry. A rate limit (429) says how long in its headers (Azure sends
+    ``retry-after-ms`` and ``retry-after``); retrying sooner only fails again. Capped, so a turn is not held long."""
+    if resp.status_code == 429:
+        for header, scale in (("retry-after-ms", 0.001), ("retry-after", 1.0)):
+            try:
+                value = float(resp.headers.get(header, ""))
+            except ValueError:
+                continue
+            if value > 0:
+                return min(value * scale, RETRY_AFTER_CAP_SECONDS)
+        return 2.0 + random.random()
+    return 0.2 + random.random() * 0.4
+
+
 def _http_post(url: str, **kwargs: Any) -> httpx.Response:
     """POST once, and once more on 429/5xx. Does not retry tool calls."""
     timeout = kwargs.pop("timeout", 120.0)
     resp = httpx.post(url, timeout=timeout, **kwargs)
     if resp.status_code in _RETRYABLE_STATUS:
-        time.sleep(0.2 + random.random() * 0.4)
+        time.sleep(_retry_wait(resp))
         resp = httpx.post(url, timeout=timeout, **kwargs)
     resp.raise_for_status()
     return resp

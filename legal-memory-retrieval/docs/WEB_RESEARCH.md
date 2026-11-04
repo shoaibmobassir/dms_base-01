@@ -4,8 +4,14 @@ The web as a governed source for the Assistant. Off unless a firm turns it on. P
 
 ## Switching it on
 
-- Deployment: `WEB_PROVIDER=firecrawl` (default) with `FIRECRAWL_API_KEY`, and `FIRECRAWL_BASE_URL` for a firm's own
-  Firecrawl service; `WEB_PROVIDER=fake` for development (fixed pages, no network). Without a provider it stays off.
+- Deployment: `WEB_PROVIDER=auto` (default). With `FIRECRAWL_API_KEY` and `LANGSEARCH_API_KEY` both set, the forum's
+  official sites (and `site:` queries) are searched with Firecrawl, the open web with LangSearch, and Firecrawl reads
+  pages; with one key, that provider does everything it can (LangSearch alone reads only the pages it just found, from
+  the text it returned). `FIRECRAWL_BASE_URL` for a firm's own Firecrawl service; `WEB_PROVIDER=firecrawl|langsearch`
+  to force one; `WEB_PROVIDER=fake` for development (fixed pages, no network). Without a key it stays off.
+- Why the split (measured 2026-11-05 on Indian questions): LangSearch's index of court and regulator sites is mostly
+  navigation pages; Firecrawl's search of them returns orders and judgments. Official-first results must also be about
+  the question (`web_tools.relevant`: the site's own name does not count as a match).
 - Firm settings (Settings → Web research): `web.mode` off / suggest / auto; `web.daily_budget`; `web.official_domains`;
   `web.blocked_domains`; `web.public_names` (names that may be searched although they belong to a matter).
 - Per matter: `matters.no_external_research` — nothing about the matter is searched.
