@@ -224,7 +224,7 @@ test("history docks beside the thread, is searchable, pins, renames and deletes"
   await expect(page.getByTestId("chat-history")).toBeHidden();
 });
 
-test("starter cards fill the message box and the answer-style menu explains each style", async ({ page }) => {
+test("starter cards fill the message box and \"+\" offers skills (the answer style is worked out)", async ({ page }) => {
   await page.goto("/ui/chat");
   const card = page.getByTestId("chat-starter").first();
   const prompt = (await card.getAttribute("title"))!; // the starter chip carries its prompt as its title
@@ -233,10 +233,10 @@ test("starter cards fill the message box and the answer-style menu explains each
   await expect(page).toHaveURL(/\/ui\/chat$/); // nothing was sent
 
   await page.getByTestId("composer-add").click();
-  await page.getByTestId("composer-add-style").click();
-  await expect(page.getByTestId("composer-style-review")).toContainText("Table of issues");
-  await page.getByTestId("composer-style-review").click();
-  await expect(page.getByTestId("composer-style")).toContainText("Risk review");
+  await expect(page.getByTestId("composer-add-style")).toHaveCount(0);
+  await page.getByTestId("composer-add-skills").click();
+  await page.getByTestId("composer-skill").first().click();
+  await expect(page.getByTestId("composer-playbook")).toBeVisible();
   await expect(page.getByTestId("chat-review-note")).toBeVisible();
 });
 

@@ -174,8 +174,8 @@ export function Composer({
             <div className={cn("flex", pane ? "px-2.5 pt-2" : "px-4 pt-3")}>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-wine/40 bg-wine-soft py-1 pl-2.5 pr-1 text-xs text-wine" data-testid="composer-playbook">
                 <BookOpen className="h-3.5 w-3.5" />
-                <span className="max-w-[260px] truncate">Playbook: {playbook.title}{playbook.version ? ` (v${playbook.version})` : ""}</span>
-                <button type="button" aria-label="Remove playbook" onClick={() => onPlaybook?.(null)} className="rounded-full p-1 hover:bg-wine/10">
+                <span className="max-w-[260px] truncate">Skill: {playbook.title}{playbook.version ? ` (v${playbook.version})` : ""}</span>
+                <button type="button" aria-label="Remove skill" onClick={() => onPlaybook?.(null)} className="rounded-full p-1 hover:bg-wine/10">
                   <X className="h-3 w-3" />
                 </button>
               </span>
@@ -244,7 +244,7 @@ export function Composer({
                 submit();
               }
             }}
-            placeholder={disabled ? "The assistant is not available: no language model is set up." : placeholder ?? (onPlaybook ? "Ask, draft or review… (type / for a playbook)" : "Ask, draft or review…")}
+            placeholder={disabled ? "The assistant is not available: no language model is set up." : placeholder ?? (onPlaybook ? "Ask, draft or review… (+ to add matters and documents, / for a skill)" : "Ask, draft or review…")}
             disabled={disabled}
             aria-label="Message"
             data-testid="chat-input"

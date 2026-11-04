@@ -11,6 +11,7 @@ import { HistoryPane } from "@/components/chat/HistoryPane";
 import type { MatterChoice } from "@/components/chat/MatterScopePicker";
 import { ContextChip, ContextPicker, type ContextTab, type ScopePick, visibleContextTabs } from "@/components/chat/ContextPicker";
 import { useSurface } from "@/api/surface";
+import { usePlaybooks } from "@/api/playbooks";
 import type { MatterOption } from "@/components/common/MatterPicker";
 import { fileProblem, isZip, uploadToMatter } from "@/api/uploads";
 import { useMatter } from "@/api/resources";
@@ -23,7 +24,7 @@ import { useApp } from "@/context/AppContext";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { conversationAsMarkdown, downloadText, safeFilename } from "@/lib/exportConversation";
 import { cn } from "@/lib/utils";
-import { BookOpen, Briefcase, Building2, Check, FileText, FolderKanban, Globe2, History, Library, PenLine, Plus, Sparkles, Users, X } from "lucide-react";
+import { Briefcase, Building2, Check, FileText, FolderKanban, Globe2, History, Library, PenLine, Plus, Sparkles, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ThreadSources } from "@/components/chat/ThreadSources";
@@ -253,6 +254,9 @@ export function ChatPage() {
     setPickerOpenState(open);
   };
   const surface = useSurface() as unknown as Record<string, boolean>;
+  // Skills: the firm's and the lawyer's playbooks, chosen from "+" (or with "/"). How the answer is written is
+  // always worked out from the question.
+  const skills = usePlaybooks({ kind: "instructions" });
   const [draft, setDraft] = useState<{ text: string; nonce: number }>();
   const nonceRef = useRef(0);
   // The document page hands over the pages the lawyer dragged to the Assistant. With a question sent at once
@@ -530,29 +534,27 @@ export function ChatPage() {
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuSub>
-        <DropdownMenuSubTrigger data-testid="composer-add-style">
-          <PenLine className="mr-2 h-3.5 w-3.5" />
-          Answer style
+        <DropdownMenuSubTrigger data-testid="composer-add-skills">
+          <Sparkles className="mr-2 h-3.5 w-3.5" />
+          Skills
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="w-64">
-          {[{ id: "auto" as const, label: "Auto", description: "Chosen from each question." }, ...MODES].map((m) => (
-            <DropdownMenuItem key={m.id} data-testid={`composer-style-${m.id}`} className="flex items-start gap-2 py-1.5"
-              onSelect={() => setPendingPlan((p) => ({ ...p, mode: m.id }))}>
-              <Check className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", (chosenMode ?? "auto") === m.id ? "text-wine" : "invisible")} />
-              <span>
-                <span className="block text-[13px] font-medium text-foreground">{m.label}</span>
-                <span className="block text-xs text-muted-foreground">{m.description}</span>
+        <DropdownMenuSubContent className="max-h-[360px] w-72 overflow-y-auto">
+          {skills.isPending && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Loading skills…</DropdownMenuLabel>}
+          {!skills.isPending && (skills.data ?? []).length === 0 && (
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">No skills yet. Add one under Playbooks.</DropdownMenuLabel>
+          )}
+          {(skills.data ?? []).map((p) => (
+            <DropdownMenuItem key={p.playbook_id} data-testid="composer-skill" className="flex items-start gap-2 py-1.5"
+              onSelect={() => setChosenPlaybook({ playbook_id: p.playbook_id, version: p.version, title: p.title })}>
+              <Check className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", chosenPlaybook?.playbook_id === p.playbook_id ? "text-wine" : "invisible")} />
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium text-foreground">{p.title}</span>
+                {p.summary && <span className="line-clamp-2 block text-xs text-muted-foreground">{p.summary}</span>}
               </span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuSubContent>
       </DropdownMenuSub>
-      {chosenPlaybook === null && (
-        <DropdownMenuItem data-testid="composer-add-playbook" onSelect={() => setDraft({ text: "/", nonce: Date.now() })}>
-          <BookOpen className="mr-2 h-3.5 w-3.5" />
-          Playbook…
-        </DropdownMenuItem>
-      )}
     </>
   );
   const scopeChip = scopeChoice?.kind === "firm"

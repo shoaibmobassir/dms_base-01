@@ -213,7 +213,7 @@ export function WordPane({ host, who, onSignOut }: { host: WordHost; who: string
         onOpenAttachment={() => undefined}
         playbook={playbook}
         onPlaybook={setPlaybook}
-        placeholder="Ask about this document, or type / for a playbook"
+        placeholder="Ask about this document, or type / for a skill"
         onSend={(t) => void send(t)}
         onStop={turns.stop}
       />

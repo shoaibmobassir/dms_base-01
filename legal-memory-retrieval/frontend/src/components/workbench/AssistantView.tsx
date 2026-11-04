@@ -241,7 +241,7 @@ export function AssistantView({
           onOpenAttachment={(a) => openSource({ documentId: a.document_id, title: a.filename, label: "Attached page", quotes: [] })}
           playbook={playbook}
           onPlaybook={setPlaybook}
-          placeholder="Ask about these documents, or type / for a playbook"
+          placeholder="Ask about these documents, or type / for a skill"
           onSend={(t) => void send(t)}
           onStop={turns.stop}
           context={openDocs.length > 0 ? openDocs.map((d) => {
