@@ -114,6 +114,8 @@ class PlanChoices(BaseModel):
     scope: Optional[PlanScopeChoice] = None
     mode: Optional[str] = Field(default=None, pattern="^(cite|reason|research|review|auto)$")
     forum: Optional[str] = Field(default=None, pattern="^(international|india|none|auto)$")
+    # Web search for this conversation: "on" (still only if the firm allows it), "off", or "auto".
+    web: Optional[str] = Field(default=None, pattern="^(on|off|auto)$")
 
 
 class ChatMessageCreate(BaseModel):

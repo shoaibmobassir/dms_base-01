@@ -196,8 +196,8 @@ _CURRENT = _rx(r"\b(latest|current(ly)?|recent(ly)?|today|this (week|month|year)
                r"still in force|any changes?)\b")
 
 
-def plan_web(conn, question: str, scope_ids: list[str]) -> tuple[str, str]:
-    """off | suggest | on for this turn, with why."""
+def plan_web(conn, question: str, scope_ids: list[str], choice: str | None = None) -> tuple[str, str]:
+    """off | suggest | on for this turn, with why. The lawyer's chip ("on"/"off") decides within the firm's rules."""
     from app.research.web import policy
 
     try:
@@ -209,6 +209,10 @@ def plan_web(conn, question: str, scope_ids: list[str]) -> tuple[str, str]:
         return "off", "Web research is off for this firm."
     if opted:
         return "off", "A matter in play is marked 'no external research'."
+    if choice == "off":
+        return "off", "You turned web search off for this conversation."
+    if choice == "on":
+        return "on", "You turned web search on for this conversation."
     if _WEB_ASKED.search(question or ""):
         return "on", "You asked to search the web."
     if _CURRENT.search(question or ""):
@@ -779,7 +783,7 @@ def plan_turn(
         plan.forum = forum_in_text(question) or from_scope or ForumChoice()
 
     research = plan.mode.value == "research" or plan.deliverable.value == "memo" or plan.forum.source == "text"
-    web, web_why = plan_web(conn, question, plan.scope.matter_ids) if conn is not None else ("off", "")
+    web, web_why = plan_web(conn, question, plan.scope.matter_ids, choices.get("web")) if conn is not None else ("off", "")
     plan.sources = {
         "firm": plan.scope.kind != "attachments",
         "authorities": research,

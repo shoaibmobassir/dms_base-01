@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Landmark, Sparkles } from "lucide-react";
+import { Check, ChevronDown, Globe, Landmark, Sparkles } from "lucide-react";
 import type { PlanForum, PlanMode, TurnPlan } from "@/api/types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -140,6 +140,36 @@ export function ForumChip({ chosen, plan, disabled, onChange }: {
       options={FORUMS}
       selected={chosen}
       autoNote="From the matter, or the law named in the question."
+      disabled={disabled}
+      onSelect={onChange}
+    />
+  );
+}
+
+const WEB_CHOICES: { id: "on" | "off"; label: string; description: string }[] = [
+  { id: "on", label: "On", description: "Search the web when it helps (if the firm allows it). Names never leave the firm." },
+  { id: "off", label: "Off", description: "Never search the web in this conversation." },
+];
+
+export function WebChip({ chosen, plan, disabled, onChange }: {
+  chosen: "on" | "off" | null;
+  plan: TurnPlan | null;
+  disabled?: boolean;
+  onChange: (web: "on" | "off" | "auto") => void;
+}) {
+  const planned = plan?.sources?.web;
+  const label = chosen ? `Web · ${chosen}` : planned === "on" ? "Auto · Web on" : planned === "suggest" ? "Auto · Web offered" : "Web";
+  const state: ChipState = chosen ? "chosen" : planned === "on" ? "assumed" : "auto";
+  return (
+    <ChipMenu
+      testId="chat-web"
+      icon={<Globe className="h-3.5 w-3.5 shrink-0" />}
+      title={plan?.sources?.web_why ? `Web search: ${plan.sources.web_why}` : "Web search: used only when the firm allows it"}
+      label={label}
+      state={state}
+      options={WEB_CHOICES}
+      selected={chosen}
+      autoNote="On when a question needs current outside facts and the firm allows it."
       disabled={disabled}
       onSelect={onChange}
     />

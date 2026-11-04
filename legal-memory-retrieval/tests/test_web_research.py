@@ -33,7 +33,8 @@ def web(monkeypatch, seeded):
     FakeProvider.sent = []
     FakeProvider.fail = False
     with connect() as conn:
-        started = conn.execute("SELECT now() AS t").fetchone()["t"]
+        started = conn.execute("SELECT clock_timestamp() AS t").fetchone()["t"]
+    values["_started"] = started
     yield values
     with connect() as conn:
         conn.execute("DELETE FROM web_queries WHERE created_at >= %s", (started,))
@@ -48,9 +49,11 @@ def _call(name: str, args: dict, nonce: str, index=None, store=None, matter=None
                                         conn, nonce, member_id=member, matter=matter)
 
 
-def _queries() -> list[dict]:
+def _queries(nonce_started, member: str = ME) -> list[dict]:
     with connect() as conn:
-        return [dict(r) for r in conn.execute("SELECT * FROM web_queries ORDER BY created_at").fetchall()]
+        return [dict(r) for r in conn.execute(
+            "SELECT * FROM web_queries WHERE created_at >= %s AND member_id = %s ORDER BY created_at",
+            (nonce_started, member)).fetchall()]
 
 
 def test_the_guard_keeps_names_in_and_strips_personal_data(seeded):
@@ -95,7 +98,7 @@ def test_search_is_guarded_audited_and_limited(web):
     _call("search_web", {"query": "force majeure floods"}, nonce, matter=matter)
     over, _ = _call("search_web", {"query": "one more"}, nonce, matter=matter)
     assert "limit" in over["error"]
-    rows = _queries()
+    rows = _queries(web["_started"])
     assert [r["outcome"] for r in rows] == ["refused_confidential", "sent", "sent", "sent"]
     assert "acme" not in rows[0]["query_text"].lower() and rows[0]["refused_terms"] >= 1
     assert not any("acme" in q.lower() for q in FakeProvider.sent)
@@ -201,3 +204,26 @@ def test_a_web_answer_cites_the_snapshot_and_its_quote_is_checked(web, client, m
         assert client.get(f"/api/web/snapshots/{cites[0]['document_id']}", headers=as_member("MEM-00002")).status_code == 404
     finally:
         client.delete(f"/api/chat/sessions/{made['id']}", headers=as_member(ME))
+
+
+def test_the_forums_official_sites_are_searched_first_then_the_open_web(web):
+    from app.chat.tools.web_tools import turn_state
+
+    nonce = uuid.uuid4().hex
+    turn_state(nonce).legal_system = "india"
+    found, _ = _call("search_web", {"query": "force majeure floods connectivity regulations"}, nonce)
+    publishers = [h["publisher"] for h in found["results"]]
+    assert publishers[0] == "cercind.gov.in"           # official, from the India list, first
+    assert "example-blog.com" in publishers             # fewer than three official hits: the open web made up the rest
+    only, _ = _call("search_web", {"query": "force majeure floods connectivity", "official_only": True}, nonce)
+    assert [h["publisher"] for h in only["results"]] == ["cercind.gov.in"]
+
+
+def test_the_lawyers_web_choice_decides_within_the_firms_rules(web):
+    from app.chat.turn_plan import plan_web
+
+    with connect() as conn:
+        assert plan_web(conn, "Summarise the Lotus judgment", [], "on")[0] == "on"
+        assert plan_web(conn, "What are the latest CERC rules?", [], "off")[0] == "off"
+        web["web.mode"] = "off"
+        assert plan_web(conn, "Summarise the Lotus judgment", [], "on")[0] == "off"  # the firm's switch wins

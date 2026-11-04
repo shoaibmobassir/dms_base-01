@@ -36,6 +36,7 @@ class Setting:
     maximum: int | None = None
     max_length: int = 60
     pattern_tokens: tuple[str, ...] = field(default=())  # tokens a format string may use
+    optional: bool = False  # text that may be left empty (a list nobody has filled in yet)
 
 
 def _s(*args, **kwargs) -> Setting:
@@ -88,12 +89,12 @@ REGISTRY: tuple[Setting, ...] = (
        minimum=0, maximum=100000),
     _s("web.official_domains", "text", "", "More official sources to prefer",
        "Web addresses joined with commas, for example sebi.gov.in, legislation.gov.uk. Courts, regulators and "
-       "legislation sites for each legal system are preferred already.", "Web research", max_length=1000),
+       "legislation sites for each legal system are preferred already.", "Web research", max_length=1000, optional=True),
     _s("web.blocked_domains", "text", "", "Sites never to read", "Web addresses joined with commas.", "Web research",
-       max_length=1000),
+       max_length=1000, optional=True),
     _s("web.public_names", "text", "", "Names that may be searched",
        "The Assistant never sends a client's, party's or person's name in a web search. Names listed here (for example "
-       "a state or regulator that is also a client) may be.", "Web research", max_length=1000),
+       "a state or regulator that is also a client) may be.", "Web research", max_length=1000, optional=True),
     # ── Check-out ────────────────────────────────────────────────────────
     _s("checkout.default_days", "int", 7, "Days a document stays checked out before a reminder", "", "Check-out", minimum=1, maximum=90),
     _s("checkout.reminder_every_days", "int", 3, "Days between reminders after that", "", "Check-out", minimum=1, maximum=30),
@@ -173,6 +174,8 @@ def _coerce(setting: Setting, value: Any) -> Any:
         if value not in allowed:
             raise FirmError(422, f"{name}: choose one of {', '.join(allowed)}")
         return value
+    if setting.optional and isinstance(value, str) and not value.strip():
+        return ""
     if not isinstance(value, str) or not value.strip():
         raise FirmError(422, f"{name}: enter some text")
     text = value.strip()

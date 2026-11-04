@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, previewPlan, renameSession, updateSession } from "@/api/chat";
 import type { PlanChoices, PlanForum, PlanMode, TurnPlan } from "@/api/types";
-import { ForumChip, ModeChip } from "@/components/chat/PlanChips";
+import { ForumChip, ModeChip, WebChip } from "@/components/chat/PlanChips";
 import type { Attachment, ChatSession, Citation } from "@/api/types";
 import { CitationDocumentPanel, type PanelSource, sourceFromCitation } from "@/components/chat/CitationDocumentPanel";
 import { HistoryPane } from "@/components/chat/HistoryPane";
@@ -180,12 +180,13 @@ export function ChatPage() {
   const modelOptions = models.data?.models ?? [];
 
   const savedChoices: PlanChoices = active?.plan_choices ?? {};
-  const choice = <K extends "mode" | "forum">(key: K) => {
+  const choice = <K extends "mode" | "forum" | "web">(key: K) => {
     const value = key in pendingPlan ? pendingPlan[key] : savedChoices[key];
     return value && value !== "auto" ? value : null;
   };
   const chosenMode = choice("mode") as PlanMode | null;
   const chosenForum = choice("forum") as PlanForum | null;
+  const chosenWeb = choice("web") as "on" | "off" | null;
   const scopeChoice = pendingPlan.scope ?? savedChoices.scope;
   const lastPlan = ([...messages].reverse().find((m) => m.role === "assistant")?.events ?? [])
     .find((e) => e.type === "turn_plan") as unknown as TurnPlan | undefined;
@@ -527,6 +528,12 @@ export function ChatPage() {
                 plan={shownPlan}
                 disabled={streaming}
                 onChange={(forum) => setPendingPlan((p) => ({ ...p, forum }))}
+              />
+              <WebChip
+                chosen={chosenWeb}
+                plan={shownPlan}
+                disabled={streaming}
+                onChange={(web) => setPendingPlan((p) => ({ ...p, web }))}
               />
               {modelOptions.length > 1 && !sessionId && (
                 <select

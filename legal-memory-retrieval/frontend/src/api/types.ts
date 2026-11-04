@@ -407,7 +407,7 @@ export type TurnPlan = {
   mode: { value: PlanMode; confidence: PlanConfidence; why: string; source: string }
   forum: { legal_system: string | null; court: string | null; label: string; confidence: PlanConfidence; why: string; source: string }
   deliverable: { value: 'answer' | 'memo' | 'table' | 'edits' | 'document' | 'presentation'; confidence: PlanConfidence; why: string; source: string }
-  sources: { firm: boolean; authorities: boolean; attachments: boolean; web: 'off' | 'suggest' | 'on' }
+  sources: { firm: boolean; authorities: boolean; attachments: boolean; web: 'off' | 'suggest' | 'on'; web_why?: string }
   ask: { question: string; options: { kind: 'matter' | 'firm'; value: string; label: string; detail: string }[] } | null
 }
 
@@ -416,6 +416,7 @@ export type PlanChoices = {
   scope?: { kind: PlanScopeKind | 'auto'; value?: string | null }
   mode?: PlanMode | 'auto'
   forum?: PlanForum | 'auto'
+  web?: 'on' | 'off' | 'auto'
 }
 
 /** One verified quote: exact text and its character offsets in the source document. */

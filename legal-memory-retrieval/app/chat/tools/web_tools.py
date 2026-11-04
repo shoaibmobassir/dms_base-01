@@ -68,6 +68,7 @@ class WebTurn:
     reads: int = 0
     read_a_page: bool = False
     scope_ids: list[str] = field(default_factory=list)  # the turn's matters, for the outbound guard
+    legal_system: str | None = None                      # the turn's forum: its official sites are searched first
     hits: dict[str, dict[str, Any]] = field(default_factory=dict)
     touched: float = field(default_factory=time.monotonic)
 
@@ -131,10 +132,21 @@ def search_web(arguments: dict, conn, member_id: str | None, matter: dict | None
                           "firm. Search for the legal issue in general terms, without names.")
                 if checked.names_found else "Give search words."}, []
     state.searches += 1
-    domains = policy.official_domains(conn, (matter or {}).get("legal_system")) if arguments.get("official_only") else None
+    system = (matter or {}).get("legal_system") or state.legal_system
     recency = arguments.get("recency") if arguments.get("recency") in ("day", "week", "month", "year") else None
     try:
-        found = provider.search(checked.query, limit=8, recency=recency, include_domains=domains)
+        if arguments.get("official_only"):
+            found = provider.search(checked.query, limit=8, recency=recency,
+                                    include_domains=policy.official_domains(conn, system))
+        elif system:
+            # The forum's courts, regulators and legislation first; the open web only to make up the numbers.
+            found = provider.search(checked.query, limit=8, recency=recency,
+                                    include_domains=policy.official_domains(conn, system))
+            if len(found) < 3:
+                seen = {h.url for h in found}
+                found += [h for h in provider.search(checked.query, limit=8, recency=recency) if h.url not in seen]
+        else:
+            found = provider.search(checked.query, limit=8, recency=recency)
     except WebProviderError as exc:
         _audit(conn, member_id, matter_id, checked.query, "failed", provider=provider.name)
         return {"error": f"The web could not be searched just now ({exc}). Answer from the firm's sources and say so."}, []

@@ -1196,6 +1196,7 @@ def run_chat_agent(
 
         tools = [*tools, SEARCH_WEB, READ_WEB_PAGE]
         turn_state(nonce).scope_ids = list(web.get("scope_ids") or [])
+        turn_state(nonce).legal_system = web.get("legal_system")
     request_id = current_request_id() or "-"
 
     full_text = str((resume or {}).get("full_text") or "")

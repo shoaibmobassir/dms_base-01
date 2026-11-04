@@ -203,7 +203,7 @@ def _apply_choices(conn, session: ChatSession, sent: PlanChoices | None) -> Chat
             matter_id = None
             if sent.scope.kind != "auto":
                 choices["scope"] = {"kind": sent.scope.kind, "value": sent.scope.value}
-    for key in ("mode", "forum"):
+    for key in ("mode", "forum", "web"):
         value = getattr(sent, key)
         if value == "auto":
             choices.pop(key, None)
@@ -254,7 +254,7 @@ def _web_for(plan: TurnPlan | None) -> dict[str, Any] | None:
     """The web tools for this turn, when the plan turned web research on."""
     if plan is None or plan.sources.get("web") != "on":
         return None
-    return {"scope_ids": list(plan.scope.matter_ids)}
+    return {"scope_ids": list(plan.scope.matter_ids), "legal_system": plan.forum.legal_system}
 
 
 def _planned_matter(conn, session: ChatSession, plan: TurnPlan | None) -> dict[str, str] | None:
@@ -284,7 +284,7 @@ def preview_plan(req: PlanPreview, member_id: str | None = Depends(resolve_membe
             matter_id = req.plan.scope.value if req.plan.scope.kind == "matter" else None
             if req.plan.scope.kind not in ("matter", "auto"):
                 choices["scope"] = {"kind": req.plan.scope.kind, "value": req.plan.scope.value}
-        for key in ("mode", "forum"):
+        for key in ("mode", "forum", "web"):
             value = getattr(req.plan, key) if req.plan else None
             if value == "auto":
                 choices.pop(key, None)

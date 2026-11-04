@@ -38,5 +38,12 @@ Called over its REST API (`POST /v2/search`, `POST /v2/scrape`) with httpx; no S
 AGPL-3.0 and stays a separate service). Search 8 s and fetch 15 s timeouts; a failure tells the model to answer from
 firm sources and say so.
 
-Not yet: confirm card to send a generalised query, per-forum preferred domains in auto search, live-page change check,
-a staging eval with a real key (`evals/web_research_eval.py`), the Sources chip in the composer, settings screen UI.
+Forum: when the turn's forum is known, search goes to that legal system's official sites first and the open web
+only makes up fewer than three hits; `official_only` keeps to official sites. The composer's **Web** chip shows on /
+offered / off with the plan's reason; the lawyer can turn it on or off for the conversation (`plan_choices.web`),
+always within the firm's setting and the matter's opt-out.
+
+Eval: `evals/web_research_eval.py` (manual, live API; the real gate needs a Firecrawl key on a staging firm). Smoke run
+with the fake provider: 1/1 official cited, 4/4 web quotes verified, 0 leaks in 3 outbound queries.
+
+Not yet: a confirm card to send a generalised query instead of refusing, a live-page change check, the real-key eval.
