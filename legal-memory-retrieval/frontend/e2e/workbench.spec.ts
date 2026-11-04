@@ -355,7 +355,7 @@ test("a document made from a firm template is handed to the Assistant to fill in
     await expect(page.getByTestId("template-fill")).toBeChecked();
     await page.getByTestId("template-create").click();
     await expect(page.getByTestId("workbench-assistant")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId("assistant-input")).toHaveValue(/Fill in the blanks of .*square brackets/);
+    await expect(page.getByTestId("workbench-assistant").getByTestId("chat-input")).toHaveValue(/Fill in the blanks of .*square brackets/);
     // the new document is open in a tab (so it goes with the question) and is an ordinary copy in this project
     await expect(page.getByTestId("workbench-tab")).toHaveCount(1);
     await expect(page.getByTestId("assistant-context-doc")).toHaveCount(1);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { keys } from "@/lib/keys";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import { useMatter } from "@/api/resources";
 import { errorText } from "@/components/chat/MessageParts";
 import { Icon } from "@/components/common/primitives";
 import { downloadFile } from "@/api/client";
-import { attachmentKey, attachmentLabel, pageAttachment } from "@/lib/pageDrag";
+import { attachmentKey, pageAttachment } from "@/lib/pageDrag";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/AppContext";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -26,7 +26,7 @@ import { toast } from "sonner";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ThreadSources } from "@/components/chat/ThreadSources";
 import { EmptyThread } from "@/components/chat/EmptyThread";
-import { AssistantMessage } from "@/components/chat/AssistantMessage";
+import { JumpToLatest, ThreadMessages, useThreadScroll } from "@/components/chat/AssistantThread";
 import { useAssistantTurns } from "@/components/chat/useAssistantTurns";
 import { Composer } from "@/components/chat/Composer";
 import { DocumentPicker } from "@/components/chat/DocumentPicker";
@@ -59,7 +59,7 @@ export function ChatPage() {
   const [chosenPlaybook, setChosenPlaybook] = useState<PlaybookChoice | null>(null);
   const [loadingThread, setLoadingThread] = useState(false);
   const [model, setModel] = useState<string | undefined>(undefined);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scroll = useThreadScroll(messages);
   const skipLoadRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export function ChatPage() {
       return;
     }
     let cancelled = false;
-    stickRef.current = true;
+    scroll.stick();
     setLoadingThread(true);
     getSession(sessionId)
       .then((d) => {
@@ -106,33 +106,14 @@ export function ChatPage() {
   // Stop any in-flight answer when leaving the page or switching persona.
   useEffect(() => () => turns.stop(), [identityKey, turns.stop]);
 
-  // Follow the answer only while the reader is at the bottom; scrolling up to read stops it.
-  const stickRef = useRef(true);
-  const [showJump, setShowJump] = useState(false);
-  const onThreadScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    stickRef.current = near;
-    setShowJump(!near);
-  };
-  const jumpToLatest = () => {
-    stickRef.current = true;
-    setShowJump(false);
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  };
-  useLayoutEffect(() => {
-    if (stickRef.current) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages]);
-
   const [attachments, setAttachments] = useState<Attachment[]>([]);
 
   const send = async (text: string, files: Attachment[] = attachments, choose: PlanChoices = {}) => {
-    const content = text.trim();
+    const content = text.trim() || (chosenPlaybook ? `Follow the playbook “${chosenPlaybook.title}”.` : "");
     if (!content || streaming) return;
     const plan = { ...pendingPlan, ...choose };
     if (files === attachments) setAttachments([]);
-    stickRef.current = true;
+    scroll.stick();
 
     let id = sessionId;
     if (!id) {
@@ -162,22 +143,8 @@ export function ChatPage() {
   // longer continue (a newer message, or already answered elsewhere), the answers go as a new message as before.
   const continueAnswer = async (messageId: string, answers: Record<string, string | string[]>, asText: string, files: Attachment[]) => {
     if (!sessionId || streaming) return;
-    stickRef.current = true;
+    scroll.stick();
     if ((await turns.continueAnswer(sessionId, messageId, answers)) === "conflict") void send(asText, files);
-  };
-
-  const retry = (prompt: string, files: Attachment[] = []) => {
-    setMessages((prev) => prev.slice(0, -2));
-    void send(prompt, files);
-  };
-
-  // Editing the last message: the answer to it is dropped and the new wording is sent.
-  const [editingAt, setEditingAt] = useState<number | null>(null);
-  const [editText, setEditText] = useState("");
-  const resend = (text: string, files: Attachment[]) => {
-    setEditingAt(null);
-    setMessages((prev) => prev.slice(0, -2));
-    void send(text, files);
   };
 
   const sessionList = sessions.data ?? [];
@@ -686,7 +653,7 @@ export function ChatPage() {
       <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 
         {/* Chat Thread Messages Area */}
-        <div ref={scrollRef} onScroll={onThreadScroll} className="flex-1 overflow-y-auto px-4 py-5 lg:px-6" data-testid="chat-thread">
+        <div ref={scroll.ref} onScroll={scroll.onScroll} className="flex-1 overflow-y-auto px-4 py-5 lg:px-6" data-testid="chat-thread">
           <div className={cn("mx-auto max-w-3xl", empty ? "flex min-h-full flex-col justify-center" : "space-y-7")}>
             {loadingThread && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-10 justify-center">
@@ -713,118 +680,21 @@ export function ChatPage() {
               />
             )}
 
-            {messages.map((m, i) =>
-              m.role === "user" ? (
-                <div key={m.id ?? i} className="flex flex-col items-end gap-1">
-                  {(m.files ?? []).length > 0 && (
-                    <div className="flex max-w-[85%] flex-wrap justify-end gap-1" data-testid="message-attachments">
-                      {(m.files ?? []).map((f) => (
-                        <button
-                          key={`${f.document_id ?? f.filename}:${f.reference ? `${f.reference.unit}${f.reference.number}` : ""}`}
-                          type="button"
-                          onClick={() =>
-                            f.document_id &&
-                            openSource({ documentId: f.document_id, title: f.filename, label: "Attached document", quotes: [] })
-                          }
-                          className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-xs text-foreground hover:bg-secondary"
-                        >
-                          <FileText className="h-3 w-3 text-muted-foreground" />
-                          <span className="max-w-[220px] truncate">{attachmentLabel(f)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {editingAt === i ? (
-                    <div className="w-full max-w-[85%] space-y-2" data-testid="message-edit">
-                      <textarea
-                        autoFocus
-                        value={editText}
-                        onChange={(e) => setEditText(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && editText.trim()) {
-                            e.preventDefault();
-                            resend(editText, m.files ?? []);
-                          }
-                          if (e.key === "Escape") setEditingAt(null);
-                        }}
-                        rows={3}
-                        aria-label="Edit your message"
-                        className="w-full resize-none rounded-2xl border border-border bg-card px-4 py-3 text-[15px] leading-relaxed focus:outline-none focus-visible:border-wine/50"
-                      />
-                      <div className="flex justify-end gap-2">
-                        <button type="button" onClick={() => setEditingAt(null)} className="rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary">
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!editText.trim()}
-                          onClick={() => resend(editText, m.files ?? [])}
-                          data-testid="message-edit-send"
-                          className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
-                        >
-                          Send
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-secondary px-4 py-2.5 text-[15.5px] leading-relaxed text-foreground">
-                      {m.content}
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
-                    {m.created_at && (
-                      <time dateTime={m.created_at}>
-                        {new Date(m.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                      </time>
-                    )}
-                    {i === messages.length - 2 && !streaming && editingAt !== i && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditText(m.content);
-                          setEditingAt(i);
-                        }}
-                        data-testid="message-edit-open"
-                        className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-secondary hover:text-foreground"
-                      >
-                        <Icon name="edit" style={{ fontSize: 14 }} /> Edit
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <AssistantMessage
-                  key={m.id ?? i}
-                  message={m}
-                  sessionId={sessionId}
-                  isLast={i === messages.length - 1}
-                  onOpenCitation={openCitation}
-                  onOpenSource={openSource}
-                  onAnswer={(text, files) => void send(text, files)}
-                  onUpload={uploadDocument}
-                  onContinue={(id, answers, text, files) => void continueAnswer(id, answers, text, files)}
-                  onChooseScope={(o) => {
-                    const asked = messages[i - 1];
-                    if (asked?.role === "user")
-                      void send(asked.content, [], { scope: o.kind === "firm" ? { kind: "firm" } : { kind: "matter", value: o.value } });
-                  }}
-                  onRetry={m.prompt ? () => retry(m.prompt!, m.promptFiles ?? []) : undefined}
-                />
-              ),
-            )}
+            <ThreadMessages
+              messages={messages}
+              setMessages={setMessages}
+              sessionId={sessionId}
+              streaming={streaming}
+              onSend={(text, files, choose) => void send(text, files, choose)}
+              onContinue={(id, answers, text, files) => void continueAnswer(id, answers, text, files)}
+              onUpload={uploadDocument}
+              onOpenCitation={openCitation}
+              onOpenSource={openSource}
+            />
           </div>
         </div>
 
-        {showJump && (
-          <button
-            type="button"
-            onClick={jumpToLatest}
-            data-testid="chat-jump-latest"
-            className="absolute bottom-32 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-md hover:bg-secondary"
-          >
-            <Icon name="arrow_downward" style={{ fontSize: 14 }} /> Jump to latest
-          </button>
-        )}
+        <JumpToLatest show={scroll.showJump} onJump={scroll.jump} />
 
         {!empty && composerEl}
 

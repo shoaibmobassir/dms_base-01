@@ -25,8 +25,16 @@ export function Composer({
   playbook,
   onPlaybook,
   leading,
+  context,
+  placeholder,
+  variant = "page",
   hero = false,
 }: {
+  /** "pane": the narrow composer of a side panel or task pane (the workbench, the Word add-in). */
+  variant?: "page" | "pane";
+  /** Shown above the box's attachments: e.g. the workbench's open documents, each of which can be left out. */
+  context?: ReactNode;
+  placeholder?: string;
   /** The playbook chosen for the next message ("/" or a quick action). */
   playbook?: PlaybookChoice | null;
   onPlaybook?: (p: PlaybookChoice | null) => void;
@@ -47,8 +55,9 @@ export function Composer({
   /** A page dragged in from the document viewer. */
   onDropPage?: (page: PageDrag) => void;
   onOpenAttachment: (attachment: Attachment) => void;
-  onUpload: (file: File) => void;
-  onPickDocuments: () => void;
+  /** Without it (and without ``onPickDocuments``) the box has no add button. */
+  onUpload?: (file: File) => void;
+  onPickDocuments?: () => void;
   onSend: (text: string) => void;
   onStop: () => void;
 }) {
@@ -93,16 +102,18 @@ export function Composer({
     ref.current?.focus();
   };
 
+  // A chosen playbook can go on its own: the host words the request ("Follow the playbook …").
   const submit = () => {
-    if (!text.trim() || streaming || disabled) return;
+    if ((!text.trim() && !playbook) || streaming || disabled) return;
     onSend(text);
     setText("");
   };
 
-  const canSend = Boolean(text.trim()) && !disabled;
+  const canSend = Boolean(text.trim() || playbook) && !disabled;
+  const pane = variant === "pane";
   return (
-    <div className={cn(hero ? "w-full px-4" : "bg-background px-4 pb-3 pt-2 lg:px-8")}>
-      <div className="mx-auto max-w-3xl">
+    <div className={cn(pane ? "border-t border-border p-2" : hero ? "w-full px-4" : "bg-background px-4 pb-3 pt-2 lg:px-8")}>
+      <div className={cn(!pane && "mx-auto max-w-3xl")}>
         <div
           data-testid="composer"
           onDragOver={(e) => {
@@ -125,10 +136,12 @@ export function Composer({
               ref.current?.focus();
               return;
             }
-            for (const file of Array.from(e.dataTransfer.files)) onUpload(file);
+            if (onUpload) for (const file of Array.from(e.dataTransfer.files)) onUpload(file);
           }}
           className={cn(
-            "flex flex-col rounded-3xl border border-border bg-card shadow-md transition-all focus-within:border-wine/50 focus-within:ring-2 focus-within:ring-wine/10",
+            "flex flex-col border border-border bg-card transition-all",
+            pane ? "rounded-xl" : "rounded-3xl shadow-md",
+            "focus-within:border-wine/50 focus-within:ring-2 focus-within:ring-wine/10",
             dropping && "border-wine ring-2 ring-wine/30",
           )}
         >
@@ -153,8 +166,9 @@ export function Composer({
               ))}
             </ul>
           )}
+          {context && <div className={cn("flex flex-wrap gap-1", pane ? "px-2.5 pt-2" : "px-4 pt-3")}>{context}</div>}
           {playbook && (
-            <div className="flex px-4 pt-3">
+            <div className={cn("flex", pane ? "px-2.5 pt-2" : "px-4 pt-3")}>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-wine/40 bg-wine-soft py-1 pl-2.5 pr-1 text-xs text-wine" data-testid="composer-playbook">
                 <BookOpen className="h-3.5 w-3.5" />
                 <span className="max-w-[260px] truncate">Playbook: {playbook.title}{playbook.version ? ` (v${playbook.version})` : ""}</span>
@@ -165,7 +179,7 @@ export function Composer({
             </div>
           )}
           {(attachments.length > 0 || uploading) && (
-            <div className="flex flex-wrap gap-1.5 px-4 pt-3" data-testid="composer-attachments">
+            <div className={cn("flex flex-wrap gap-1.5", pane ? "px-2.5 pt-2" : "px-4 pt-3")} data-testid="composer-attachments">
               {attachments.map((a) => (
                 <span
                   key={attachmentKey(a)}
@@ -201,7 +215,7 @@ export function Composer({
           )}
           <textarea
             ref={ref}
-            rows={hero ? 2 : 1}
+            rows={hero || pane ? 2 : 1}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -227,14 +241,17 @@ export function Composer({
                 submit();
               }
             }}
-            placeholder={disabled ? "The assistant is not available: no language model is set up." : onPlaybook ? "Ask, draft or review… (type / for a playbook)" : "Ask, draft or review…"}
+            placeholder={disabled ? "The assistant is not available: no language model is set up." : placeholder ?? (onPlaybook ? "Ask, draft or review… (type / for a playbook)" : "Ask, draft or review…")}
             disabled={disabled}
             aria-label="Message"
             data-testid="chat-input"
-            className="max-h-[220px] w-full resize-none bg-transparent px-5 pb-1 pt-4 text-[15.5px] leading-relaxed text-ink placeholder:text-muted-foreground focus:outline-none"
+            className={cn(
+              "max-h-[220px] w-full resize-none bg-transparent leading-relaxed text-ink placeholder:text-muted-foreground focus:outline-none",
+              pane ? "px-3 pb-1 pt-2 text-[13px]" : "px-5 pb-1 pt-4 text-[15.5px]",
+            )}
           />
 
-          <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1 text-xs">
+          <div className={cn("flex items-center justify-between gap-2 pt-1 text-xs", pane ? "px-2 pb-2" : "px-3 pb-3")}>
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <input
                 ref={fileRef}
@@ -245,10 +262,10 @@ export function Composer({
                 onChange={(e) => {
                   const picked = Array.from(e.target.files ?? []);
                   e.target.value = "";
-                  for (const file of picked) onUpload(file);
+                  if (onUpload) for (const file of picked) onUpload(file);
                 }}
               />
-              <DropdownMenu>
+              {(onUpload || onPickDocuments) && <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
@@ -261,16 +278,16 @@ export function Composer({
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" side="top" className="w-56">
-                  <DropdownMenuItem disabled={uploading} onSelect={() => fileRef.current?.click()}>
+                  {onUpload && <DropdownMenuItem disabled={uploading} onSelect={() => fileRef.current?.click()}>
                     <Paperclip className="mr-2 h-3.5 w-3.5" />
                     {uploading ? "Filing document…" : "Upload files"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={onPickDocuments}>
+                  </DropdownMenuItem>}
+                  {onPickDocuments && <DropdownMenuItem onSelect={onPickDocuments}>
                     <Search className="mr-2 h-3.5 w-3.5" />
                     Choose firm documents
-                  </DropdownMenuItem>
+                  </DropdownMenuItem>}
                 </DropdownMenuContent>
-              </DropdownMenu>
+              </DropdownMenu>}
 
               {leading}
             </div>
@@ -301,13 +318,13 @@ export function Composer({
             )}
           </div>
         </div>
-        <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground" data-testid="chat-review-note">
+        {!pane && <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground" data-testid="chat-review-note">
           <ShieldCheck className="h-3 w-3 shrink-0" />
           <span>
             AI can make mistakes. Check the cited sources before relying on an answer.
             <span className="hidden sm:inline"> Shift+Enter adds a line.</span>
           </span>
-        </p>
+        </p>}
       </div>
     </div>
   );
