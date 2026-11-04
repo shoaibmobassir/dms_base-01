@@ -2,7 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { keys } from "@/lib/keys";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type WorkMode, createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, renameSession, streamMessage, updateSession } from "@/api/chat";
+import { createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, previewPlan, renameSession, streamMessage, updateSession } from "@/api/chat";
+import type { PlanChoices, PlanForum, PlanMode, TurnPlan } from "@/api/types";
+import { ForumChip, ModeChip } from "@/components/chat/PlanChips";
 import type { Attachment, ChatSession, Citation } from "@/api/types";
 import { CitationDocumentPanel, type PanelSource, sourceFromCitation } from "@/components/chat/CitationDocumentPanel";
 import { HistoryPane } from "@/components/chat/HistoryPane";
@@ -45,6 +47,12 @@ export function ChatPage() {
   const [loadedSession, setLoadedSession] = useState<ChatSession | null>(null);
   // Matter chosen before the first message creates the conversation.
   const [pendingMatter, setPendingMatter] = useState<MatterChoice | null>(null);
+  // Chips the lawyer changed since the last message (plan 38). They go with the next message, after which the
+  // server keeps them as the conversation's choices (``plan_choices``) until set back to Auto.
+  const [pendingPlan, setPendingPlan] = useState<PlanChoices>({});
+  // What the Assistant would do with the question being typed, so the chips show it before sending.
+  const [preview, setPreview] = useState<TurnPlan | null>(null);
+  const [typed, setTyped] = useState("");
   const [loadingThread, setLoadingThread] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [model, setModel] = useState<string | undefined>(undefined);
@@ -127,9 +135,10 @@ export function ChatPage() {
       return next;
     });
 
-  const send = async (text: string, files: Attachment[] = attachments) => {
+  const send = async (text: string, files: Attachment[] = attachments, choose: PlanChoices = {}) => {
     const content = text.trim();
     if (!content || streaming) return;
+    const plan = { ...pendingPlan, ...choose };
     const sentFiles = files;
     if (files === attachments) setAttachments([]);
     stickRef.current = true;
@@ -172,9 +181,12 @@ export function ChatPage() {
           onStart: (messageId) => patchLast((m) => ({ ...m, id: messageId })),
         },
         controller.signal,
-        { mode: workMode, files: sentFiles },
+        { files: sentFiles, plan },
       );
       patchLast((m) => (m.status === "streaming" ? { ...m, status: undefined } : m));
+      // The server saved the chips sent with this message: they are now the conversation's choices.
+      setPendingPlan({});
+      setPreview(null);
     } catch (err) {
       if (controller.signal.aborted) {
         patchLast((m) => ({ ...m, status: "stopped" }));
@@ -206,6 +218,36 @@ export function ChatPage() {
   // The history list can lag behind a conversation opened elsewhere (e.g. from a matter page).
   const active = sessionList.find((s) => s.id === sessionId) ?? (loadedSession?.id === sessionId ? loadedSession : undefined);
   const modelOptions = models.data?.models ?? [];
+
+  const savedChoices: PlanChoices = active?.plan_choices ?? {};
+  const choice = <K extends "mode" | "forum">(key: K) => {
+    const value = key in pendingPlan ? pendingPlan[key] : savedChoices[key];
+    return value && value !== "auto" ? value : null;
+  };
+  const chosenMode = choice("mode") as PlanMode | null;
+  const chosenForum = choice("forum") as PlanForum | null;
+  const scopeChoice = pendingPlan.scope ?? savedChoices.scope;
+  const lastPlan = ([...messages].reverse().find((m) => m.role === "assistant")?.events ?? [])
+    .find((e) => e.type === "turn_plan") as unknown as TurnPlan | undefined;
+  const shownPlan = preview ?? lastPlan ?? null;
+
+  useEffect(() => {
+    const text = typed.trim();
+    if (text.length < 8 || streaming) {
+      setPreview(null);
+      return;
+    }
+    let live = true;
+    const t = setTimeout(() => {
+      previewPlan(text, sessionId, pendingPlan, attachments)
+        .then((plan) => live && setPreview(plan))
+        .catch(() => live && setPreview(null));
+    }, 500);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [typed, sessionId, pendingPlan, attachments, streaming]);
 
   // Every document cited in this thread, with the citations that point at it.
   const threadDocs: { documentId: string; title: string; citations: Citation[] }[] = [];
@@ -266,7 +308,6 @@ export function ChatPage() {
     setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matterParam, linkedMatter.data]);
-  const [workMode, setWorkMode] = useState<WorkMode>("cite");
   const [source, setSource] = useState<PanelSource | null>(null);
   const [uploading, setUploading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -442,15 +483,23 @@ export function ChatPage() {
     navigate("/chat");
   };
 
-  const changeScope = async (choice: MatterChoice | null) => {
+  const changeScope = async (picked: MatterChoice | null | "auto") => {
+    if (picked === null || picked === "auto") {
+      // Every matter, or back to the Assistant's choice: sent with the next message, which also clears a matter.
+      setPendingMatter(null);
+      setPendingPlan((p) => ({ ...p, scope: { kind: picked === null ? "firm" : "auto" } }));
+      appToast(picked === null ? "Searching every matter you can access" : "The Assistant will work out where to search");
+      return;
+    }
+    setPendingPlan((p) => ({ ...p, scope: { kind: "matter", value: picked.matter_id } }));
     if (!sessionId) {
-      setPendingMatter(choice);
+      setPendingMatter(picked);
       return;
     }
     try {
-      await updateSession(sessionId, { matter_id: choice?.matter_id ?? "" });
+      await updateSession(sessionId, { matter_id: picked.matter_id });
       void refreshSessions();
-      appToast(choice ? `Searching only ${choice.title || choice.matter_number || choice.matter_code}` : "Searching every matter you can access");
+      appToast(`Searching only ${picked.title || picked.matter_number || picked.matter_code}`);
     } catch (err) {
       appToast(err instanceof Error ? err.message : "Could not change the matter");
     }
@@ -500,10 +549,24 @@ export function ChatPage() {
           leading={
             <>
               <MatterScopePicker
-                matterId={active?.matter_id}
+                matterId={scopeChoice && scopeChoice.kind !== "matter" ? null : active?.matter_id}
                 pending={sessionId ? null : pendingMatter}
-                onChange={(choice) => void changeScope(choice)}
+                allMatters={scopeChoice?.kind === "firm"}
+                plan={shownPlan}
+                onChange={(picked) => void changeScope(picked)}
                 disabled={streaming}
+              />
+              <ModeChip
+                chosen={chosenMode}
+                plan={shownPlan}
+                disabled={streaming}
+                onChange={(mode) => setPendingPlan((p) => ({ ...p, mode }))}
+              />
+              <ForumChip
+                chosen={chosenForum}
+                plan={shownPlan}
+                disabled={streaming}
+                onChange={(forum) => setPendingPlan((p) => ({ ...p, forum }))}
               />
               {modelOptions.length > 1 && !sessionId && (
                 <select
@@ -523,8 +586,7 @@ export function ChatPage() {
           }
           streaming={streaming}
           disabled={models.data ? !models.data.configured : false}
-          mode={workMode}
-          onMode={setWorkMode}
+          onDraftChange={setTyped}
           uploading={uploading}
           attachments={attachments}
           draft={draft}
@@ -760,6 +822,11 @@ export function ChatPage() {
                   onOpenSource={openSource}
                   onAnswer={(text, files) => void send(text, files)}
                   onUpload={uploadDocument}
+                  onChooseScope={(o) => {
+                    const asked = messages[i - 1];
+                    if (asked?.role === "user")
+                      void send(asked.content, [], { scope: o.kind === "firm" ? { kind: "firm" } : { kind: "matter", value: o.value } });
+                  }}
                   onRetry={m.prompt ? () => retry(m.prompt!, m.promptFiles ?? []) : undefined}
                 />
               ),

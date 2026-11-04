@@ -1,5 +1,5 @@
 import { ApiError, apiFetch, authHeaders } from './client'
-import type { Attachment, ChatEvent, ChatMessage, ChatModel, ChatSession, Citation, EditProposal } from './types'
+import type { Attachment, ChatEvent, ChatMessage, ChatModel, ChatSession, Citation, EditProposal, PlanChoices, TurnPlan } from './types'
 
 const enc = encodeURIComponent
 
@@ -21,6 +21,14 @@ export function listWorkspaceSessions(kind: 'matter' | 'project' | 'library', id
 }
 
 /** Pin or unpin a conversation, or limit it to a matter ("" clears the matter). */
+/** The plan the Assistant would use for a question (for the composer chips). Changes nothing. */
+export function previewPlan(content: string, sessionId?: string, plan?: PlanChoices, files?: Attachment[]) {
+  return apiFetch<TurnPlan>('/api/chat/plan', {
+    method: 'POST',
+    body: JSON.stringify({ content, session_id: sessionId, plan, files: files?.length ? files : undefined }),
+  })
+}
+
 export function updateSession(sessionId: string, patch: { pinned?: boolean; matter_id?: string }) {
   return apiFetch<ChatSession>(`/api/chat/sessions/${enc(sessionId)}`, {
     method: 'PATCH',
@@ -115,12 +123,13 @@ export async function streamMessage(
   content: string,
   handlers: StreamHandlers,
   signal: AbortSignal,
-  options?: { mode?: WorkMode; files?: Attachment[] },
+  options?: { mode?: WorkMode; files?: Attachment[]; plan?: PlanChoices },
 ): Promise<void> {
+  const plan = options?.plan && Object.keys(options.plan).length ? options.plan : undefined
   const res = await fetch(`/api/chat/sessions/${enc(sessionId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ content, mode: options?.mode, files: options?.files?.length ? options.files : undefined }),
+    body: JSON.stringify({ content, mode: options?.mode, plan, files: options?.files?.length ? options.files : undefined }),
     signal,
   })
   if (!res.ok || !res.body) {

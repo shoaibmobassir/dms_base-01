@@ -26,7 +26,9 @@ from app.chat.models import (
     ChatSession,
     ChatSessionCreate,
     ChatSessionPatch,
+    FileAttachment,
     MessageRole,
+    PlanChoices,
     SessionStatus,
 )
 from app.chat.store import (
@@ -39,9 +41,11 @@ from app.chat.store import (
     get_session,
     list_sessions,
     patch_session,
+    set_plan_choices,
     update_assistant_message,
 )
 from app.chat.title_generator import generate_chat_title
+from app.chat.turn_plan import TurnPlan, plan_turn, previous_plan, turn_note
 from app.api.acl import ACL_CLAUSE, doc_acl, doc_read
 from app.chat.tools.document_tools import (
     DocIndex,
@@ -179,6 +183,110 @@ def _search(conn, session: ChatSession, query: str) -> list[dict]:
         return scoped_passages(conn, query, [session.matter_id], session.member_id, limit=14, per_doc=3)
     hits, _ = retrieve(conn, query, session.member_id)
     return hits
+
+
+def _apply_choices(conn, session: ChatSession, sent: PlanChoices | None) -> ChatSession:
+    """Save the chips the lawyer changed with this message; they stay for the rest of the conversation."""
+    if not sent:
+        return session
+    choices = dict(session.plan_choices or {})
+    matter_id: str | None | bool = False
+    if sent.scope:
+        choices.pop("scope", None)
+        if sent.scope.kind == "matter" and sent.scope.value:
+            _require_matter(conn, sent.scope.value, session.member_id)
+            matter_id = sent.scope.value
+        else:
+            matter_id = None
+            if sent.scope.kind != "auto":
+                choices["scope"] = {"kind": sent.scope.kind, "value": sent.scope.value}
+    for key in ("mode", "forum"):
+        value = getattr(sent, key)
+        if value == "auto":
+            choices.pop(key, None)
+        elif value:
+            choices[key] = value
+    set_plan_choices(conn, session.id, choices, matter_id)
+    update: dict[str, Any] = {"plan_choices": choices}
+    if matter_id is not False:
+        update["matter_id"] = matter_id
+    return session.model_copy(update=update)
+
+
+def _plan(conn, session: ChatSession, req: ChatMessageCreate, history: list[ChatMessage]) -> TurnPlan | None:
+    """What this turn is about: scope, mode, forum (plan 38). None when planning is off or fails."""
+    if not settings.turn_plan_enabled:
+        return None
+    choices = dict(session.plan_choices or {})
+    if req.mode and not (req.plan and req.plan.mode):
+        choices["mode"] = req.mode.value  # older clients send the mode with every message: this turn only
+    earlier = history[:-1] if history and history[-1].role == MessageRole.user else history
+    try:
+        return plan_turn(
+            conn, req.content, member_id=session.member_id, conversation_matter=session.matter_id,
+            workspace=_workspace_scope(conn, session), attached_now=bool(req.files),
+            attached_before=any(m.files for m in earlier if m.role == MessageRole.user),
+            choices=choices, previous=previous_plan(earlier),
+        )
+    except Exception as exc:  # a failed plan must not stop the answer: fall back to the conversation's settings
+        logger.warning("[chat] turn plan failed: %s, request_id=%s", exc, current_request_id() or "-")
+        return None
+
+
+def _search_planned(conn, session: ChatSession, plan: TurnPlan | None, query: str) -> list[dict]:
+    """Passages for this turn, from where the plan says to look."""
+    if plan is None or plan.scope.kind == "workspace":
+        return _search(conn, session, query)
+    if plan.scope.kind == "attachments":
+        return []
+    if plan.scope.kind in ("matter", "client") and plan.scope.matter_ids:
+        from app.km.passages import scoped_passages
+
+        return scoped_passages(conn, query, plan.scope.matter_ids[:12], session.member_id, limit=14, per_doc=3)
+    hits, _ = retrieve(conn, query, session.member_id)
+    return hits
+
+
+def _planned_matter(conn, session: ChatSession, plan: TurnPlan | None) -> dict[str, str] | None:
+    if plan is None or plan.scope.kind == "workspace":
+        return _matter_scope(conn, session)
+    return plan.matter
+
+
+class PlanPreview(BaseModel):
+    content: str
+    session_id: str | None = None
+    files: list[FileAttachment] | None = None
+    plan: PlanChoices | None = None
+
+
+@router.post("/plan")
+def preview_plan(req: PlanPreview, member_id: str | None = Depends(resolve_member)) -> dict:
+    """The plan the Assistant would use for this question, for the composer chips. Changes nothing."""
+    with connect() as conn:
+        session = _owned_session(conn, req.session_id, member_id) if req.session_id else ChatSession(
+            id="", member_id=member_id)
+        history = get_messages(conn, req.session_id) if req.session_id else []
+        choices = dict(session.plan_choices or {})
+        matter_id = session.matter_id
+        if req.plan and req.plan.scope:
+            choices.pop("scope", None)
+            matter_id = req.plan.scope.value if req.plan.scope.kind == "matter" else None
+            if req.plan.scope.kind not in ("matter", "auto"):
+                choices["scope"] = {"kind": req.plan.scope.kind, "value": req.plan.scope.value}
+        for key in ("mode", "forum"):
+            value = getattr(req.plan, key) if req.plan else None
+            if value == "auto":
+                choices.pop(key, None)
+            elif value:
+                choices[key] = value
+        plan = plan_turn(
+            conn, req.content, member_id=member_id, conversation_matter=matter_id,
+            workspace=_workspace_scope(conn, session) if req.session_id else None, attached_now=bool(req.files),
+            attached_before=any(m.files for m in history if m.role == MessageRole.user),
+            choices=choices, previous=previous_plan(history), classifier=None,
+        )
+    return plan.to_event()
 
 
 @router.post("/sessions", response_model=ChatSession)
@@ -358,7 +466,7 @@ def send_message(
         window_seconds=60.0,
     )
     with connect() as conn:
-        session = _owned_session(conn, session_id, member_id)
+        session = _apply_choices(conn, _owned_session(conn, session_id, member_id), req.plan)
 
         audit.record("chat.prompt", member_id=member_id, object_type="chat_session", object_id=session_id,
                      matter_id=session.matter_id, detail={"prompt": req.content})
@@ -373,10 +481,11 @@ def send_message(
 
         # Load conversation history
         history = get_messages(conn, session_id)
+        plan = _plan(conn, session, req, history)
 
         # Retrieve relevant documents for the query
         try:
-            hits = _search(conn, session, req.content)
+            hits = [] if plan and plan.ask else _search_planned(conn, session, plan, req.content)
         except Exception as exc:
             logger.warning(
                 "[chat] retrieval failed: %s, request_id=%s",
@@ -387,9 +496,10 @@ def send_message(
 
         # Build document index from retrieval hits
         doc_index = _with_attachments(conn, build_doc_index_from_hits(hits), history, session.member_id)
-        matter = _matter_scope(conn, session)
+        matter = _planned_matter(conn, session, plan)
         workspace = _workspace_scope(conn, session)
-        page_note = _page_note(conn, req.files, session.member_id, history)
+        page_note = ((_page_note(conn, req.files, session.member_id, history) or "") + (turn_note(plan) if plan else "")
+                     or None)
 
         # Reserve assistant message ID
         assistant_msg = append_message(
@@ -418,8 +528,24 @@ def send_message(
         all_events: list[dict[str, Any]] = []
         all_citations: list[dict[str, Any]] = []
         completed = False
+        # First: what the Assistant decided this turn is about. The composer chips show it; it is saved with the
+        # answer so a reopened conversation shows what was used.
+        plan_events = [plan.to_event()] if plan else []
+        all_events.extend(plan_events)
+        if plan:
+            yield sse_event("turn_plan", {k: v for k, v in plan_events[0].items() if k != "type"})
 
         with connect() as stream_conn:
+            if plan and plan.ask:
+                # Several matters fit and none is clearly meant: ask rather than answer from the wrong one.
+                full_text = plan.ask["question"]
+                yield sse_event("text_delta", {"text": full_text})
+                yield sse_done()
+                update_assistant_message(stream_conn, assistant_msg.id, content=full_text, events=all_events)
+                audit.record("chat.answer", member_id=member_id, object_type="chat_session", object_id=session_id,
+                             matter_id=session.matter_id, detail={"completed": True, "asked_scope": True,
+                                                                  "chars": len(full_text)})
+                return
             try:
                 gen = run_chat_agent(
                     stream_conn,
@@ -428,7 +554,7 @@ def send_message(
                     doc_index,
                     model,
                     member_id=session.member_id,
-                    mode=req.mode.value if req.mode else None,
+                    mode=plan.mode.value if plan else (req.mode.value if req.mode else None),
                     hit_count=len(doc_index),
                     matter=matter,
                     workspace=workspace,
@@ -455,7 +581,7 @@ def send_message(
                 except StopIteration as e:
                     result = e.value or {}
                     full_text = result.get("full_text", full_text)
-                    all_events = result.get("events", all_events)
+                    all_events = plan_events + list(result.get("events", all_events[len(plan_events):]))
                     all_citations = result.get("citations", all_citations)
                     completed = True
 
@@ -519,19 +645,27 @@ def ask_sync(
     from app.chat.agent import run_chat_agent_sync
 
     with connect() as conn:
-        session = _owned_session(conn, session_id, member_id)
+        session = _apply_choices(conn, _owned_session(conn, session_id, member_id), req.plan)
 
         # Persist user message
         append_message(conn, session_id, role=MessageRole.user, content=req.content, files=req.files)
         history = get_messages(conn, session_id)
+        plan = _plan(conn, session, req, history)
+        if plan and plan.ask:
+            assistant_msg = append_message(conn, session_id, role=MessageRole.assistant, content=plan.ask["question"],
+                                           events=[plan.to_event()], model=session.model)
+            return {"message": assistant_msg.model_dump(), "events": [plan.to_event()], "citations": [],
+                    "timings": None}
 
         # Retrieve documents
         try:
-            hits = _search(conn, session, req.content)
+            hits = _search_planned(conn, session, plan, req.content)
         except Exception:
             hits = []
 
         doc_index = _with_attachments(conn, build_doc_index_from_hits(hits), history, session.member_id)
+        note = ((_page_note(conn, req.files, session.member_id, history) or "") + (turn_note(plan) if plan else "")
+                or None)
 
         # Run agent synchronously
         result = run_chat_agent_sync(
@@ -541,11 +675,13 @@ def ask_sync(
             doc_index,
             _resolve_model(session.model),
             member_id=session.member_id,
-            mode=req.mode.value if req.mode else None,
+            mode=plan.mode.value if plan else (req.mode.value if req.mode else None),
             hit_count=len(doc_index),
-            matter=_matter_scope(conn, session),
-            page_note=_page_note(conn, req.files, session.member_id, history),
+            matter=_planned_matter(conn, session, plan),
+            page_note=note,
         )
+        if plan:
+            result["events"] = [plan.to_event(), *(result.get("events") or [])]
 
         # Save assistant response
         assistant_msg = append_message(

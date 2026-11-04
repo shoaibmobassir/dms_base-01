@@ -50,6 +50,8 @@ class ChatSession(BaseModel):
     model: Optional[str] = None
     member_id: Optional[str] = None
     pinned: bool = False
+    # Choices the lawyer made on the composer chips; they stay until changed back to Auto (plan 38).
+    plan_choices: dict[str, Any] = Field(default_factory=dict)
     # Listing only: the matter's code and the opening question (for history rows and search).
     matter_code: Optional[str] = None
     first_question: Optional[str] = None
@@ -90,7 +92,8 @@ class FileAttachment(BaseModel):
 
 
 class WorkMode(str, Enum):
-    """How the next answer should be shaped. Chosen by the lawyer, not inferred."""
+    """How the next answer should be shaped. Worked out from the question (app/chat/turn_plan.py) unless the
+    lawyer chooses one."""
 
     reason = "reason"
     research = "research"
@@ -98,11 +101,26 @@ class WorkMode(str, Enum):
     cite = "cite"
 
 
+class PlanScopeChoice(BaseModel):
+    kind: str = Field(pattern="^(matter|client|firm|attachments|auto)$")
+    value: Optional[str] = None
+
+
+class PlanChoices(BaseModel):
+    """Chips the lawyer changed with this message. Each one given replaces the conversation's earlier choice;
+    "auto" hands that decision back to the Assistant. Omitted ones keep their earlier value."""
+    scope: Optional[PlanScopeChoice] = None
+    mode: Optional[str] = Field(default=None, pattern="^(cite|reason|research|review|auto)$")
+    forum: Optional[str] = Field(default=None, pattern="^(international|india|none|auto)$")
+
+
 class ChatMessageCreate(BaseModel):
     content: str
     role: MessageRole = MessageRole.user
     files: Optional[list[FileAttachment]] = None
+    # This turn only (older clients send it every turn). The composer chips use ``plan``, which stays.
     mode: Optional[WorkMode] = None
+    plan: Optional[PlanChoices] = None
 
 
 class ChatMessage(BaseModel):
@@ -126,6 +144,7 @@ class SSEEventType(str, Enum):
     text_delta = "text_delta"
     reasoning = "reasoning"
     citation_data = "citation_data"
+    turn_plan = "turn_plan"
     doc_read = "doc_read"
     doc_find = "doc_find"
     doc_created = "doc_created"

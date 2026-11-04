@@ -1,9 +1,10 @@
 import { useState } from "react";
-import type { AskInputItem, Attachment, ChatEvent, Citation, EditProposal } from "@/api/types";
+import type { AskInputItem, Attachment, ChatEvent, Citation, EditProposal, TurnPlan } from "@/api/types";
 import type { PanelSource } from "@/components/chat/CitationDocumentPanel";
 import { ReviewTableCard, type ReviewTableEvent } from "@/components/chat/ReviewTableCard";
 import { AskInputsCard, CommentsAddedCard, type CommentsAddedEvent, type EditGroup, EditProposalsCard, FileCard, StepTimeline } from "@/components/chat/MessageParts";
 import { Markdown } from "@/components/chat/Markdown";
+import { ScopeQuestion } from "@/components/chat/PlanChips";
 import { citationChipClass } from "@/components/common/citation";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight, Check, Copy, FileText, Link2, RotateCcw } from "lucide-react";
@@ -20,6 +21,7 @@ export function AssistantMessage({
   onOpenSource,
   onAnswer,
   onUpload,
+  onChooseScope,
 }: {
   message: UiMessage;
   sessionId?: string;
@@ -29,6 +31,8 @@ export function AssistantMessage({
   onOpenSource: (source: Omit<PanelSource, "nonce">) => void;
   onAnswer: (text: string, files: Attachment[]) => void;
   onUpload: (file: File) => Promise<Attachment | null>;
+  /** The lawyer picked one of the matters the Assistant asked about. */
+  onChooseScope?: (option: NonNullable<TurnPlan["ask"]>["options"][number]) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [showSources, setShowSources] = useState(false);
@@ -36,6 +40,7 @@ export function AssistantMessage({
   const citations = (m.citations ?? []) as Citation[];
   const events = (m.events ?? []) as ChatEvent[];
   const byRef = (n: number) => citations.find((c) => Number(c.ref) === n);
+  const scopeAsk = (events.find((e) => e.type === "turn_plan") as unknown as TurnPlan | undefined)?.ask ?? null;
   const askItems = events.filter((e) => e.type === "ask_inputs").flatMap((e) => (e.items ?? []) as AskInputItem[]);
   const editGroups = events.filter((e) => e.type === "edit_proposals") as unknown as EditGroup[];
   const commentGroups = events.filter((e) => e.type === "comments_added") as unknown as CommentsAddedEvent[];
@@ -120,6 +125,10 @@ export function AssistantMessage({
               Working on it…
             </p>
           ) : null}
+
+          {scopeAsk && onChooseScope && (
+            <ScopeQuestion ask={scopeAsk} answered={!isLast || streaming} onChoose={onChooseScope} />
+          )}
 
           {askItems.length > 0 && (
             <AskInputsCard items={askItems} answered={!isLast || streaming} onSubmit={onAnswer} onUpload={onUpload} />

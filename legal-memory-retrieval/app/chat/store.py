@@ -10,6 +10,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from psycopg.types.json import Jsonb
+
 from app.chat.models import (
     ChatMessage,
     ChatSession,
@@ -140,6 +142,16 @@ def patch_session(conn, session_id: str, patch: ChatSessionPatch) -> ChatSession
     )
     conn.commit()
     return get_session(conn, session_id)
+
+
+def set_plan_choices(conn, session_id: str, choices: dict[str, Any], matter_id: str | None | bool = False) -> None:
+    """Save the conversation's chip choices (and, when ``matter_id`` is not False, its matter)."""
+    if matter_id is False:
+        conn.execute("UPDATE chat_sessions SET plan_choices = %s WHERE id = %s", (Jsonb(choices), session_id))
+    else:
+        conn.execute("UPDATE chat_sessions SET plan_choices = %s, matter_id = %s WHERE id = %s",
+                     (Jsonb(choices), matter_id, session_id))
+    conn.commit()
 
 
 def delete_session(conn, session_id: str) -> bool:
@@ -277,6 +289,7 @@ def _row_to_session(row: dict) -> ChatSession:
         model=row.get("model"),
         member_id=row.get("member_id"),
         pinned=row.get("pinned_at") is not None,
+        plan_choices=row.get("plan_choices") or {},
         matter_code=row.get("matter_code"),
         first_question=row.get("first_question"),
         status=SessionStatus(row.get("status", "active")),

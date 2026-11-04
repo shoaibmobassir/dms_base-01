@@ -27,7 +27,7 @@ _SLUG = re.compile(r"^doc-\d+$")
 
 
 def _forum(conn: Any, matter: dict[str, str] | None, arguments: dict[str, Any]) -> Forum:
-    """The forum from the conversation's matter, unless the model names a legal system."""
+    """The forum from the conversation's matter, unless the model or the question names a legal system."""
     base = Forum()
     if matter and matter.get("matter_id") and conn is not None:
         rows = conn.execute("SELECT matter_id, jurisdiction, court FROM matters WHERE matter_id = %s",
@@ -35,7 +35,9 @@ def _forum(conn: Any, matter: dict[str, str] | None, arguments: dict[str, Any]) 
         if rows:
             r = rows[0]
             base = forum_from_matter(r if isinstance(r, dict) else dict(zip(("matter_id", "jurisdiction", "court"), r)))
-    system = str(arguments.get("legal_system") or "").strip().lower() or base.legal_system
+    system = (str(arguments.get("legal_system") or "").strip().lower()
+              or str((matter or {}).get("legal_system") or "").strip().lower()  # named in the question (turn plan)
+              or base.legal_system)
     return Forum(legal_system=system, court=base.court, matter_id=base.matter_id)
 
 

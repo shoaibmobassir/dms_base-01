@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Crosshair, Search } from "lucide-react";
+import { Check, ChevronDown, Crosshair, Search, Sparkles } from "lucide-react";
 import { useMatter, useMatters } from "@/api/resources";
+import type { TurnPlan } from "@/api/types";
+import { chipClass } from "@/components/chat/PlanChips";
 import { cn } from "@/lib/utils";
 
 export type MatterChoice = { matter_id: string; matter_code: string; matter_number?: string | null; title: string };
 
 /**
- * Chooses the matter a conversation searches in. "All matters" searches every
- * record the member may see; a matter limits search to that matter's documents.
+ * Chooses where a conversation searches. Auto (the default) lets the Assistant work it out from each question and
+ * shows what it chose; "All matters" searches every record the member may see; a matter limits search to its
+ * documents. A choice stays for the conversation until set back to Auto.
  */
 export function MatterScopePicker({
   matterId,
   pending,
+  allMatters = false,
+  plan,
   onChange,
   disabled,
 }: {
@@ -19,7 +24,11 @@ export function MatterScopePicker({
   matterId?: string | null;
   /** A choice made before the conversation exists. */
   pending?: MatterChoice | null;
-  onChange: (choice: MatterChoice | null) => void;
+  /** The lawyer chose to search every matter. */
+  allMatters?: boolean;
+  /** The Assistant's plan for the question being typed, or for the last answer. */
+  plan?: TurnPlan | null;
+  onChange: (choice: MatterChoice | null | "auto") => void;
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -52,6 +61,14 @@ export function MatterScopePicker({
       : { matter_id: matterId, matter_code: matterId, title: "" }
     : pending ?? null;
 
+  const planned = plan && plan.scope.source !== "lawyer" && plan.scope.source !== "conversation" && !plan.ask
+    ? {
+        label: plan.scope.kind === "firm" ? "All matters" : plan.scope.kind === "attachments" ? "Attached files"
+          : plan.scope.label,
+        assumed: plan.scope.confidence !== "high",
+      }
+    : null;
+
   // Opens upward when there is room above (the composer is usually low on the page), downward when it is not.
   const [down, setDown] = useState(false);
   const toggle = () => {
@@ -59,7 +76,7 @@ export function MatterScopePicker({
     setOpen((v) => !v);
   };
 
-  const choose = (choice: MatterChoice | null) => {
+  const choose = (choice: MatterChoice | null | "auto") => {
     setOpen(false);
     setQuery("");
     onChange(choice);
@@ -74,14 +91,15 @@ export function MatterScopePicker({
         aria-expanded={open}
         aria-haspopup="listbox"
         data-testid="chat-scope"
-        title={current ? `Searching only ${current.title || current.matter_code}` : "Searching every matter you can access"}
-        className={cn(
-          "inline-flex h-9 max-w-[260px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-50",
-          current ? "border-wine/40 bg-wine-soft text-wine" : "border-border bg-card text-foreground hover:bg-secondary",
-        )}
+        data-state-kind={current || allMatters ? "chosen" : planned ? (planned.assumed ? "assumed" : "auto") : "auto"}
+        title={current ? `Searching only ${current.title || current.matter_code}` : allMatters ? "Searching every matter you can access"
+          : plan ? `Auto: ${plan.scope.why}` : "Auto: the Assistant works out where to search from your question"}
+        className={chipClass(current || allMatters ? "chosen" : planned?.assumed ? "assumed" : "auto")}
       >
-        <Crosshair className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">{current ? (current.matter_number || current.matter_code) : "All matters"}</span>
+        {current || allMatters ? <Crosshair className="h-3.5 w-3.5 shrink-0" /> : <Sparkles className="h-3.5 w-3.5 shrink-0" />}
+        <span className="truncate">
+          {current ? (current.matter_number || current.matter_code) : allMatters ? "All matters" : planned ? `Auto · ${planned.label}` : "Auto"}
+        </span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
       </button>
 
@@ -108,11 +126,28 @@ export function MatterScopePicker({
               <button
                 type="button"
                 role="option"
-                aria-selected={!current}
-                onClick={() => choose(null)}
+                aria-selected={!current && !allMatters}
+                onClick={() => choose("auto")}
+                data-testid="chat-scope-auto"
                 className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-secondary"
               >
-                <Check className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", current ? "invisible" : "text-wine")} />
+                <Check className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", current || allMatters ? "invisible" : "text-wine")} />
+                <span>
+                  <span className="block text-[13px] font-medium">Auto</span>
+                  <span className="block text-[12px] text-muted-foreground">Worked out from each question: a matter, a client, or everything</span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                role="option"
+                aria-selected={allMatters && !current}
+                onClick={() => choose(null)}
+                data-testid="chat-scope-all"
+                className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-secondary"
+              >
+                <Check className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", allMatters && !current ? "text-wine" : "invisible")} />
                 <span>
                   <span className="block text-[13px] font-medium">All matters</span>
                   <span className="block text-[12px] text-muted-foreground">Everything you have access to</span>

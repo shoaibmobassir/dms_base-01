@@ -175,6 +175,11 @@ class Settings(BaseSettings):
     grounding_consensus_models: str = ""
     # Units per verifier call; larger answers are split into parallel calls (0 = one call).
     grounding_verify_batch: int = 6
+    # Plan 38 phase 2: the Assistant works out scope, mode and forum before answering (app/chat/turn_plan.py).
+    turn_plan_enabled: bool = True
+    # A small model settles mode and deliverable only when the wording leaves them open ("" = off).
+    turn_plan_model: str = ""
+    turn_plan_model_timeout: float = 1.5
     embedding_provider: str = "minilm"
     redis_url: str = "redis://localhost:6380"
     cache_ttl_seconds: int = 300

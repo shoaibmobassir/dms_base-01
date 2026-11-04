@@ -19,10 +19,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Icon } from "@/components/common/primitives";
+import { planStepLabel } from "@/components/chat/PlanChips";
 import { ApiError, authHeaders } from "@/api/client";
 import { decideAllEdits, decideEdit, exportEdits } from "@/api/chat";
 import { addComment } from "@/api/editor";
-import type { AskInputItem, Attachment, ChatEvent, EditProposal } from "@/api/types";
+import type { AskInputItem, Attachment, ChatEvent, EditProposal, TurnPlan } from "@/api/types";
 import { suggestInWordEditor, useWordEditorOpen } from "@/lib/wordEditorBridge";
 import { cn } from "@/lib/utils";
 
@@ -109,7 +110,9 @@ export function buildSteps(events: ChatEvent[]): Step[] {
   const byCall = new Map<string, Step>();
   for (const ev of events) {
     const callId = typeof ev.call_id === "string" ? ev.call_id : null;
-    if (ev.type === "reasoning") {
+    if (ev.type === "turn_plan") {
+      steps.push({ key: `p${steps.length}`, label: planStepLabel(ev as unknown as Partial<TurnPlan>), state: "info" });
+    } else if (ev.type === "reasoning") {
       steps.push({ key: `r${steps.length}`, label: String(ev.text ?? "Thinking"), state: "info" });
     } else if (ev.type === "tool_started" && callId) {
       const step: Step = { key: callId, label: String(ev.label ?? "Working"), state: "running" };

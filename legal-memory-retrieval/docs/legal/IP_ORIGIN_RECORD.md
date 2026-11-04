@@ -590,3 +590,23 @@ Prior Precentis basis: hash-chained audit (plan 08), manifest signer, records ex
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 2 — the Assistant works out scope, mode and forum (turn plan)
+Date: 2026-11-04
+Mike observation (product level only): in Mike the chat's scope comes from where the user is, so nothing has to be set
+before asking. Observed from the plan-38 dossier's product sections only; no Mike code, prompt, schema, route or test
+was used. Mike has no equivalent of a per-turn plan with confidence, asking instead of guessing, forum selection, or
+ethical-wall-aware matter resolution.
+Requirement (technology-independent): a lawyer asks without setting anything first; the system works out which matter
+or client, what kind of answer, and which legal system, shows what it chose and why, lets the lawyer change any of it
+and keeps that change, asks when several matters fit, and never reveals a matter the lawyer cannot see.
+Our design decisions: `app/chat/turn_plan.py` (`plan_turn`, staged: lawyer's choices → codes/numbers/dockets →
+attachments → named clients → case names and case families → resolver → earlier turn; confidence policy; `ask`);
+`turn_plan` SSE event saved with the answer; `chat_sessions.plan_choices` (migration 20261104c);
+`ChatMessageCreate.plan`; `POST /api/chat/plan` preview; composer chips `PlanChips.tsx` and the Auto option in
+`MatterScopePicker.tsx`; `evals/turn_plan_eval.py` with its own dataset builder.
+Prior Precentis basis: Ask-the-Firm scope resolution (`app/km/scope.py`, `app/km/resolver.py`, `app/km/docket.py`),
+`app/km/intent.py`, `app/research/legal_systems.forum_from_matter`, the conversation matter pin (plan 23).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

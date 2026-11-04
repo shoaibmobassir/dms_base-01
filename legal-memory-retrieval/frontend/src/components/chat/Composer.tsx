@@ -1,25 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { WorkMode } from "@/api/chat";
 import type { Attachment } from "@/api/types";
 import { Icon } from "@/components/common/primitives";
 import { cn } from "@/lib/utils";
 import { attachmentKey, attachmentLabel, hasPageDrag, readPageDrag, type PageDrag } from "@/lib/pageDrag";
-import { Check, FileText, Paperclip, Plus, Search, ShieldCheck, Sparkles, X } from "lucide-react";
+import { FileText, Paperclip, Plus, Search, ShieldCheck, Sparkles, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-
-// What each work mode changes about the answer (see app/chat/system_prompt.py).
-export const MODES: { id: WorkMode; label: string; description: string }[] = [
-  { id: "cite", label: "Cite", description: "Every statement quotes the passage it relies on." },
-  { id: "reason", label: "Reason", description: "Explains which records it will use before answering." },
-  { id: "research", label: "Research memo", description: "Legal position, authorities and analysis under headings." },
-  { id: "review", label: "Risk review", description: "Table of issues in the documents, with suggested changes." },
-];
 
 export function Composer({
   streaming,
   disabled,
-  mode,
-  onMode,
   uploading,
   attachments,
   draft,
@@ -30,17 +19,18 @@ export function Composer({
   onPickDocuments,
   onSend,
   onStop,
+  onDraftChange,
   leading,
   hero = false,
 }: {
-  /** Chips beside the mode (the matter the conversation works in, the model). */
+  /** Chips beside the add button: what the Assistant will use (scope, mode, forum) and the model. */
   leading?: ReactNode;
+  /** The text being typed, for a preview of the plan. */
+  onDraftChange?: (text: string) => void;
   /** The empty conversation: the composer sits in the middle of the page, without a rule above it. */
   hero?: boolean;
   streaming: boolean;
   disabled: boolean;
-  mode: WorkMode;
-  onMode: (mode: WorkMode) => void;
   uploading: boolean;
   attachments: Attachment[];
   /** Text placed in the box by a starter card; `nonce` changes on every pick. */
@@ -59,7 +49,10 @@ export function Composer({
   const [dropping, setDropping] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const current = MODES.find((m) => m.id === mode) ?? MODES[0];
+
+  useEffect(() => {
+    onDraftChange?.(text);
+  }, [text, onDraftChange]);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -211,35 +204,6 @@ export function Composer({
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    data-testid="chat-mode"
-                    title="How the answer is written"
-                    className="flex h-9 min-w-0 items-center gap-1 rounded-full border border-border px-3 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                  >
-                    <span className="truncate text-xs font-medium text-foreground">{current.label}</span>
-                    <Icon name="expand_more" style={{ fontSize: 16 }} />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" side="top" className="w-72">
-                  {MODES.map((m) => (
-                    <DropdownMenuItem
-                      key={m.id}
-                      onSelect={() => onMode(m.id)}
-                      data-testid={`chat-mode-${m.id}`}
-                      className="flex items-start gap-2 py-2"
-                    >
-                      <Check className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", m.id === mode ? "text-wine" : "invisible")} />
-                      <span>
-                        <span className="block text-[13px] font-semibold text-foreground">{m.label}</span>
-                        <span className="block text-xs text-muted-foreground">{m.description}</span>
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
               {leading}
             </div>
 

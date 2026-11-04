@@ -375,12 +375,46 @@ export type ChatSession = {
   model: string | null
   member_id: string | null
   pinned?: boolean
+  /** Choices the lawyer made on the composer chips; they stay until set back to Auto (plan 38). */
+  plan_choices?: PlanChoices
   /** Listing only. */
   matter_code?: string | null
   first_question?: string | null
   status: string
   created_at: string
   updated_at: string
+}
+
+export type PlanConfidence = 'high' | 'medium' | 'low'
+export type PlanMode = 'cite' | 'reason' | 'research' | 'review'
+export type PlanForum = 'international' | 'india' | 'none'
+export type PlanScopeKind = 'matter' | 'client' | 'firm' | 'attachments'
+
+/** What the Assistant decided a turn is about (app/chat/turn_plan.py): the first event of every answer. */
+export type TurnPlan = {
+  scope: {
+    kind: PlanScopeKind | 'workspace'
+    matter_ids: string[]
+    label: string
+    confidence: PlanConfidence
+    why: string
+    source: string
+    matters: { matter_id: string; matter_code?: string | null; matter_number?: string | null; title?: string | null; client_name?: string | null }[]
+    client?: string | null
+    note?: string | null
+  }
+  mode: { value: PlanMode; confidence: PlanConfidence; why: string; source: string }
+  forum: { legal_system: string | null; court: string | null; label: string; confidence: PlanConfidence; why: string; source: string }
+  deliverable: { value: 'answer' | 'memo' | 'table' | 'edits' | 'document'; confidence: PlanConfidence; why: string; source: string }
+  sources: { firm: boolean; authorities: boolean; attachments: boolean; web: 'off' | 'suggest' | 'on' }
+  ask: { question: string; options: { kind: 'matter' | 'firm'; value: string; label: string; detail: string }[] } | null
+}
+
+/** Chips the lawyer set. "auto" (sent once) hands the decision back to the Assistant. */
+export type PlanChoices = {
+  scope?: { kind: PlanScopeKind | 'auto'; value?: string | null }
+  mode?: PlanMode | 'auto'
+  forum?: PlanForum | 'auto'
 }
 
 /** One verified quote: exact text and its character offsets in the source document. */
