@@ -130,7 +130,9 @@ def test_pages_are_read_only_from_hits_saved_and_fenced(web):
     again, _ = _call("read_web_page", {"hit_id": "w1"}, nonce, index, store)
     assert again["doc_id"] == "doc-2"  # read again: same snapshot, not fetched again
     with connect() as conn:
-        assert conn.execute("SELECT count(*) AS n FROM web_snapshots WHERE final_url LIKE '%%cercind%%'").fetchone()["n"] == 1
+        assert conn.execute("SELECT count(*) AS n FROM web_snapshots WHERE final_url LIKE '%%cercind%%' "
+                            "AND snapshot_id = %s", (index["doc-1"].document_id,)).fetchone()["n"] == 1
+        assert index["doc-2"].document_id == index["doc-1"].document_id
 
 
 def test_after_reading_a_page_nothing_is_changed_in_that_turn(web):

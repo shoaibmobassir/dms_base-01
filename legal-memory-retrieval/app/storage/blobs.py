@@ -39,9 +39,19 @@ def store_file(filename: str, data: bytes, content_type: str | None = None) -> S
     uri, _ = put_blob(get_object_store(), tenant_id=current_tenant(), content_sha256=sha, filename=filename,
                       fileobj=io.BytesIO(data), content_type=mime)
     with connect() as conn:
-        conn.execute("""INSERT INTO blobs (content_sha256, storage_uri, byte_size, mime_type)
-                        VALUES (%s, %s, %s, %s) ON CONFLICT (firm_id, content_sha256) DO NOTHING""",
-                     (sha, uri, len(data), mime))
+        row = conn.execute("""INSERT INTO blobs (content_sha256, storage_uri, byte_size, mime_type)
+                              VALUES (%s, %s, %s, %s) ON CONFLICT (firm_id, content_sha256) DO NOTHING
+                              RETURNING storage_uri""", (sha, uri, len(data), mime)).fetchone()
+        if row is None:
+            # The same bytes were stored before: everything that holds them should name one address, the one the
+            # blob row records, so cleanup sees every use. If that file has gone, the row takes the new address.
+            known = conn.execute("SELECT storage_uri FROM blobs WHERE content_sha256 = %s", (sha,)).fetchone()
+            if known and known["storage_uri"] != uri:
+                try:
+                    get_object_store().get(known["storage_uri"])
+                    uri = known["storage_uri"]
+                except FileNotFoundError:
+                    conn.execute("UPDATE blobs SET storage_uri = %s WHERE content_sha256 = %s", (uri, sha))
         conn.commit()
     return StoredFile(storage_uri=uri, sha256=sha, size=len(data))
 
