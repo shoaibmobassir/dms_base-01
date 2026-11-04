@@ -15,7 +15,7 @@ from app.config import Settings
 # Feature flag -> the service names (URL prefix /api/<name>) it owns outright.
 FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "ask": ("answers",),
-    "assistant": ("chat", "drafting", "workflows", "playbooks"),
+    "assistant": ("chat", "drafting", "workflows", "playbooks", "web"),
     "ai_review": ("reviews", "tabular"),
     "research": ("caselaw",),
     "projects": ("projects",),
@@ -93,6 +93,7 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
         auth_router,
         caselaw_router,
         chat_router,
+        web_router,
         clients,
         documents_router,
         drafting_router,
@@ -164,6 +165,7 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
         ("admin", admin.router),
         ("editor", editor_router),
         ("chat", chat_router.router),
+        ("web", web_router.router),
         ("sources", sources.router),
         ("activity", activity.router),
     ):

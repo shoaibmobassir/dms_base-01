@@ -37,6 +37,8 @@ EVENT_TYPES: dict[str, str] = {
     "authority_read": "An authority was read.",
     "authority_status": "Whether an authority is still in force or good law.",
     "citation_check": "Citations in a text were checked.",
+    "web_search": "A web search was sent (the guarded query) and what it found.",
+    "web_read": "A web page was read and saved as a snapshot.",
     "review_table": "A review table over several documents.",
     "edit_proposals": "Suggested changes to a document, to accept or reject.",
     "comments_added": "Comments added to a document.",

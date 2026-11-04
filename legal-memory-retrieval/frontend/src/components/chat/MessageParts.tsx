@@ -101,6 +101,12 @@ function legacyLabel(ev: ChatEvent): string {
       return `Searched firm records for “${String(ev.query ?? "")}”`;
     case "edit_proposals":
       return `Suggested edits to ${name || "a document"}`;
+    case "web_search": {
+      const n = Array.isArray(ev.results) ? ev.results.length : 0;
+      return `Searched the web for “${String(ev.query ?? "")}” (${n} result${n === 1 ? "" : "s"})`;
+    }
+    case "web_read":
+      return `Read ${String(ev.title ?? "a web page")} (${String(ev.publisher ?? "web")}${ev.official ? ", official" : ""})`;
     default:
       return ev.type.replace(/_/g, " ");
   }

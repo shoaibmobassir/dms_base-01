@@ -185,6 +185,14 @@ class Settings(BaseSettings):
     # A .pptx whose theme, fonts and master the Assistant's slide decks use (else a .pptx in the firm's template
     # library titled "...template...", else the standard layout).
     presentation_template_path: str = ""
+    # Web research (plan 38, phase 4): the provider and its secret are the deployment's, not the firm settings'.
+    web_provider: str = "firecrawl"          # firecrawl | fake (local development and tests)
+    firecrawl_api_key: str = ""
+    firecrawl_base_url: str = "https://api.firecrawl.dev"   # or the firm's own Firecrawl service
+    web_search_timeout: float = 8.0
+    web_fetch_timeout: float = 15.0
+    web_searches_per_turn: int = 3
+    web_reads_per_turn: int = 5
     embedding_provider: str = "minilm"
     redis_url: str = "redis://localhost:6380"
     cache_ttl_seconds: int = 300

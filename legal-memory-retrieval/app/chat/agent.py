@@ -103,6 +103,8 @@ _DB_TOOLS = frozenset({
     "propose_edits",
     "create_presentation",  # reads the firm's template and name
     "draft_from_template",
+    "search_web",
+    "read_web_page",
 }) | frozenset(RESEARCH_TOOLS)
 _KNOWN_TOOLS = _DB_TOOLS | frozenset({
     "generate_docx",
@@ -158,6 +160,11 @@ def dispatch_tool_call(
     ``matter`` ({matter_id, matter_code}) is the conversation's matter: search
     tools then look only inside it, whatever scope the model asks for.
     """
+    from app.chat.tools.web_tools import blocked_after_web
+
+    refused = blocked_after_web(name, nonce)
+    if refused:
+        return {"error": refused}, []
     events: list[dict[str, Any]] = []
     if matter and name == "ask_firm":
         arguments = {**arguments, "scope": matter["matter_code"]}
@@ -223,6 +230,16 @@ def dispatch_tool_call(
         if "event" in result:
             events.append(result.pop("event"))
         return result, events
+
+    elif name == "search_web":
+        from app.chat.tools.web_tools import search_web
+
+        return search_web(arguments, conn, member_id, matter, nonce)
+
+    elif name == "read_web_page":
+        from app.chat.tools.web_tools import read_web_page
+
+        return read_web_page(arguments, doc_index, doc_store, conn, member_id, matter, nonce)
 
     elif name == "draft_from_template":
         from app.chat.tools.template_tools import draft_from_template
@@ -573,6 +590,10 @@ def tool_step_label(name: str, arguments: dict[str, Any], doc_index: DocIndex) -
         return f"Drafting {arguments.get('title') or 'a Word document'}"
     if name == "generate_excel":
         return f"Building {arguments.get('title') or 'a spreadsheet'}"
+    if name == "search_web":
+        return f"Searching the web for “{arguments.get('query') or ''}”"
+    if name == "read_web_page":
+        return f"Reading web page {arguments.get('hit_id') or ''}".strip()
     if name == "draft_from_template":
         return f"Drafting “{arguments.get('title') or 'a new document'}” from {arguments.get('template') or 'a template'}"
     if name == "create_presentation":
@@ -1131,11 +1152,14 @@ def run_chat_agent(
     workspace: dict[str, str] | None = None,
     page_note: str | None = None,
     resume: dict[str, Any] | None = None,
+    web: dict[str, Any] | None = None,
 ) -> Generator[str, None, dict[str, Any]]:
     """
     Execute the multi-round tool-use agent loop.
     Yields SSE event strings. Returns the final result dict
     with {full_text, events, citations}.
+
+    ``web`` ({"scope_ids": [...]}) gives this turn the web tools (the turn plan turned web research on).
 
     ``resume`` continues a turn that paused for the lawyer's answers (``resume_messages``): the saved messages,
     documents read and records are used as they were, so nothing is read twice. ``events`` then holds only what
@@ -1165,6 +1189,13 @@ def run_chat_agent(
     all_events.append(opening)
     yield sse_event("reasoning", {"text": opening["text"], "mode": opening["mode"]})
     tools = ALL_TOOLS if workspace else [t for t in ALL_TOOLS if t["function"]["name"] != "search_workspace"]
+    if resume and not web:
+        web = (resume.get("turn") or {}).get("web")
+    if web:
+        from app.chat.tools.web_tools import READ_WEB_PAGE, SEARCH_WEB, turn_state
+
+        tools = [*tools, SEARCH_WEB, READ_WEB_PAGE]
+        turn_state(nonce).scope_ids = list(web.get("scope_ids") or [])
     request_id = current_request_id() or "-"
 
     full_text = str((resume or {}).get("full_text") or "")
@@ -1315,7 +1346,7 @@ def run_chat_agent(
                 state = pause_state(
                     messages, [str(c[0].get("id") or c[3]) for c in calls[i + 1:]],
                     str(tc.get("id") or call_id), nonce, doc_index, doc_store, records, full_text,
-                    result.get("items") or [], {"mode": mode, "matter": matter, "workspace": workspace},
+                    result.get("items") or [], {"mode": mode, "matter": matter, "workspace": workspace, "web": web},
                 )
                 yield sse_done()
                 return {
@@ -1506,6 +1537,7 @@ def run_chat_agent_sync(
     workspace: dict[str, str] | None = None,
     page_note: str | None = None,
     resume: dict[str, Any] | None = None,
+    web: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Run the agent loop synchronously, collecting all SSE events.
@@ -1525,6 +1557,7 @@ def run_chat_agent_sync(
         matter=matter, workspace=workspace,
         page_note=page_note,
         resume=resume,
+        web=web,
     )
 
     result = {"full_text": "", "events": [], "citations": []}

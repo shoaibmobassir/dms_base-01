@@ -663,3 +663,20 @@ export (plan 16/22), resumable questions (plan 38 phase 3.1).
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 4 — web research as a governed source (search_web, read_web_page)
+Date: 2026-11-04
+Mike observation (product level only): Mike cannot search the web; its research is one case-law service. No Mike
+equivalent; recorded per doc 10 §1.
+Requirement (technology-independent): the assistant may look at the public web for current outside facts, without
+any confidential name leaving the firm, with every web fact cited to a saved copy of the page and checked, web pages
+treated as untrusted input, and the firm in control.
+Our design decisions: `app/research/web/` (provider interface, Firecrawl over REST, fake, guard, policy, snapshots),
+`app/chat/tools/web_tools.py`, `web_snapshots` / `web_queries` / `matters.no_external_research` (migration
+20261104e), `/api/web/snapshots/{id}`, turn-plan web decision, citation panel snapshot view.
+Prior Precentis basis: turn plan (phase 2), DocIndex and quote checking, spotlight fence, content-addressed blobs,
+firm settings registry, row-level firm isolation.
+Mike source used as coding basis: NO
+New dependencies introduced: none (httpx already used). Firecrawl is an external service: hosted terms or a firm's own
+unmodified deployment (AGPL-3.0 server, not linked or vendored) — counsel to review the hosted terms before release.
+IP notes: Not legal advice.

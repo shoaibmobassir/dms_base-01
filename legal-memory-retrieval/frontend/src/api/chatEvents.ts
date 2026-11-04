@@ -55,6 +55,10 @@ export const CHAT_EVENT_TYPES = [
   'authority_status',
   /** Citations in a text were checked. */
   'citation_check',
+  /** A web search was sent (the guarded query) and what it found. */
+  'web_search',
+  /** A web page was read and saved as a snapshot. */
+  'web_read',
   /** A review table over several documents. */
   'review_table',
   /** Suggested changes to a document, to accept or reject. */

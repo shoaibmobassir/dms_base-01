@@ -154,7 +154,8 @@ export function planStepLabel(plan: Partial<TurnPlan>): string {
     : scope.kind === "attachments" ? "the attached files" : scope.label;
   const mode = MODES.find((m) => m.id === plan.mode?.value)?.label;
   const forum = plan.forum?.legal_system ? plan.forum.label : "";
-  return [where && `Working in ${where}`, mode, forum].filter(Boolean).join(" · ") || "Planned the answer";
+  const webNote = plan.sources?.web === "on" ? "web search on" : plan.sources?.web === "suggest" ? "web search offered" : "";
+  return [where && `Working in ${where}`, mode, forum, webNote].filter(Boolean).join(" · ") || "Planned the answer";
 }
 
 /** Several matters fit the question: the lawyer picks one, and the question is answered from it. */

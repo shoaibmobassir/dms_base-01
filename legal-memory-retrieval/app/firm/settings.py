@@ -79,6 +79,21 @@ REGISTRY: tuple[Setting, ...] = (
     _s("documents.ocr_languages", "text", "eng+hin", "Languages to read in scanned documents",
        "Language codes joined with +, for example eng+hin.", "Documents", max_length=60),
     _s("documents.require_version_comment", "bool", True, "A note is required with every new version", "", "Documents"),
+    # ── Web research (plan 38, phase 4) ──────────────────────────────────
+    _s("web.mode", "choice", "off", "Web research for the Assistant",
+       "Off: the Assistant never searches the web. Suggest: it offers to when a question needs current outside facts. "
+       "Auto: it searches when needed. Only a guarded search query and public addresses ever leave the firm.",
+       "Web research", choices=(("off", "Off"), ("suggest", "Suggest only"), ("auto", "Auto"))),
+    _s("web.daily_budget", "int", 200, "Web searches per day for the whole firm", "", "Web research",
+       minimum=0, maximum=100000),
+    _s("web.official_domains", "text", "", "More official sources to prefer",
+       "Web addresses joined with commas, for example sebi.gov.in, legislation.gov.uk. Courts, regulators and "
+       "legislation sites for each legal system are preferred already.", "Web research", max_length=1000),
+    _s("web.blocked_domains", "text", "", "Sites never to read", "Web addresses joined with commas.", "Web research",
+       max_length=1000),
+    _s("web.public_names", "text", "", "Names that may be searched",
+       "The Assistant never sends a client's, party's or person's name in a web search. Names listed here (for example "
+       "a state or regulator that is also a client) may be.", "Web research", max_length=1000),
     # ── Check-out ────────────────────────────────────────────────────────
     _s("checkout.default_days", "int", 7, "Days a document stays checked out before a reminder", "", "Check-out", minimum=1, maximum=90),
     _s("checkout.reminder_every_days", "int", 3, "Days between reminders after that", "", "Check-out", minimum=1, maximum=30),

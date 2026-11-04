@@ -250,6 +250,13 @@ def _search_planned(conn, session: ChatSession, plan: TurnPlan | None, query: st
     return hits
 
 
+def _web_for(plan: TurnPlan | None) -> dict[str, Any] | None:
+    """The web tools for this turn, when the plan turned web research on."""
+    if plan is None or plan.sources.get("web") != "on":
+        return None
+    return {"scope_ids": list(plan.scope.matter_ids)}
+
+
 def _planned_matter(conn, session: ChatSession, plan: TurnPlan | None) -> dict[str, str] | None:
     if plan is None or plan.scope.kind == "workspace":
         return _matter_scope(conn, session)
@@ -563,6 +570,7 @@ def send_message(
                     matter=matter,
                     workspace=workspace,
                     page_note=page_note,
+                    web=_web_for(plan),
                 )
                 try:
                     while True:
@@ -830,6 +838,7 @@ def ask_sync(
             hit_count=len(doc_index),
             matter=_planned_matter(conn, session, plan),
             page_note=note,
+            web=_web_for(plan),
         )
         if plan:
             result["events"] = [plan.to_event(), *(result.get("events") or [])]

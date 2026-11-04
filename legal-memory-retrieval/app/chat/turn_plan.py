@@ -188,6 +188,33 @@ _FORUM_RULES: tuple[tuple[str, str | None, re.Pattern[str]], ...] = (
                                 r"customary international)\b")),
 )
 _SYSTEM_LABEL = {"international": "International", "india": "India"}
+# The lawyer asks for the web; the question needs current outside facts.
+_WEB_ASKED = _rx(r"\b(search (the )?(web|internet)|(on|from) the (web|internet)|online|google|look (it |this )?up "
+                 r"online|news (reports?|coverage)|web search)\b")
+_CURRENT = _rx(r"\b(latest|current(ly)?|recent(ly)?|today|this (week|month|year)|new (rules?|regulations?|circular|"
+               r"notification|amendment)|amended|amendment|notification|circular|press release|in force now|"
+               r"still in force|any changes?)\b")
+
+
+def plan_web(conn, question: str, scope_ids: list[str]) -> tuple[str, str]:
+    """off | suggest | on for this turn, with why."""
+    from app.research.web import policy
+
+    try:
+        mode = policy.mode(conn)
+        opted = policy.opted_out(conn, scope_ids)
+    except Exception:  # a settings problem leaves the web off, never fails the turn
+        return "off", "Web research is not available."
+    if mode == "off":
+        return "off", "Web research is off for this firm."
+    if opted:
+        return "off", "A matter in play is marked 'no external research'."
+    if _WEB_ASKED.search(question or ""):
+        return "on", "You asked to search the web."
+    if _CURRENT.search(question or ""):
+        return ("on", "The question needs current outside facts.") if mode == "auto" else (
+            "suggest", "Current outside facts may help: the Assistant will offer to search the web.")
+    return "off", "The firm's records and authorities should answer this."
 KM_PEOPLE = _rx(r"^\s*who\b|\bwho (led|leads|handled|worked|is (an )?expert)|\bexperts? (in|on)\b|"
                 r"\bwhich (partner|associate|counsel|lawyer)s?\b")
 
@@ -752,11 +779,13 @@ def plan_turn(
         plan.forum = forum_in_text(question) or from_scope or ForumChoice()
 
     research = plan.mode.value == "research" or plan.deliverable.value == "memo" or plan.forum.source == "text"
+    web, web_why = plan_web(conn, question, plan.scope.matter_ids) if conn is not None else ("off", "")
     plan.sources = {
         "firm": plan.scope.kind != "attachments",
         "authorities": research,
         "attachments": attached_now or attached_before,
-        "web": "off",
+        "web": web,
+        "web_why": web_why,
     }
     plan.ms["total_ms"] = round((time.perf_counter() - started) * 1000, 1)
     return plan
@@ -790,6 +819,12 @@ def turn_note(plan: TurnPlan) -> str:
         court = f", {plan.forum.court}" if plan.forum.court else ""
         lines.append(f"Forum for this answer: {_SYSTEM_LABEL.get(plan.forum.legal_system, plan.forum.legal_system)}"
                      f"{court}. Pass legal_system=\"{plan.forum.legal_system}\" to research tools.")
+    if plan.sources.get("web") == "on":
+        lines.append("You may search the web (search_web, then read_web_page) for current outside facts; prefer "
+                     "official publishers; never put a client's, party's, person's or matter's name in a query.")
+    elif plan.sources.get("web") == "suggest":
+        lines.append("Web research is available but was not run. If current outside facts would help, say so in "
+                     "one sentence and offer to search the web.")
     if plan.deliverable.value == "memo":
         lines.append("The user wants a memo: use headings.")
     elif plan.deliverable.value == "table":

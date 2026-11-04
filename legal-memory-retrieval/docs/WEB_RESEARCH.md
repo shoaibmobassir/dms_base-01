@@ -1,0 +1,42 @@
+# Web research (plan 38, phase 4)
+
+The web as a governed source for the Assistant. Off unless a firm turns it on. Plan: `docs/plan/38_beyond_mike/05`.
+
+## Switching it on
+
+- Deployment: `WEB_PROVIDER=firecrawl` (default) with `FIRECRAWL_API_KEY`, and `FIRECRAWL_BASE_URL` for a firm's own
+  Firecrawl service; `WEB_PROVIDER=fake` for development (fixed pages, no network). Without a provider it stays off.
+- Firm settings (Settings → Web research): `web.mode` off / suggest / auto; `web.daily_budget`; `web.official_domains`;
+  `web.blocked_domains`; `web.public_names` (names that may be searched although they belong to a matter).
+- Per matter: `matters.no_external_research` — nothing about the matter is searched.
+
+## A turn
+
+The turn plan decides `sources.web`: off (setting, provider, matter opt-out), **on** when the lawyer asks for the web
+or the firm allows auto and the question needs current outside facts, **suggest** otherwise when current facts would
+help (the Assistant offers to search). Only an "on" turn gets the tools:
+
+- `search_web(query, recency?, official_only?)` → the outbound guard (`app/research/web/guard.py`) refuses a query
+  naming a client, party, person or matter of the scoped matters or of any restricted matter the member can see, and
+  strips e-mails, phone and ID numbers. Every query, sent or refused, is in `web_queries` (refusals record how many
+  names, never which). Up to 8 hits with publisher and an `official` flag; blocked sites are dropped.
+- `read_web_page(hit_id)` → only pages found by this turn's searches (links inside pages cannot be followed); the page
+  is saved in `web_snapshots` (text under its hash, reused for 24 h), joins the turn's documents as doc-N, and enters
+  the prompt fenced as untrusted. Its quotes are checked like any document's.
+- After a page is read, tools that change documents or make files are refused for the rest of the turn.
+- Limits per answer: 3 searches, 5 pages (`WEB_SEARCHES_PER_TURN`, `WEB_READS_PER_TURN`); firm daily budget.
+
+## Citations
+
+A web citation's `document_id` is the snapshot id (`WEB-…`). The citation panel opens `GET /api/web/snapshots/{id}`
+(the person who read it, or people who can open its matter): the page as read, "Official publisher" or "Web source —
+not a verified authority", the publisher, when it was read, and the live page link.
+
+## Firecrawl
+
+Called over its REST API (`POST /v2/search`, `POST /v2/scrape`) with httpx; no SDK or Firecrawl code (the server is
+AGPL-3.0 and stays a separate service). Search 8 s and fetch 15 s timeouts; a failure tells the model to answer from
+firm sources and say so.
+
+Not yet: confirm card to send a generalised query, per-forum preferred domains in auto search, live-page change check,
+a staging eval with a real key (`evals/web_research_eval.py`), the Sources chip in the composer, settings screen UI.

@@ -87,8 +87,10 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
   // A spreadsheet rendered as PDF pages clips and runs cells together ("consideratconsiderat3886000"); its extracted
   // text has every cell whole. Spreadsheets open as a table built from that text, with the cited row marked.
   const tabular = isTabular(source.title);
+  // A web page the Assistant read (plan 38): its saved snapshot, as text, with the live address beside it.
+  const web = documentId.startsWith("WEB-");
   const [active, setActive] = useState(source.startAt ?? 0);
-  const [view, setView] = useState<"pages" | "text">(tabular ? "text" : "pages");
+  const [view, setView] = useState<"pages" | "text">(tabular || web ? "text" : "pages");
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
   // Where the quote was actually found: a passage that starts on page 1 can hold the cited words on page 2.
@@ -99,12 +101,12 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
   useEffect(() => {
     setActive(source.startAt ?? 0);
     setUnavailable(null);
-    setView(tabular ? "text" : "pages");
+    setView(tabular || web ? "text" : "pages");
     setStatus(null);
     setFoundPage(null);
     setJump((n) => n + 1);
     setQuoteOpen(false);
-  }, [source.nonce, source.startAt, documentId, tabular]);
+  }, [source.nonce, source.startAt, documentId, tabular, web]);
 
   useEffect(() => setFoundPage(null), [active]);
 
@@ -150,10 +152,12 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
           </h2>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <IconButton label="Download original" onClick={() => void download()}>
-            <Download className="h-4 w-4" />
-          </IconButton>
-          {!source.generated && (
+          {!web && (
+            <IconButton label="Download original" onClick={() => void download()}>
+              <Download className="h-4 w-4" />
+            </IconButton>
+          )}
+          {!source.generated && !web && (
             <Link
               to={`/documents/${encodeURIComponent(documentId)}${versionId ? `?version=${encodeURIComponent(versionId)}` : ""}`}
               title="Open in document workspace"
@@ -170,6 +174,8 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
           )}
         </div>
       </header>
+
+      {web && <WebSnapshotBanner snapshotId={documentId} />}
 
       {newer && (
         <p className="flex items-center gap-1 border-b border-border bg-secondary px-3 py-1.5 text-xs text-muted-foreground" data-testid="panel-older-version">
@@ -230,7 +236,7 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
         </div>
       )}
 
-      {unavailable ? (
+      {web ? null : unavailable ? (
         <p className="border-b border-border px-3 py-1.5 text-xs text-muted-foreground" data-testid="panel-text-only">
           Page view isn't available for this file. Showing its text.
         </p>
@@ -268,7 +274,14 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
           />
           </Suspense>
         ) : (
-          <TextView documentId={documentId} versionId={versionId} quote={quote} table={tabular} onLocate={onLocate} />
+          <TextView
+            documentId={documentId}
+            versionId={versionId}
+            quote={quote}
+            table={tabular}
+            onLocate={onLocate}
+            url={web ? `/api/web/snapshots/${encodeURIComponent(documentId)}` : undefined}
+          />
         )}
       </div>
     </aside>
@@ -336,6 +349,34 @@ export function cellsOf(line: string): string[] | null {
 type Located = { found: boolean; page: number | null; exact: boolean };
 
 /** The current version's number when it is not ``versionId`` (a newer version exists), else null. */
+type WebSnapshot = { final_url: string; publisher: string; fetched_at: string; official: boolean; label: string };
+
+/** What a web citation rests on: the page as the Assistant read it, who published it, when, and the live page. */
+function WebSnapshotBanner({ snapshotId }: { snapshotId: string }) {
+  const [snap, setSnap] = useState<WebSnapshot | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<WebSnapshot>(`/api/web/snapshots/${encodeURIComponent(snapshotId)}`)
+      .then((d) => !cancelled && setSnap(d))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [snapshotId]);
+  if (!snap) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-secondary/60 px-3 py-1.5 text-xs" data-testid="panel-web-snapshot">
+      <span className={cn("font-semibold", snap.official ? "text-success-ink" : "text-warning-ink")}>{snap.label}</span>
+      <span className="text-muted-foreground">
+        {snap.publisher} · read {new Date(snap.fetched_at).toLocaleString()} · showing the page as read
+      </span>
+      <a href={snap.final_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
+        <ExternalLink className="h-3 w-3" /> Open live page
+      </a>
+    </div>
+  );
+}
+
 function useNewerVersion(documentId: string, versionId?: string): number | null {
   const [newer, setNewer] = useState<number | null>(null);
   useEffect(() => {
@@ -364,12 +405,15 @@ function TextView({
   quote,
   table = false,
   onLocate,
+  url,
 }: {
   documentId: string;
   versionId?: string;
   quote: SourceQuote | null;
   table?: boolean;
   onLocate?: (r: Located) => void;
+  /** Where the text comes from, when it is not a firm document (a web snapshot). */
+  url?: string;
 }) {
   const [doc, setDoc] = useState<DocText | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -379,13 +423,13 @@ function TextView({
     let cancelled = false;
     setDoc(null);
     setError(null);
-    apiFetch<DocText>(`/api/documents/${encodeURIComponent(documentId)}/text${versionId ? `?version_id=${encodeURIComponent(versionId)}` : ""}`)
+    apiFetch<DocText>(url ?? `/api/documents/${encodeURIComponent(documentId)}/text${versionId ? `?version_id=${encodeURIComponent(versionId)}` : ""}`)
       .then((d) => !cancelled && setDoc(d))
       .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : "Could not open this document."));
     return () => {
       cancelled = true;
     };
-  }, [documentId, versionId]);
+  }, [documentId, versionId, url]);
 
   const pages = useMemo(() => {
     if (!doc) return [];
