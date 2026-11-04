@@ -10,6 +10,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
+from app.auth import step_up
 from app import access
 from app.auth import keys
 from app.auth.deps import resolve_member
@@ -61,7 +62,7 @@ def get_my_keys(include_revoked: bool = Query(default=False), member_id: str | N
     return {"items": _run(keys.list_keys, member_id, include_revoked=include_revoked)}
 
 
-@router.post("", status_code=201, dependencies=[Depends(signed_in_in_person)])
+@router.post("", status_code=201, dependencies=[Depends(step_up.required), Depends(signed_in_in_person)])
 def post_key(body: KeyCreate, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(keys.issue_own, member_id, label=body.label, scopes=list(body.scopes), expires_in_days=body.expires_in_days)
 
@@ -71,12 +72,12 @@ def get_all_keys(include_revoked: bool = Query(default=False), member_id: str | 
     return {"items": _run(keys.list_keys, member_id, everyone=True, include_revoked=include_revoked)}
 
 
-@router.post("/service-accounts", status_code=201, dependencies=[Depends(signed_in_in_person)])
+@router.post("/service-accounts", status_code=201, dependencies=[Depends(step_up.required), Depends(signed_in_in_person)])
 def post_service_account(body: ServiceAccountCreate, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(keys.create_service_account, member_id, purpose=body.purpose, name=body.name, expires_in_days=body.expires_in_days)
 
 
-@router.post("/{key_id}/rotate", status_code=201, dependencies=[Depends(signed_in_in_person)])
+@router.post("/{key_id}/rotate", status_code=201, dependencies=[Depends(step_up.required), Depends(signed_in_in_person)])
 def post_rotate(key_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     if not keys.valid_key_id(key_id):
         raise HTTPException(status_code=404, detail="Key not found")

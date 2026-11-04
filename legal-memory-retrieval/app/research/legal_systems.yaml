@@ -80,6 +80,96 @@ india:
     statute: "Statute or regulation in force: binding for its effective period."
 
 us:
+  # Vertical stare decisis (plan 38 R7.3). Court ids are CourtListener's. Needs a US lawyer's review before use with a
+  # client: this covers the federal hierarchy and each state's court of last resort, not intermediate state courts'
+  # binding effect on trial courts (which varies by state) or federal courts applying state law (Erie).
+  federal:
+    supreme: scotus
+    # Courts of appeals and the states whose district and bankruptcy courts they hear appeals from.
+    circuits:
+      ca1: [me, ma, nh, ri, pr]
+      ca2: [ct, ny, vt]
+      ca3: [de, nj, pa, vi]
+      ca4: [md, nc, sc, va, wv]
+      ca5: [la, ms, tx]
+      ca6: [ky, mi, oh, tn]
+      ca7: [il, in, wi]
+      ca8: [ar, ia, mn, mo, ne, nd, sd]
+      ca9: [ak, az, ca, gu, hi, id, mt, nv, or, wa, nmi]
+      ca10: [co, ks, nm, ok, ut, wy]
+      ca11: [al, fl, ga]
+      cadc: [dc]
+      cafc: []          # Federal Circuit: binding by subject matter (patents, federal claims), not by place
+  # Each state's court of last resort, by CourtListener id, and the state it sits in.
+  state_supreme:
+    ala: al
+    alaska: ak
+    ariz: az
+    ark: ar
+    cal: ca
+    colo: co
+    conn: ct
+    del: de
+    dc: dc
+    fla: fl
+    ga: ga
+    haw: hi
+    idaho: id
+    ill: il
+    ind: in
+    iowa: ia
+    kan: ks
+    ky: ky
+    la: la
+    me: me
+    md: md
+    mass: ma
+    mich: mi
+    minn: mn
+    miss: ms
+    mo: mo
+    mont: mt
+    neb: ne
+    nev: nv
+    nh: nh
+    nj: nj
+    nm: nm
+    ny: ny
+    nc: nc
+    nd: nd
+    ohio: oh
+    okla: ok
+    or: or
+    pa: pa
+    ri: ri
+    sc: sc
+    sd: sd
+    tenn: tn
+    tex: tx
+    texcrimapp: tx
+    utah: ut
+    vt: vt
+    va: va
+    wash: wa
+    wva: wv
+    wis: wi
+    wyo: wy
+  # CourtListener opinion types that are not the court's holding.
+  opinion_roles:
+    dissent: {label: not_binding, reason: "Dissenting opinion: states the view of the dissenting judges, not the court's holding."}
+    concurrence: {label: persuasive, reason: "Concurring opinion: agrees with the result for its own reasons; not the court's holding."}
+    plurality: {label: unknown, reason: "Plurality opinion: no reasoning commanded a majority; the holding is the narrowest ground on which the majority agreed (Marks v. United States, 430 U.S. 188 (1977))."}
   reasons:
-    same_hierarchy: "Higher court in the same hierarchy: binding (stare decisis)."
-    other: "Outside this forum's hierarchy: persuasive."
+    supreme: "Supreme Court of the United States: binding on every federal court, and on state courts on questions of federal law."
+    own_circuit: "Court of appeals for this forum's circuit: binding on its district and bankruptcy courts and on later panels of the same circuit."
+    other_circuit: "Court of appeals of another circuit: persuasive only."
+    district: "Federal district court decision: binds no other court; persuasive."
+    state_supreme_same: "Highest court of this forum's state: binding on that state's courts on state law."
+    state_other: "Decision of another state's courts: persuasive only."
+    state_supreme_in_federal: "Highest court of the forum's state: federal courts follow it on that state's law (Erie R.R. Co. v. Tompkins, 304 U.S. 64 (1938)); not on federal law."
+    state_lower_same: "Lower court of this forum's state: its binding effect on other courts of the state varies by state; treat as persuasive unless checked."
+    cafc_own: "Federal Circuit: binding on itself and, by subject matter (patents, claims against the United States), on the courts it hears appeals from."
+    cafc_other: "Federal Circuit: binding only within its subject-matter jurisdiction; persuasive here."
+    federal_on_state: "Federal court decision in a state forum: persuasive on state law (only the Supreme Court binds state courts, on federal law)."
+    unknown_forum: "The forum's court is not known, so binding force cannot be worked out; shown as unknown."
+    unknown_court: "This court is not in the configured US hierarchy; shown as unknown."

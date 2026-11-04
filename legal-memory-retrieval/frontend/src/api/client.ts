@@ -57,16 +57,84 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers || {})
-  if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {
-    headers.set('Content-Type', 'application/json')
-  }
-  for (const [k, v] of Object.entries(authHeaders())) headers.set(k, v)
+// ── Confirm it is you (plan 38, R8.3) ───────────────────────────────────────
+// A sensitive action answers 403 {detail: {code: "step_up_required"}} when the session has not proved who it is
+// recently. This client asks the person once (the handler registered by <StepUpPrompt>) and sends the same request
+// again, so no screen handles it itself. Requests that hit it at the same moment share one prompt.
 
-  const res = await fetch(path, { ...options, headers, credentials: 'same-origin' })
+export type StepUpDetail = { code: 'step_up_required'; message: string; methods: string[]; minutes: number }
+type StepUpHandler = (detail: StepUpDetail) => Promise<boolean>
+let stepUpHandler: StepUpHandler | null = null
+let pendingStepUp: Promise<boolean> | null = null
+
+export function setStepUpHandler(handler: StepUpHandler | null) {
+  stepUpHandler = handler
+}
+
+export function stepUpDetail(status: number, body: string): StepUpDetail | null {
+  if (status !== 403) return null
+  try {
+    const detail = (JSON.parse(body) as { detail?: { code?: string } }).detail
+    return detail && typeof detail === 'object' && detail.code === 'step_up_required' ? (detail as StepUpDetail) : null
+  } catch {
+    return null
+  }
+}
+
+async function confirmIdentity(detail: StepUpDetail): Promise<boolean> {
+  if (!stepUpHandler) return false
+  if (!pendingStepUp) pendingStepUp = stepUpHandler(detail).finally(() => { pendingStepUp = null })
+  return pendingStepUp
+}
+
+/** fetch with the caller's identity; after a step-up prompt the same request is sent once more. */
+async function send(path: string, build: () => RequestInit): Promise<Response> {
+  let res = await fetch(path, build())
+  if (res.status === 403) {
+    const body = await res.clone().text()
+    const detail = stepUpDetail(res.status, body)
+    if (detail && (await confirmIdentity(detail))) res = await fetch(path, build())  // fresh CSRF header too
+  }
+  return res
+}
+
+// ── Signed out in one tab, signed out in all ─────────────────────────────────
+const AUTH_CHANNEL = 'precentis-auth'
+let channel: BroadcastChannel | null = null
+try {
+  channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(AUTH_CHANNEL) : null
+  channel?.addEventListener('message', (e: MessageEvent) => {
+    if ((e.data as { type?: string } | null)?.type === 'signed-out') window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+  })
+} catch {
+  channel = null
+}
+
+/** Tell the other tabs of this browser that the session ended (sign-out, or a 401 seen here). */
+export function announceSignedOut() {
+  try {
+    channel?.postMessage({ type: 'signed-out' })
+  } catch {
+    // the channel is a convenience; the next request in another tab gets its own 401
+  }
+}
+
+export async function apiFetch<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
+  const build = (): RequestInit => {
+    const headers = new Headers(options.headers || {})
+    if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {
+      headers.set('Content-Type', 'application/json')
+    }
+    for (const [k, v] of Object.entries(authHeaders())) headers.set(k, v)
+    return { ...options, headers, credentials: 'same-origin' }
+  }
+
+  const res = await send(path, build)
   if (!res.ok) {
-    if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    if (res.status === 401) {
+      announceSignedOut()
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    }
     throw new ApiError(res.status, await res.text())
   }
   if ((options.method ?? 'GET').toUpperCase() !== 'GET' && !path.startsWith('/api/me/feed/seen')) {
@@ -89,9 +157,12 @@ export function qs(params: Record<string, string | number | undefined | null>) {
 
 /** Save a file the API serves (it needs the caller's identity, so a plain link would not work). */
 export async function downloadFile(path: string, fallbackName: string): Promise<void> {
-  const res = await fetch(path, { headers: authHeaders(), credentials: 'same-origin' })
+  const res = await send(path, () => ({ headers: authHeaders(), credentials: 'same-origin' }))
   if (!res.ok) {
-    if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    if (res.status === 401) {
+      announceSignedOut()
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    }
     throw new ApiError(res.status, await res.text())
   }
   const encoded = /filename\*=UTF-8''([^;]+)/i.exec(res.headers.get('Content-Disposition') ?? '')?.[1]

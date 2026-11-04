@@ -14,6 +14,7 @@ import { can, useMyAccess } from "@/api/access";
 import { DeactivatePersonDialog, EditPersonDialog, useReactivate } from "@/components/people/PersonEditors";
 import type { Person } from "@/api/types";
 import { PersonSignInCard } from "@/components/admin/OrganizationAdmin";
+import { PersonDataCard } from "@/components/people/PersonDataCard";
 
 export function PersonDetailPage() {
   const { id = "" } = useParams();
@@ -72,6 +73,9 @@ export function PersonDetailPage() {
             />
           </section>
           {isAdmin && <PersonSignInCard memberId={p.member_id} />}
+          {(isAdmin || me?.member_id === p.member_id) && (
+            <PersonDataCard memberId={p.member_id} name={p.name} isMe={me?.member_id === p.member_id} isAdmin={isAdmin} />
+          )}
           {adminEditing && <EditPersonDialog person={p} onClose={() => setAdminEditing(false)} />}
           {deactivating && <DeactivatePersonDialog person={p} onClose={() => setDeactivating(false)} />}
           {editing && (

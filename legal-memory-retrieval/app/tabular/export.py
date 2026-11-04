@@ -84,6 +84,17 @@ def workbook(view: dict[str, Any]) -> bytes:
     for row in src.iter_rows(min_row=2):
         for c in row:
             c.alignment = _WRAP
+    _text_only(wb)
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()
+
+
+def _text_only(wb: Workbook) -> None:
+    """No cell is a formula. openpyxl stores any text starting with ``=`` as one, and answers and titles come from
+    documents and the model, so an answer like ``=HYPERLINK(…)`` would run when the workbook is opened."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if c.data_type == "f":
+                    c.data_type = "s"

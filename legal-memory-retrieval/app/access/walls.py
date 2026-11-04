@@ -264,11 +264,12 @@ def report(conn, actor: str | None, matter_id: str, date_from: str | None = None
 
 
 def report_csv(data: dict[str, Any]) -> str:
-    import csv
     import io
 
+    from app import csv_safe
+
     out = io.StringIO()
-    w = csv.writer(out)
+    w = csv_safe.writer(out)
     w.writerow(["Person", "Title", "Actions", "Document views", "Downloads", "Changes", "Turned away", "Documents touched", "First", "Last"])
     for p in data["people"]:
         w.writerow([p["name"] or p["member_id"] or "(not signed in)", p["role"] or "", p["actions"], p["views"], p["downloads"], p["changes"],

@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast as sonnerToast } from 'sonner'
-import { ApiError, apiFetch, setIdentity, UNAUTHORIZED_EVENT } from '@/api/client'
+import { announceSignedOut, ApiError, apiFetch, setIdentity, UNAUTHORIZED_EVENT } from '@/api/client'
 import type { FirmProfile, Person } from '@/api/types'
 
 const PERSONA_KEY = 'precentis.persona'
@@ -229,6 +229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void apiFetch('/api/auth/logout', { method: 'POST' })
       .catch(() => undefined)
       .finally(() => {
+        announceSignedOut()   // every other tab of this browser signs out too
         window.history.replaceState(null, '', '/ui/login')
         endSession()
       })

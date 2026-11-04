@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ApiError, apiFetch, authHeaders } from './client'
+import { apiFetch, downloadFile } from './client'
 import { useApp } from '@/context/AppContext'
 
 // Mirrors app/records.py (plan 21, S14): retention, legal holds, declared records, disposal, client-file export.
@@ -61,13 +61,5 @@ export const undeclareRecord = (documentId: string, reason: string) => apiFetch<
 /** The matter's whole file as one zip; the browser saves it. ``allVersions`` adds every earlier version, a signed
  * MANIFEST.json of their hashes and the audit trail of the matter's documents (for hand-over and disputes, plan 38). */
 export async function exportMatter(matterId: string, allVersions = false): Promise<void> {
-  const res = await fetch(`${R}/matters/${enc(matterId)}/export.zip${allVersions ? '?all_versions=true' : ''}`, { headers: authHeaders(), credentials: 'same-origin' })
-  if (!res.ok) throw new ApiError(res.status, await res.text())
-  const name = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get('content-disposition') ?? '')?.[1]
-  const url = URL.createObjectURL(await res.blob())
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name ? decodeURIComponent(name) : `client-file-${matterId}.zip`
-  a.click()
-  URL.revokeObjectURL(url)
+  return downloadFile(`${R}/matters/${enc(matterId)}/export.zip${allVersions ? '?all_versions=true' : ''}`, `client-file-${matterId}.zip`)
 }

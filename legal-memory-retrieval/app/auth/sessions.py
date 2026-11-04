@@ -41,17 +41,18 @@ def issue(member_id: str, *, subject: str | None, ip: str | None, user_agent: st
     one-time ticket). ``kind`` is browser (a cookie) or addin (a bearer token that reaches the add-in routes only)."""
     token = secrets.token_urlsafe(32)
     csrf = secrets.token_urlsafe(32)
-    now = datetime.now(UTC)
     with connect("auth") as conn:
         conn.execute(
             """
-            INSERT INTO auth_sessions (session_hash, member_id, csrf_hash, idp_subject, expires_at, last_seen_at, ip, user_agent,
-                                       firm_id, amr, kind)
-            SELECT %s, member_id, %s, %s, %s, %s, %s, %s, firm_id, %s, %s FROM members WHERE member_id = %s
+            INSERT INTO auth_sessions (session_hash, member_id, csrf_hash, idp_subject, expires_at, ip, user_agent, firm_id, amr, kind,
+                                       verified_at, verified_how)
+            SELECT %s, member_id, %s, %s, now() + make_interval(hours => %s), %s, %s, firm_id, %s, %s,
+                   CASE WHEN %s THEN now() END, %s FROM members WHERE member_id = %s
             """,
-            # One clock: ``load`` compares expiry and idle time with this process's clock, so both start from it.
-            (_sha(token), _sha(csrf), subject, now + timedelta(hours=hours or settings.session_ttl_hours), now,
-             ip, (user_agent or "")[:300], amr, kind, member_id),
+            # Times come from the database's clock, the one every later check reads (never mix two clocks).
+            # Signing in is a proof of who you are; an add-in's ticket is not (it never reaches sensitive routes).
+            (_sha(token), _sha(csrf), subject, hours or settings.session_ttl_hours,
+             ip, (user_agent or "")[:300], amr, kind, kind == "browser", amr if kind == "browser" else None, member_id),
         )
         conn.commit()
     return token, csrf
@@ -82,22 +83,22 @@ def load(token: str | None) -> Session | None:
     """The live session for a cookie value, or None (unknown, expired, idle, revoked)."""
     if not token:
         return None
-    now = datetime.now(UTC)
     with connect("auth") as conn:
-        # Idle time is the firm's choice (Admin -> Sign-in), else the deployment's SESSION_IDLE_MINUTES.
+        # Idle time is the firm's choice (Admin -> Sign-in), else the deployment's SESSION_IDLE_MINUTES. Every time here is
+        # the database's: last_seen_at is written by it, so it is compared with its clock, never this process's.
         row = conn.execute(
             """
-            SELECT s.member_id, s.csrf_hash, s.last_seen_at, s.kind FROM auth_sessions s
+            SELECT s.member_id, s.csrf_hash, s.kind, now() - s.last_seen_at > %s AS stale_touch FROM auth_sessions s
             LEFT JOIN firm_settings fs ON fs.firm_id = s.firm_id AND fs.key = 'session.idle_minutes'
-            WHERE s.session_hash = %s AND s.revoked_at IS NULL AND s.expires_at > %s
-              AND s.last_seen_at > %s - make_interval(mins => coalesce((fs.value #>> '{}')::int, %s))
+            WHERE s.session_hash = %s AND s.revoked_at IS NULL AND s.expires_at > now()
+              AND s.last_seen_at > now() - make_interval(mins => coalesce((fs.value #>> '{}')::int, %s))
             """,
-            (_sha(token), now, now, settings.session_idle_minutes),
+            (_TOUCH_EVERY, _sha(token), settings.session_idle_minutes),
         ).fetchone()
         if row is None:
             return None
-        if now - row["last_seen_at"] > _TOUCH_EVERY:
-            conn.execute("UPDATE auth_sessions SET last_seen_at = %s WHERE session_hash = %s", (now, _sha(token)))
+        if row["stale_touch"]:
+            conn.execute("UPDATE auth_sessions SET last_seen_at = now() WHERE session_hash = %s", (_sha(token),))
             conn.commit()
     return Session(member_id=row["member_id"], csrf_hash=row["csrf_hash"], kind=row["kind"])
 
@@ -168,6 +169,29 @@ def revoke_ref(member_id: str, session_ref: str) -> bool:
     with connect("auth") as conn:
         n = conn.execute("UPDATE auth_sessions SET revoked_at = now() WHERE member_id = %s AND left(session_hash, 12) = %s"
                          " AND revoked_at IS NULL", (member_id, session_ref[:12])).rowcount
+        conn.commit()
+    return n > 0
+
+
+def proof_age(token: str | None) -> tuple[datetime | None, float | None]:
+    """When the person last proved who they are in this live session (sign-in or a step-up) and how many seconds ago,
+    both on the database's clock; (None, None) when there is no proof or no such session."""
+    if not token:
+        return None, None
+    with connect("auth") as conn:
+        row = conn.execute("SELECT verified_at, extract(epoch FROM now() - verified_at) AS age FROM auth_sessions"
+                           " WHERE session_hash = %s AND revoked_at IS NULL AND expires_at > now()", (_sha(token),)).fetchone()
+    if not row or row["verified_at"] is None:
+        return None, None
+    return row["verified_at"], float(row["age"])
+
+
+def mark_verified(token_hash: str, member_id: str, how: str) -> bool:
+    """Record a fresh proof on a live session of ``member_id`` (named by its hash). False if there is no such session."""
+    with connect("auth") as conn:
+        n = conn.execute(
+            "UPDATE auth_sessions SET verified_at = now(), verified_how = %s WHERE session_hash = %s AND member_id = %s"
+            " AND revoked_at IS NULL AND expires_at > now() AND kind = 'browser'", (how, token_hash, member_id)).rowcount
         conn.commit()
     return n > 0
 

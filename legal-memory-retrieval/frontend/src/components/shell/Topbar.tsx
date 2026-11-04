@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { Fragment, useCallback, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -16,6 +16,7 @@ import { initials, useApp } from "@/context/AppContext";
 import { useTheme, type Theme } from "@/lib/theme";
 import { usePageTitle } from "@/lib/use-page-title";
 import { Notifications } from "@/components/shell/Notifications";
+import { FeedbackDialog } from "@/components/shell/FeedbackDialog";
 
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -209,6 +210,7 @@ export function Topbar({
 }) {
   const { me, personas, setPersona, authEnabled, signOut } = useApp();
   const name = me?.name ?? "—";
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   return (
     <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-border bg-paper px-4" data-testid="topbar">
@@ -301,6 +303,9 @@ export function Topbar({
             <DropdownMenuItem asChild>
               <Link to="/settings">Settings</Link>
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setFeedbackOpen(true)} data-testid="send-feedback">
+              Send feedback
+            </DropdownMenuItem>
             {authEnabled && (
               <DropdownMenuItem onClick={signOut} data-testid="sign-out">
                 Sign out
@@ -308,6 +313,7 @@ export function Topbar({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
       </div>
     </header>
   );

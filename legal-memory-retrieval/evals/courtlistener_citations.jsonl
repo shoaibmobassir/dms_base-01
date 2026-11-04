@@ -1,0 +1,30 @@
+{"citation": "347 U.S. 483", "expect_name": "brown", "expect_court": "scotus"}
+{"citation": "410 U.S. 113", "expect_name": "roe", "expect_court": "scotus"}
+{"citation": "384 U.S. 436", "expect_name": "miranda", "expect_court": "scotus"}
+{"citation": "5 U.S. 137", "expect_name": "marbury", "expect_court": "scotus"}
+{"citation": "376 U.S. 254", "expect_name": "sullivan", "expect_court": "scotus"}
+{"citation": "372 U.S. 335", "expect_name": "gideon", "expect_court": "scotus"}
+{"citation": "367 U.S. 643", "expect_name": "mapp", "expect_court": "scotus"}
+{"citation": "392 U.S. 1", "expect_name": "terry", "expect_court": "scotus"}
+{"citation": "467 U.S. 837", "expect_name": "chevron", "expect_court": "scotus"}
+{"citation": "550 U.S. 544", "expect_name": "twombly", "expect_court": "scotus"}
+{"citation": "556 U.S. 662", "expect_name": "iqbal", "expect_court": "scotus"}
+{"citation": "477 U.S. 317", "expect_name": "celotex", "expect_court": "scotus"}
+{"citation": "477 U.S. 242", "expect_name": "liberty lobby", "expect_court": "scotus"}
+{"citation": "326 U.S. 310", "expect_name": "international shoe", "expect_court": "scotus"}
+{"citation": "304 U.S. 64", "expect_name": "erie", "expect_court": "scotus"}
+{"citation": "430 U.S. 188", "expect_name": "marks", "expect_court": "scotus"}
+{"citation": "558 U.S. 310", "expect_name": "citizens united", "expect_court": "scotus"}
+{"citation": "576 U.S. 644", "expect_name": "obergefell", "expect_court": "scotus"}
+{"citation": "554 U.S. 570", "expect_name": "heller", "expect_court": "scotus"}
+{"citation": "418 U.S. 683", "expect_name": "nixon", "expect_court": "scotus"}
+{"citation": "343 U.S. 579", "expect_name": "youngstown", "expect_court": "scotus"}
+{"citation": "163 U.S. 537", "expect_name": "plessy", "expect_court": "scotus"}
+{"citation": "381 U.S. 479", "expect_name": "griswold", "expect_court": "scotus"}
+{"citation": "369 U.S. 186", "expect_name": "baker", "expect_court": "scotus"}
+{"citation": "395 U.S. 444", "expect_name": "brandenburg", "expect_court": "scotus"}
+{"citation": "509 U.S. 579", "expect_name": "daubert", "expect_court": "scotus"}
+{"citation": "573 U.S. 208", "expect_name": "alice", "expect_court": "scotus"}
+{"citation": "505 U.S. 833", "expect_name": "casey", "expect_court": "scotus"}
+{"citation": "159 F.2d 169", "expect_name": "carroll towing", "expect_court": "ca2"}
+{"citation": "248 N.Y. 339", "expect_name": "palsgraf", "expect_court": "ny"}

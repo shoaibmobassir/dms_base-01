@@ -1,7 +1,7 @@
 import { useConfirm } from "@/components/common/Confirm";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, apiFetch, authHeaders } from "@/api/client";
+import { apiFetch, downloadFile } from "@/api/client";
 import { firmError } from "@/api/firm";
 import { EmptyState, Icon } from "@/components/common/primitives";
 import { Button } from "@/components/ui/button";
@@ -76,14 +76,7 @@ export function MatterNotes({ matterId, canEdit }: { matterId: string; canEdit: 
 
 /** Everything the viewer may download in a matter (or one folder of it) as a single zip. */
 export async function downloadZip(matterId: string, folder?: string): Promise<void> {
-  const res = await fetch(`/api/records/matters/${encodeURIComponent(matterId)}/documents.zip${folder ? `?folder=${encodeURIComponent(folder)}` : ""}`,
-    { headers: authHeaders(), credentials: "same-origin" });
-  if (!res.ok) throw new ApiError(res.status, await res.text());
-  const name = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("content-disposition") ?? "")?.[1];
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name ? decodeURIComponent(name) : "documents.zip";
-  a.click();
-  URL.revokeObjectURL(url);
+  // Through the shared download helper: it asks the person to confirm it is them when the server wants that (plan 38).
+  return downloadFile(`/api/records/matters/${encodeURIComponent(matterId)}/documents.zip${folder ? `?folder=${encodeURIComponent(folder)}` : ""}`,
+    "documents.zip");
 }

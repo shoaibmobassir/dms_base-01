@@ -15,7 +15,6 @@ anyone who can edit it; undeclaring is records management.
 """
 from __future__ import annotations
 
-import csv
 import hashlib
 import io
 import json
@@ -24,7 +23,7 @@ import zipfile
 from datetime import date
 from typing import Any
 
-from app import access
+from app import access, csv_safe
 from app.audit import events as audit
 from app import clock
 
@@ -545,7 +544,7 @@ def export_matter(conn, actor: str | None, matter_id: str, all_versions: bool = 
     store = get_object_store()
     out = io.BytesIO()
     index = io.StringIO()
-    w = csv.writer(index)
+    w = csv_safe.writer(index)
     w.writerow(["Number", "Version", "Name", "Class", "Status", "Date", "Author", "Folder", "File in this export", "Record"])
     used: set[str] = set()
     total = 0
@@ -663,7 +662,7 @@ def _audit_extract(conn, matter_id: str, document_ids: list[str]) -> str:
         FROM audit_events WHERE matter_id = %s OR (object_type = 'document' AND object_id = ANY(%s)) ORDER BY seq""",
         (matter_id, document_ids))
     buf = io.StringIO()
-    w = csv.writer(buf)
+    w = csv_safe.writer(buf)
     w.writerow(["seq", "occurred_at", "member_id", "action", "outcome", "object_type", "object_id", "matter_id", "detail",
                 "prev_hash", "hash"])
     for r in rows:

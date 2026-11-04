@@ -11,11 +11,11 @@ import secrets
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from app.audit import events as audit
-from app.auth import local, oidc, public_firm, sessions
+from app.auth import local, oidc, public_firm, sessions, step_up
 from app.auth.deps import resolve_member
 from app.config import settings
 from app.db.connection import connect
@@ -162,6 +162,8 @@ def callback(request: Request, code: str | None = None, state: str | None = None
         from app.api.routers.agent_oauth import _page
 
         return _page(oauth_door.callback(None if error else code, state, door, dict(request.cookies)))
+    if oidc.step_up_request(state):
+        return _step_up_callback(request, None if error else code, state)
     if error or not code or not state:
         audit.record("auth.sign_in", member_id=None, outcome="denied", detail={"reason": error or "missing code/state"})
         return RedirectResponse("/ui/?signin=failed", status_code=302)
@@ -178,6 +180,92 @@ def callback(request: Request, code: str | None = None, state: str | None = None
     with use_firm(who.firm_id):
         audit.record("auth.sign_in", member_id=who.member_id, detail={"method": "oidc", "email": who.email, "created": who.created})
     return response
+
+
+# ── confirm it is you before a sensitive action (plan 38 R8.3) ────────────────
+
+class StepUp(BaseModel):
+    code: str | None = Field(default=None, min_length=6, max_length=32)
+    password: str | None = Field(default=None, min_length=1, max_length=256)
+
+
+def _browser_member(request: Request, member_id: str | None) -> str:
+    if getattr(request.state, "session_kind", None) != "browser" or not member_id:
+        raise HTTPException(status_code=400, detail="Confirming is for a signed-in browser")
+    return member_id
+
+
+@router.get("/step-up")
+def step_up_status(request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Whether this session confirmed recently, until when, and the ways the person can confirm."""
+    if getattr(request.state, "session_kind", None) != "browser":
+        return {"fresh": True, "fresh_until": None, "minutes": None, "methods": [], "applies": False}
+    return {**step_up.status(request.cookies.get(sessions.SESSION_COOKIE), member_id), "applies": True}
+
+
+@router.post("/step-up")
+def step_up_confirm(body: StepUp, request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    who = _browser_member(request, member_id)
+    try:
+        how = step_up.confirm(request.cookies.get(sessions.SESSION_COOKIE), who, code=body.code, password=body.password)
+    except step_up.StepUpError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+    return {"confirmed": True, "method": how, **step_up.status(request.cookies.get(sessions.SESSION_COOKIE), who)}
+
+
+@router.get("/step-up/sso")
+def step_up_sso(request: Request) -> RedirectResponse:
+    """Open in a small window: the firm's identity provider asks the person to sign in again, then the window closes.
+    A plain navigation (no CSRF token), so the session is read from its cookie here."""
+    token = request.cookies.get(sessions.SESSION_COOKIE)
+    current = sessions.load(token)
+    if current is None or current.kind != "browser":
+        raise HTTPException(status_code=401, detail="Not signed in")
+    from app.auth.deps import firm_of
+
+    firm_id = firm_of(current.member_id)
+    if "sso" not in step_up.methods(current.member_id) or oidc.config_for(firm_id) is None:
+        raise HTTPException(status_code=409, detail="Single sign-on is not set up for you")
+    with connect("auth") as conn:
+        email = (conn.execute("SELECT email FROM members WHERE member_id = %s", (current.member_id,)).fetchone() or {}).get("email")
+    binding = secrets.token_urlsafe(32)
+    url = oidc.begin_login("/ui/", firm_id=firm_id, login_hint=email, binding=binding, step_up_session_hash=sessions.hash_of(token))
+    response = RedirectResponse(url, status_code=302)
+    response.set_cookie(oidc.LOGIN_COOKIE, binding, max_age=int(oidc.LOGIN_TTL.total_seconds()), httponly=True,
+                        secure=settings.cookies_secure, samesite="lax", path="/api/auth")
+    return response
+
+
+_STEP_UP_DONE = """<!doctype html><meta charset="utf-8"><title>Precentis</title>
+<body style="font:15px system-ui;margin:40px;color:#3b1f2b"><p>{message}</p>
+<script>try{{window.opener&&window.opener.postMessage({{type:"precentis:step-up",ok:{ok}}},location.origin)}}catch(e){{}}
+setTimeout(function(){{window.close()}},{delay})</script></body>"""
+
+
+def _step_up_callback(request: Request, code: str | None, state: str) -> HTMLResponse:
+    """The end of a confirming round trip: refresh the session that asked; never start a new one."""
+    ok = False
+    try:
+        if not code:
+            raise oidc.OIDCError("the identity provider did not confirm")
+        member_id, session_hash = oidc.complete_step_up(code, state, request.cookies.get(oidc.LOGIN_COOKIE))
+        ok = sessions.mark_verified(session_hash, member_id, "sso")
+        with use_firm(oidc_firm(member_id)):
+            audit.record("auth.step_up", member_id=member_id, outcome="success" if ok else "denied", detail={"method": "sso"})
+    except oidc.OIDCError as exc:
+        log.warning("step-up sign-in failed: %s", exc)
+        audit.record("auth.step_up", member_id=None, outcome="denied", detail={"method": "sso", "reason": str(exc)})
+    page = _STEP_UP_DONE.format(message="Confirmed. You can close this window." if ok else "That did not work. Close this window and try again.",
+                                ok="true" if ok else "false", delay=600 if ok else 4000)
+    response = HTMLResponse(page)
+    response.delete_cookie(oidc.LOGIN_COOKIE, path="/api/auth")
+    return response
+
+
+def oidc_firm(member_id: str) -> str | None:
+    from app.auth.deps import firm_of
+
+    return firm_of(member_id)
 
 
 # ── email and password ───────────────────────────────────────────────────────
@@ -309,7 +397,7 @@ def invite_to_set_password(target: str, member_id: str | None = Depends(resolve_
         return _local(local.invite, conn, member_id, target)
 
 
-@router.delete("/members/{target}/mfa")
+@router.delete("/members/{target}/mfa", dependencies=[Depends(step_up.required)])
 def reset_member_mfa(target: str, member_id: str | None = Depends(resolve_member)) -> dict:
     with connect() as conn:
         return _local(local.reset_mfa, conn, member_id, target)

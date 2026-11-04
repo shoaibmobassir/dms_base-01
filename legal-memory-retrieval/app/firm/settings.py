@@ -124,6 +124,10 @@ REGISTRY: tuple[Setting, ...] = (
        "Each person sets up an authenticator app the first time they sign in with a password.", "Sign-in"),
     _s("auth.password_min_length", "int", 12, "Shortest password allowed", "Long passphrases are better than complicated short ones.",
        "Sign-in", minimum=10, maximum=64),
+    _s("auth.step_up_minutes", "int", 10, "Minutes a confirmation lasts before a sensitive action",
+       "Exports, purging a version, releasing a legal hold, keys, webhooks and sign-in settings ask the person to confirm it is "
+       "them (authenticator code, password or single sign-on) unless they did so within this many minutes.",
+       "Sign-in", minimum=1, maximum=240),
     _s("auth.personal_keys", "bool", True, "People can make keys for their own tools",
        "A key acts as its holder, never as more, and can be limited to reading or to the AI-client endpoint.", "Sign-in"),
     _s("auth.sso_creates_people", "bool", False, "Single sign-on adds people who are not yet listed",

@@ -13,6 +13,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from app.auth import step_up
 from app.auth.deps import resolve_member
 from app.db.connection import connect
 from app.integrations import webhooks
@@ -59,13 +60,13 @@ def get_webhooks(member_id: str | None = Depends(resolve_member)) -> dict:
     return {"items": _run(webhooks.list_endpoints, member_id)}
 
 
-@router.post("/webhooks", status_code=201)
+@router.post("/webhooks", status_code=201, dependencies=[Depends(step_up.required)])
 def post_webhook(body: EndpointCreate, member_id: str | None = Depends(resolve_member)) -> dict:
     """Register an endpoint. The answer carries its signing secret, which is not shown again."""
     return _run(webhooks.create, member_id, body.model_dump())
 
 
-@router.patch("/webhooks/{endpoint_id}")
+@router.patch("/webhooks/{endpoint_id}", dependencies=[Depends(step_up.required)])
 def patch_webhook(endpoint_id: str, body: EndpointUpdate, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(webhooks.update, member_id, endpoint_id, body.model_dump(exclude_unset=True))
 
@@ -76,7 +77,7 @@ def delete_webhook(endpoint_id: str, member_id: str | None = Depends(resolve_mem
     return Response(status_code=204)
 
 
-@router.post("/webhooks/{endpoint_id}/secret")
+@router.post("/webhooks/{endpoint_id}/secret", dependencies=[Depends(step_up.required)])
 def post_webhook_secret(endpoint_id: str, overlap: bool = Query(default=True), member_id: str | None = Depends(resolve_member)) -> dict:
     """Replace the signing secret. By default the old one still signs beside the new for 24 hours while the receiver
     switches; ``overlap=false`` (a leaked secret) stops it at once."""

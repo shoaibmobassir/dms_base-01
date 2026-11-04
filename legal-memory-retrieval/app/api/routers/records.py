@@ -12,6 +12,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.auth import step_up
 from app import records
 from app.auth.deps import resolve_member
 from app.db.connection import connect
@@ -104,12 +105,12 @@ def post_hold_matters(hold_id: str, body: HoldMatters, member_id: str | None = D
     return _run(records.add_to_hold, member_id, hold_id, body.matter_ids)
 
 
-@router.post("/holds/{hold_id}/matters/{matter_id}/remove")
+@router.post("/holds/{hold_id}/matters/{matter_id}/remove", dependencies=[Depends(step_up.required)])
 def post_hold_remove(hold_id: str, matter_id: str, body: Reason, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(records.remove_from_hold, member_id, hold_id, matter_id, body.reason)
 
 
-@router.post("/holds/{hold_id}/release")
+@router.post("/holds/{hold_id}/release", dependencies=[Depends(step_up.required)])
 def post_hold_release(hold_id: str, body: Reason, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(records.release_hold, member_id, hold_id, body.reason)
 
@@ -171,7 +172,7 @@ def post_disposition_decision(disposition_id: str, body: Decision, member_id: st
     return _run(records.decide, member_id, disposition_id, body.approve, body.note, body.extend_years)
 
 
-@router.get("/matters/{matter_id}/export.zip")
+@router.get("/matters/{matter_id}/export.zip", dependencies=[Depends(step_up.required)])
 def get_matter_export(matter_id: str, all_versions: bool = Query(default=False), member_id: str | None = Depends(resolve_member)) -> Response:
     """The matter's whole file as one zip with an index (for a client taking their file away). ``all_versions`` adds
     every earlier version, the audit trail and a signed manifest of hashes (hand-over, disputes)."""
@@ -183,7 +184,7 @@ def get_matter_export(matter_id: str, all_versions: bool = Query(default=False),
     return Response(content=data, media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
 
 
-@router.get("/matters/{matter_id}/documents.zip")
+@router.get("/matters/{matter_id}/documents.zip", dependencies=[Depends(step_up.required)])
 def get_documents_zip(matter_id: str, folder: str | None = Query(default=None, max_length=500),
                       ids: list[str] | None = Query(default=None, description="only these documents"),
                       member_id: str | None = Depends(resolve_member)) -> Response:

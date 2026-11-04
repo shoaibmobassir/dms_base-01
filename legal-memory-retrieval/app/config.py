@@ -78,6 +78,11 @@ class Settings(BaseSettings):
     # ── Integrations ─────────────────────────────────────────────────────
     # Webhooks go to public HTTPS addresses only. True (development, tests) also allows http and private addresses.
     webhooks_allow_private: bool = False
+    # Firm tool connectors (plan 38 R7.2) may call private addresses: development and tests only.
+    connectors_allow_private: bool = False
+    # US case law from CourtListener (plan 38 R7.3). Empty: the provider answers that it is not configured.
+    courtlistener_api_key: str = ""
+    courtlistener_calls_per_turn: int = 8
     webhooks_legacy_signature: bool = True   # X-Precentis-Signature beside the Standard Webhooks headers, for one release (plan 35 R4)
     max_upload_batch_mb: int = 1024
     max_upload_files: int = 500
@@ -140,6 +145,8 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = "Precentis <no-reply@localhost>"
+    # Where messages from the in-app feedback form go (plan 38 R8.5). Empty: stored for administrators only.
+    feedback_email: str = ""
     public_base_url: str = "http://localhost:8000"
     # The firm scripts act for when they do not name one (seeding, re-indexing a single-firm install).
     default_firm_id: str = "FIRM-00001"

@@ -786,3 +786,91 @@ Prior Precentis basis: plan 25 Word sign-in and ticket design; plan 31 Outlook p
 Mike source used as coding basis: NO
 New dependencies introduced: none (Office.js is loaded from Microsoft's CDN at run time; no typings package added).
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 8 — confirm it is you before a sensitive action (step-up)
+Date: 2026-11-04
+Mike observation (product level only): Mike asks for a fresh second factor before exports, deletion, keys and
+connectors, then retries the blocked action. Observed from the plan-38 dossier's product sections only; no Mike code,
+schema, route or test was used.
+Requirement (technology-independent): a borrowed or hijacked signed-in browser must not be able to export a client's
+file, purge a version, release a hold, make keys or webhooks, or change how people sign in without a recent proof of
+identity; the person should not lose what they were doing when asked.
+Our design decisions: `auth_sessions.verified_at/verified_how` (migration 20261105ra; signing in counts);
+`app/auth/step_up.py` (`required` dependency, `methods`, `confirm`), firm setting `auth.step_up_minutes`;
+`GET/POST /api/auth/step-up` (authenticator or recovery code; password only without an authenticator) and a single
+sign-on round trip (`/api/auth/step-up/sso`, `prompt=login`, `max_age=0`, lookup-only, refreshes the same session,
+`auth_time` checked); `403 {code: "step_up_required"}`; the SPA's one API client shows `StepUpPrompt` and resends the
+request. Browser sessions only; API keys and development sign-in are not asked. Session times compared on the
+database clock only.
+Prior Precentis basis: plan 25 password + TOTP sign-in, recovery codes, OIDC login with browser binding, sessions.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 8 — a person's data export and erasure
+Date: 2026-11-04
+Mike observation (product level only): Mike offers a personal JSON export that misses newer tables and deletions that
+are not atomic. Observed from the dossier's product sections only; no Mike code was used. Mike has no legal holds,
+firm records or completeness check, so nothing here has a Mike equivalent.
+Requirement (technology-independent): a person (or an administrator acting on their request) can download everything
+held about them; an administrator can erase a person's own content and sign-in, keeping the firm's records and
+anything under legal hold, with a report; a new table that names a person cannot be forgotten by either.
+Our design decisions: `app/privacy/registry.py` (every person-referencing column with export/erase rules, legal-hold
+SQL, children), `tests/test_member_data_registry.py` (reads the catalogue: foreign keys to members + person-like
+column names), `app/privacy/member_data.py` (export ZIP with manifest; erasure in one transaction with
+`audit.record_in`, person row pseudonymised, files removed after commit), `member_erasures` job table
+(migration 20261105rc), `/api/privacy/*`, `PersonDataCard.tsx`.
+Prior Precentis basis: legal holds and records (plan 21 S14), transactional audit (plan 38 phase 1), object store.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice; what counts as personal data and how long firm records are kept is the firm's (counsel).
+
+### Feature: Plan 38 phase 8 — outbound address guard, safe spreadsheets, feedback, schema drift, sign-out in every tab
+Date: 2026-11-04
+Mike observation (product level only): Mike guards connector networking against private addresses, has a CSV export
+with formula escaping, a support form whose route does not exist, and a schema-drift CI check. Product level only.
+Requirement (technology-independent): calls to addresses people type reach only the public internet; exports never
+run formulas; a support message actually reaches support; a database built from nothing matches one migrated over
+time and keeps every firm's rows walled off; signing out in one tab signs out all.
+Our design decisions: `app/integrations/outbound.py` (resolve once, `is_public` incl. IPv4-mapped/6to4/Teredo/NAT64,
+pinned connections, no redirects, caps; webhooks moved onto it); `app/csv_safe.py` + text-only cells in
+`app/tabular/export.py`; `feedback_messages` (migration 20261105rb), `app/feedback.py`, `/api/feedback`,
+`FeedbackDialog.tsx`; `scripts/check_schema_drift.py` (empty DB → migrations → re-run → compare catalogue; firm
+tables the request login can read must have row-level security) in CI; BroadcastChannel in `api/client.ts`.
+Prior Precentis basis: webhook address checks (plan 23), RLS (plan 25), mailer, migrate.py.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 7 — firm tool connectors (MCP client)
+Date: 2026-11-04
+Mike observation (product level only): Mike lets each user add remote tool servers and switches off tools that write.
+Product sections of the dossier only; no Mike code. The client follows the public Model Context Protocol
+specification (JSON-RPC over Streamable HTTP).
+Requirement (technology-independent): a firm administrator connects approved external tool servers; people's
+Assistant may use their read tools; a tool that may change something runs only when the lawyer approves that exact
+call; everything is recorded without storing client details; results are labelled as coming from outside the firm.
+Our design decisions: firm-level `tool_connectors` / `tool_connector_tools` / `tool_connector_calls` (migration
+20261105rd); `app/connectors/mcp_client.py` (initialize, tools/list, tools/call; JSON or event-stream replies; session
+id); `app/connectors/service.py` (tools start off; unknown annotations = write; approval bound to call id + person +
+argument hash, 15 minutes, once; arguments stored as a hash; 60k-char cap); `/api/connectors`; Admin → Integrations.
+Prior Precentis basis: "agents propose, people approve" (plan 34), sealed secrets (plan 35), outbound guard (phase 8).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 7 — US case law from CourtListener as a research provider
+Date: 2026-11-04
+Mike observation (product level only): Mike verifies US reporter citations and quotes against fetched opinions; it
+does not say what binds the forum. Product level only; no Mike code.
+Requirement (technology-independent): a lawyer working in a US forum finds and checks decisions, sees which bind the
+forum and why, is never shown a dissent as the holding, and can check a quotation later against exactly what was read.
+Our design decisions: `us:` section in `legal_systems.yaml` (federal circuits by state, state courts of last resort,
+opinion roles, reasons; marked for US-lawyer review); `legal_systems.us_court_id` / `us_classify` / `_us_label`;
+`app/research/courtlistener_provider.py` (search, citation lookup that never guesses between candidates, read with
+per-opinion snapshots, `verify_quote` naming whose words they are, per-turn budget, outbound guard);
+`authority_snapshots` (migration 20261105re); `/api/caselaw/us/*`; `evals/courtlistener_eval.py` (30 citations).
+Prior Precentis basis: research layer and binding labels (plan 20), OCR-tolerant quote matcher, caselaw client.
+Mike source used as coding basis: NO
+New dependencies introduced: none (CourtListener REST over the outbound guard; Free Law Project terms — counsel).
+IP notes: Not legal advice.

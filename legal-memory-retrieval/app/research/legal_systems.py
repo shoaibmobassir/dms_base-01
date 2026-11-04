@@ -121,6 +121,155 @@ def label_for(authority: dict[str, Any], forum: Forum | None = None, passage: di
             return BindingLabel("persuasive", reasons["same_level"])
         return BindingLabel("persuasive" if src else "unknown", reasons["other"])
 
+    if system == "us":
+        return _us_label(authority, forum, passage)
+
     if forum.legal_system and system and forum.legal_system != system:
         return BindingLabel("persuasive", f"Authority from another legal system ({system}) than the forum's ({forum.legal_system}).")
     return BindingLabel("unknown", "No binding rule configured for this authority and forum.")
+
+
+# ── United States (plan 38 R7.3) ─────────────────────────────────────────────
+
+_STATES = {
+    "alabama": "al", "alaska": "ak", "arizona": "az", "arkansas": "ar", "california": "ca", "colorado": "co", "connecticut": "ct",
+    "delaware": "de", "district of columbia": "dc", "florida": "fl", "georgia": "ga", "hawaii": "hi", "idaho": "id",
+    "illinois": "il", "indiana": "in", "iowa": "ia", "kansas": "ks", "kentucky": "ky", "louisiana": "la", "maine": "me",
+    "maryland": "md", "massachusetts": "ma", "michigan": "mi", "minnesota": "mn", "mississippi": "ms", "missouri": "mo",
+    "montana": "mt", "nebraska": "ne", "nevada": "nv", "new hampshire": "nh", "new jersey": "nj", "new mexico": "nm",
+    "new york": "ny", "north carolina": "nc", "north dakota": "nd", "ohio": "oh", "oklahoma": "ok", "oregon": "or",
+    "pennsylvania": "pa", "rhode island": "ri", "south carolina": "sc", "south dakota": "sd", "tennessee": "tn", "texas": "tx",
+    "utah": "ut", "vermont": "vt", "virginia": "va", "washington": "wa", "west virginia": "wv", "wisconsin": "wi",
+    "wyoming": "wy", "puerto rico": "pr", "guam": "gu", "virgin islands": "vi",
+}
+# Bluebook abbreviations of states as they appear in district court names ("N.D. Cal.", "E.D. Pa.", "W.D. Wash.").
+_BLUEBOOK = {
+    "ala": "al", "alaska": "ak", "ariz": "az", "ark": "ar", "cal": "ca", "colo": "co", "conn": "ct", "del": "de", "dc": "dc",
+    "fla": "fl", "ga": "ga", "haw": "hi", "idaho": "id", "ill": "il", "ind": "in", "iowa": "ia", "kan": "ks", "ky": "ky",
+    "la": "la", "me": "me", "md": "md", "mass": "ma", "mich": "mi", "minn": "mn", "miss": "ms", "mo": "mo", "mont": "mt",
+    "neb": "ne", "nev": "nv", "nh": "nh", "nj": "nj", "nm": "nm", "ny": "ny", "nc": "nc", "nd": "nd", "ohio": "oh",
+    "okla": "ok", "or": "or", "pa": "pa", "ri": "ri", "sc": "sc", "sd": "sd", "tenn": "tn", "tex": "tx", "utah": "ut",
+    "vt": "vt", "va": "va", "wash": "wa", "wva": "wv", "wis": "wi", "wyo": "wy", "pr": "pr", "guam": "gu", "vi": "vi",
+}
+_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8,
+             "ninth": 9, "tenth": 10, "eleventh": 11}
+_DISTRICT_TAIL = ("nd", "sd", "ed", "wd", "md", "cd", "nb", "sb", "eb", "wb", "mb", "cb", "d", "b")
+_SIDE = {"northern": "n", "southern": "s", "eastern": "e", "western": "w", "middle": "m", "central": "c"}
+
+
+def _us_cfg() -> dict[str, Any]:
+    return config()["us"]
+
+
+def us_court_id(court: str | None) -> str | None:
+    """A CourtListener court id from an id or a court's usual name ("9th Cir.", "S.D.N.Y.", "Supreme Court of the United States")."""
+    import re
+
+    if not court:
+        return None
+    c = court.strip()
+    low = c.lower()
+    cfg = _us_cfg()
+    known = {cfg["federal"]["supreme"], *cfg["federal"]["circuits"], *cfg["state_supreme"]}
+    if low in known or us_classify(low)[0] != "unknown":
+        return low
+    if "supreme court of the united states" in low or low in ("u.s. supreme court", "us supreme court", "supreme court (u.s.)"):
+        return "scotus"
+    if "d.c. cir" in low or "district of columbia circuit" in low:
+        return "cadc"
+    if "federal circuit" in low or "fed. cir" in low:
+        return "cafc"
+    m = re.search(r"\b(\d{1,2})(?:st|nd|rd|th|d)\s+cir", low) or re.search(r"(" + "|".join(_ORDINALS) + r")\s+circuit", low)
+    if m:
+        n = int(m.group(1)) if m.group(1).isdigit() else _ORDINALS[m.group(1)]
+        return f"ca{n}" if 1 <= n <= 11 else None
+    abbr = re.fullmatch(r"([nsewmc])?\.?\s*d\.\s*(.+?)\.?", low)          # "s.d.n.y.", "d. mass."
+    m = re.search(r"(northern|southern|eastern|western|middle|central)?\s*district of ([a-z .]+)", low)
+    if m:
+        state = _STATES.get(m.group(2).strip().rstrip("."))
+        if state:
+            return state + (_SIDE[m.group(1)] if m.group(1) else "") + "d"
+    if abbr:
+        letters = re.sub(r"[^a-z]", "", abbr.group(2))
+        if letters in _BLUEBOOK:
+            return _BLUEBOOK[letters] + (abbr.group(1) or "") + "d"
+        for name, st in _STATES.items():
+            if letters in (st, "".join(w[0] for w in name.split())) or letters == name.replace(" ", "")[: len(letters)] and len(letters) >= 4:
+                return st + (abbr.group(1) or "") + "d"
+    for sid, st in cfg["state_supreme"].items():
+        name = next((n for n, a in _STATES.items() if a == st), None)
+        if name and f"supreme court of {name}" in low:
+            return sid
+    return None
+
+
+def us_classify(court_id: str | None) -> tuple[str, str | None]:
+    """(kind, region): supreme | circuit (circuit id) | cafc | district (circuit id) | state_supreme (state) |
+    state_lower (state) | unknown."""
+    if not court_id:
+        return "unknown", None
+    cid = court_id.lower()
+    fed = _us_cfg()["federal"]
+    if cid == fed["supreme"]:
+        return "supreme", None
+    if cid == "cafc":
+        return "cafc", None
+    if cid in fed["circuits"]:
+        return "circuit", cid
+    states = {st: circ for circ, sts in fed["circuits"].items() for st in sts}
+    for st in sorted(states, key=len, reverse=True):
+        if cid.startswith(st) and cid[len(st):] in _DISTRICT_TAIL:
+            return "district", states[st]
+    supreme = _us_cfg()["state_supreme"]
+    if cid in supreme:
+        return "state_supreme", supreme[cid]
+    prefix = max((k for k in supreme if cid.startswith(k)), key=len, default=None)
+    if prefix:
+        return "state_lower", supreme[prefix]
+    return "unknown", None
+
+
+def _state_of_federal(kind: str, court_id: str) -> str | None:
+    if kind != "district":
+        return None
+    states = {st for sts in _us_cfg()["federal"]["circuits"].values() for st in sts}
+    return next((st for st in sorted(states, key=len, reverse=True) if court_id.startswith(st)), None)
+
+
+def _us_label(authority: dict[str, Any], forum: Forum, passage: dict[str, Any] | None) -> BindingLabel:
+    cfg = _us_cfg()
+    reasons = cfg["reasons"]
+    role = (passage or {}).get("role") or authority.get("role") or "majority"
+    if role in cfg["opinion_roles"]:
+        spec = cfg["opinion_roles"][role]
+        return BindingLabel(spec["label"], spec["reason"])
+    court = authority.get("court")
+    src_id = (court.get("id") if isinstance(court, dict) else court) or ""
+    src, src_region = us_classify(us_court_id(src_id) or src_id)
+    if src == "supreme":
+        return BindingLabel("binding", reasons["supreme"])
+    if src == "unknown":
+        return BindingLabel("unknown", reasons["unknown_court"])
+    dst_id = us_court_id(forum.court)
+    dst, dst_region = us_classify(dst_id)
+    if dst == "unknown":
+        return BindingLabel("unknown", reasons["unknown_forum"])
+    federal_forum = dst in ("circuit", "district", "cafc")
+    if src == "circuit":
+        if federal_forum and dst_region == src_region:
+            return BindingLabel("binding", reasons["own_circuit"])
+        return BindingLabel("persuasive", reasons["other_circuit"] if federal_forum else reasons["federal_on_state"])
+    if src == "cafc":
+        return BindingLabel("binding", reasons["cafc_own"]) if dst == "cafc" else BindingLabel("persuasive", reasons["cafc_other"])
+    if src == "district":
+        return BindingLabel("persuasive", reasons["district"] if federal_forum else reasons["federal_on_state"])
+    # A state court.
+    if federal_forum:
+        if src == "state_supreme" and dst == "district" and _state_of_federal(dst, dst_id or "") == src_region:
+            return BindingLabel("likely_binding", reasons["state_supreme_in_federal"])
+        return BindingLabel("persuasive", reasons["state_other"])
+    if src_region != dst_region:
+        return BindingLabel("persuasive", reasons["state_other"])
+    if src == "state_supreme":
+        return BindingLabel("binding", reasons["state_supreme_same"])
+    return BindingLabel("persuasive", reasons["state_lower_same"])

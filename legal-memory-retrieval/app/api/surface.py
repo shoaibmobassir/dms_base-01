@@ -15,7 +15,7 @@ from app.config import Settings
 # Feature flag -> the service names (URL prefix /api/<name>) it owns outright.
 FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "ask": ("answers",),
-    "assistant": ("chat", "drafting", "workflows", "playbooks", "web", "ai", "word"),
+    "assistant": ("chat", "drafting", "workflows", "playbooks", "web", "ai", "word", "tool-servers"),
     "ai_review": ("reviews", "tabular"),
     "research": ("caselaw",),
     "projects": ("projects",),
@@ -232,6 +232,17 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import keys as key_routes
 
     mount("keys", key_routes.router)
+    from app.api.routers import feedback as feedback_routes
+
+    mount("feedback", feedback_routes.router)
+    from app.api.routers import privacy as privacy_routes
+
+    mount("privacy", privacy_routes.router)
+    from app.api.routers import connectors as connector_routes
+
+    # External tool servers for the Assistant (plan 38 R7.2): only with the Assistant. Not the mailbox/connector hub
+    # the MVP removed (plan 32), hence its own name.
+    mount("tool-servers", connector_routes.router)
     from app.agents import runtime as agent_runtime
     from app.api.routers import context as context_routes
 

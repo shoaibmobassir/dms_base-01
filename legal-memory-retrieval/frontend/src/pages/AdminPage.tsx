@@ -46,6 +46,8 @@ import { OrganizationSection, TeamRolesPicker } from "@/components/admin/Organiz
 import { OneTimeSecret } from "@/components/common/OneTimeSecret";
 import { sendPasswordLink, useOrganization } from "@/api/auth";
 import { PracticeSync, Webhooks } from "@/components/admin/IntegrationsAdmin";
+import { ConnectorsAdmin } from "@/components/admin/ConnectorsAdmin";
+import { IfFeature } from "@/components/common/IfFeature";
 
 type Section = "agents" | "users" | "roles" | "records" | "audit" | "teams" | "walls" | "requests" | "settings" | "lists" | "fields" | "templates" | "import" | "archive" | "integrations" | "signin" | "keys" | "organization";
 
@@ -69,7 +71,7 @@ const SECTIONS: { key: Section; label: string; group: Group; hint: string; permi
   { key: "templates", label: "Matter templates", group: "Configuration", hint: "Matter templates: the folder tree and defaults a new matter starts with.", permission: ["settings.manage"] },
   { key: "import", label: "Import", group: "Data", hint: "Bring in clients, matters and people from a spreadsheet, and a document archive by folder.", permission: ["users.manage", "clients.create", "matters.create", "settings.manage"] },
   { key: "archive", label: "Trash", group: "Data", hint: "Documents moved to trash, and putting them back.", permission: ["users.manage"] },
-  { key: "integrations", label: "Integrations", group: "Integrations", hint: "Webhooks to other systems and the practice-system link.", permission: ["integrations.manage"] },
+  { key: "integrations", label: "Integrations", group: "Integrations", hint: "Webhooks to other systems, the practice-system link, and tool servers the Assistant may use.", permission: ["integrations.manage"] },
 ];
 const GROUPS: Group[] = ["Organization", "People", "Security", "Governance", "Configuration", "Data", "Integrations"];
 
@@ -187,6 +189,7 @@ export function AdminPage() {
       {active === "requests" && <RequestsSection />}
       {active === "integrations" && <Webhooks />}
       {active === "integrations" && <PracticeSync />}
+      {active === "integrations" && <IfFeature feature="assistant"><ConnectorsAdmin /></IfFeature>}
       {active === "records" && <RecordsSection />}
       {active === "audit" && <AuditSection />}
       {active === "settings" && <SettingsSection />}
