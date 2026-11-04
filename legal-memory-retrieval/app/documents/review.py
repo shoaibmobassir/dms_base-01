@@ -265,13 +265,12 @@ def apply_review(conn, document_id: str, member_id: str | None, *, base_version_
     stored = _store_version_file(name, out, DOCX_MIME)
     extracted = extract_from_bytes(name, docx_review.accept_everything(out))
     version = _create(conn, doc, member_id, text=extracted.text, note=summary[:1000], origin="review", label=None,
-                      stored=stored, mime=DOCX_MIME, page_spans=extracted.pages)
+                      stored=stored, mime=DOCX_MIME, page_spans=extracted.pages, audit_action=f"document.review.{action}",
+                      audit_detail={"action": action, "changes": done, "by_author": by_author})
     stats = {"action": action, "changes": done, "by_author": by_author}
     record_event(conn, document_id, member_id, f"review.{action}", version["version_id"], stats)
     conn.commit()
     index_version(conn, doc, version["version_id"], out)
-    audit.record(f"document.review.{action}", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"version_id": version["version_id"], **stats})
     return {"version_id": version["version_id"], "version_number": version["version_number"], **stats, "note": summary}
 
 

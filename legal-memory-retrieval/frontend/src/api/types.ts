@@ -402,6 +402,9 @@ export type Citation = {
   /** Whether the cited text supports the whole statement (supported) or only part of it. */
   support?: 'supported' | 'partial'
   verified?: boolean
+  /** The version the quote was read from: the citation opens that version, even after newer ones (plan 38). */
+  version_id?: string | null
+  version_number?: number | null
   [key: string]: unknown
 }
 

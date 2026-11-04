@@ -172,11 +172,12 @@ def post_disposition_decision(disposition_id: str, body: Decision, member_id: st
 
 
 @router.get("/matters/{matter_id}/export.zip")
-def get_matter_export(matter_id: str, member_id: str | None = Depends(resolve_member)) -> Response:
-    """The matter's whole file as one zip with an index (for a client taking their file away)."""
+def get_matter_export(matter_id: str, all_versions: bool = Query(default=False), member_id: str | None = Depends(resolve_member)) -> Response:
+    """The matter's whole file as one zip with an index (for a client taking their file away). ``all_versions`` adds
+    every earlier version, the audit trail and a signed manifest of hashes (hand-over, disputes)."""
     with connect() as conn:
         try:
-            data, name = records.export_matter(conn, member_id, matter_id)
+            data, name = records.export_matter(conn, member_id, matter_id, all_versions=all_versions)
         except records.RecordsError as exc:
             raise HTTPException(status_code=exc.status, detail={"message": exc.detail}) from exc
     return Response(content=data, media_type="application/zip", headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})

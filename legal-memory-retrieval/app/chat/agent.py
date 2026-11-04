@@ -479,7 +479,9 @@ def ground_chat_text(
     for c in grounded.citations:
         entry = doc_index.get(c["doc_id"])
         if entry is not None:
-            c = {**c, "document_id": entry.document_id, "title": entry.filename}
+            # The version the quote was read from, so the citation opens those words after newer versions (plan 38).
+            c = {**c, "document_id": entry.document_id, "title": entry.filename,
+                 "version_id": entry.version_id, "version_number": entry.version_number}
         citations.append(c)
     return name_documents(grounded.text, doc_index), citations, {**grounded.report(), "timings": grounded.timings}
 
@@ -1360,7 +1362,8 @@ def run_chat_agent(
         # doc_id is a per-turn alias ("doc-0"); attach the real document for the UI.
         entry = doc_index.get(doc_id)
         if entry is not None:
-            verified = {**verified, "document_id": entry.document_id, "title": entry.filename}
+            verified = {**verified, "document_id": entry.document_id, "title": entry.filename,
+                        "version_id": entry.version_id, "version_number": entry.version_number}
         verified_citations.append(verified)
         # Stream citation data
         yield sse_event("citation_data", verified)

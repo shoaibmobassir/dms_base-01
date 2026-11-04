@@ -765,6 +765,8 @@ def _export_paragraph_edits(conn, document_id: str, groups: list[dict], member_i
         document_id, "\n\n".join(apply_plan(doc.paragraphs, ops)), source="assistant_edit",
         version_status="developing", storage_uri=storage_uri,
         change_summary=f"{applied} Assistant edits accepted: {groups[0].get('instruction', '')[:120]}",
+        audit_event={"action": "document.edit", "member_id": member_id,
+                     "detail": {"origin": "assistant", "mode": "export", "applied": applied}},
     )
     return {**stored, "applied": applied, "tracked_in_original": doc.source == "docx",
             "version_id": version.get("version_id"), "version_label": version.get("version_label")}

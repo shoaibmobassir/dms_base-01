@@ -39,13 +39,13 @@ export function MatterRecordBanner({ record }: { record?: MatterRecord | null })
 }
 
 /** The whole file as one zip, for those who manage the matter. */
-export function ExportMatterItem({ matterId, children }: { matterId: string; children: (run: () => void, busy: boolean) => React.ReactNode }) {
+export function ExportMatterItem({ matterId, children }: { matterId: string; children: (run: (allVersions?: boolean) => void, busy: boolean) => React.ReactNode }) {
   const { toast } = useApp();
   const [busy, setBusy] = useState(false);
-  const run = () => {
+  const run = (allVersions = false) => {
     setBusy(true);
-    toast("Putting the file together…");
-    void exportMatter(matterId).then(() => toast("The client file was downloaded"), (err) => toast(firmError(err))).finally(() => setBusy(false));
+    toast(allVersions ? "Putting every version together, with a signed manifest…" : "Putting the file together…");
+    void exportMatter(matterId, allVersions).then(() => toast("The client file was downloaded"), (err) => toast(firmError(err))).finally(() => setBusy(false));
   };
   return <>{children(run, busy)}</>;
 }

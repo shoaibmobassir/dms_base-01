@@ -52,14 +52,18 @@ class ManifestSigner:
             }
 
             # 3. Compute cryptographic signature over the canonical manifest JSON
-            canonical_manifest_bytes = json.dumps(manifest_obj, sort_keys=True).encode("utf-8")
-            signature = hmac.new(self.secret, canonical_manifest_bytes, hashlib.sha256).hexdigest()
-            manifest_obj["hmac_sha256_signature"] = signature
+            manifest_obj = self.sign(manifest_obj)
 
             # 4. Write manifest.json into the root of the ZIP
             zf.writestr("MANIFEST.json", json.dumps(manifest_obj, indent=2))
 
         return zip_buffer.getvalue()
+
+    def sign(self, manifest: Dict[str, Any]) -> Dict[str, Any]:
+        """The manifest with its signature over the canonical JSON (keys sorted); ``verify_manifest`` checks it.
+        Values must be plain JSON (strings, numbers, booleans, lists, objects)."""
+        canonical = json.dumps(manifest, sort_keys=True).encode("utf-8")
+        return {**manifest, "hmac_sha256_signature": hmac.new(self.secret, canonical, hashlib.sha256).hexdigest()}
 
     def verify_manifest(self, manifest_json_str: str) -> bool:
         """Verifies if the manifest signature is valid and authentic."""

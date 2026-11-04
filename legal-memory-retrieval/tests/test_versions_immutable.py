@@ -77,3 +77,23 @@ def test_the_same_bytes_are_stored_once(doc, people):
     assert a["version_number"] != b["version_number"]
     assert rows[a["version_id"]]["storage_uri"] == rows[b["version_id"]]["storage_uri"]
     assert rows[a["version_id"]]["file_sha256"] == rows[b["version_id"]]["file_sha256"]
+
+
+def test_the_daily_check_reports_a_stored_file_whose_bytes_changed(doc):
+    """A version file altered in the store is found by the sample check and written to the audit trail."""
+    from app.storage import integrity
+
+    v1 = _versions(doc)[0]
+    store = get_object_store()
+    original = store.get(v1["storage_uri"])
+    store.put(v1["storage_uri"], original + b"tampered")
+    try:
+        counts = integrity.check_sample(sample=100_000)  # every stored version, so the altered one is in the sample
+    finally:
+        store.put(v1["storage_uri"], original)
+    assert counts["mismatched"] >= 1
+    with connect() as conn:
+        row = conn.execute("SELECT outcome, detail FROM audit_events WHERE action = 'document.version.integrity' "
+                           "AND detail->>'version_id' = %s ORDER BY seq DESC LIMIT 1", (v1["version_id"],)).fetchone()
+    assert row["outcome"] == "failure" and row["detail"]["problem"] == "bytes changed"
+    assert row["detail"]["expected_sha256"] == v1["file_sha256"]

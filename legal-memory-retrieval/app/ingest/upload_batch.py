@@ -447,6 +447,9 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                 storage_uri=uri,
                 page_spans=extracted.pages,
                 folder_path=folder_path,
+                file_sha256=f["content_sha256"],
+                audit_event={"action": "document.version.upload", "member_id": created_by,
+                             "detail": {"filename": rel, "batch": True}},
             )
             # Who added it: the version history credits them, and only they may take it back out soon after (plan 29 W6).
             if created_by:

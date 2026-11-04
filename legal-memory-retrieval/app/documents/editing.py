@@ -523,8 +523,11 @@ def _store_version_file(filename: str, data: bytes, mime: str):
 def _create(conn, doc: dict, member_id: str | None, *, text: str, note: str, origin: str, label: str | None,
             stored=None, mime: str | None = None, page_spans=None,
             is_clean: bool | None = None, restored_from: str | None = None, source_uri: str | None = None,
-            author_name: str | None = None, revision_group: str | None = None) -> dict:
-    """A new version from ``text`` and, for a file, ``stored`` (what ``_store_version_file`` returned)."""
+            author_name: str | None = None, revision_group: str | None = None,
+            audit_action: str | None = None, audit_detail: dict | None = None) -> dict:
+    """A new version from ``text`` and, for a file, ``stored`` (what ``_store_version_file`` returned).
+
+    ``audit_action`` / ``audit_detail`` are written to the audit trail in the version's own transaction."""
     from app.documents import create_version, sync_page_count
 
     storage_uri = stored.storage_uri if stored else None
@@ -540,6 +543,8 @@ def _create(conn, doc: dict, member_id: str | None, *, text: str, note: str, ori
             source="edit" if origin in ("editor", "restore") else "upload", version_status="developing", version_label=label,
             change_summary=note or None, storage_uri=storage_uri, page_spans=page_spans,
             file_sha256=stored.sha256 if stored else None, revision_group=revision_group,
+            audit_event={"action": audit_action, "member_id": member_id,
+                         "detail": {"origin": origin, **(audit_detail or {})}},
         )
     finally:
         conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (_INDEX_LOCK + doc["document_id"],))
@@ -746,7 +751,7 @@ def save_edits(conn, document_id: str, member_id: str | None, base_version_id: s
         extracted = extract_from_bytes(name, docx_review.accept_everything(out))
         version = _create(conn, doc, member_id, text=extracted.text, note=note, origin=origin, label=None,
                           stored=stored, mime=DOCX_MIME, page_spans=extracted.pages, is_clean=clean,
-                          revision_group=turn_id)
+                          revision_group=turn_id, audit_action="document.edit", audit_detail={"mode": mode, **stats})
         index_version(conn, doc, version["version_id"], marked if clean else out)
     elif kind == "pdf":
         raise EditError(422, "PDFs cannot be edited in the browser; upload a Word version to edit the text")
@@ -761,7 +766,7 @@ def save_edits(conn, document_id: str, member_id: str | None, base_version_id: s
         stats = {"replaced": sum(o["op"] == "replace" for o in ops), "deleted": sum(o["op"] == "delete" for o in ops),
                  "inserted": sum(o["op"] == "insert_after" for o in ops)}
         version = _create(conn, doc, member_id, text=new_text, note=note, origin=origin, label=None,
-                          revision_group=turn_id)
+                          revision_group=turn_id, audit_action="document.edit", audit_detail={"mode": mode, **stats})
     if turn_id:
         conn.execute("UPDATE document_versions SET source_turn_id = %s WHERE version_id = %s", (turn_id, version["version_id"]))
     if origin == "editor":
@@ -772,9 +777,6 @@ def save_edits(conn, document_id: str, member_id: str | None, base_version_id: s
     record_event(conn, document_id, member_id, "edit.save", version["version_id"],
                  {"mode": mode, **stats, "note": note, "origin": origin})
     conn.commit()
-    audit.record("document.edit", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"version_id": version["version_id"], "mode": mode, "origin": origin,
-                                                     **stats})
     return {"version_id": version["version_id"], "version_number": version["version_number"], "stats": stats, "mode": mode}
 
 
@@ -838,7 +840,8 @@ def save_docx(conn, document_id: str, member_id: str | None, base_version_id: st
     stored = _store_version_file(name, out, DOCX_MIME)
     extracted = extract_from_bytes(name, docx_review.accept_everything(out))
     version = _create(conn, doc, member_id, text=extracted.text, note=note, origin="editor", label=None,
-                      stored=stored, mime=DOCX_MIME, page_spans=extracted.pages, is_clean=clean)
+                      stored=stored, mime=DOCX_MIME, page_spans=extracted.pages, is_clean=clean,
+                      audit_action="document.edit", audit_detail={"mode": "full-editor", "changes": restamped})
     index_version(conn, doc, version["version_id"], marked if clean else out)
     conn.execute("DELETE FROM document_drafts WHERE document_id = %s AND member_id = %s", (document_id, member_id))
     conn.commit()
@@ -849,9 +852,6 @@ def save_docx(conn, document_id: str, member_id: str | None, base_version_id: st
     record_event(conn, document_id, member_id, "edit.save", version["version_id"],
                  {"mode": "full-editor", "note": note, "changes": restamped})
     conn.commit()
-    audit.record("document.edit", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"version_id": version["version_id"], "mode": "full-editor",
-                                                     "changes": restamped})
     return {"version_id": version["version_id"], "version_number": version["version_number"], "changes": restamped}
 
 
@@ -963,15 +963,14 @@ def upload_version(conn, document_id: str, member_id: str | None, filename: str,
     stored = _store_version_file(filename, data, mime)
     version = _create(conn, doc, member_id, text=extracted.text, note=note, origin="upload", label=label,
                       stored=stored, mime=mime, page_spans=extracted.pages,
-                      is_clean=True if suffix == ".docx" else None)
+                      is_clean=True if suffix == ".docx" else None,
+                      audit_action="document.version.upload", audit_detail={"filename": filename})
     if suffix == ".docx":  # who changed what in the file, and its Word comments
         from app.documents.review import index_version
 
         index_version(conn, doc, version["version_id"], data)
     record_event(conn, document_id, member_id, "version.upload", version["version_id"], {"filename": filename, "note": note})
     conn.commit()
-    audit.record("document.version.upload", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"version_id": version["version_id"], "filename": filename})
     return {"version_id": version["version_id"], "version_number": version["version_number"]}
 
 
@@ -1005,9 +1004,12 @@ def copy_from(conn, document_id: str, member_id: str | None, source_document_id:
         if base_version_id and base_version_id != doc["current_version_id"]:
             raise EditError(409, "A newer version was saved since you opened this document",
                             {"current_version_id": doc["current_version_id"]})
-        version = _create(conn, doc, member_id, text=ver.get("body") or "", note=message, origin="copy", label=None)
+        version = _create(conn, doc, member_id, text=ver.get("body") or "", note=message, origin="copy", label=None,
+                          audit_action="document.version.copy_from",
+                          audit_detail={"source_document_id": src_id, "source_version_id": ver["version_id"]})
         out = {"version_id": version["version_id"], "version_number": version["version_number"]}
-    conn.execute("UPDATE document_versions SET origin = 'copy' WHERE version_id = %s", (out["version_id"],))
+    conn.execute("UPDATE document_versions SET origin = 'copy', copied_from_document_id = %s, copied_from_version_id = %s "
+                 "WHERE version_id = %s", (src_id, ver["version_id"], out["version_id"]))
     record_event(conn, document_id, member_id, "version.copy_from", out["version_id"],
                  {"source_document_id": src_id, "source_version_id": ver["version_id"]})
     conn.commit()
@@ -1045,7 +1047,8 @@ def _import_reviewed(conn, doc: dict, member_id: str | None, filename: str, data
         v = _create(conn, doc, member_id, text=base_text.text, origin="import", label=None,
                     stored=_store_version_file(name, base_file, DOCX_MIME),
                     note=f"Text of {filename} before its {len(revs)} tracked changes", mime=DOCX_MIME,
-                    page_spans=base_text.pages, is_clean=True)
+                    page_spans=base_text.pages, is_clean=True,
+                    audit_action="document.version.import", audit_detail={"filename": filename, "tracked_changes": len(revs)})
         made.append(v)
 
     stored = _store_version_file(name, final_file, DOCX_MIME)
@@ -1053,16 +1056,15 @@ def _import_reviewed(conn, doc: dict, member_id: str | None, filename: str, data
     message = f"Imported {len(revs)} tracked change{'s' if len(revs) != 1 else ''} from {credited}"
     v = _create(conn, doc, member_id, text=final_text.text, origin="upload", label=label, stored=stored,
                 note=message + (f": {note}" if note else ""), mime=DOCX_MIME,
-                page_spans=final_text.pages, is_clean=True, source_uri=raw.storage_uri, author_name=credited)
+                page_spans=final_text.pages, is_clean=True, source_uri=raw.storage_uri, author_name=credited,
+                audit_action="document.version.upload",
+                audit_detail={"filename": filename, "tracked_changes": len(revs), "commits": len(made) + 1})
     made.append(v)
     index_version(conn, doc, v["version_id"], data)  # who changed what, and the Word comments, from the raw file
     record_event(conn, doc["document_id"], member_id, "version.upload", v["version_id"],
                  {"filename": filename, "note": note, "tracked_changes": len(revs), "authors": authors,
                   "commits": len(made)})
     conn.commit()
-    audit.record("document.version.upload", member_id=member_id, object_type="document", object_id=doc["document_id"],
-                 matter_id=doc["matter_id"], detail={"version_id": v["version_id"], "filename": filename,
-                                                     "tracked_changes": len(revs), "commits": len(made)})
     return {"version_id": v["version_id"], "version_number": v["version_number"],
             "commits": [{"version_id": m["version_id"], "version_number": m["version_number"]} for m in made],
             "tracked_changes": len(revs), "authors": authors}
@@ -1105,19 +1107,18 @@ def restore_version(conn, document_id: str, member_id: str | None, version_id: s
         extracted = extract_from_bytes(name, data)
         version = _create(conn, doc, member_id, text=extracted.text, note=message, origin="restore", label=None,
                           stored=_store_version_file(name, data, mime), mime=mime, page_spans=extracted.pages,
-                          is_clean=True if kind == "docx" else None, restored_from=target["version_id"])
+                          is_clean=True if kind == "docx" else None, restored_from=target["version_id"],
+                          audit_action="document.version.restore", audit_detail={"restored": target["version_id"]})
         if kind == "docx":
             index_version(conn, doc, version["version_id"], data)
     else:  # a text-only document: the version is its text
         version = _create(conn, doc, member_id, text=target.get("body") or "", note=message, origin="restore",
-                          label=None, restored_from=target["version_id"])
+                          label=None, restored_from=target["version_id"],
+                          audit_action="document.version.restore", audit_detail={"restored": target["version_id"]})
     conn.execute("DELETE FROM document_drafts WHERE document_id = %s AND member_id = %s", (document_id, member_id))
     record_event(conn, document_id, member_id, "version.restore", version["version_id"],
                  {"restored": target["version_id"], "restored_number": target["version_number"], "note": note})
     conn.commit()
-    audit.record("document.version.restore", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"version_id": version["version_id"],
-                                                     "restored": target["version_id"]})
     return {"version_id": version["version_id"], "version_number": version["version_number"],
             "restored_version_id": target["version_id"], "restored_version_number": target["version_number"]}
 
@@ -1287,9 +1288,14 @@ def commits(conn, document_id: str, member_id: str | None, limit: int = 100) -> 
                v.is_clean, v.mime_type, v.source_storage_uri IS NOT NULL AS has_source_file, length(v.body) AS chars,
                v.deleted_at, v.delete_reason, dm.name AS deleted_by_name,
                v.is_official, v.locked_at, v.lock_reason, lm.name AS locked_by_name,
-               coalesce(v.revision_group, v.source_turn_id) AS revision_group, v.content_sha256, v.file_sha256
+               coalesce(v.revision_group, v.source_turn_id) AS revision_group, v.content_sha256, v.file_sha256,
+               v.copied_from_document_id, sd.title AS copied_from_title, sv.version_number AS copied_from_version_number,
+               coalesce(sm.matter_number, sm.matter_code) AS copied_from_matter
         FROM document_versions v LEFT JOIN members dm ON dm.member_id = v.deleted_by
         LEFT JOIN members lm ON lm.member_id = v.locked_by
+        LEFT JOIN documents sd ON sd.document_id = v.copied_from_document_id
+        LEFT JOIN document_versions sv ON sv.version_id = v.copied_from_version_id
+        LEFT JOIN matters sm ON sm.matter_id = sd.matter_id
         WHERE v.document_id = %s ORDER BY v.version_number DESC LIMIT %s
         """, (document_id, limit + 1)).fetchall()]
     older = {r["version_id"]: r for r in rows}
@@ -1297,6 +1303,13 @@ def commits(conn, document_id: str, member_id: str | None, limit: int = 100) -> 
     for r in rows[:limit]:
         parent = older.get(r["parent_version_id"] or "")
         deleted = r["deleted_at"] is not None
+        src = r.pop("copied_from_document_id")
+        lineage = (r.pop("copied_from_title"), r.pop("copied_from_version_number"), r.pop("copied_from_matter"))
+        r["copied_from"] = None
+        if src:  # where it came from, named only to someone who could open the source themselves
+            seen = access.document_access(conn, member_id, src)
+            r["copied_from"] = ({"document_id": src, "title": lineage[0], "version_number": lineage[1], "matter": lineage[2]}
+                                if seen["level"] != "none" and not seen["privileged"] else {"hidden": True})
         out.append({**r, "is_current": r["version_id"] == doc["current_version_id"],
                     "kind": r["origin"] or "upload", "deleted": deleted,
                     "chars_delta": None if deleted or not parent or parent["deleted_at"] else r["chars"] - parent["chars"]})
@@ -1359,6 +1372,11 @@ def purge_version(conn, document_id: str, member_id: str | None, version_id: str
                      "WHERE document_id = %s AND storage_uri = ANY(%s)", (document_id, uris))
     record_event(conn, document_id, member_id, "version.purge", version_id,
                  {"version_number": ver["version_number"], "reason": why[:500]})
+    audit.record_in(conn, "document.version.purge", member_id=member_id, object_type="document", object_id=document_id,
+                    matter_id=doc["matter_id"], detail={"version_id": version_id, "version_number": ver["version_number"],
+                                                        "reason": why[:500], "files": len(uris),
+                                                        "content_sha256": ver["content_sha256"],
+                                                        "file_sha256": ver.get("file_sha256")})
     conn.commit()
     removed = 0
     for u in uris:
@@ -1378,9 +1396,6 @@ def purge_version(conn, document_id: str, member_id: str | None, version_id: str
     conn.commit()
     for k in [k for k in _BLAME_CACHE if k[0] == document_id]:
         _BLAME_CACHE.pop(k, None)
-    audit.record("document.version.purge", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"version_id": version_id, "version_number": ver["version_number"],
-                                                     "reason": why[:500], "files_removed": removed})
     return {"version_id": version_id, "version_number": ver["version_number"], "deleted": True, "files_removed": removed}
 
 

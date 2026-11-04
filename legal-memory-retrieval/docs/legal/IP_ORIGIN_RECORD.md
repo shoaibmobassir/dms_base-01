@@ -571,3 +571,22 @@ Prior Precentis basis: plan 22 blobs (W0), commits (C2), restore-as-new-version 
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 1 (continued) — transactional audit, version-pinned citations, all-versions export, copy lineage, file checks
+Date: 2026-11-04
+Mike observation (product level only): Mike writes its audit events best-effort and swallows failures; its links follow
+whatever bytes are at a path; its exports omit history. Observed as product weaknesses from the plan-38 dossier's
+product sections; no Mike code, schema, route or test was used. Transactional audit, pinned citations and the signed
+all-versions export have no Mike equivalent.
+Requirement (technology-independent): a change to a document or to who may see it never happens without its audit
+record; a citation always shows the words it quoted; a matter can be handed over with every version and proof of what
+each said; a copy says where it came from; damage to stored files is noticed.
+Our design decisions: `audit.record_in` (same transaction, raises) used by `create_version`, purge, holds, records,
+dispositions, version lock/official, privacy, walls, screens and matter access; citations carry `version_id`;
+`/api/documents/{id}/text?version_id=`; `CitationDocumentPanel` pins every request and shows a newer-version notice;
+`records.export_matter(all_versions=True)` with `versions/`, `audit.csv` and a signed `MANIFEST.json`
+(`ManifestSigner.sign`); `copied_from_*` on versions (migration 20261104b); `app/storage/integrity.py` daily sample.
+Prior Precentis basis: hash-chained audit (plan 08), manifest signer, records export (plan 21 S14), workspace copy.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

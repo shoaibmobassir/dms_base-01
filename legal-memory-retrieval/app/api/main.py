@@ -92,6 +92,9 @@ async def lifespan(_app: FastAPI):
         from app.integrations import webhooks
 
         webhooks.start()  # tells other systems what the audit trail records
+        from app.storage import integrity
+
+        integrity.start()  # a daily sample of stored version files re-hashed against their recorded hash
     yield
     await close_pool()
     loop_workers.shutdown()

@@ -2,6 +2,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useCheckout } from "@/api/checkout";
 import { useAskReason } from "@/components/common/Confirm";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lockVersion, setOfficial, unlockVersion } from "@/api/checkout";
 import {
@@ -186,6 +187,18 @@ export function HistoryPanel({
               </span>
             </div>
             {c.message && <p className="mt-1 line-clamp-3 text-xs" data-testid="commit-message">{c.message}</p>}
+            {c.copied_from && (
+              <p className="mt-1 text-xs text-muted-foreground" data-testid="commit-copied-from">
+                {"hidden" in c.copied_from ? "Copied from a document you cannot open" : (
+                  <>Copied from{" "}
+                    <Link to={`/documents/${encodeURIComponent(c.copied_from.document_id)}`} className="underline">
+                      {[c.copied_from.matter, c.copied_from.title].filter(Boolean).join(" · ") || c.copied_from.document_id}
+                      {c.copied_from.version_number ? ` v${c.copied_from.version_number}` : ""}
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
             <div className="mt-1 text-xs text-muted-foreground">
               {[c.author_name, formatDate(c.created_at), sizeChange(c.chars_delta)].filter(Boolean).join(" · ")}
             </div>

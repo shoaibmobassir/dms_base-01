@@ -201,9 +201,16 @@ function MatterView({ detail }: { detail: MatterDetail }) {
                 {canLifecycle && (
                   <ExportMatterItem matterId={m.matter_id}>
                     {(run, exporting) => (
-                      <DropdownMenuItem onSelect={run} disabled={exporting} data-testid="matter-export">
-                        <Icon name="folder_zip" style={{ fontSize: 16 }} /> Export the client file
-                      </DropdownMenuItem>
+                      <>
+                        <DropdownMenuItem onSelect={() => run()} disabled={exporting} data-testid="matter-export">
+                          <Icon name="folder_zip" style={{ fontSize: 16 }} /> Export the client file
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => run(true)} disabled={exporting} data-testid="matter-export-all-versions">
+                          <Icon name="verified" style={{ fontSize: 16 }} />
+                          <span>Export every version, with a signed manifest
+                            <span className="block text-xs font-normal text-muted-foreground">For hand-over or a dispute: proves what each version said</span></span>
+                        </DropdownMenuItem>
+                      </>
                     )}
                   </ExportMatterItem>
                 )}

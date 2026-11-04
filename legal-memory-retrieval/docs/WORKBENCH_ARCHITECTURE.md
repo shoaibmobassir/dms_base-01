@@ -33,7 +33,13 @@ Plan 21's commit model (clean current version, commit log, diff, blame, restore)
 - a version is never rewritten (plan 38): edits accepted one by one from an Assistant turn each make a new version,
   tied by `revision_group` (the turn) and shown as one entry in the history until expanded;
 - numbers come from `allocate_version_number` (a lock on the document row), and every version file is stored under
-  the hash of its bytes (`app/storage/blobs.store_file`) with that hash in `file_sha256`;
+  the hash of its bytes (`app/storage/blobs.store_file`) with that hash in `file_sha256`; a daily sample is re-hashed
+  (`app/storage/integrity.py`) and mismatches are audited as `document.version.integrity`;
+- every version's audit row is written in the version's own transaction (`audit.record_in` from `create_version`):
+  no version exists without one; purge, holds, records, walls and access changes do the same;
+- citations carry `version_id`; the citation panel and `/text?version_id=` show the quoted version, with a notice when
+  a newer one exists; `copied_from_*` records where a copied version came from (shown to people who can open it);
+- the client-file export can include every version, `audit.csv` and a signed `MANIFEST.json` (`all_versions=true`);
 - purge (`POST …/versions/{id}/purge`): content, file (unless shared), index and comments go; the history keeps the
   entry; every later use answers 410;
 - copy-from: another document's content as this document's next version.

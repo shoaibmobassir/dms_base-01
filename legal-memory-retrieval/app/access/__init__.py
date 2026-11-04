@@ -101,10 +101,10 @@ def set_member_roles(conn, actor: str | None, member_id: str, roles: list[str]) 
             "INSERT INTO member_roles (member_id, role_key, granted_by) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
             (member_id, role, actor),
         )
-    conn.commit()
     after = member_roles(conn, member_id)
-    audit.record("admin.roles.set", member_id=actor, object_type="member", object_id=member_id,
-                 detail={"before": before, "after": after})
+    audit.record_in(conn, "admin.roles.set", member_id=actor, object_type="member", object_id=member_id,
+                    detail={"before": before, "after": after})
+    conn.commit()
     return after
 
 
@@ -498,8 +498,10 @@ def _two_person(conn) -> bool:
 
 # ── Matter access: write ─────────────────────────────────────────────────────
 
-def _audit(actor: str | None, action: str, matter_id: str, detail: dict[str, Any]) -> None:
-    audit.record(action, member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id, detail=detail)
+def _audit(conn, actor: str | None, action: str, matter_id: str, detail: dict[str, Any]) -> None:
+    """In the change's own transaction (plan 38): who may see a matter never changes without its audit row."""
+    audit.record_in(conn, action, member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                    detail=detail)
 
 
 def set_matter_mode(conn, actor: str | None, matter_id: str, mode: str, hide_existence: bool | None, row_version: int | None) -> dict[str, Any]:
@@ -533,8 +535,8 @@ def set_matter_mode(conn, actor: str | None, matter_id: str, mode: str, hide_exi
             """,
             (f"GRT-{uuid.uuid4().hex[:12].upper()}", matter_id, actor, actor),
         )
+    _audit(conn, actor, "access.mode", matter_id, {"from": current["mode"], "to": mode, "hide_existence": hide})
     conn.commit()
-    _audit(actor, "access.mode", matter_id, {"from": current["mode"], "to": mode, "hide_existence": hide})
     return {"mode": mode, "hide_existence": hide, "row_version": current["row_version"] + 1}
 
 
@@ -564,8 +566,8 @@ def add_grant(conn, actor: str | None, matter_id: str, principal_type: str, prin
         """,
         (grant_id, matter_id, principal_type, principal_id, level, reason, expires_at, actor),
     )
+    _audit(conn, actor, "access.grant", matter_id, {k: str(v) for k, v in (row or {}).items()})
     conn.commit()
-    _audit(actor, "access.grant", matter_id, {k: str(v) for k, v in (row or {}).items()})
     return row or {}
 
 
@@ -575,8 +577,8 @@ def remove_grant(conn, actor: str | None, matter_id: str, grant_id: str) -> None
     if row is None:
         conn.rollback()
         raise AccessError(404, "Grant not found")
+    _audit(conn, actor, "access.revoke", matter_id, {"grant_id": grant_id, **row})
     conn.commit()
-    _audit(actor, "access.revoke", matter_id, {"grant_id": grant_id, **row})
 
 
 def add_screen(conn, actor: str | None, matter_id: str, member_id: str, reason: str) -> dict[str, Any]:
@@ -594,8 +596,8 @@ def add_screen(conn, actor: str | None, matter_id: str, member_id: str, reason: 
         """,
         (matter_id, member_id, reason.strip(), actor),
     )
+    _audit(conn, actor, "access.screen", matter_id, {"member_id": member_id, "reason": reason.strip()})
     conn.commit()
-    _audit(actor, "access.screen", matter_id, {"member_id": member_id, "reason": reason.strip()})
     return {"matter_id": matter_id, "member_id": member_id, "reason": reason.strip()}
 
 
@@ -608,8 +610,8 @@ def remove_screen(conn, actor: str | None, matter_id: str, member_id: str) -> No
     if row is None:
         conn.rollback()
         raise AccessError(404, "Screen not found")
+    _audit(conn, actor, "access.unscreen", matter_id, {"member_id": member_id})
     conn.commit()
-    _audit(actor, "access.unscreen", matter_id, {"member_id": member_id})
 
 
 # ── Access requests ──────────────────────────────────────────────────────────
@@ -653,8 +655,8 @@ def withdraw_request(conn, member_id: str | None, matter_id: str) -> dict[str, A
                (member_id, matter_id, member_id))
     if row is None:
         raise AccessError(404, "You have no request waiting on this matter")
+    _audit(conn, member_id, "access.request_withdrawn", matter_id, {"request_id": row["request_id"]})
     conn.commit()
-    _audit(member_id, "access.request_withdrawn", matter_id, {"request_id": row["request_id"]})
     return {"request_id": row["request_id"], "status": "cancelled"}
 
 
@@ -681,8 +683,8 @@ def request_access(conn, member_id: str | None, matter_id: str, level: str, reas
         """,
         (request_id, matter_id, member_id, level, reason.strip()),
     )
+    _audit(conn, member_id, "access.request", matter_id, {"request_id": request_id, "level": level})
     conn.commit()
-    _audit(member_id, "access.request", matter_id, {"request_id": request_id, "level": level})
     return row or {}
 
 
@@ -740,8 +742,8 @@ def decide_request(conn, actor: str | None, request_id: str, approve: bool, note
             (f"GRT-{uuid.uuid4().hex[:12].upper()}", req["matter_id"], req["requester_id"], req["level"],
              f"Access request {request_id}: {req['reason']}", actor),
         )
+    _audit(conn, actor, "access.request.decide", req["matter_id"], {"request_id": request_id, "status": status, "note": note})
     conn.commit()
-    _audit(actor, "access.request.decide", req["matter_id"], {"request_id": request_id, "status": status, "note": note})
     return {"request_id": request_id, "status": status}
 
 
@@ -789,8 +791,8 @@ def create_team(conn, actor: str | None, data: TeamInput) -> dict[str, Any]:
         """,
         (team_id, data.name.strip(), data.kind, data.description, data.external_group_id, actor),
     )
+    audit.record_in(conn, "admin.team.create", member_id=actor, object_type="team", object_id=team_id, detail={"name": data.name})
     conn.commit()
-    audit.record("admin.team.create", member_id=actor, object_type="team", object_id=team_id, detail={"name": data.name})
     return row or {}
 
 
@@ -807,8 +809,8 @@ def update_team(conn, actor: str | None, team_id: str, name: str | None, descrip
     if row is None:
         conn.rollback()
         raise AccessError(404, "Team not found")
+    audit.record_in(conn, "admin.team.update", member_id=actor, object_type="team", object_id=team_id, detail={"name": name})
     conn.commit()
-    audit.record("admin.team.update", member_id=actor, object_type="team", object_id=team_id, detail={"name": name})
     return row
 
 
@@ -821,8 +823,8 @@ def delete_team(conn, actor: str | None, team_id: str) -> None:
     if row is None:
         conn.rollback()
         raise AccessError(404, "Team not found")
+    audit.record_in(conn, "admin.team.delete", member_id=actor, object_type="team", object_id=team_id)
     conn.commit()
-    audit.record("admin.team.delete", member_id=actor, object_type="team", object_id=team_id)
 
 
 def set_team_member(conn, actor: str | None, team_id: str, member_id: str, present: bool, team_role: str = "member") -> None:

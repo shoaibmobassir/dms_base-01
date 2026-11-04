@@ -96,6 +96,8 @@ export type Commit = {
   /** SHA-256 of the stored file's bytes; null when there is no file or it is not yet verifiable. */
   file_sha256?: string | null
   content_sha256?: string | null
+  /** The document this version was copied from. Its details appear only for people who can open it. */
+  copied_from?: { document_id: string; title: string | null; version_number: number | null; matter: string | null } | { hidden: true } | null
 }
 
 export type BlameParagraph = {

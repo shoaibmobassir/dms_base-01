@@ -488,6 +488,7 @@ def create_document_version(
         source=body.source,
         version_status=body.version_status,
         version_label=body.version_label,
+        audit_event={"member_id": member_id},
     )
     return {"service": SERVICE, "status": "created", "version": version}
 
@@ -1086,19 +1087,32 @@ def document_page_words(
 
 
 @router.get("/{document_id}/text")
-def document_text(document_id: str, member_id: str | None = Depends(resolve_member)):
+def document_text(
+    document_id: str,
+    member_id: str | None = Depends(resolve_member),
+    version_id: str | None = Query(default=None, description="an earlier version (a citation's); defaults to the current"),
+):
     """
     Return the full extracted text of a document by joining its leaf chunks.
     Used by the chat agent for read_document tool calls and the source viewer.
+
+    With ``version_id`` it is that version's text (plan 38): a citation keeps showing the words it quoted after the
+    document has newer versions. The search index holds only the current version, so an earlier one is read from its
+    own blocks, or its stored text.
     """
     with connect() as conn:
         row = conn.execute(
-            "SELECT document_id, title, body FROM documents WHERE document_id = %s",
+            "SELECT d.document_id, d.title, d.body, d.current_version_id, v.version_number AS current_version_number "
+            "FROM documents d LEFT JOIN document_versions v ON v.version_id = d.current_version_id WHERE d.document_id = %s",
             (document_id.upper(),),
         ).fetchone()
     if not row:
         return _generated_text(document_id, member_id)
     _check_doc_access(document_id, member_id)
+    versions = {"current_version_id": row["current_version_id"], "current_version_number": row["current_version_number"]}
+    if isinstance(version_id, str) and version_id and version_id != row["current_version_id"]:  # direct calls pass no Query
+        return {"document_id": row["document_id"], "title": row["title"], **versions,
+                **_earlier_version_text(row["document_id"], version_id)}
     with connect() as conn:
 
         chunks = conn.execute(
@@ -1125,4 +1139,34 @@ def document_text(document_id: str, member_id: str | None = Depends(resolve_memb
         "text": full_text,
         "chunk_count": len(chunks),
         "pages": [{"page": page, "text": text} for page, text in pages],
+        "version_id": row["current_version_id"],
+        "version_number": row["current_version_number"],
+        "is_current": True,
+        **versions,
     }
+
+
+def _earlier_version_text(document_id: str, version_id: str) -> dict:
+    """An earlier version's text and pages, from its own blocks (exact pages) or else its stored text."""
+    with connect() as conn:
+        ver = conn.execute("SELECT version_id, version_number, body, deleted_at FROM document_versions "
+                           "WHERE document_id = %s AND version_id = %s", (document_id, version_id)).fetchone()
+        if ver is None:
+            raise HTTPException(status_code=404, detail="Version not found")
+        if ver["deleted_at"] is not None:
+            raise HTTPException(status_code=410, detail="This version's content was deleted for good")
+        blocks = conn.execute("SELECT page_number, text FROM document_blocks WHERE version_id = %s ORDER BY sequence",
+                              (version_id,)).fetchall()
+    pages: list[tuple[int, list[str]]] = []
+    for b in blocks:
+        page, text = int(b["page_number"] or 1), str(b["text"] or "").strip()
+        if not text:
+            continue
+        if pages and pages[-1][0] == page:
+            pages[-1][1].append(text)
+        else:
+            pages.append((page, [text]))
+    body = ver["body"] or ""
+    joined = [{"page": page, "text": "\n".join(parts)} for page, parts in pages] or ([{"page": 1, "text": body}] if body else [])
+    return {"text": "\n".join(p["text"] for p in joined), "chunk_count": 0, "pages": joined,
+            "version_id": ver["version_id"], "version_number": ver["version_number"], "is_current": False}

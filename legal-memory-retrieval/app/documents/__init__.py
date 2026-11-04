@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 from psycopg.rows import dict_row
 
+from app.audit.events import record_in
 from app.db.connection import connect
 
 
@@ -97,12 +98,17 @@ def create_version(
     file_sha256: str | None = None,
     revision_group: str | None = None,
     label_suffix: str = "",
+    audit_event: dict | None = None,
 ) -> dict:
     """Create a new immutable version for an existing document with canonical blocks.
 
     ``file_sha256`` is the hash of the stored file's bytes; when a caller does not know it, the file is read back
     and hashed. ``revision_group`` ties versions made by one piece of work (an Assistant turn) so the history can
     show them as one entry. ``label_suffix`` follows the default ``vN.0`` label.
+
+    Every version gets an audit row written in the same transaction (plan 38): if it cannot be written, no version
+    is made. ``audit_event`` names the action (``action``, ``member_id``, ``detail``); without it the row says
+    ``document.version.create``.
 
     Returns the newly created version row (includes ``block_count`` / ``chunk_count``).
     """
@@ -196,6 +202,11 @@ def create_version(
                     "status": doc_status,
                 },
             )
+            event = audit_event or {}
+            record_in(conn, event.get("action") or "document.version.create", member_id=event.get("member_id"),
+                      object_type="document", object_id=document_id, matter_id=doc["matter_id"],
+                      detail={"source": source, **(event.get("detail") or {}), "version_id": version_id,
+                              "version_number": ver_num, "file_sha256": file_sha})
             conn.commit()
 
     # Automatically parse & persist canonical AST blocks + hierarchical chunks
