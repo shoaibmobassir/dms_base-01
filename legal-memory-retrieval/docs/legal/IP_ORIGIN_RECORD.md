@@ -694,3 +694,19 @@ Prior Precentis basis: durable leased runs and stale-on-question-change (plan 22
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.2 — risk flags against a stated position, with lawyer overrides
+Date: 2026-11-04
+Mike observation (product level only): Mike shows green/yellow/red flags on review cells without saying what they
+were judged against. Observed as a product weakness; no Mike code, prompt, schema or UI was used.
+Requirement (technology-independent): a review column can judge each answer against the firm's stated position; every
+flag says what it was compared with and why, is marked as an AI assessment, and a lawyer can replace it (kept beside
+the model's, audited, and shown in the export).
+Our design decisions: `tab_columns.assess` / `risk_position`, `tab_cells.flag*` (migration 20261104g); POSITION in the
+question and flag fields in `review/batch.MAP_PROMPT`; `runner._flag` (no position → no flag; not found → not_found);
+`tabular.override_flag` + `PUT …/cells/{row}/{col}/flag` (audit in the same transaction); export Flag and Reason
+columns naming the position; grid badge and cell panel in `ReviewTable.tsx`.
+Prior Precentis basis: tabular reviews (plan 22 W4), lawyer cell overrides, verified quotes.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

@@ -39,9 +39,13 @@ For each question return: "q" (its number), "answer" (short: a value, a date, a 
 "quote" (the exact words copied from a passage that support the answer, at most 40 words),
 "passage" (the passage number the quote comes from), and "not_found": true when the passages do not answer it
 (then answer and quote are empty). Never guess; never use outside knowledge.
+When a question ends with a POSITION, also return "flag": "standard" (the answer meets the position), "attention"
+(it departs from it in a way a lawyer should look at), "problem" (it is clearly worse than the position) or
+"not_found" (the document does not say), and "flag_reason": one sentence comparing the answer with the position.
 Return JSON only: {"answers":[{"q":1,"answer":"...","quote":"...","passage":2,"not_found":false}]}"""
 
 LLMCall = Callable[[list[dict[str, str]]], str]
+FLAGS = ("standard", "attention", "problem", "not_found")
 
 
 def default_llm(model: str | None = None) -> LLMCall:
@@ -210,6 +214,8 @@ def map_document(doc: dict, questions: list[str], passages: list[dict], llm: LLM
             "verified": verified,
             "not_found": not_found,
             "error": "model call failed" if failed else None,
+            "flag": a.get("flag") if a.get("flag") in FLAGS else None,
+            "flag_reason": " ".join(str(a.get("flag_reason") or "").split())[:300] or None,
         })
     return cells
 

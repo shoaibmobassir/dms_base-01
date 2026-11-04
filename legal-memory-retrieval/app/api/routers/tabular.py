@@ -35,6 +35,9 @@ class ColumnIn(BaseModel):
     answer_format: Literal["text", "date", "yes_no", "number", "money", "list", "choice"] | None = None
     choices: list[str] = Field(default_factory=list, max_length=20)
     preset: str | None = None
+    # Judge each answer against the firm's position (plan 38): flag standard / attention / problem / not_found.
+    assess: Literal["none", "risk"] | None = None
+    risk_position: str | None = Field(default=None, max_length=500)
 
 
 class ReviewCreate(BaseModel):
@@ -61,6 +64,8 @@ class ColumnPatch(BaseModel):
     answer_format: Literal["text", "date", "yes_no", "number", "money", "list", "choice"] | None = None
     choices: list[str] | None = Field(default=None, max_length=20)
     position: int | None = Field(default=None, ge=0)
+    assess: Literal["none", "risk"] | None = None
+    risk_position: str | None = Field(default=None, max_length=500)
 
 
 class RowsIn(BaseModel):
@@ -81,6 +86,11 @@ class SaveAsPlaybook(BaseModel):
 
 class CellIn(BaseModel):
     answer: str | None = Field(default=None, max_length=4000)
+
+
+class FlagIn(BaseModel):
+    flag: Literal["standard", "attention", "problem", "not_found"] | None = None
+    reason: str | None = Field(default=None, max_length=300)
 
 
 def _kick(review_id: str) -> None:
@@ -186,6 +196,12 @@ def stop_review(review_id: str, member_id: str | None = Depends(resolve_member))
 def override_cell(review_id: str, row_id: str, column_id: str, body: CellIn,
                   member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(svc.override_cell, member_id, review_id, row_id, column_id, body.answer)
+
+
+@router.put("/reviews/{review_id}/cells/{row_id}/{column_id}/flag")
+def override_flag(review_id: str, row_id: str, column_id: str, body: FlagIn,
+                  member_id: str | None = Depends(resolve_member)) -> dict:
+    return _run(svc.override_flag, member_id, review_id, row_id, column_id, body.flag, body.reason)
 
 
 @router.get("/reviews/{review_id}/export.xlsx")

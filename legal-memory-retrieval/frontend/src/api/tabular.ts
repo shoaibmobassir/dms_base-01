@@ -13,7 +13,12 @@ export const FORMAT_LABEL: Record<AnswerFormat, string> = {
   text: 'Text', date: 'Date', yes_no: 'Yes / no', number: 'Number', money: 'Amount', list: 'List', choice: 'Choice',
 }
 
-export type ReviewColumn = { column_id: string; position: number; label: string; question: string; answer_format: AnswerFormat; choices: string[]; revision: number }
+export type ReviewColumn = {
+  column_id: string; position: number; label: string; question: string; answer_format: AnswerFormat; choices: string[]; revision: number
+  /** Judge each answer against the firm's position (plan 38). */
+  assess?: 'none' | 'risk'; risk_position?: string | null
+}
+export type RiskFlag = 'standard' | 'attention' | 'problem' | 'not_found'
 export type ReviewRow = {
   row_id: string; position: number; kind: 'document' | 'folder'; document_id: string | null; folder_path: string | null
   title: string | null; mime_type: string | null; restricted: boolean; running: boolean
@@ -23,6 +28,7 @@ export type CellStatus = 'pending' | 'running' | 'done' | 'not_found' | 'failed'
 export type ReviewCell = {
   row_id: string; column_id: string; status: CellStatus; stale: boolean; stale_reason?: string | null; restricted: boolean; updated_at: string
   answer?: string | null; citations?: Citation[]; error?: string | null; edited?: boolean; edited_by?: string | null; model_answer?: string | null
+  flag?: RiskFlag | null; flag_reason?: string | null; flag_by?: 'model' | 'lawyer' | null; model_flag?: RiskFlag | null
 }
 export type Review = {
   review_id: string; title: string; container_kind: WorkspaceKind; container_id: string; group_by: 'document' | 'folder'
@@ -35,7 +41,10 @@ export type ReviewSummary = {
   row_count: number; column_count: number; open_cells: number
 }
 export type Preset = { key: string; label: string; question: string; answer_format: AnswerFormat }
-export type ColumnInput = { label?: string; question?: string; answer_format?: AnswerFormat; choices?: string[]; preset?: string }
+export type ColumnInput = {
+  label?: string; question?: string; answer_format?: AnswerFormat; choices?: string[]; preset?: string
+  assess?: 'none' | 'risk'; risk_position?: string
+}
 
 export const useReviews = (kind: WorkspaceKind, id: string) => {
   const { identityKey } = useApp()
@@ -87,4 +96,7 @@ export const deleteRow = (id: string, rowId: string) =>
   apiFetch<Review>(`/api/tabular/reviews/${enc(id)}/rows/${enc(rowId)}`, json('DELETE'))
 export const overrideCell = (id: string, rowId: string, columnId: string, answer: string | null) =>
   apiFetch<Review>(`/api/tabular/reviews/${enc(id)}/cells/${enc(rowId)}/${enc(columnId)}`, json('PATCH', { answer }))
+/** A lawyer's own flag (kept beside the model's, audited); null puts the model's back. */
+export const overrideFlag = (id: string, rowId: string, columnId: string, flag: RiskFlag | null, reason?: string) =>
+  apiFetch<Review>(`/api/tabular/reviews/${enc(id)}/cells/${enc(rowId)}/${enc(columnId)}/flag`, json('PUT', { flag, reason }))
 export const exportReview = (id: string, title: string) => downloadFile(`/api/tabular/reviews/${enc(id)}/export.xlsx`, `${title}.xlsx`)

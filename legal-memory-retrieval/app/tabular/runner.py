@@ -52,7 +52,8 @@ _active_lock = threading.Lock()
 
 def question_text(col: dict) -> str:
     hint = FORMAT_HINT[col["answer_format"]].format(choices=", ".join(col["choices"] or []))
-    return f"{col['label']}: {col['question']} {hint}"
+    position = f" POSITION: {col['risk_position']}" if col.get("assess") == "risk" and col.get("risk_position") else ""
+    return f"{col['label']}: {col['question']} {hint}{position}"
 
 
 def normalise(answer: str, col: dict) -> str:
@@ -193,18 +194,28 @@ def _write(conn, row: dict, cols: list[dict], cells: list[dict], passages: list[
         # Written only if the column still asks what was answered (its revision did not move during the call).
         conn.execute(
             f"""UPDATE tab_cells c SET status = %(st)s, answer = %(a)s, citations = %(cit)s::jsonb, source_documents = %(src)s,
-                      source_versions = %(ver)s::jsonb, stale_reason = NULL,
+                      source_versions = %(ver)s::jsonb, stale_reason = NULL, flag = %(flag)s, flag_reason = %(why)s,
                       error = %(err)s, column_revision = col.revision, updated_at = now()
                FROM tab_columns col
                WHERE col.column_id = c.column_id AND col.revision = %(rev)s AND c.row_id = %(row)s
                  AND c.column_id = %(colid)s AND c.status = 'running' AND c.edited_by IS NULL AND {_HOLDS_LEASE}""",
             {"st": status, "a": normalise(cell["answer"], col) if status == "done" else None,
              "cit": json.dumps(_cite(cell, passages)), "src": used, "ver": json.dumps(versions), "err": cell.get("error"),
+             **_flag(col, cell, status),
              "rev": col["revision"], "row": row["row_id"], "colid": col["column_id"], "owner": row["lease_owner"]})
     # A question changed while the model answered: ask again.
     conn.execute(f"UPDATE tab_cells SET status = 'pending' WHERE row_id = %(row)s AND status = 'running' AND {_HOLDS_LEASE}",
                  {"row": row["row_id"], "owner": row["lease_owner"]})
     conn.commit()
+
+
+def _flag(col: dict, cell: dict, status: str) -> dict:
+    """The model's risk flag, for a column that assesses against a position (never a flag without one)."""
+    if col.get("assess") != "risk" or not col.get("risk_position") or status == "failed":
+        return {"flag": None, "why": None}
+    if status == "not_found":
+        return {"flag": "not_found", "why": "The document does not say."}
+    return {"flag": cell.get("flag"), "why": cell.get("flag_reason")}
 
 
 def _fail(conn, row: dict, cols: list[dict], why: str) -> None:

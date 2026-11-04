@@ -87,7 +87,17 @@ def _column_input(c: dict) -> dict:
     choices = [str(x).strip() for x in (data.get("choices") or []) if str(x).strip()][:20]
     if fmt == "choice" and len(choices) < 2:
         raise FirmError(422, f"Column {label}: a choice column needs at least two choices")
-    return {"label": label, "question": question, "answer_format": fmt, "choices": choices}
+    assess = str(data.get("assess") or "none")
+    position = " ".join(str(data.get("risk_position") or "").split())
+    if assess not in ("none", "risk"):
+        raise FirmError(422, "assess must be none or risk")
+    if assess == "risk" and not position:
+        raise FirmError(422, f"Column {label}: state the position answers are judged against (e.g. 'Cap at least "
+                             f"100% of annual fees'); a flag without one means nothing")
+    if len(position) > 500:
+        raise FirmError(422, f"Column {label}: the position is at most 500 characters")
+    return {"label": label, "question": question, "answer_format": fmt, "choices": choices, "assess": assess,
+            "risk_position": position if assess == "risk" else None}
 
 
 def _readable_documents(conn, actor: str | None, document_ids: list[str]) -> list[str]:
@@ -162,9 +172,11 @@ def create_review(conn, actor: str | None, data: dict) -> dict:
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
                  (review_id, title, kind, cid, actor, group_by, data.get("model"), data.get("playbook_id")))
     for i, c in enumerate(columns):
-        conn.execute("""INSERT INTO tab_columns (column_id, review_id, position, label, question, answer_format, choices)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-                     (_new("TCL"), review_id, i, c["label"], c["question"], c["answer_format"], c["choices"]))
+        conn.execute("""INSERT INTO tab_columns (column_id, review_id, position, label, question, answer_format, choices,
+                                                 assess, risk_position)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                     (_new("TCL"), review_id, i, c["label"], c["question"], c["answer_format"], c["choices"],
+                      c.get("assess", "none"), c.get("risk_position")))
     review = _review(conn, review_id)
     _add_rows(conn, actor, review, data.get("document_ids") or [], data.get("folders") or [])
     conn.commit()
@@ -226,8 +238,8 @@ def get_review(conn, actor: str | None, review_id: str) -> dict:
     if review.get("run_by"):
         refresh_folder_rows(conn, review)
     level = access.container_level(conn, actor, review["container_kind"], review["container_id"])
-    cols = rows(conn, "SELECT column_id, position, label, question, answer_format, choices, revision FROM tab_columns "
-                      "WHERE review_id = %s ORDER BY position", (review_id,))
+    cols = rows(conn, "SELECT column_id, position, label, question, answer_format, choices, revision, assess, risk_position "
+                      "FROM tab_columns WHERE review_id = %s ORDER BY position", (review_id,))
     row_list = rows(conn, """SELECT r.row_id, r.position, r.document_id, r.folder_path, d.title, d.mime_type,
                                     r.lease_until > now() AS running
                              FROM tab_rows r LEFT JOIN documents d ON d.document_id = r.document_id
@@ -256,7 +268,12 @@ def get_review(conn, actor: str | None, review_id: str) -> dict:
             continue
         out_cells.append({**base, "answer": c["answer"], "citations": c["citations"], "error": c["error"],
                           "edited": c["edited_by"] is not None, "edited_by": c["edited_by"], "edited_at": c["edited_at"],
-                          "model_answer": c["model_answer"] if c["edited_by"] else None, "restricted": False})
+                          "model_answer": c["model_answer"] if c["edited_by"] else None, "restricted": False,
+                          # The flag shown is the lawyer's when they set one; the model's is kept beside it.
+                          "flag": c.get("flag_override") or c.get("flag"),
+                          "flag_reason": c.get("flag_override_reason") if c.get("flag_override") else c.get("flag_reason"),
+                          "flag_by": "lawyer" if c.get("flag_override") else ("model" if c.get("flag") else None),
+                          "model_flag": c.get("flag") if c.get("flag_override") else None})
     counts: dict[str, int] = {}
     for c in cells:
         counts[c["status"]] = counts.get(c["status"], 0) + 1
@@ -300,9 +317,11 @@ def add_columns(conn, actor: str | None, review_id: str, columns: list[dict]) ->
     if have["n"] + len(clean) > MAX_COLUMNS:
         raise FirmError(422, f"At most {MAX_COLUMNS} columns")
     for i, c in enumerate(clean):
-        conn.execute("""INSERT INTO tab_columns (column_id, review_id, position, label, question, answer_format, choices)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-                     (_new("TCL"), review_id, have["next"] + i, c["label"], c["question"], c["answer_format"], c["choices"]))
+        conn.execute("""INSERT INTO tab_columns (column_id, review_id, position, label, question, answer_format, choices,
+                                                 assess, risk_position)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                     (_new("TCL"), review_id, have["next"] + i, c["label"], c["question"], c["answer_format"], c["choices"],
+                      c["assess"], c["risk_position"]))
     _seed_cells(conn, review_id)
     _touch(conn, review_id)
     conn.commit()
@@ -316,11 +335,13 @@ def update_column(conn, actor: str | None, review_id: str, column_id: str, chang
     col = one(conn, "SELECT * FROM tab_columns WHERE review_id = %s AND column_id = %s FOR UPDATE", (review_id, column_id))
     if col is None:
         raise FirmError(404, "Column not found")
-    merged = _column_input({**{k: col[k] for k in ("label", "question", "answer_format", "choices")}, **changes})
-    meaning = any(merged[k] != col[k] for k in ("question", "answer_format", "choices"))
-    conn.execute("""UPDATE tab_columns SET label = %s, question = %s, answer_format = %s, choices = %s,
-                           revision = revision + %s WHERE column_id = %s""",
-                 (merged["label"], merged["question"], merged["answer_format"], merged["choices"], int(meaning), column_id))
+    keep = ("label", "question", "answer_format", "choices", "assess", "risk_position")
+    merged = _column_input({**{k: col[k] for k in keep}, **{k: v for k, v in changes.items() if k != "position"}})
+    meaning = any(merged[k] != col[k] for k in ("question", "answer_format", "choices", "assess", "risk_position"))
+    conn.execute("""UPDATE tab_columns SET label = %s, question = %s, answer_format = %s, choices = %s, assess = %s,
+                           risk_position = %s, revision = revision + %s WHERE column_id = %s""",
+                 (merged["label"], merged["question"], merged["answer_format"], merged["choices"], merged["assess"],
+                  merged["risk_position"], int(meaning), column_id))
     if meaning:
         conn.execute("""UPDATE tab_cells SET status = 'stale'
                         WHERE column_id = %s AND status IN ('done', 'not_found', 'failed') AND edited_by IS NULL""",
@@ -397,6 +418,39 @@ def override_cell(conn, actor: str | None, review_id: str, row_id: str, column_i
     conn.commit()
     audit.record("tabular.cell.override", member_id=actor, object_type="tab_review", object_id=review_id,
                  detail={"row_id": row_id, "column_id": column_id, "cleared": answer is None})
+    return get_review(conn, actor, review_id)
+
+
+@guard
+def override_flag(conn, actor: str | None, review_id: str, row_id: str, column_id: str, flag: str | None,
+                  reason: str | None) -> dict:
+    """A lawyer's own flag replaces the model's in the grid and the export (the model's is kept); ``None`` clears it."""
+    from app.review.batch import FLAGS
+
+    require_review(conn, actor, review_id, "edit")
+    cell = one(conn, """SELECT c.*, col.assess FROM tab_cells c JOIN tab_rows r USING (row_id)
+                        JOIN tab_columns col ON col.column_id = c.column_id
+                        WHERE r.review_id = %s AND c.row_id = %s AND c.column_id = %s FOR UPDATE OF c""",
+               (review_id, row_id, column_id))
+    if cell is None:
+        raise FirmError(404, "Cell not found")
+    readable = set(_readable_documents(conn, actor, list(cell["source_documents"] or [])))
+    if any(d not in readable for d in (cell["source_documents"] or [])):
+        raise FirmError(404, "Cell not found")
+    if cell["assess"] != "risk":
+        raise FirmError(422, "This column does not assess risk")
+    if flag is not None and flag not in FLAGS:
+        raise FirmError(422, f"flag must be one of {', '.join(FLAGS)}")
+    why = " ".join((reason or "").split())[:300] or None
+    conn.execute("""UPDATE tab_cells SET flag_override = %s, flag_override_reason = %s,
+                           flag_override_by = %s, flag_override_at = CASE WHEN %s::text IS NULL THEN NULL ELSE now() END
+                    WHERE row_id = %s AND column_id = %s""",
+                 (flag, why if flag else None, actor if flag else None, flag, row_id, column_id))
+    _touch(conn, review_id)
+    audit.record_in(conn, "tabular.flag.override", member_id=actor, object_type="tab_review", object_id=review_id,
+                    detail={"row_id": row_id, "column_id": column_id, "flag": flag, "model_flag": cell["flag"],
+                            "cleared": flag is None})
+    conn.commit()
     return get_review(conn, actor, review_id)
 
 
