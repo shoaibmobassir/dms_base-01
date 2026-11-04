@@ -113,3 +113,39 @@ def test_a_copy_for_word_says_which_document_it_is_and_the_pane_learns_a_newer_v
     later = _ok(client.post("/api/word/identify", json={"document_id": doc_id, "version_id": ver}, headers=as_member(who)))
     assert later["newer_saved"] is True and later["current_version"]["version_number"] == 2
     assert client.post("/api/word/identify", json={"document_id": doc_id}, headers=as_member(cast["stranger"])).status_code == 404
+
+
+def test_saving_from_word_makes_the_next_version_and_a_newer_one_is_said_not_overwritten(client, cast, made):
+    who = cast["outsider"]
+    pid = _project(client, who, made)["project_id"]
+    b = _ok(client.post("/api/uploads/batches", data={"container_kind": "project", "container_id": pid},
+                        files=[("files", ("E2E-TMP lease.docx", _docx("E2E-TMP Rent is due monthly."), DOCX))], headers=as_member(who)))
+    made["batches"].append(b["batch_id"])
+    doc = _ok(client.post(f"/api/uploads/batches/{b['batch_id']}/run", headers=as_member(who)))["batch"]["files"][0]["document_id"]
+    _, v1 = docx_identity.identity(client.get(f"/api/documents/{doc}/download?for_word=true", headers=as_member(who)).content)
+    saved = _ok(client.post("/api/word/save", data={"document_id": doc, "base_version_id": v1, "note": "rent quarterly"},
+                            files={"file": ("E2E-TMP lease.docx", _docx("E2E-TMP Rent is due quarterly."), DOCX)}, headers=as_member(who)))
+    assert saved["version_number"] == 2
+    editing.wait_for_indexing()
+    # A second copy taken at version 1 cannot silently overwrite version 2.
+    stale = client.post("/api/word/save", data={"document_id": doc, "base_version_id": v1},
+                        files={"file": ("E2E-TMP lease.docx", _docx("E2E-TMP Rent is due yearly."), DOCX)}, headers=as_member(who))
+    assert stale.status_code == 409 and stale.json()["detail"]["current_version_id"] == saved["version_id"]
+    other = client.post("/api/word/save", data={"document_id": doc},
+                        files={"file": ("x.docx", _docx("E2E-TMP not theirs"), DOCX)}, headers=as_member(cast["stranger"]))
+    assert other.status_code in (403, 404)
+
+
+def test_an_unfiled_document_is_filed_in_a_matter_the_person_can_see(client, cast, made):
+    who = cast["outsider"]
+    with connect() as conn:
+        matter = conn.execute("SELECT matter_id, matter_code FROM matters WHERE matter_id = %s", (cast["own_matter"],)).fetchone()
+    found = _ok(client.get("/api/word/matters", params={"q": matter["matter_code"]}, headers=as_member(who)))["items"]
+    assert any(m["matter_id"] == matter["matter_id"] for m in found)
+    filed = _ok(client.post("/api/word/file", data={"matter_id": matter["matter_id"]},
+                            files={"file": ("E2E-TMP filed from word.docx", _docx("E2E-TMP filed from Word."), DOCX)},
+                            headers=as_member(who)), 201)
+    made["documents"].append(filed["document_id"])
+    assert filed["version_id"]
+    assert client.post("/api/word/file", data={"matter_id": cast["wall"].matter_id},
+                       files={"file": ("x.docx", _docx("E2E-TMP no"), DOCX)}, headers=as_member(who)).status_code == 404

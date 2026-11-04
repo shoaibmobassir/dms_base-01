@@ -7,7 +7,7 @@ reaches ``app.auth.deps.ADDIN_PATHS`` only, and cannot ask for further tickets.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from app import access
@@ -119,3 +119,80 @@ def identify(body: IdentifyBody, member_id: str | None = Depends(resolve_member)
         "level": info["level"],
         "can_save": access.LEVELS.index(info["level"]) >= access.LEVELS.index("edit"),
     }
+
+
+# ── saving back (plan 38, phase 6.4) ─────────────────────────────────────────
+
+def _bytes(upload: UploadFile) -> bytes:
+    from app.config import settings
+
+    data = upload.file.read(settings.max_upload_file_mb * 1024 * 1024 + 1)
+    if len(data) > settings.max_upload_file_mb * 1024 * 1024:
+        raise HTTPException(status_code=413, detail=f"Files are limited to {settings.max_upload_file_mb} MB")
+    return data
+
+
+@router.post("/save")
+def save_version(
+    document_id: str = Form(min_length=3, max_length=64),
+    base_version_id: str | None = Form(default=None, max_length=64),
+    note: str = Form(default="", max_length=2000),
+    file: UploadFile = File(...),
+    member_id: str | None = Depends(resolve_member),
+) -> dict:
+    """The open Word file becomes the next version of its DMS document, through the same path as any new version
+    (edit right, check-out lock, file type, tracked changes and comments read). If someone saved a newer version
+    since this copy was taken, 409 says so; the pane sends no ``base_version_id`` only after the lawyer confirms."""
+    from app.documents import editing
+
+    doc_id = document_id.strip().upper()
+    data = _bytes(file)
+    with connect() as conn:
+        title = conn.execute("SELECT title FROM documents WHERE document_id = %s", (doc_id,)).fetchone()
+        name = file.filename or (title["title"] if title else "document.docx")
+        if not name.lower().endswith(".docx"):
+            name = f"{name}.docx"
+        try:
+            out = editing.upload_version(conn, doc_id, member_id, name, data, base_version_id,
+                                         note=note.strip() or "Saved from Word")
+        except editing.EditError as exc:
+            raise HTTPException(status_code=exc.status, detail={"message": exc.detail, **(getattr(exc, "extra", None) or {})}) from exc
+    return {"document_id": doc_id, "version_id": out.get("version_id"), "version_number": out.get("version_number")}
+
+
+@router.get("/matters")
+def matters(q: str = Query(default="", max_length=200), member_id: str | None = Depends(resolve_member)) -> dict:
+    """Matters this person can see, to file the open document in."""
+    from app.context.tools import list_matters
+
+    with connect() as conn:
+        return {"items": list_matters(conn, member_id, {"query": q, "limit": 20})["matters"]}
+
+
+@router.post("/file", status_code=201)
+def file_document(
+    matter_id: str = Form(min_length=3, max_length=64),
+    file: UploadFile = File(...),
+    member_id: str | None = Depends(resolve_member),
+) -> dict:
+    """File the open Word document in a matter, through the normal upload path (same rules, same indexing). The pane
+    then writes the new document's identity into the file, so saving later makes versions of it."""
+    import io
+
+    from app.api.routers.uploads import _require_matter_access
+    from app.ingest.upload_batch import create_upload_batch, process_upload_batch
+
+    _require_matter_access(matter_id, member_id)
+    name = file.filename or "document.docx"
+    batch = create_upload_batch(matter_id=matter_id, files=[(name, io.BytesIO(_bytes(file)))], created_by=member_id,
+                                container_kind="matter", container_id=matter_id)
+    result = process_upload_batch(batch["batch_id"], created_by=member_id)
+    row = ((result.get("batch") or {}).get("files") or [{}])[0]
+    if not row.get("document_id"):
+        raise HTTPException(status_code=422, detail=row.get("error") or "The document could not be filed")
+    with connect() as conn:
+        version = conn.execute("SELECT current_version_id FROM documents WHERE document_id = %s", (row["document_id"],)).fetchone()
+    audit.record("word.file", member_id=member_id, object_type="document", object_id=row["document_id"], matter_id=matter_id,
+                 detail={"status": row.get("status")})
+    return {"document_id": row["document_id"], "version_id": version["current_version_id"] if version else None,
+            "status": row.get("status")}

@@ -30,6 +30,8 @@ export interface WordHost {
   track(original: string, proposed: string): Promise<Placed>;
   /** Accept or reject the tracked change this pane made for that edit, and no other revision. */
   resolve(original: string, proposed: string, accept: boolean): Promise<Placed>;
+  /** The document as a .docx file, as it is now (to save it to Precentis). */
+  file(): Promise<Blob>;
   /** Open a page of ours in a dialog and resolve with the first message it sends back. */
   dialog(url: string): Promise<string>;
 }
@@ -78,6 +80,8 @@ async function uniqueRange(ctx: any, text: string): Promise<{ range: any } | { r
   if (String(range.text).replace(/\s+/g, " ").trim() !== flat) return { reason: MISSING };
   return { range };
 }
+
+const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 export const officeHost: WordHost = {
   kind: "office",
@@ -172,6 +176,36 @@ export const officeHost: WordHost = {
       for (const c of mine) (accept ? c.accept() : c.reject());
       await ctx.sync();
       return { ok: true as const };
+    });
+  },
+  file() {
+    // Word hands the file over in slices; they are joined in order.
+    return new Promise((resolve, reject) => {
+      Office.context.document.getFileAsync(Office.FileType.Compressed, { sliceSize: 4 * 1024 * 1024 }, (res: any) => {
+        if (res.status !== Office.AsyncResultStatus.Succeeded) {
+          reject(new Error(res.error?.message || "Word could not hand over the file"));
+          return;
+        }
+        const f = res.value;
+        const parts: Uint8Array[] = [];
+        const next = (i: number) => {
+          if (i >= f.sliceCount) {
+            f.closeAsync();
+            resolve(new Blob(parts as BlobPart[], { type: DOCX_TYPE }));
+            return;
+          }
+          f.getSliceAsync(i, (sr: any) => {
+            if (sr.status !== Office.AsyncResultStatus.Succeeded) {
+              f.closeAsync();
+              reject(new Error("Word stopped while handing over the file"));
+              return;
+            }
+            parts.push(new Uint8Array(sr.value.data));
+            next(i + 1);
+          });
+        };
+        next(0);
+      });
     });
   },
   dialog(url) {
@@ -273,6 +307,9 @@ export const standInHost: WordHost = {
     setStandIn({ paragraphs, revisions: standIn.revisions.filter((r) => r !== rev) });
     return { ok: true };
   },
+  async file() {
+    return standInDocx(standIn.paragraphs);
+  },
   async select(quote) {
     const q = searchable(quote).toLowerCase();
     const hit = standIn.paragraphs.find((p) => p.text.toLowerCase().includes(q));
@@ -297,3 +334,56 @@ export const standInHost: WordHost = {
     });
   },
 };
+
+// ── a minimal .docx for the stand-in (stored zip, no compression) ────────────
+
+const CRC = new Uint32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(b: Uint8Array): number {
+  let c = 0xffffffff;
+  for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function zip(files: [string, string][]): Blob {
+  const enc = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+  for (const [name, text] of files) {
+    const data = enc.encode(text);
+    const fname = enc.encode(name);
+    const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, fname.length, 2]]
+      .forEach(([at, v, n]) => (n === 4 ? local.setUint32(at, v, true) : local.setUint16(at, v, true)));
+    const dir = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, fname.length, 2], [42, offset, 4]]
+      .forEach(([at, v, n]) => (n === 4 ? dir.setUint32(at, v, true) : dir.setUint16(at, v, true)));
+    chunks.push(new Uint8Array(local.buffer), fname, data);
+    central.push(new Uint8Array(dir.buffer), fname);
+    offset += 30 + fname.length + data.length;
+  }
+  const size = central.reduce((n, c) => n + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, offset, 4]]
+    .forEach(([at, v, n]) => (n === 4 ? end.setUint32(at, v, true) : end.setUint16(at, v, true)));
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type: DOCX_TYPE });
+}
+
+function standInDocx(paragraphs: DocParagraph[]): Blob {
+  const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const body = paragraphs.map((p) => {
+    const style = p.heading ? `<w:pPr><w:pStyle w:val="Heading${p.heading}"/></w:pPr>` : "";
+    return `<w:p>${style}<w:r><w:t xml:space="preserve">${esc(p.text)}</w:t></w:r></w:p>`;
+  }).join("");
+  return zip([
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ["word/document.xml", `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="${W}"><w:body>${body}</w:body></w:document>`],
+  ]);
+}
