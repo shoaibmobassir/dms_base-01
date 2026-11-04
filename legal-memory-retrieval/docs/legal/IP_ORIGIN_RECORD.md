@@ -755,3 +755,16 @@ Prior Precentis basis: playbooks (plan 22 W5), the workbench "/" menu, workflow 
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 7.1 — the firm's approved AI models
+Date: 2026-11-05
+Mike observation (product level only): Mike lets each user bring their own provider keys and pick a model per chat,
+and does not substitute an explicit choice. We do not copy per-user keys (firms decide centrally where client data
+goes). No Mike code was used.
+Requirement (technology-independent): a firm approves the models that may handle its data and a default per job;
+members choose among approved writers; a withdrawn choice is said, never swapped; the verifier differs from the writer.
+Our design decisions: `ai_models` (migration 20261105a), `app/llm/approved.py`, `/api/ai/models`, chat `_turn_model`
+and `model_used` event, firm default verifier in `app/grounding`.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.

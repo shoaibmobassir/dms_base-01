@@ -84,35 +84,35 @@ def chat_health() -> dict:
 # Models and suggestions
 # ---------------------------------------------------------------------------
 
-def available_models() -> list[dict[str, Any]]:
-    """Models the chat agent can actually call.
+def available_models(conn=None) -> list[dict[str, Any]]:
+    """The writer models members may choose: the firm's approved list (plan 38), else the deployment's model."""
+    from app.llm import approved
 
-    The agent picks the provider by configuration (Azure → Gemini → Groq), so only
-    the active provider's model is offered — a model id from another provider would
-    be sent to the wrong API.
-    """
-    if chat_configured():
-        provider, model = preferred_provider(), writer_model()
-    elif settings.gemini_api_key:
-        provider, model = "gemini", settings.gemini_model
-    elif settings.groq_api_key:
-        provider, model = "groq", settings.groq_model
-    else:
-        return []
-    return [{"id": model, "label": model, "provider": provider, "default": True}]
+    if conn is None:
+        with connect() as own:
+            return available_models(own)
+    default = approved.default_for(conn, "writer")
+    return [{"id": m["model_id"], "label": m["label"], "provider": m["provider"], "default": m["model_id"] == default,
+             "reasoning": bool(m.get("reasoning")), "region": m.get("region"), "retention": m.get("retention")}
+            for m in approved.models_for(conn, "writer")]
 
 
-def _resolve_model(requested: str | None) -> str | None:
-    """Return ``requested`` if the active provider serves it, else the default model."""
-    models = available_models()
-    ids = {m["id"] for m in models}
-    if requested in ids:
-        return requested
-    return models[0]["id"] if models else None
+def _check_choice(conn, requested: str | None) -> None:
+    """A model a member picks must be one the firm approved for writing answers."""
+    if requested and requested not in {m["id"] for m in available_models(conn)}:
+        raise HTTPException(status_code=422, detail=f"{requested} is not a model your firm has approved")
+
+
+def _turn_model(conn, session: ChatSession) -> tuple[str | None, str | None]:
+    """(model, problem): the conversation's chosen model, or the firm default when none was chosen. A chosen model
+    that was withdrawn is a problem to show, never silently replaced."""
+    from app.llm import approved
+
+    return approved.check_writer(conn, session.model)
 
 
 @router.get("/models")
-def list_models() -> dict:
+def list_models(member_id: str | None = Depends(resolve_member)) -> dict:
     models = available_models()
     return {"service": "chat", "models": models, "configured": bool(models)}
 
@@ -319,10 +319,12 @@ def create_chat_session(
     member_id: str | None = Depends(resolve_member),
 ):
     """Create a new chat session owned by the caller."""
-    owned = req.model_copy(update={"member_id": member_id, "model": _resolve_model(req.model)})
+    # Only an explicit choice is stored: a conversation without one follows the firm's default as it changes.
+    owned = req.model_copy(update={"member_id": member_id, "model": req.model or None})
     if owned.workspace_kind == "library" and owned.workspace_id in (None, "me"):
         owned = owned.model_copy(update={"workspace_id": member_id})
     with connect() as conn:
+        _check_choice(conn, owned.model)
         if owned.matter_id:
             _require_matter(conn, owned.matter_id, member_id)
         if owned.workspace_kind:
@@ -404,6 +406,7 @@ def update_chat_session(
         _owned_session(conn, session_id, member_id)
         if patch.matter_id:
             _require_matter(conn, patch.matter_id, member_id)
+        _check_choice(conn, patch.model)
         updated = patch_session(conn, session_id, patch)
         if not updated:
             raise HTTPException(status_code=404, detail="Chat session not found")
@@ -534,8 +537,7 @@ def send_message(
             content="",  # Will be updated after streaming
             model=session.model,
         )
-
-    model = _resolve_model(session.model)
+        model, model_problem = _turn_model(conn, session)
 
     def stream_response():
         """Generator that yields SSE events from the agent loop.
@@ -560,8 +562,21 @@ def send_message(
         resume_state: dict[str, Any] | None = None
         if plan:
             yield sse_event("turn_plan", {k: v for k, v in plan_events[0].items() if k != "type"})
+        if model and not model_problem:
+            used = {"type": "model_used", "model": model, "chosen": bool(session.model)}
+            plan_events.append(used)
+            all_events.append(used)
+            yield sse_event("model_used", {k: v for k, v in used.items() if k != "type"})
 
         with connect() as stream_conn:
+            if model_problem:
+                # The conversation's chosen model was withdrawn: say so; never answer with another model.
+                yield sse_event("error", {"message": model_problem, "code": "model_not_approved"})
+                yield sse_done()
+                update_assistant_message(stream_conn, assistant_msg.id, content="",
+                                         events=[*all_events, {"type": "error", "message": model_problem,
+                                                               "code": "model_not_approved"}])
+                return
             if plan and plan.ask:
                 # Several matters fit and none is clearly meant: ask rather than answer from the wrong one.
                 full_text = plan.ask["question"]
@@ -753,8 +768,9 @@ def answer_inputs(
         audit.record("chat.inputs", member_id=member_id, object_type="chat_session", object_id=session_id,
                      matter_id=session.matter_id, detail={"message_id": message_id, "questions": len(checked),
                                                           "documents": [d for d, _ in picked]})
-
-    model = _resolve_model(session.model)
+        model, model_problem = _turn_model(conn, session)
+        if model_problem:
+            raise HTTPException(status_code=409, detail=model_problem)
 
     def stream_response():
         yield sse_event("session_id", {"session_id": session_id, "assistant_message_id": message_id})
@@ -826,6 +842,9 @@ def ask_sync(
         # Persist user message
         append_message(conn, session_id, role=MessageRole.user, content=req.content, files=req.files)
         history = get_messages(conn, session_id)
+        sync_model, model_problem = _turn_model(conn, session)
+        if model_problem:
+            raise HTTPException(status_code=409, detail=model_problem)
         plan = _plan(conn, session, req, history)
         if plan and plan.ask:
             assistant_msg = append_message(conn, session_id, role=MessageRole.assistant, content=plan.ask["question"],
@@ -849,7 +868,7 @@ def ask_sync(
             req.content,
             history,
             doc_index,
-            _resolve_model(session.model),
+            sync_model,
             member_id=session.member_id,
             mode=plan.mode.value if plan else (req.mode.value if req.mode else None),
             hit_count=len(doc_index),

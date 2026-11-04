@@ -137,7 +137,9 @@ export function ChatPage() {
     let id = sessionId;
     if (!id) {
       try {
-        const created = await createSession(model, pendingMatter?.matter_id);
+        // Only a model the member picked is sent: otherwise the conversation follows the firm's default (plan 38).
+        const firmDefault = models.data?.models.find((m) => m.default)?.id;
+        const created = await createSession(model && model !== firmDefault ? model : undefined, pendingMatter?.matter_id);
         setPendingMatter(null);
         id = created.id;
         skipLoadRef.current = id;

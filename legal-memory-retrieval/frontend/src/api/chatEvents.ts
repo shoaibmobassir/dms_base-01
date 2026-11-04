@@ -71,6 +71,8 @@ export const CHAT_EVENT_TYPES = [
   'inputs_answered',
   /** The playbook the lawyer chose for this message (title and version). */
   'playbook_used',
+  /** The approved model that wrote the answer, and whether the lawyer chose it. */
+  'model_used',
 ] as const
 
 export type ChatEventType = (typeof CHAT_EVENT_TYPES)[number]
