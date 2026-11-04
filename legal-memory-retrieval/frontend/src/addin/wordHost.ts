@@ -19,6 +19,8 @@ export interface WordHost {
   identity(): Promise<DocIdentity>;
   setIdentity(documentId: string, versionId: string): Promise<void>;
   paragraphs(): Promise<DocParagraph[]>;
+  /** The text the lawyer has selected, if any. */
+  selection(): Promise<string>;
   /** Select the first place the words appear; false when they are not in the document. */
   select(quote: string): Promise<boolean>;
   /** Open a page of ours in a dialog and resolve with the first message it sends back. */
@@ -79,6 +81,14 @@ export const officeHost: WordHost = {
         list: Boolean(p.isListItem),
         table: Number(p.tableNestingLevel ?? 0) > 0,
       }));
+    });
+  },
+  async selection() {
+    return Word.run(async (ctx: any) => {
+      const sel = ctx.document.getSelection();
+      sel.load("text");
+      await ctx.sync();
+      return String(sel.text ?? "").trim();
     });
   },
   async select(quote) {
@@ -161,6 +171,9 @@ export const standInHost: WordHost = {
   },
   async paragraphs() {
     return standIn.paragraphs.map((p) => ({ ...p }));
+  },
+  async selection() {
+    return "";
   },
   async select(quote) {
     const q = searchable(quote).toLowerCase();

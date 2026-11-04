@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/api/client";
-import { answerInputs, streamMessage, type PlaybookChoice, type StreamHandlers } from "@/api/chat";
+import { answerInputs, streamMessage, type OpenDocument, type PlaybookChoice, type StreamHandlers } from "@/api/chat";
 import type { Attachment, PlanChoices } from "@/api/types";
 import type { UiMessage } from "@/components/chat/chatTypes";
 
@@ -73,14 +73,15 @@ export function useAssistantTurns({ onTitle, onSettled }: { onTitle?: () => void
   };
 
   /** Ask in conversation ``sessionId``: the question and an empty answer join the thread, and the answer streams in. */
-  const ask = async (sessionId: string, content: string, files: Attachment[], plan?: PlanChoices, playbook?: PlaybookChoice) => {
+  const ask = async (sessionId: string, content: string, files: Attachment[], plan?: PlanChoices, playbook?: PlaybookChoice,
+                     openDocument?: OpenDocument) => {
     const now = new Date().toISOString();
     setMessages((prev) => [
       ...prev,
       { role: "user", content, files, created_at: now },
       { role: "assistant", content: "", events: [], citations: [], status: "streaming", prompt: content, promptFiles: files, created_at: now },
     ]);
-    return run((signal) => streamMessage(sessionId, content, handlers(), signal, { files, plan, playbook }));
+    return run((signal) => streamMessage(sessionId, content, handlers(), signal, { files, plan, playbook, openDocument }));
   };
 
   /**

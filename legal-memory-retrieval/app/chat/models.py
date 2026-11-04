@@ -123,6 +123,21 @@ class PlaybookChoice(BaseModel):
     version: Optional[int] = Field(default=None, ge=1)
 
 
+class OpenParagraph(BaseModel):
+    text: str = Field(max_length=20_000)
+    heading: Optional[int] = Field(default=None, ge=0, le=9)
+    list: bool = False
+
+
+class OpenDocument(BaseModel):
+    """The document open in the Word pane: its live text, sent with each question (plan 38, phase 6.2)."""
+    title: str = Field(default="", max_length=300)
+    document_id: Optional[str] = Field(default=None, max_length=64)
+    version_id: Optional[str] = Field(default=None, max_length=64)
+    paragraphs: list[OpenParagraph] = Field(default_factory=list, max_length=20_000)
+    selection: Optional[str] = Field(default=None, max_length=20_000)
+
+
 class ChatMessageCreate(BaseModel):
     content: str
     role: MessageRole = MessageRole.user
@@ -132,6 +147,8 @@ class ChatMessageCreate(BaseModel):
     plan: Optional[PlanChoices] = None
     # A playbook the lawyer chose with "/" or a quick action: the server reads it; its text never comes from the browser.
     playbook: Optional[PlaybookChoice] = None
+    # The Word pane's open document (live text), for this turn only.
+    open_document: Optional[OpenDocument] = None
 
 
 

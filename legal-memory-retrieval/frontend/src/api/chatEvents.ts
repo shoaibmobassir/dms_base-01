@@ -73,6 +73,8 @@ export const CHAT_EVENT_TYPES = [
   'playbook_used',
   /** The approved model that wrote the answer, and whether the lawyer chose it. */
   'model_used',
+  /** The document open in Word that this answer read (its live text, plan 38 phase 6.2). */
+  'open_document',
 ] as const
 
 export type ChatEventType = (typeof CHAT_EVENT_TYPES)[number]

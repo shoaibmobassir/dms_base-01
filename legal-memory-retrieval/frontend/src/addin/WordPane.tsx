@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { type PlaybookChoice, createSession, getSession } from "@/api/chat";
+import { type OpenDocument, type PlaybookChoice, createSession, getSession } from "@/api/chat";
 import { apiFetch } from "@/api/client";
 import type { Attachment, Citation, PlanChoices } from "@/api/types";
 import { JumpToLatest, ThreadMessages, useThreadScroll } from "@/components/chat/AssistantThread";
@@ -95,7 +95,22 @@ export function WordPane({ host, who, onSignOut }: { host: WordHost; who: string
     };
   }, [ident.data, threadKey, setMessages]);
 
-  const attached: Attachment[] = doc ? [{ document_id: doc.document_id, filename: doc.title }] : [];
+  // The live text goes with every question (unsaved changes included); the saved DMS version is not attached.
+  const attached: Attachment[] = [];
+  const liveDocument = async (): Promise<OpenDocument | undefined> => {
+    try {
+      const [paragraphs, selection] = await Promise.all([host.paragraphs(), host.selection().catch(() => "")]);
+      return {
+        title: doc?.title ?? ident.data?.fileName ?? "",
+        document_id: doc?.document_id ?? null,
+        version_id: doc?.file_version?.version_id ?? null,
+        paragraphs: paragraphs.map((p) => ({ text: p.text.slice(0, 20_000), heading: p.heading, list: p.list })).slice(0, 20_000),
+        selection: selection ? selection.slice(0, 20_000) : null,
+      };
+    } catch {
+      return undefined; // Word could not be read: the question goes without it
+    }
+  };
 
   const send = async (text: string, files: Attachment[] = attached, choose?: PlanChoices) => {
     const prompt = text.trim() || (playbook ? `Follow the playbook “${playbook.title}”.` : "");
@@ -109,7 +124,7 @@ export function WordPane({ host, who, onSignOut }: { host: WordHost; who: string
     const chosen = playbook ?? undefined;
     setPlaybook(null);
     scroll.stick();
-    await turns.ask(sid, prompt, files, choose, chosen);
+    await turns.ask(sid, prompt, files, choose, chosen, await liveDocument());
   };
 
   const continueAnswer = async (messageId: string, answers: Record<string, string | string[]>, asText: string, files: Attachment[]) => {
@@ -126,7 +141,14 @@ export function WordPane({ host, who, onSignOut }: { host: WordHost; who: string
     window.open(`${window.location.origin}/ui/documents/${encodeURIComponent(s.documentId)}`, "_blank", "noopener");
   };
   const openCitation = (c?: Citation) => {
-    if (c) void openSource(sourceFromCitation(c, 0));
+    if (!c) return;
+    // A passage of the open file (no DMS id): select it in Word.
+    const quote = (c.quotes?.[0] as { quote?: string } | undefined)?.quote;
+    if (!c.document_id) {
+      if (quote) void host.select(quote);
+      return;
+    }
+    void openSource(sourceFromCitation(c, 0));
   };
 
   const newConversation = () => {

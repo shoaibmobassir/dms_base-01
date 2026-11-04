@@ -84,13 +84,15 @@ export function AssistantMessage({
       // clipboard blocked
     }
   };
-  const citedDocs = new Set(citations.map((c) => String(c.document_id ?? "")).filter(Boolean)).size;
+  // A citation of the document open in Word has no DMS id; its handle in the answer keeps it apart (plan 38, 6.2).
+  const sourceKey = (c: Citation) => String(c.document_id || c.doc_id || "");
+  const citedDocs = new Set(citations.map(sourceKey).filter(Boolean)).size;
 
   const streaming = m.status === "streaming";
   // One chip per cited document; opening a chip opens its first cited passage.
   const docChips: { id: string; title: string; first: Citation; n: number }[] = [];
   for (const c of citations) {
-    const id = String(c.document_id ?? "");
+    const id = sourceKey(c);
     if (!id) continue;
     const chip = docChips.find((d) => d.id === id);
     if (chip) chip.n += 1;

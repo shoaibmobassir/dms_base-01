@@ -121,19 +121,29 @@ export type StreamHandlers = {
  */
 export type WorkMode = 'reason' | 'research' | 'review' | 'cite'
 
+/** The document open in the Word pane: its live text, sent with each question (plan 38, phase 6.2). */
+export type OpenDocument = {
+  title: string
+  document_id?: string | null
+  version_id?: string | null
+  paragraphs: { text: string; heading: number | null; list: boolean }[]
+  selection?: string | null
+}
+
 export async function streamMessage(
   sessionId: string,
   content: string,
   handlers: StreamHandlers,
   signal: AbortSignal,
-  options?: { mode?: WorkMode; files?: Attachment[]; plan?: PlanChoices; playbook?: PlaybookChoice },
+  options?: { mode?: WorkMode; files?: Attachment[]; plan?: PlanChoices; playbook?: PlaybookChoice; openDocument?: OpenDocument },
 ): Promise<void> {
   const plan = options?.plan && Object.keys(options.plan).length ? options.plan : undefined
   const playbook = options?.playbook ? { playbook_id: options.playbook.playbook_id, version: options.playbook.version } : undefined
   const res = await fetch(`/api/chat/sessions/${enc(sessionId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ content, mode: options?.mode, plan, playbook, files: options?.files?.length ? options.files : undefined }),
+    body: JSON.stringify({ content, mode: options?.mode, plan, playbook, files: options?.files?.length ? options.files : undefined,
+      open_document: options?.openDocument }),
     signal,
   })
   await readStream(res, handlers)

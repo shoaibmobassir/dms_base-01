@@ -602,6 +602,7 @@ def send_message(
                     page_note=page_note,
                     web=_web_for(plan),
                     playbook=chosen_playbook,
+                    open_document=req.open_document.model_dump() if req.open_document else None,
                 )
                 try:
                     while True:
@@ -876,6 +877,7 @@ def ask_sync(
             page_note=note,
             web=_web_for(plan),
             playbook=chosen_playbook,
+            open_document=req.open_document.model_dump() if req.open_document else None,
         )
         if plan:
             result["events"] = [plan.to_event(), *(result.get("events") or [])]

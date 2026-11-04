@@ -1205,6 +1205,7 @@ def run_chat_agent(
     resume: dict[str, Any] | None = None,
     web: dict[str, Any] | None = None,
     playbook: dict[str, Any] | None = None,
+    open_document: dict[str, Any] | None = None,
 ) -> Generator[str, None, dict[str, Any]]:
     """
     Execute the multi-round tool-use agent loop.
@@ -1237,9 +1238,18 @@ def run_chat_agent(
             "text": reasoning_status(mode, document_count),
             "mode": mode or "answer",
         }
+        open_event = None
+        if open_document:
+            from app.chat.open_document import add_to_turn
+
+            _slug, open_note, open_event = add_to_turn(open_document, doc_index, doc_store, nonce)
+            page_note = (page_note or "") + open_note
         messages = build_llm_messages(history, user_message, doc_index, nonce, mode=mode, matter=matter, workspace=workspace, page_note=page_note)
     all_events.append(opening)
     yield sse_event("reasoning", {"text": opening["text"], "mode": opening["mode"]})
+    if not resume and open_event:
+        all_events.append(open_event)
+        yield sse_event("open_document", {k: v for k, v in open_event.items() if k != "type"})
     if playbook and not resume:
         # The lawyer chose a playbook: the model starts as if it had read it, fenced like any playbook it reads.
         used = _attach_playbook(messages, playbook, member_id, nonce)
@@ -1598,6 +1608,7 @@ def run_chat_agent_sync(
     resume: dict[str, Any] | None = None,
     web: dict[str, Any] | None = None,
     playbook: dict[str, Any] | None = None,
+    open_document: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Run the agent loop synchronously, collecting all SSE events.
@@ -1619,6 +1630,7 @@ def run_chat_agent_sync(
         resume=resume,
         web=web,
         playbook=playbook,
+        open_document=open_document,
     )
 
     result = {"full_text": "", "events": [], "citations": []}
