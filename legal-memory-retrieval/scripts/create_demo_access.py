@@ -116,7 +116,7 @@ def main() -> int:
                 member_id = f"MEM-{n:05d}"
                 conn.execute("""INSERT INTO members (member_id, firm_id, name, role, email, is_lawyer, practice_areas, specializations)
                                 VALUES (%s, %s, %s, %s, %s, true, '{}', '{}')""",
-                             (member_id, firm_id, name, "Administrator" if kind == "admin" else "Investor (demo)", email))
+                             (member_id, firm_id, name, "Administrator" if kind == "admin" else "Angel (demo)", email))
                 role = "firm_admin" if kind == "admin" else a.investor_role
                 conn.execute("INSERT INTO member_roles (member_id, firm_id, role_key, granted_by) VALUES (%s, %s, %s, 'demo-access')",
                              (member_id, firm_id, role))

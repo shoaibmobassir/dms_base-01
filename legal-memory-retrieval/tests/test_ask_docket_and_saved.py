@@ -5,7 +5,7 @@ import uuid
 
 from app.db.connection import connect
 from app.km import ask_answers
-from app.km.answer import _dedupe_key_finding, gather_evidence
+from app.km.answer import ANSWER_VERSION, _dedupe_key_finding, gather_evidence
 from app.km.docket import parse_docket, pin_docket, title_contains_docket
 from app.query.understand import understand
 from tests.conftest import as_member
@@ -111,6 +111,7 @@ def test_saved_answer_skips_model_on_second_ask(client, seeded, monkeypatch):
             "matter_ids": ["MTR-2018-00166"],
         },
         "hits": [],
+        "answer_version": ANSWER_VERSION,  # an answer stored before the current format is asked again (plan 37)
     }
     with connect() as conn:
         saved_id = ask_answers.save(conn, "MEM-00001", question, None, payload)
@@ -221,3 +222,42 @@ def test_an_answer_withheld_because_it_could_not_be_checked_is_never_replayed(cl
     assert calls["n"] == 1, "a withheld answer must not be replayed as a saved answer"
     assert res.status_code == 200, res.text
     assert res.json().get("saved") is not True
+
+
+def test_replaying_a_saved_answer_does_not_spend_the_ask_limit(client, seeded, monkeypatch):
+    """Opening a stored answer must not count toward the per-minute search limit."""
+    from app.config import settings
+    from app.resilience.rate_limit import reset_for_tests
+
+    reset_for_tests()
+    monkeypatch.setattr(settings, "rate_limit_ask_per_minute", 1)
+    question = f"Saved replay rate limit {uuid.uuid4()}"
+    with connect() as conn:
+        ask_answers.save(conn, "MEM-00001", question, None, {
+            "answer": "stored", "key_finding": "stored", "status": "answered",
+            "provider": "records", "abstained": False, "citations": [],
+            "panel": {"matters": [], "documents": [], "people": []},
+            "matter_cards": [], "sources": [], "people": [], "hits": [], "answer_version": ANSWER_VERSION,
+        })
+
+    def fake_ask(conn, q, member_id, scope=None, **_k):
+        return {
+            "query": q, "answer": "fresh", "key_finding": "fresh", "citations": [],
+            "abstained": False, "provider": "records", "status": "fallback",
+            "hits": [], "people": [], "matter_cards": [], "resolved_scope": None,
+            "panel": {"matters": [], "documents": [], "people": []}, "latency_ms": {},
+        }
+
+    monkeypatch.setattr("app.api.routers.answers.ask_the_firm", fake_ask)
+    headers = as_member("MEM-00001")
+    replay = client.post("/api/answers", json={"query": question}, headers=headers)
+    assert replay.status_code == 200, replay.text
+    assert replay.json().get("saved") is True
+    again = client.post("/api/answers/stream", json={"query": question}, headers=headers)
+    assert again.status_code == 200, again.text
+
+    first = client.post("/api/answers", json={"query": f"fresh rate {uuid.uuid4()}"}, headers=headers)
+    assert first.status_code == 200, first.text
+    blocked = client.post("/api/answers", json={"query": f"fresh rate {uuid.uuid4()}"}, headers=headers)
+    assert blocked.status_code == 429
+    reset_for_tests()

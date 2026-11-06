@@ -4,7 +4,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 // model (the answer payload is stubbed at the network layer); the live grounded
 // answer runs only with E2E_LLM=1.
 
-type Matter = { matter_id: string; matter_code: string; title: string; restricted: boolean };
+type Matter = { matter_id: string; matter_code: string; matter_number?: string | null; title: string; restricted: boolean };
 
 /** A stubbed /api/answers/stream response: evidence, then the final answer. */
 function sse(result: Record<string, unknown>, evidence: Record<string, unknown> = {}) {
@@ -46,7 +46,8 @@ test("matter page asks with a structured matter scope", async ({ page, request }
   await page.getByTestId("ask-submit").click();
   const body = JSON.parse((await sent).postData() ?? "{}");
   expect(body.query).toBe("who is working on this matter?");
-  expect(body.scope).toEqual({ type: "matter", value: matter.matter_code });
+  // The matter page names the matter by the number the firm quotes, else its code.
+  expect(body.scope).toEqual({ type: "matter", value: matter.matter_number || matter.matter_code });
 });
 
 test("answer renders evidence chips, people and not-found states", async ({ page }) => {
@@ -84,21 +85,25 @@ test("answer renders evidence chips, people and not-found states", async ({ page
   await expect(page.getByTestId("citation-MEM-00001")).toHaveText("Helena Voss");
   // The matter is named once; its repeat after the next bullet is hidden.
   await expect(page.getByTestId("citation-MTR-2026-00901")).toHaveCount(1);
-  // Sources: the cited document first, the retrieved-but-unused one under "Also searched".
-  await expect(page.getByTestId("answer-sources")).toContainText("Share Purchase Agreement.docx");
-  await expect(page.getByTestId("answer-sources")).not.toContainText("Board Resolution.docx");
-  await expect(page.getByTestId("answer-sources-searched")).toContainText("Board Resolution.docx");
-  await expect(page.getByTestId("citation-MTR-2026-00901")).toHaveText("CORP/BLR/0901/2026");
-  // The matter brief: details, who works on it, documents and what is due.
-  const brief = page.getByTestId("matter-brief");
-  await expect(brief).toContainText("Acme Technologies — Series B Financing");
-  await expect(brief).toContainText("Northbridge Growth Fund II");
-  await expect(page.getByTestId("brief-team")).toContainText("Helena Voss");
-  await expect(page.getByTestId("brief-team")).toContainText("Lead");
-  await expect(page.getByTestId("brief-deadlines")).toContainText("Long stop date");
-  await expect(page.getByTestId("brief-documents")).toContainText("Documents (12)");
-  await expect(page.getByTestId("brief-open-matter")).toHaveAttribute("href", /\/matters\/MTR-2026-00901$/);
-  await expect(page.getByTestId("answer-scope")).toContainText("CORP/BLR/0901/2026");
+  // One question, one page: the answer, then each kind of record in its own section, every row a link.
+  const docs = page.getByTestId("ask-documents");
+  await expect(docs.getByTestId("ask-document").first()).toContainText("Share Purchase Agreement.docx"); // cited first
+  await expect(docs.getByTestId("ask-document").first()).toContainText("Cited");
+  await expect(docs).toContainText("Board Resolution.docx");
+  const matter = page.getByTestId("ask-matter-summary");
+  await expect(matter).toContainText("Acme Technologies — Series B Financing");
+  await expect(matter).toContainText("Northbridge Growth Fund II");
+  await expect(page.getByTestId("ask-open-matter")).toHaveAttribute("href", /\/matters\/MTR-2026-00901$/);
+  await expect(page.getByTestId("ask-breadcrumb")).toContainText("CORP/BLR/0901/2026");
+  const people = page.getByTestId("ask-people");
+  await expect(people.getByTestId("ask-person").first()).toContainText("Helena Voss");
+  await expect(people.getByTestId("ask-person").first()).toContainText("Lead");
+  await expect(people.getByRole("link", { name: /Helena Voss/ })).toHaveAttribute("href", /\/people\/MEM-00001$/);
+  await expect(page.getByTestId("ask-parties")).toContainText("Acme Technologies Private Limited");
+  await expect(page.getByTestId("ask-dates")).toContainText("Long stop date");
+  // No follow-up thread: a new question starts afresh.
+  await expect(page.getByText("Ask a follow-up")).toHaveCount(0);
+  await expect(page.getByTestId("ask-new")).toHaveAttribute("href", /\/ask$/);
   await expect(page.getByTestId("ai-provider")).not.toContainText("Assembled from retrieved passages");
   // Cited documents open in the same side panel as the Assistant.
   // Document chips read as titles, and open beside the answer without covering it.
@@ -111,26 +116,34 @@ test("answer renders evidence chips, people and not-found states", async ({ page
   expect(answerBox.x + answerBox.width).toBeLessThanOrEqual(panelBox.x + 1);
   await page.getByTestId("citation-document-panel").getByLabel("Close document").click();
   await expect(page.getByTestId("citation-document-panel")).toBeHidden();
-  await page.getByTestId("brief-documents").getByRole("button", { name: /Share Purchase Agreement/ }).click();
-  await expect(page.getByTestId("citation-document-panel")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.getByTestId("answer-sources").getByRole("button").first().click();
+  await docs.getByRole("button", { name: /Share Purchase Agreement/ }).click();
   await expect(page.getByTestId("citation-document-panel")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("citation-document-panel")).toBeHidden();
+  await expect(docs.getByRole("link", { name: /Open Board Resolution/ })).toHaveAttribute("href", /\/documents\/DOC-06D46C4AD1$/);
 
   await page.unroute("**/api/answers/stream");
   await page.route("**/api/answers/stream", (route) =>
     route.fulfill(sse({
         status: "not_found", abstained: true, reason: "no_matching_matter", provider: "azure",
-        answer: "No matter in the records available to you matches. The closest is MTR-2026-00901.",
+        answer: "No matter in the records available to you matches. DOC-E9058749C1 does not mention it.",
+        panel: {
+          matters: [{ matter_id: "MTR-2026-00901", matter_code: "CORP/BLR/0901/2026", title: "Unrelated matter",
+            client_name: "Other", status: "open", relation: "evidence", why: "1 relevant passage" }],
+          documents: [{ document_id: "DOC-E9058749C1", title: "Unrelated.docx", why: "relevant passage", cited: false }],
+          people: [{ member_id: "MEM-00001", name: "Helena Voss", role: "Partner", why: "Lead on CORP/BLR/0901/2026", on_matters: [] }],
+        },
     })),
   );
   await page.goto("/ui/ask?q=the%20case%20where%20acme%20challenged%20the%20bank");
   await expect(page.getByTestId("ai-not-found")).toContainText("No matter in the records");
+  await expect(page.getByTestId("ai-not-found")).toContainText("DOC-E9058749C1");
+  await expect(page.getByTestId("citation-DOC-E9058749C1")).toHaveCount(0);
+  await expect(page.getByTestId("ask-documents")).toHaveCount(0);
+  await expect(page.getByTestId("ask-people")).toHaveCount(0);
 });
 
-test("KM panel lists matters, documents and people and hands off to the Assistant", async ({ page }) => {
+test("the result page lists the matter, its documents, people and related matters, each a link", async ({ page }) => {
   const panel = {
     matters: [
       { matter_id: "MTR-2026-00901", matter_code: "CORP/BLR/0901/2026", title: "Acme Technologies — Series B Financing",
@@ -163,19 +176,16 @@ test("KM panel lists matters, documents and people and hands off to the Assistan
   );
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/ui/ask?q=what%20are%20the%20closing%20conditions%20for%20acme");
-  await expect(page.getByTestId("km-matter")).toHaveCount(2);
-  await expect(page.getByTestId("km-matters")).toContainText("Asked about");
-  await expect(page.getByTestId("km-matters")).toContainText("precedent of CORP/BLR/0901/2026");
-  await expect(page.getByTestId("km-person").first()).toContainText("Lead on CORP/BLR/0901/2026");
-  await expect(page.getByTestId("km-people")).toContainText("author of Share Purchase Agreement.docx");
-  await expect(page.getByTestId("km-document").first()).toContainText("cited in the answer");
-  // No duplicate people/sources lists beside the panel.
-  await expect(page.getByTestId("answer-people")).toHaveCount(0);
-  await expect(page.getByTestId("answer-sources")).toHaveCount(0);
-  await page.getByTestId("km-document").first().getByRole("button").click();
+  await expect(page.getByTestId("ask-matter-summary").getByTestId("ask-matter")).toHaveAttribute("href", /\/matters\/MTR-2026-00901$/);
+  await expect(page.getByTestId("ask-related")).toContainText("German Minority Schools");
+  await expect(page.getByTestId("ask-related").getByRole("link", { name: /German Minority Schools/ })).toHaveAttribute("href", /\/matters\/MTR-1931-00025$/);
+  await expect(page.getByTestId("ask-person").first()).toContainText("Helena Voss");
+  await expect(page.getByTestId("ask-people")).toContainText("author of Share Purchase Agreement.docx");
+  await expect(page.getByTestId("ask-document").first()).toContainText("Cited");
+  await page.getByTestId("ask-document").first().getByRole("button").first().click();
   await expect(page.getByTestId("citation-document-panel")).toContainText("Share Purchase Agreement");
   await page.keyboard.press("Escape");
-  const handoff = page.getByTestId("km-open-assistant");
+  const handoff = page.getByTestId("answer-assistant");
   await expect(handoff).toHaveAttribute("href", /\/chat\?matter=MTR-2026-00901&q=what\+are\+the\+closing\+conditions/);
 });
 
@@ -294,6 +304,100 @@ test.describe("Ask the Firm with the language model", () => {
     await page.goto(`/ui/ask?q=${encodeURIComponent("explain this")}&scope=${encodeURIComponent(matter.matter_code)}&scopeType=matter`);
     await expect(page.getByTestId("ai-answer")).toBeVisible({ timeout: 120_000 });
     await expect(page.getByTestId("ai-provider")).not.toContainText("Assembled from retrieved passages");
-    await expect(page.getByTestId("answer-sources")).toBeVisible();
+    await expect(page.getByTestId("ask-documents")).toBeVisible();
   });
+});
+
+// Sections that support the answer instead of burying it.
+test("the documents section lists only the cited documents and keeps the rest behind a button", async ({ page }) => {
+  const docs = Array.from({ length: 10 }, (_, i) => ({
+    document_id: `DOC-${String(i + 1).padStart(10, "0")}`, title: `Related file ${i + 1}.pdf`, document_type: "Pleading",
+    matter_id: "MTR-2026-10044", matter_code: "DISP/HQ/10044/2026", why: "relevant passage", cited: i < 8,
+  }));
+  const people = Array.from({ length: 5 }, (_, i) => ({
+    member_id: `MEM-0000${i + 1}`, name: `Person ${i + 1}`, role: "Associate", office: "Geneva", on_matters: [], why: `author of Related file ${i + 1}.pdf`,
+  }));
+  const panel = {
+    matters: [{ matter_id: "MTR-2026-10044", matter_code: "DISP/HQ/10044/2026", title: "Verification protocol dispute",
+      client_name: "Evergreen", status: "Open", lead: "Helena Voss", document_count: 13, relation: "asked", why: "14 relevant passages" }],
+    documents: docs, people,
+  };
+  await page.route("**/api/answers/stream", (route) =>
+    route.fulfill(sse({ status: "answered", abstained: false, provider: "azure", key_finding: "Damages of USD 3,200,000.",
+      answer: "The claim is for damages.", panel }, { panel })),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ui/ask?q=what%20relief");
+  const rows = page.getByTestId("ask-document");
+  await expect(rows).toHaveCount(6);
+  await page.getByTestId("ask-more-documents").click();
+  await expect(rows).toHaveCount(8); // the two passages the answer did not cite are not listed
+  await expect(page.getByTestId("ask-documents")).not.toContainText("Related file 9.pdf");
+  await page.getByTestId("ask-more-documents").click();
+  await expect(rows).toHaveCount(6);
+  await expect(page.getByTestId("ask-person")).toHaveCount(5); // authors of cited documents
+});
+
+// The answer that read "In short …" and then "the records do not contain a supported answer": a checker that failed
+// on part of an answer is reported as that, never as the records being empty.
+test("an answer the checker only partly checked says so and offers to check again", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/api/answers/stream", (route) => {
+    asked += 1;
+    return route.fulfill(sse({
+      status: "answered", abstained: false, provider: "azure",
+      key_finding: "The relief sought is a declaration of breach, damages of USD 3,200,000, and interest and costs.",
+      answer: "", grounding: { checked: 9, supported: 1, partial: 0, removed: 0, unverified: 8, incomplete: true },
+    }));
+  });
+  await page.goto("/ui/ask?q=what%20relief");
+  await expect(page.getByTestId("ai-answer")).toContainText("In short");
+  await expect(page.getByTestId("ai-answer")).toContainText("declaration of breach");
+  await expect(page.getByTestId("ai-grounding-unchecked")).toContainText("8 statements could not be checked just now");
+  await expect(page.getByTestId("ai-grounding-removed")).toHaveCount(0);
+  await expect(page.getByTestId("ai-answer")).not.toContainText("do not contain a supported answer");
+  await page.getByTestId("ai-unchecked-retry").click();
+  await expect.poll(() => asked).toBeGreaterThan(1);
+});
+
+test("a spreadsheet citation opens as a table with only the cited row marked; an uncited document marks nothing", async ({ page }) => {
+  // Plan 37: the rendered sheet clips cells, so spreadsheets open as a table of their text, and a document the answer
+  // does not cite opens without a highlight instead of its search snippet.
+  await page.route("**/api/documents/DOC-5EE7000001/text", (route) =>
+    route.fulfill({ json: {
+      document_id: "DOC-5EE7000001", title: "Key terms schedule.xlsx", chunk_count: 1,
+      text: "Key terms\nItem\tDescription\tValue\tNotes\nroyalty_pct\troyalty pct\t4%\tagreed\nterm_years\tterm years\t5\tagreed",
+      pages: [{ page: 1, text: "Key terms\nItem\tDescription\tValue\tNotes\nroyalty_pct\troyalty pct\t4%\tagreed\nterm_years\tterm years\t5\tagreed" }],
+    } }),
+  );
+  await page.route("**/api/answers/stream", (route) =>
+    route.fulfill(sse({
+      status: "answered", abstained: false, provider: "azure",
+      key_finding: "The royalty is 4% [1].", answer: "",
+      citations: ["DOC-5EE7000001"],
+      span_citations: [{
+        ref: 1, document_id: "DOC-5EE7000001", title: "Key terms schedule.xlsx", support: "supported", page: 1,
+        quotes: [{ quote: "royalty_pct royalty pct 4% agreed", page: 1 }],
+      }],
+      sources: [
+        { document_id: "DOC-5EE7000001", title: "Key terms schedule.xlsx" },
+        { document_id: "DOC-5EE7000002", title: "Licence agreement (draft).docx", snippet: "Royalty pct | 35%" },
+      ],
+      grounding: { checked: 1, supported: 1, partial: 0, removed: 0 },
+    })),
+  );
+  await page.goto("/ui/ask?q=what%20is%20the%20royalty");
+  await page.getByTestId("span-citation-1").first().click();
+  await expect(page.getByTestId("panel-view-text")).toHaveText("Table");
+  const marked = page.getByTestId("citation-highlight");
+  await expect(marked).toHaveCount(1);
+  await expect(marked).toContainText("royalty pct");
+  await expect(marked).not.toContainText("term years");
+  await expect(page.getByTestId("panel-locate-status")).toContainText("cited row is highlighted");
+
+  await page.keyboard.press("Escape");
+  await page.getByTestId("ask-documents").getByRole("button", { name: /Licence agreement \(draft\)\.docx/ }).click();
+  const panel = page.getByTestId("citation-document-panel");
+  await expect(panel).toContainText("Not cited in this answer");
+  await expect(page.getByTestId("panel-quote")).toHaveCount(0);
 });

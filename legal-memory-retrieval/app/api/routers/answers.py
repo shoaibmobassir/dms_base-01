@@ -33,18 +33,20 @@ def ask_endpoint(
     body: AskRequest,
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
-    _limit(member_id)
     t0 = time.perf_counter()
     scope = body.scope.model_dump() if body.scope else None
     question, scope, previous = _follow_up(body, scope, member_id)
     _remember(body.query, scope, member_id)
-    if previous is None:
-        if not body.refresh:
-            saved = _load_saved(body.query, scope, member_id)
-            if saved is not None:
-                return _publish_saved(saved, body, scope, member_id, time.perf_counter() - t0)
-        else:
-            _drop_saved(body.query, scope, member_id)
+    if previous is None and not body.refresh:
+        saved = _load_saved(body.query, scope, member_id)
+        if saved is not None:
+            REQUEST_TOTAL.labels(endpoint="ask").inc()
+            return _publish_saved(saved, body, scope, member_id, time.perf_counter() - t0)
+    # Refuse only a real search. Dropping a stored answer after the check keeps it
+    # when this person is already over the limit.
+    _limit(member_id)
+    if body.refresh and previous is None:
+        _drop_saved(body.query, scope, member_id)
     with span("ask", {"query": body.query[:120], "member_id": member_id or ""}):
         with connect() as conn:
             result = ask_the_firm(conn, question, member_id, scope)
@@ -61,25 +63,27 @@ def ask_stream_endpoint(
 
     ``final.result`` has exactly the shape of ``POST /api/answers``.
     When a stored answer exists and ``refresh`` is false, the stream returns that
-    payload without calling the model.
+    payload without calling the model, and without spending the per-minute limit.
     """
-    _limit(member_id)
     scope = body.scope.model_dump() if body.scope else None
     question, scope, previous = _follow_up(body, scope, member_id)
     _remember(body.query, scope, member_id)
-    if body.refresh and previous is None:
-        _drop_saved(body.query, scope, member_id)
+    saved = _load_saved(body.query, scope, member_id) if previous is None and not body.refresh else None
+    if saved is not None:
+        REQUEST_TOTAL.labels(endpoint="ask").inc()
+    else:
+        _limit(member_id)
+        if body.refresh and previous is None:
+            _drop_saved(body.query, scope, member_id)
 
     def events():
         t0 = time.perf_counter()
-        if not body.refresh and previous is None:
-            saved = _load_saved(body.query, scope, member_id)
-            if saved is not None:
-                yield f"data: {json.dumps(_saved_evidence(saved), default=str)}\n\n"
-                published = _publish_saved(saved, body, scope, member_id, time.perf_counter() - t0)
-                yield f"data: {json.dumps({'type': 'final', 'result': published, 'replaced': False, 'saved': True}, default=str)}\n\n"
-                yield "data: [DONE]\n\n"
-                return
+        if saved is not None:
+            yield f"data: {json.dumps(_saved_evidence(saved), default=str)}\n\n"
+            published = _publish_saved(saved, body, scope, member_id, time.perf_counter() - t0)
+            yield f"data: {json.dumps({'type': 'final', 'result': published, 'replaced': False, 'saved': True}, default=str)}\n\n"
+            yield "data: [DONE]\n\n"
+            return
         try:
             with connect() as conn:
                 for ev in ask_the_firm_stream(conn, question, member_id, scope):
@@ -137,7 +141,7 @@ def _load_saved(query: str, scope: dict | None, member_id: str | None) -> dict |
     try:
         with connect() as conn:
             saved = ask_answers.load(conn, member_id, query, scope)
-            return None if _withheld(saved) else saved
+            return None if _withheld(saved) or _outdated(saved) else saved
     except Exception as exc:
         logger.warning("[ask] could not load saved answer: %s", type(exc).__name__)
         return None
@@ -226,6 +230,7 @@ def ask_history_clear(member_id: str | None = Depends(resolve_member)) -> None:
 
 
 def _limit(member_id: str | None) -> None:
+    """Count one search. A replay of a stored answer does not come through here."""
     check_rate_limit(
         f"ask:{member_id or 'anon'}",
         limit=settings.rate_limit_ask_per_minute,
@@ -234,9 +239,27 @@ def _limit(member_id: str | None) -> None:
     REQUEST_TOTAL.labels(endpoint="ask").inc()
 
 
+def _outdated(saved: dict | None) -> bool:
+    """Stored before the current answer format: asking again re-runs it (the new answer replaces the row)."""
+    from app.km.answer import ANSWER_VERSION
+
+    return bool(saved) and int(saved.get("answer_version") or 0) < ANSWER_VERSION
+
+
 def _withheld(result: dict | None) -> bool:
-    """An answer held back because it could not be checked: asking again should check again, never replay it."""
-    return bool(result) and (result.get("reason") == "verifier_unavailable" or result.get("status") == "unverified")
+    """An answer held back, or only partly shown, because it could not be checked: asking again should check again.
+
+    A stored answer that carries unchecked statements is never replayed either, so one bad run is not repeated
+    for as long as the question stays in the person's saved answers.
+    """
+    if not result:
+        return False
+    if result.get("reason") == "verifier_unavailable" or result.get("status") == "unverified":
+        return True
+    # The model's reply could not be used and passages stood in for it: asking again asks the model again.
+    if result.get("status") == "fallback":
+        return True
+    return bool((result.get("grounding") or {}).get("unverified"))
 
 
 def _store(result: dict, query: str, scope: dict | None, member_id: str | None) -> str | None:
@@ -267,7 +290,9 @@ def _publish(result: dict, body: AskRequest, scope: dict | None, member_id: str 
     # ── DMS portal format: add structured fields ─────────────────────
     try:
         dms = format_dms_response(body.query, result, _cited_first(hits, result.get("citations") or []), latency)
-        result["key_finding"] = result.get("key_finding") or dms.get("key_finding", "")
+        # The key finding is Ask's own, checked like the body. When the checker removed it, the answer stands alone:
+        # the first 300 characters of the body would repeat it, cut mid-sentence and without citations.
+        result.setdefault("key_finding", "")
         result["structured_citations"] = dms.get("structured_citations", [])
         result["sources"] = dms.get("sources", [])
         result["matchedMatters"] = _matched_matters(result) or dms.get("matchedMatters", [])

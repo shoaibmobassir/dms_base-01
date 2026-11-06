@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable
 
@@ -39,6 +40,7 @@ _ABBREV_END = re.compile(
     re.I,
 )
 _WORD = re.compile(r"[a-z0-9]+")
+_DRAFT = re.compile(r"\bdraft\b", re.I)
 _STOP = frozenset(
     "a an the of to in on at by for from with and or as is are was were be been being this that these those "
     "it its which who whom whose under shall may will not no any all such other than into upon per said "
@@ -56,6 +58,7 @@ class Source:
     title: str
     text: str
     chunk_id: str | None = None  # set when the source is a single retrieved passage
+    page: int | None = None      # page the passage starts on, when the text has no [Page n] markers
 
 
 @dataclass
@@ -102,10 +105,48 @@ def segment(text: str) -> list[tuple[int, int]]:
     # Blank out page markers (same length, so offsets still index the original text).
     masked = _PAGE_MARKER.sub(lambda m: " " * len(m.group(0)), text)
     for block in re.finditer(r"[^\n]*\S[^\n]*(?:\n[^\n]*\S[^\n]*)*", masked):
-        chunk, base = block.group(0), block.start()
-        for sub_s, sub_e in _heading_split(chunk):
-            _sentences(chunk[sub_s:sub_e], base + sub_s, spans)
+        for part_s, part_e, tabular in _table_split(block.group(0)):
+            base = block.start() + part_s
+            chunk = masked[base:block.start() + part_e]
+            if tabular:
+                # One row of a table or spreadsheet is the unit: the whole table has no sentence ends, and quoting
+                # it would highlight every row to support one figure.
+                seg = chunk.strip()
+                if len(seg) >= 6:
+                    lead = len(chunk) - len(chunk.lstrip())
+                    spans.append((base + lead, base + lead + len(seg)))
+                continue
+            for sub_s, sub_e in _heading_split(chunk):
+                _sentences(chunk[sub_s:sub_e], base + sub_s, spans)
     return spans
+
+
+def _is_row(line: str) -> bool:
+    """A table row: tab-separated cells, "a | b" cells, or a CSV record."""
+    s = line.strip()
+    if "\t" in s or s.count(" | ") >= 1 or (s.startswith("|") and s.count("|") >= 2):
+        return True
+    return s.count(",") >= 3 and s.count(", ") * 2 < s.count(",")
+
+
+def _table_split(block: str) -> list[tuple[int, int, bool]]:
+    """Ranges of ``block``: each table row on its own, prose between rows kept together."""
+    out: list[tuple[int, int, bool]] = []
+    prose_start: int | None = None
+    pos = 0
+    for line in block.split("\n"):
+        end = pos + len(line)
+        if _is_row(line):
+            if prose_start is not None:
+                out.append((prose_start, pos - 1 if pos else pos, False))
+                prose_start = None
+            out.append((pos, end, True))
+        elif prose_start is None:
+            prose_start = pos
+        pos = end + 1
+    if prose_start is not None:
+        out.append((prose_start, len(block), False))
+    return [(s, e, t) for s, e, t in out if block[s:e].strip()]
 
 
 _HEADING_WORD = re.compile(r"^(?:ARTICLE|SECTION|CLAUSE|SCHEDULE|EXHIBIT|ANNEX|PART|CHAPTER)\b", re.I)
@@ -220,10 +261,19 @@ def _terms(text: str) -> list[str]:
     return [_stem(w) for w in _WORD.findall(text.lower()) if w not in _STOP and len(w) > 1]
 
 
+_RUNNING_HEADER = re.compile(r"\bPage\s+\d+\s+of\s+\d+$", re.I)
+
 # A span that is only a heading or title ("Approval of transfer of shares") names a topic; it
 # cannot state that something happened.
 def is_heading(text: str) -> bool:
+    if "\n" not in text.strip() and _is_row(text) and re.search(r"\d", text):
+        # A table row with a value in it ("royalty_pct  royalty pct  4%  agreed") is data, however short.
+        return False
     t = " ".join(text.split())
+    # A running header ("DISP/HQ/10044/2026 · Request for arbitration Page 1 of 2") is on every page of a document
+    # and says nothing about what the document states.
+    if len(t) < 160 and _RUNNING_HEADER.search(t):
+        return True
     return len(t) < 90 and len(t.split()) <= 12 and not re.search(r"[.;:,\"”]$", t)
 
 
@@ -369,8 +419,54 @@ def _span(src: Source, s: int, e: int) -> Span:
     return Span(
         key=src.key, document_id=src.document_id, title=src.title,
         quote=" ".join(src.text[s:e].split()), start=s, end=e,
-        page=_page_at(src.text, s), chunk_id=src.chunk_id,
+        page=_page_at(src.text, s) or src.page, chunk_id=src.chunk_id,
     )
+
+
+# A quote longer than this is narrowed to the clauses that state the claim, so the highlight shows the words that
+# matter rather than a whole proviso.
+FOCUS_OVER_CHARS = 280
+_CLAUSE_END = re.compile(r"(?<=[;:])\s+|(?<=,)\s+(?=(?:and|or|but|which|provided|subject|save|except)\b)|\s+(?=\((?:[ivx]+|[a-z]|\d+)\)\s)")
+
+
+def narrow(text: str, s: int, e: int, claim: str) -> tuple[int, int]:
+    """The shortest run of whole clauses in ``text[s:e]`` that still carries what the claim relies on.
+
+    Every figure and date of the claim must stay inside, and the run must keep at least as many of the claim's
+    words as the best single clause. Nothing is narrowed when the sentence has no clause breaks or when no shorter
+    run keeps those, so the quote is always verbatim and never loses the fact it was chosen for.
+    """
+    if e - s <= FOCUS_OVER_CHARS:
+        return s, e
+    piece = text[s:e]
+    cuts = [0] + [m.end() for m in _CLAUSE_END.finditer(piece)] + [len(piece)]
+    clauses = [(a, b) for a, b in zip(cuts, cuts[1:]) if piece[a:b].strip()]
+    if len(clauses) < 2:
+        return s, e
+    # Only the claim's figures this span carries: another span may carry the rest.
+    need = (key_facts(claim) - {"1"}) & key_facts(piece)
+    terms = set(_terms(claim))
+
+    def words(a: int, b: int) -> int:
+        return len(terms & set(_terms(piece[a:b])))
+
+    best_clause = max(words(a, b) for a, b in clauses)
+    best: tuple[int, int] | None = None
+    for i in range(len(clauses)):
+        for j in range(i, len(clauses)):
+            a, b = clauses[i][0], clauses[j][1]
+            if need - key_facts(piece[a:b]) or words(a, b) < best_clause:
+                continue
+            if best is None or b - a < best[1] - best[0]:
+                best = (a, b)
+            break  # a longer run from the same start is never shorter
+    if best is None or best[1] - best[0] >= len(piece) - 20:
+        return s, e
+    a, b = best
+    seg = piece[a:b]
+    a += len(seg) - len(seg.lstrip())
+    b -= len(seg) - len(seg.rstrip())
+    return s + a, s + b
 
 
 def _generator_spans(claim: Claim, scoped: list[Source]) -> list[tuple[Source, int, int, float]]:
@@ -399,10 +495,33 @@ def _judge(claims: list[Claim], pools: list[Pool], llm: LLMCall) -> tuple[dict[i
         return {}, ids
 
 
+# A judge call that fails (timeout, rate limit, unreadable output) is usually fine a moment later. Units still
+# without a verdict after this many further tries are left unchecked.
+JUDGE_RETRIES = 1
+RETRY_PAUSE_SECONDS = 1.0
+
+
 def _judge_sharded(
     claims: list[Claim], pools: list[Pool], llm: LLMCall, batch_size: int,
 ) -> list[tuple[dict[str, Any] | None, CandidateIds]]:
-    """Per claim: its verdict (or None) and the candidate ids it may use.
+    """Per claim: its verdict (or None) and the candidate ids it may use; units without one are tried again."""
+    out = _judge_pass(claims, pools, llm, batch_size)
+    for _ in range(JUDGE_RETRIES):
+        todo = [i for i, (verdict, _) in enumerate(out) if verdict is None]
+        if not todo:
+            break
+        logger.warning("[grounding] %d of %d units had no verdict; asking again", len(todo), len(claims))
+        time.sleep(RETRY_PAUSE_SECONDS)
+        again = _judge_pass([claims[i] for i in todo], [pools[i] for i in todo], llm, batch_size)
+        for i, result in zip(todo, again):
+            out[i] = result
+    return out
+
+
+def _judge_pass(
+    claims: list[Claim], pools: list[Pool], llm: LLMCall, batch_size: int,
+) -> list[tuple[dict[str, Any] | None, CandidateIds]]:
+    """One round of judge calls: per claim its verdict (or None) and the candidate ids it may use.
 
     The judge decides each unit only from the candidates listed under it, so units can be
     split across parallel calls. Output tokens dominate the call's time, so several short
@@ -482,16 +601,22 @@ def verify_claims(
             return src.document_id is None or not is_heading(src.text[s:e])
 
         def usable(e: dict) -> list[str]:
-            got = [x for x in e.get("use") or [] if x in ids]
-            # An element resting only on headings has no source that states it.
-            return got if any(states_fact(x) for x in got) else []
+            # A heading or running header can sit beside the passage that states an element, but it is not
+            # support: it would be cited, and opening that citation would highlight a line that proves nothing.
+            return final_first([x for x in e.get("use") or [] if x in ids and states_fact(x)])
+
+        def final_first(found: list[str]) -> list[str]:
+            # When a signed, filed or issued document states the element, a draft saying the same is not cited
+            # beside it: the lawyer relies on the final text, and drafts are where figures differ.
+            final = [x for x in found if not _DRAFT.search(ids[x][0].title or "")]
+            return final or found
 
         picked: list[str] = []
         for e in elements:
             picked += usable(e)
-        picked += [x for x in v.get("use") or [] if x in ids]  # older single-list form
+        picked += final_first([x for x in v.get("use") or [] if x in ids and states_fact(x)])  # older single-list form
         chosen = [ids[x] for x in dict.fromkeys(picked)]
-        c.spans = [_span(src, s, e) for src, s, e in chosen]
+        c.spans = [_span(src, *narrow(src.text, s, e, c.text)) for src, s, e in chosen]
         verdict = v.get("verdict")
         c.support = verdict if verdict in (SUPPORTED, PARTIAL, UNSUPPORTED, CONTRADICTED) else UNSUPPORTED
         c.reason = str(v.get("missing") or "")

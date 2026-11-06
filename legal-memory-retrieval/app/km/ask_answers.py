@@ -20,6 +20,7 @@ _RESULT_KEYS = (
     "citations", "span_citations", "panel", "matter_cards", "sources", "people",
     "resolved_scope", "grounding", "structured_citations", "matchedMatters", "tags",
     "docket", "docket_copies", "latency_ms", "service", "follow_up_of", "follow_up_query", "retrieval_query",
+    "answer_version",
 )
 
 

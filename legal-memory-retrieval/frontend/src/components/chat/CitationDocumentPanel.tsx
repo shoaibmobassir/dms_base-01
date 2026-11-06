@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Download, Exter
 import { apiFetch, authHeaders } from "@/api/client";
 import type { Citation } from "@/api/types";
 import type { LocateResult, ViewerTarget } from "@/components/viewer/DocumentViewer";
-import { firstPage } from "@/components/viewer/findQuote";
+import { findQuoteInText, firstPage } from "@/components/viewer/findQuote";
 import { cn } from "@/lib/utils";
 
 // pdf.js is large: load the viewer the first time a document is opened.
@@ -62,44 +62,6 @@ export function displayQuote(text: string): string {
     .replace(/(?<=["”])["“”]+$/, "");
 }
 
-// ── text fallback helpers ─────────────────────────────────────────────────────
-
-type Span = { before: string; match: string; after: string };
-
-function spanAt(text: string, start: number, length: number): Span {
-  const end = Math.min(text.length, start + length);
-  return { before: text.slice(0, start), match: text.slice(start, end), after: text.slice(end) };
-}
-
-/** Find the cited quote inside extracted document text, allowing uneven spacing. */
-export function locateQuote(text: string, quote: string): Span | null {
-  const needle = quote.replace(/\[\[PAGE_BREAK\]\]/g, " ").trim();
-  if (!needle || !text) return null;
-
-  const exact = text.indexOf(needle);
-  if (exact >= 0) return spanAt(text, exact, needle.length);
-
-  const lowerText = text.toLowerCase();
-  const folded = lowerText.indexOf(needle.toLowerCase());
-  if (folded >= 0) return spanAt(text, folded, needle.length);
-
-  const words = needle.split(/\s+/).filter((word) => word.length > 1).slice(0, 10);
-  if (!words.length) return null;
-  const first = lowerText.indexOf(words[0].toLowerCase());
-  if (first < 0) return null;
-
-  let cursor = first;
-  let end = first + words[0].length;
-  for (const word of words) {
-    const at = lowerText.indexOf(word.toLowerCase(), cursor);
-    if (at < 0 || at - cursor > 500) break;
-    end = at + word.length;
-    cursor = end;
-  }
-  if (end <= first) return null;
-  return spanAt(text, first, end - first);
-}
-
 type DocText = {
   document_id: string;
   title: string;
@@ -114,21 +76,29 @@ type Status = { tone: "ok" | "warn" | "muted"; text: string } | null;
 /** `onClose` adds a close button; leave it out when the host provides its own. */
 export function CitationDocumentPanel({ source, onClose }: { source: PanelSource; onClose?: () => void }) {
   const { documentId, quotes } = source;
+  // A spreadsheet rendered as PDF pages clips and runs cells together ("consideratconsiderat3886000"); its extracted
+  // text has every cell whole. Spreadsheets open as a table built from that text, with the cited row marked.
+  const tabular = isTabular(source.title);
   const [active, setActive] = useState(source.startAt ?? 0);
-  const [view, setView] = useState<"pages" | "text">("pages");
+  const [view, setView] = useState<"pages" | "text">(tabular ? "text" : "pages");
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
+  // Where the quote was actually found: a passage that starts on page 1 can hold the cited words on page 2.
+  const [foundPage, setFoundPage] = useState<number | null>(null);
   const [jump, setJump] = useState(0);
   const [quoteOpen, setQuoteOpen] = useState(false);
 
   useEffect(() => {
     setActive(source.startAt ?? 0);
     setUnavailable(null);
-    setView("pages");
+    setView(tabular ? "text" : "pages");
     setStatus(null);
+    setFoundPage(null);
     setJump((n) => n + 1);
     setQuoteOpen(false);
-  }, [source.nonce, source.startAt, documentId]);
+  }, [source.nonce, source.startAt, documentId, tabular]);
+
+  useEffect(() => setFoundPage(null), [active]);
 
   const quote = quotes[active] ?? null;
   const target: ViewerTarget | null = useMemo(
@@ -137,7 +107,11 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
   );
 
   const onLocate = (r: LocateResult) => {
-    if (r.found) setStatus({ tone: "ok", text: `Highlighted on page ${r.page}${r.exact ? "" : " (closest match)"}.` });
+    setFoundPage(r.found ? r.page : null);
+    // "Closest match": the page text differs a little from the extracted text (line breaks, clipped cells), and only
+    // the words that line up with the quote are marked.
+    if (r.found && tabular) setStatus({ tone: "ok", text: "The cited row is highlighted." });
+    else if (r.found) setStatus({ tone: "ok", text: `Highlighted on page ${r.page}${r.exact ? "" : " (closest match)"}.` });
     else setStatus({ tone: "warn", text: r.page ? `These words were not found in the page text. Showing page ${r.page}.` : "These words were not found in the page text." });
   };
 
@@ -159,7 +133,9 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
           <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <FileText className="h-3.5 w-3.5 text-muted-foreground" />
             {source.label}
-            {quote?.page && <span className="font-mono normal-case">· page {quote.page}</span>}
+            {!tabular && (foundPage ?? quote?.page) && (
+              <span className="font-mono normal-case">· page {foundPage ?? quote?.page}</span>
+            )}
           </div>
           <h2 className="mt-0.5 truncate font-display text-sm font-normal text-ink" title={source.title ?? documentId}>
             {source.title ?? documentId}
@@ -253,7 +229,7 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
               view === v ? "bg-secondary font-medium text-ink" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {v === "pages" ? "Pages" : "Text"}
+            {v === "pages" ? "Pages" : tabular ? "Table" : "Text"}
           </button>
         ))}
       </div>
@@ -274,7 +250,7 @@ export function CitationDocumentPanel({ source, onClose }: { source: PanelSource
           />
           </Suspense>
         ) : (
-          <TextView documentId={documentId} quote={quote} />
+          <TextView documentId={documentId} quote={quote} table={tabular} onLocate={onLocate} />
         )}
       </div>
     </aside>
@@ -308,7 +284,50 @@ function IconButton({
 
 // ── text view: extracted text by page, with the quote marked ──────────────────
 
-function TextView({ documentId, quote }: { documentId: string; quote: SourceQuote | null }) {
+/** Spreadsheets and delimited files: shown as a table from their extracted text. */
+export function isTabular(title?: string): boolean {
+  return /\.(xlsx|xlsm|xls|csv|tsv|ods)$/i.test(title ?? "");
+}
+
+/** Cells of one line of extracted table text: tab-separated, "a | b", or a CSV record (quoted cells kept whole). */
+export function cellsOf(line: string): string[] | null {
+  if (line.includes("\t")) return line.split("\t");
+  if (line.includes(" | ")) return line.split(" | ");
+  if ((line.match(/,/g) ?? []).length >= 2) {
+    const cells: string[] = [];
+    let cell = "";
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (quoted && line[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else quoted = !quoted;
+      } else if (ch === "," && !quoted) {
+        cells.push(cell);
+        cell = "";
+      } else cell += ch;
+    }
+    cells.push(cell);
+    return cells;
+  }
+  return null;
+}
+
+type Located = { found: boolean; page: number | null; exact: boolean };
+
+function TextView({
+  documentId,
+  quote,
+  table = false,
+  onLocate,
+}: {
+  documentId: string;
+  quote: SourceQuote | null;
+  table?: boolean;
+  onLocate?: (r: Located) => void;
+}) {
   const [doc, setDoc] = useState<DocText | null>(null);
   const [error, setError] = useState<string | null>(null);
   const markRef = useRef<HTMLElement>(null);
@@ -335,15 +354,19 @@ function TextView({ documentId, quote }: { documentId: string; quote: SourceQuot
     if (!quote?.quote) return null;
     const ordered = [...pages].sort((a, b) => (a.page === quote.page ? -1 : b.page === quote.page ? 1 : a.page - b.page));
     for (const p of ordered) {
-      const span = locateQuote(p.text, quote.quote);
-      if (span) return { page: p.page, span };
+      const found = findQuoteInText(p.text, quote.quote);
+      if (found) return { page: p.page, ...found };
     }
     return null;
   }, [pages, quote]);
 
+  const report = useRef(onLocate);
+  report.current = onLocate;
   useEffect(() => {
+    if (!doc || !quote?.quote) return;
+    report.current?.(hit ? { found: true, page: hit.page, exact: hit.exact } : { found: false, page: quote.page, exact: false });
     markRef.current?.scrollIntoView({ block: "center" });
-  }, [hit]);
+  }, [doc, hit, quote]);
 
   if (error) return <p className="p-4 text-sm text-destructive">{error}</p>;
   if (!doc) return <p className="p-4 text-sm text-muted-foreground">Loading the document text…</p>;
@@ -357,20 +380,26 @@ function TextView({ documentId, quote }: { documentId: string; quote: SourceQuot
 
   return (
     <div className="h-full overflow-y-auto bg-muted/40 px-4 py-4" data-testid="panel-text-view">
-      {quote && !hit && (
+      {quote?.quote && !hit && (
         <p className="mb-3 text-xs text-muted-foreground">The quoted words were not found as a continuous passage.</p>
       )}
-      <div className="mx-auto max-w-[70ch] space-y-3">
+      <div className={cn("mx-auto space-y-3", table ? "max-w-none" : "max-w-[70ch]")}>
         {pages.map((p) => (
           <article key={p.page} className="rounded-md border border-border bg-background px-4 py-3 text-[13.5px] leading-[1.7] text-foreground/90">
-            <div className="mb-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">Page {p.page}</div>
-            {hit?.page === p.page ? (
+            {pages.length > 1 && (
+              <div className="mb-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                {table ? "Sheet" : "Page"} {p.page}
+              </div>
+            )}
+            {table ? (
+              <TableText text={p.text} hit={hit?.page === p.page ? hit : null} markRef={markRef} />
+            ) : hit?.page === p.page ? (
               <p className="whitespace-pre-wrap">
-                {hit.span.before}
+                {p.text.slice(0, hit.start)}
                 <mark ref={markRef} data-testid="citation-highlight" className="rounded-sm bg-highlight px-0.5 text-ink">
-                  {hit.span.match}
+                  {p.text.slice(hit.start, hit.end)}
                 </mark>
-                {hit.span.after}
+                {p.text.slice(hit.end)}
               </p>
             ) : (
               <p className="whitespace-pre-wrap">{p.text}</p>
@@ -378,6 +407,61 @@ function TextView({ documentId, quote }: { documentId: string; quote: SourceQuot
           </article>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Extracted spreadsheet text as a table. Rows are the text's lines; a line that is not a row (a sheet title) is shown
+ * as a caption. The rows the cited quote falls in are marked.
+ */
+function TableText({
+  text,
+  hit,
+  markRef,
+}: {
+  text: string;
+  hit: { start: number; end: number } | null;
+  markRef: React.RefObject<HTMLElement | null>;
+}) {
+  const lines: { text: string; start: number; end: number; cells: string[] | null }[] = [];
+  let pos = 0;
+  for (const line of text.split("\n")) {
+    lines.push({ text: line, start: pos, end: pos + line.length, cells: line.trim() ? cellsOf(line) : null });
+    pos += line.length + 1;
+  }
+  const width = Math.max(1, ...lines.map((l) => l.cells?.length ?? 0));
+  let marked = false;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-[12.5px]">
+        <tbody>
+          {lines.map((l, i) => {
+            if (!l.text.trim()) return null;
+            const inHit = !!hit && l.start < hit.end && l.end > hit.start;
+            const ref = inHit && !marked ? ((marked = true), markRef as React.RefObject<HTMLTableRowElement>) : undefined;
+            if (!l.cells) {
+              return (
+                <tr key={i} ref={ref} className={cn(inHit && "bg-highlight")} data-testid={inHit ? "citation-highlight" : undefined}>
+                  <td colSpan={width} className="px-2 pb-1 pt-2 font-medium text-ink">{l.text.trim()}</td>
+                </tr>
+              );
+            }
+            return (
+              <tr
+                key={i}
+                ref={ref}
+                className={cn("border-t border-border/70", inHit && "bg-highlight text-ink")}
+                data-testid={inHit ? "citation-highlight" : undefined}
+              >
+                {Array.from({ length: width }, (_, c) => (
+                  <td key={c} className="px-2 py-1 align-top">{l.cells![c] ?? ""}</td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

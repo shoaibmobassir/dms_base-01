@@ -41,6 +41,7 @@ _LEAD_REF = re.compile(r"^(?:\s*(?:\[\d+\]|\((?:[^()]*(?:DOC|MTR|MEM)-[^()]*)\))
 _BULLET = re.compile(r"^(\s*(?:[-*•]|\d+[.)])\s+)")
 
 RECORD_PREFIXES = ("MTR-", "MEM-", "record:")
+UNCHECKED_MESSAGE = "The answer could not be checked against the sources just now, so it is not shown."
 
 
 @dataclass
@@ -58,6 +59,7 @@ class Grounded:
     citations: list[dict[str, Any]]
     claims: list[Claim]
     removed: list[dict[str, str]] = field(default_factory=list)
+    unchecked: int = 0          # statements the checker gave no verdict on: not shown, but not found unsupported either
     timings: dict[str, float] = field(default_factory=dict)
 
     def report(self) -> dict[str, Any]:
@@ -188,6 +190,9 @@ def _drop_orphan_lead_ins(lines: list[str | None], emptied: set[int]) -> None:
             lines[i] = None
 
 
+MAX_DOCS_PER_UNIT = 2
+
+
 def ground_answer(
     text: str,
     *,
@@ -235,6 +240,7 @@ def ground_answer(
     edits: dict[int, list[tuple[int, int, str]]] = {}
     citations: list[dict[str, Any]] = []
     removed: list[dict[str, str]] = []
+    unchecked = 0
     ref_for: dict[tuple[str, int, int], int] = {}
 
     def cite(span_group: list[Span], support: str) -> int:
@@ -272,13 +278,20 @@ def ground_answer(
                         record_ids.append(sp.key.upper())
                 else:
                     doc_spans.setdefault(sp.key, []).append(sp)
-            marks = " ".join(f"[{cite(v[:3], c.support)}]" for v in doc_spans.values())
+            # Two documents per statement at most: the first is the best support the checker found, a second may carry
+            # another element of it. More chips add reading, not proof.
+            marks = " ".join(f"[{cite(v[:3], c.support)}]" for v in list(doc_spans.values())[:MAX_DOCS_PER_UNIT])
             if ref_style == "ids" and record_ids:
                 marks = (marks + " " if marks else "") + "(" + ", ".join(record_ids) + ")"
             body = _strip_refs(u.text, ref_style)
             edits.setdefault(u.line, []).append((u.start, u.end, _place(body, marks)))
         else:
-            removed.append({"text": c.text, "verdict": c.support or "unsupported", "reason": c.reason})
+            if c.reason == "not verified":
+                # No verdict: the checker was unreachable or gave nothing for this statement. It is not shown, but it
+                # was not found unsupported, so it is not counted or described as such.
+                unchecked += 1
+            else:
+                removed.append({"text": c.text, "verdict": c.support or "unsupported", "reason": c.reason})
             edits.setdefault(u.line, []).append((u.start, u.end, ""))
 
     emptied: set[int] = set()
@@ -298,9 +311,16 @@ def ground_answer(
     out = re.sub(r"\n{3,}", "\n\n", out).strip()
     claims_kept = [c for c in claims if c.kind == "claim" and c.support in (SUPPORTED, PARTIAL)]
     if not claims_kept and any(c.kind == "claim" for c in claims):
-        if not out.strip() and empty_message:
+        if not out.strip() and unchecked:
+            # Saying the records "do not contain" an answer would blame the records for a checker that gave no verdict.
+            return Grounded(text=UNCHECKED_MESSAGE, citations=citations, claims=claims, removed=removed,
+                            unchecked=unchecked, timings=timings)
+        elif not out.strip() and empty_message:
             out = empty_message
     if removed and removed_note:
         noun = "statement" if len(removed) == 1 else "statements"
         out += f"\n\n_{len(removed)} {noun} removed because the cited sources did not support {'it' if len(removed) == 1 else 'them'}._"
-    return Grounded(text=out, citations=citations, claims=claims, removed=removed, timings=timings)
+    if unchecked and removed_note:
+        noun = "statement" if unchecked == 1 else "statements"
+        out += f"\n\n_{unchecked} {noun} could not be checked just now and {'is' if unchecked == 1 else 'are'} not shown._"
+    return Grounded(text=out, citations=citations, claims=claims, removed=removed, unchecked=unchecked, timings=timings)

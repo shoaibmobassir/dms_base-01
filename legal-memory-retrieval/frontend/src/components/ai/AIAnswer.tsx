@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { Icon, SectionLabel } from "@/components/common/primitives";
 import { useDocumentPanel } from "@/components/ai/DocumentPanelDrawer";
 import { useApp } from "@/context/AppContext";
-import type { AskResult, Citation } from "@/api/types";
+import type { AskResult, Citation, CitationQuote } from "@/api/types";
 import { citationChipClass } from "@/components/common/citation";
 import { Markdown } from "@/components/chat/Markdown";
 
@@ -40,14 +40,26 @@ function str(v: unknown): string | undefined {
   return v === null || v === undefined || v === "" ? undefined : String(v);
 }
 
-/** Open a document in the side panel, highlighting its verified quotes when the answer has them. */
-function useOpenCitedDocument(result?: AskResult) {
+/**
+ * Open a document in the side panel. When the answer cites it, every verified passage it relies on is highlighted,
+ * in answer order, behind the quote switcher. A document the answer does not cite opens with nothing highlighted:
+ * the search passage that brought it up is not a source, and marking it would look like one.
+ */
+export function useOpenCitedDocument(result?: AskResult) {
   const panel = useDocumentPanel();
-  return (documentId: string) => {
-    const span = (result?.span_citations ?? []).find((c) => String(c.document_id ?? "") === documentId);
-    if (span) return panel?.openCitation(span);
-    const src = result ? citedSources(result).find((s) => s.document_id === documentId) : undefined;
-    panel?.openDocument(documentId, { title: src?.title, snippet: src?.snippet });
+  return (documentId: string, title?: string) => {
+    const id = documentId.toUpperCase();
+    const spans = (result?.span_citations ?? []).filter((c) => String(c.document_id ?? "").toUpperCase() === id);
+    if (spans.length) {
+      const quotes: CitationQuote[] = spans.flatMap((c) =>
+        c.quotes?.length ? c.quotes : [{ quote: c.quote, page: c.page as CitationQuote["page"], verification: { verified: true } }],
+      );
+      return panel?.openCitation({ ...spans[0], quotes, ref: spans.length === 1 ? spans[0].ref : undefined });
+    }
+    const src = result ? citedSources(result).find((s) => s.document_id.toUpperCase() === id) : undefined;
+    // Cited without a checked passage (checker off, or a records-only answer): open it as a source, unmarked.
+    const cited = result ? answerDocumentIds(result).has(id) : false;
+    panel?.openDocument(documentId, { title: src?.title ?? title, label: cited ? "Cited source" : "Not cited in this answer" });
   };
 }
 
@@ -85,7 +97,13 @@ const CHIP =
 const DocTitles = createContext<Map<string, string>>(new Map());
 
 function shortTitle(title: string) {
-  return title.replace(/\.(docx?|pdf|txt|xlsx?|pptx?)$/i, "").replace(/[_]+/g, " ").trim();
+  // A trailing bracketed description ("… 43 (1948) [calling for a truce …]") stays in the tooltip: the chip names
+  // the document, it does not summarise it.
+  return title
+    .replace(/\.(docx?|pdf|txt|xlsx?|pptx?)$/i, "")
+    .replace(/[_]+/g, " ")
+    .replace(/(\S)\s*\[[^\]]*\]?\s*$/, "$1")
+    .trim();
 }
 
 function CitationChip({ id, onCite }: { id: string; onCite: (documentId: string) => void }) {
@@ -113,7 +131,7 @@ function CitationChip({ id, onCite }: { id: string; onCite: (documentId: string)
       data-testid={`citation-${upper}`}
       title={titles.get(upper) ? `${titles.get(upper)} (${upper})` : upper}
     >
-      {titles.get(upper) ? shortTitle(titles.get(upper)!) : upper}
+      <span className="truncate">{titles.get(upper) ? shortTitle(titles.get(upper)!) : upper}</span>
     </button>
   );
 }
@@ -232,12 +250,19 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
       }
     : undefined;
   const removed = result.grounding?.removed ?? 0;
+  const unchecked = result.grounding?.unverified ?? 0;
 
   if (result.abstained && (status === "not_found" || result.reason === "scope_not_found") && answer) {
+    // The ids in this sentence name records that do not contain the answer.
+    // They stay as text: a chip would open the file and highlight a passage that does not support the question.
     return (
       <div className="space-y-4 rounded-lg border border-border bg-card p-6" data-testid="ai-not-found">
         <div className="eyebrow text-muted-foreground">No matching matter</div>
-        <AnswerBody text={answer} onCite={openDoc} />
+        <Markdown
+          text={answer}
+          preserveLineBreaks
+          paragraphClassName="my-0 whitespace-pre-wrap text-[16px] leading-[1.75] text-foreground"
+        />
       </div>
     );
   }
@@ -304,7 +329,21 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
           The records found concern this matter but do not fully answer the question.
         </p>
       )}
-      <AnswerBody text={answer} onCite={openDoc} spans={spans} />
+      {answer && <AnswerBody text={answer} onCite={openDoc} spans={spans} />}
+      {unchecked > 0 && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="ai-grounding-unchecked">
+          <span>
+            {unchecked === 1 ? "1 statement" : `${unchecked} statements`} could not be checked just now
+            and {unchecked === 1 ? "is" : "are"} not shown. What is shown was checked against the sources.
+          </span>
+          {onRetry && (
+            <button type="button" onClick={onRetry} data-testid="ai-unchecked-retry"
+              className="font-medium text-wine hover:underline">
+              Check again
+            </button>
+          )}
+        </p>
+      )}
       {removed > 0 && (
         <p className="rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="ai-grounding-removed">
           {removed === 1 ? "1 statement was" : `${removed} statements were`} removed because the cited sources did not
@@ -384,7 +423,7 @@ export function AIStreaming({ text, verifying = false }: { keyFinding: string; t
 }
 
 /** Document ids the answer cites: its citation list, verified spans and ids in the text. */
-function answerDocumentIds(result: AskResult): Set<string> {
+export function answerDocumentIds(result: AskResult): Set<string> {
   const ids = new Set<string>();
   for (const c of (result.citations as unknown[] | undefined) ?? []) if (typeof c === "string") ids.add(c.toUpperCase());
   for (const c of result.span_citations ?? []) if (c.document_id) ids.add(String(c.document_id).toUpperCase());

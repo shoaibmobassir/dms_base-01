@@ -106,6 +106,34 @@ def auth_config(firm: str | None = Query(default=None, max_length=41), email: st
     }
 
 
+@router.get("/dev-directory")
+def dev_directory(request: Request, firm: str | None = Query(default=None, max_length=41)) -> dict:
+    """Members the local persona switcher can offer before anyone is signed in.
+
+    Sign-in is off in development, and the directory otherwise requires a named member. This list is only
+    the names and roles, only on this machine, and only while sign-in is off.
+    """
+    if settings.auth_enabled:
+        raise HTTPException(status_code=404, detail="Not found")
+    host = request.client.host if request.client else ""
+    if host not in {"127.0.0.1", "::1", "localhost", "testclient"} and not settings.dev_auth_any_host:
+        raise HTTPException(status_code=401, detail="Sign-in is disabled on this server; it only accepts local requests")
+    firm_id = public_firm.firm_for_sign_in(None, firm) or settings.default_firm_id
+    with use_firm(firm_id):
+        with connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT member_id, name, role, practice_areas, specializations,
+                       office, joined_year, is_lawyer
+                FROM members
+                WHERE active AND NOT coalesce(is_service, false)
+                  AND coalesce(email, '') NOT ILIKE 'test.%%'
+                ORDER BY is_lawyer DESC, role, name
+                """
+            ).fetchall()
+    return {"items": list(rows)}
+
+
 @router.get("/login")
 def login(next: str | None = Query(default=None), firm: str | None = Query(default=None, max_length=41),
           email: str | None = Query(default=None, max_length=254)) -> RedirectResponse:

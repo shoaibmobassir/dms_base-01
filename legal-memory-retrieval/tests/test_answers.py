@@ -117,3 +117,58 @@ def test_answer_question_abstains_when_named_matter_missing(monkeypatch) -> None
     assert out["abstained"] is True
     assert out["hits"] == []
     assert out["citations"] == []
+
+
+# ── Ask: a checker that fails on part of an answer must not produce an answer that contradicts itself ──
+
+def _grounded(*, kept: int = 0, unsupported: int = 0, unchecked: int = 0, text: str = ""):
+    from app.grounding.compose import Grounded
+    from app.grounding.verify import SUPPORTED, UNSUPPORTED, Claim
+
+    claims = [Claim(f"supported {i}", support=SUPPORTED) for i in range(kept)]
+    claims += [Claim(f"unsupported {i}", support=UNSUPPORTED, reason="no source") for i in range(unsupported)]
+    claims += [Claim(f"unchecked {i}", support=UNSUPPORTED, reason="not verified") for i in range(unchecked)]
+    removed = [{"text": f"unsupported {i}", "verdict": "unsupported", "reason": "no source"} for i in range(unsupported)]
+    return Grounded(text=text, citations=[], claims=claims, removed=removed, unchecked=unchecked)
+
+
+def _ground_with(monkeypatch, key, body) -> dict:
+    from types import SimpleNamespace
+
+    from app.km import answer as km_answer
+
+    monkeypatch.setattr("app.grounding.verifier_llms", lambda: [lambda _m: ""])
+    results = iter([key, body])  # _ground runs the key finding first, then the body
+    monkeypatch.setattr("app.grounding.ground_answer", lambda *_a, **_k: next(results))
+    g = SimpleNamespace(passages=[], cards=[], people=[], panel_people=lambda: [], timings={})
+    base = {"answer": "body", "key_finding": "key", "status": "answered", "abstained": False}
+    km_answer._ground(g, base, None)
+    return base
+
+
+def test_a_confirmed_summary_over_a_body_the_checker_could_not_check_is_marked_incomplete(monkeypatch):
+    """The saved answer that read "In short …" and then "the records do not contain a supported answer"."""
+    base = _ground_with(monkeypatch, _grounded(kept=1, text="The relief is a declaration and damages."),
+                        _grounded(unchecked=8))
+    assert base["answer"] == "" and "do not contain" not in base["answer"]
+    assert base["status"] == "answered" and base["abstained"] is False
+    assert base["grounding"]["incomplete"] is True and base["grounding"]["unverified"] == 8
+    assert base["grounding"]["removed"] == 0
+
+
+def test_a_confirmed_summary_over_a_body_the_sources_do_not_support_does_not_claim_the_records_are_empty(monkeypatch):
+    base = _ground_with(monkeypatch, _grounded(kept=1, text="Only this is confirmed."), _grounded(unsupported=3))
+    assert base["answer"] == ""
+    assert base["status"] == "answered" and base["grounding"]["removed"] == 3
+    assert not base["grounding"].get("incomplete")
+
+
+def test_nothing_confirmed_and_some_never_checked_is_a_checker_problem_not_a_records_problem(monkeypatch):
+    base = _ground_with(monkeypatch, _grounded(unchecked=1), _grounded(unsupported=2, unchecked=3))
+    assert base["reason"] == "verifier_unavailable" and base["status"] == "unverified" and base["abstained"] is True
+    assert "could not be checked" in base["answer"]
+
+
+def test_nothing_confirmed_and_all_of_it_ruled_unsupported_says_the_records_do_not_support_it(monkeypatch):
+    base = _ground_with(monkeypatch, _grounded(unsupported=1), _grounded(unsupported=4))
+    assert base["reason"] == "not_supported_by_sources" and base["status"] == "insufficient"

@@ -154,6 +154,7 @@ def build_panel(
     candidates: list[dict],
     experts: list[dict],
     people_first: bool,
+    wants_similar: bool = False,
 ) -> dict[str, Any]:
     """Matters, documents and people for one answer (see module docstring)."""
     t0 = time.perf_counter()
@@ -167,10 +168,14 @@ def build_panel(
     for mid, scores in sorted(per_matter.items(), key=lambda kv: (-len(kv[1]), -max(kv[1]))):
         n = len(scores)
         _add_matter(found, mid, "evidence", f"{n} relevant passage{'s' if n != 1 else ''}", max(scores))
-    for c in candidates:
-        score = float(c.get("score") or 0)
-        if score >= 0.35:
-            _add_matter(found, c["matter_id"], "similar", "a matter like this one", score)
+    # Once the question has its matter, the resolver's other candidates are the matters it decided against: listing
+    # them as "a matter like this one" puts records beside the answer that have nothing to do with it. They are shown
+    # only when no matter was settled, or when the question asks for comparable matters.
+    if not scope_ids or wants_similar:
+        for c in candidates:
+            score = float(c.get("score") or 0)
+            if score >= 0.35:
+                _add_matter(found, c["matter_id"], "similar", "a matter like this one", score)
     seeds = [mid for mid, row in found.items() if row["tier"] in ("asked", "evidence")][:2]
     for r in _related(conn, seeds, member_id):
         _add_matter(found, r["matter_id"], "related", f"{_REL_LABEL.get(r['rel_type'], r['rel_type'])} of {r['via']}", 0.0)
