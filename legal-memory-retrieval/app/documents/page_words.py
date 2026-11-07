@@ -6,8 +6,8 @@ them. This module renders one page, reads it with OCR in word-box mode, and
 returns each word with its box as fractions of the page (0..1), so the viewer
 can draw highlights at any zoom. Results are cached by file hash and page.
 
-Uses the same system tools as ingest OCR (pdftoppm, tesseract), run as separate
-processes.
+Renders with PDFium in-process (``app.ingest.page_image``) and reads with Tesseract, a separate process, as ingest OCR
+does.
 """
 
 from __future__ import annotations
@@ -33,7 +33,9 @@ class WordsUnavailable(Exception):
 
 
 def ocr_available() -> bool:
-    return shutil.which("pdftoppm") is not None and shutil.which("tesseract") is not None
+    from app.ingest import page_image
+
+    return shutil.which("tesseract") is not None and page_image.available()
 
 
 def _cache_path(pdf: bytes, page_number: int) -> Path:
@@ -72,34 +74,22 @@ def page_words(pdf: bytes, page_number: int) -> dict[str, Any]:
     if not ocr_available():
         raise WordsUnavailable("OCR tools are not installed on the server.")
 
+    from app.ingest.page_image import PageImageError, render_png
+
     with tempfile.TemporaryDirectory(prefix="page-words-") as work:
-        source = Path(work) / "doc.pdf"
-        source.write_bytes(pdf)
-        prefix = Path(work) / "page"
+        image = Path(work) / "page.png"
         try:
-            subprocess.run(
-                ["pdftoppm", "-r", str(RENDER_DPI), "-f", str(page_number), "-l", str(page_number),
-                 "-png", "-singlefile", str(source), str(prefix)],
-                check=True, capture_output=True, timeout=OCR_TIMEOUT_SECONDS,
-            )
-            image = prefix.with_suffix(".png")
-            if not image.is_file():
-                raise WordsUnavailable("That page does not exist.")
+            width, height = render_png(pdf, page_number, image, dpi=RENDER_DPI)
+        except PageImageError as exc:
+            raise WordsUnavailable(str(exc)) from exc
+        try:
             ocr = subprocess.run(
                 ["tesseract", str(image), "stdout", "-l", "eng", "tsv"],
                 check=True, capture_output=True, text=True, timeout=OCR_TIMEOUT_SECONDS,
             )
         except (subprocess.SubprocessError, OSError) as exc:
             raise WordsUnavailable("The page could not be read.") from exc
-        width, height = _png_size(image)
 
     result = {"page": page_number, "words": parse_tesseract_tsv(ocr.stdout, width, height)}
     cached.write_text(json.dumps(result))
     return result
-
-
-def _png_size(path: Path) -> tuple[int, int]:
-    """Width and height from the PNG header (no imaging library needed)."""
-    with path.open("rb") as fh:
-        header = fh.read(24)
-    return int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")
