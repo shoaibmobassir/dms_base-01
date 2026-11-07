@@ -20,10 +20,11 @@ def test_both_compose_files_parse():
         assert "services" in _load(rel), rel
 
 
-def test_production_keeps_out_minio_and_floating_latest_tags():
+def test_production_keeps_out_minio_and_pins_every_image_to_an_exact_version():
     images = {name: svc.get("image", "") for name, svc in _load("deploy/docker-compose.prod.yml")["services"].items()}
     assert not any("minio" in img for img in images.values()), images
-    assert not any(img.endswith(":latest") for img in images.values() if not img.startswith("${")), images
+    floating = {n: img for n, img in images.items() if not img.startswith("${") and not re.search(r":\d+\.\d+\.\d+", img)}
+    assert not floating, f"pin these to an exact version (licence and behaviour depend on it): {floating}"
 
 
 def test_the_key_value_store_is_a_pinned_valkey_with_its_own_volume():

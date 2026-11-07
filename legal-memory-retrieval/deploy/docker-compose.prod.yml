@@ -29,7 +29,7 @@ x-app: &app
 
 services:
   caddy:
-    image: caddy:2
+    image: caddy:2.11.9
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     environment:
@@ -73,7 +73,7 @@ services:
       api: {condition: service_healthy}
 
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:0.8.7-pg16
     restart: unless-stopped
     environment:
       POSTGRES_USER: legal
@@ -95,11 +95,11 @@ services:
     volumes: [valkeydata:/data]
 
   gotenberg:
-    image: gotenberg/gotenberg:8
+    image: gotenberg/gotenberg:8.40.0
     restart: unless-stopped
 
   clamav:
-    image: clamav/clamav:stable
+    image: clamav/clamav:1.5.4
     restart: unless-stopped
     volumes: [clamdb:/var/lib/clamav]
 

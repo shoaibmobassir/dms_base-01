@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:0.8.7-pg16
     environment:
       POSTGRES_USER: legal
       POSTGRES_PASSWORD: legal
@@ -25,7 +25,7 @@ services:
   # LibreOffice, MPL-2.0, in this separate container; nothing is linked into the app).
   # Bound to localhost: it has no authentication and must never be public.
   gotenberg:
-    image: gotenberg/gotenberg:8
+    image: gotenberg/gotenberg:8.40.0
     command: ["gotenberg", "--api-timeout=120s", "--libreoffice-restart-after=50"]
     ports:
       - "127.0.0.1:3000:3000"

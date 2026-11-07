@@ -41,8 +41,12 @@ What is done, what remains, the evidence, and material risks. Newest first. Bran
   (LGPL, owner-approved) and certifi/tqdm (MPL). ClamAV recorded under the owner's 2026-11-08 authorisation with its
   obligations; legal review before release. No legal clearance is claimed.
 - Not done: running the audit and generating `THIRD_PARTY_NOTICES.txt` **inside the built production image** (Docker
-  unavailable; 24 packages lack licence texts here), and pinning `gotenberg:8`, `caddy:2`, `clamav:stable` to exact
-  versions.
+  unavailable; 24 packages lack licence texts here).
+- Images pinned to exact versions, each the version its floating tag pointed to on 2026-11-08 (Docker Hub digests):
+  `caddy:2.11.9`, `gotenberg/gotenberg:8.40.0`, `clamav/clamav:1.5.4`, `pgvector/pgvector:0.8.7-pg16`; the compose
+  test now requires an exact version for every production image. Before the next deploy, check the server's running
+  pgvector (`SELECT extversion FROM pg_extension WHERE extname = 'vector'`): if older than 0.8.7, the pull upgrades the
+  extension (`ALTER EXTENSION vector UPDATE` after a backup).
 
 ### 4. MinIO and the Mike similarity review
 
@@ -61,8 +65,8 @@ What is done, what remains, the evidence, and material risks. Newest first. Bran
   version approves it or requests changes (with a note); an edit shows "changed since review"; the Assistant is told
   whether the version it follows was approved and says so when relying on unreviewed positions; `playbook_used`
   carries `lawyer_approved`; review panel and list badge in the workbench. Tests `test_playbook_reviews.py` (3) and 42
-  related pass; schema drift clean. **Not done:** browser check of the panel (the run hit a wrong selector); the
-  lawyer-written playbook content itself.
+  related pass; schema drift clean; checked in Chrome as a lawyer (unreviewed → Approve → "Approved · Helena Voss
+  (version 1)", list badge). **Not done:** the lawyer-written playbook content itself.
 - Model capacity, measured: the DeepSeek-V4-Flash deployment allows **125,000 tokens and 125 requests per minute**
   (response headers). A web-research question uses about 90,000–170,000 tokens over ~100 s (5.5M tokens over 64
   requests by the eval member), with single rounds of 40–60k, and the quote checker shares the quota. The 12-question

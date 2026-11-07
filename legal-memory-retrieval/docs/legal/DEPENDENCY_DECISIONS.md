@@ -30,11 +30,11 @@ Carried over from the hand-kept audit last tracked in `ef46765` (2026-10-08), an
 
 | Image | Licence | Use | Status |
 |---|---|---|---|
-| pgvector/pgvector:pg16 | PostgreSQL Licence + pgvector MIT | database | ✅ permissive |
+| pgvector/pgvector:0.8.7-pg16 (pinned 2026-11-08) | PostgreSQL Licence + pgvector MIT | database | ✅ permissive |
 | valkey/valkey:9.1.3-alpine3.24 (was `redis:7-alpine`) | BSD-3-Clause | cache and rate-limit store (Redis protocol) | ✅ 2026-11-08, owner's brief ("Valkey is a sensible default, subject to compatibility and migration tests"). Tests and rollback: `deploy/VALKEY_MIGRATION.md`. Why: `redis:7-alpine` follows the newest Redis 7.x, and Redis's terms depend on the exact version — ≤ 7.2 BSD-3-Clause; 7.4–7.8 RSALv2/SSPLv1 (source-available); 8.x RSALv2/SSPLv1 or AGPLv3. Any Redis kept or rolled back to must be pinned and its licence checked for that version and our use. Not yet switched on any server. |
-| gotenberg/gotenberg:8 | Apache-2.0; bundles LibreOffice (MPL-2.0) and Chromium (BSD-3) | PDF renditions, separate container over HTTP, bound to localhost | ✅ owner, 2026-09-28 (plan 16) |
-| clamav/clamav:stable | GPL-2.0 | virus scanning, separate container over its socket; nothing linked or bundled into our image | ✅ Owner authorised GPL programs where they are the best fit, obligations recorded, **legal review before release** (2026-11-08). Obligations: run the upstream image unmodified; if we ever distribute it (for example an on-premises bundle), pass on its licence and the corresponding source offer; changes to ClamAV itself would be GPL. Pin an exact version before release (`stable` floats). |
-| caddy:2 | Apache-2.0 | TLS proxy | ✅ permissive |
+| gotenberg/gotenberg:8.40.0 (pinned 2026-11-08) | Apache-2.0; bundles LibreOffice (MPL-2.0) and Chromium (BSD-3) | PDF renditions, separate container over HTTP, bound to localhost | ✅ owner, 2026-09-28 (plan 16) |
+| clamav/clamav:1.5.4 (pinned 2026-11-08; was `stable`) | GPL-2.0 | virus scanning, separate container over its socket; nothing linked or bundled into our image | ✅ Owner authorised GPL programs where they are the best fit, obligations recorded, **legal review before release** (2026-11-08). Obligations: run the upstream image unmodified; if we ever distribute it (for example an on-premises bundle), pass on its licence and the corresponding source offer; changes to ClamAV itself would be GPL. |
+| caddy:2.11.9 (pinned 2026-11-08) | Apache-2.0 | TLS proxy | ✅ permissive |
 | minio/minio:latest (development only) | AGPL-3.0 | local S3 stand-in, reached over the S3 API; not in the production compose file | Development only: keep it out of production and out of anything given to customers |
 
 ## System programs (in the API image or on the server)
