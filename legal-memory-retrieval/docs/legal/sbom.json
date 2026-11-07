@@ -635,6 +635,18 @@
   },
   {
    "type": "library",
+   "name": "pillow",
+   "version": "13.0.0",
+   "purl": "pkg:pypi/pillow@13.0.0",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "MIT-CMU"
+    }
+   ]
+  },
+  {
+   "type": "library",
    "name": "prometheus-client",
    "version": "0.26.0",
    "purl": "pkg:pypi/prometheus-client@0.26.0",
@@ -779,6 +791,18 @@
   },
   {
    "type": "library",
+   "name": "pypdfium2",
+   "version": "5.15.1",
+   "purl": "pkg:pypi/pypdfium2@5.15.1",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "Apache-2.0"
+    }
+   ]
+  },
+  {
+   "type": "library",
    "name": "python-docx",
    "version": "1.2.0",
    "purl": "pkg:pypi/python-docx@1.2.0",
@@ -822,6 +846,18 @@
    "licenses": [
     {
      "expression": "Apache-2.0"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "python-pptx",
+   "version": "1.0.2",
+   "purl": "pkg:pypi/python-pptx@1.0.2",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "MIT"
     }
    ]
   },
@@ -1190,6 +1226,18 @@
    "name": "wrapt",
    "version": "2.4.1",
    "purl": "pkg:pypi/wrapt@2.4.1",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "BSD-2-Clause"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "xlsxwriter",
+   "version": "3.3.1",
+   "purl": "pkg:pypi/xlsxwriter@3.3.1",
    "scope": "required",
    "licenses": [
     {

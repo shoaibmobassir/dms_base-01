@@ -1,0 +1,58 @@
+# Plan 38 — running record
+
+What is done, what remains, the evidence, and material risks. Newest first. Branch `p38/3-assistant-flow` (worktree
+`.claude/worktrees/beyond-mike`); nothing pushed or deployed. Private test database `legal_memory_p38`.
+
+## 2026-11-07 — owner brief (broad authority; no push/deploy)
+
+### 1. The six remaining test failures — proven environmental
+
+- Isolated environment: a native PostgreSQL 17.11 cluster in session scratch (port 55499, the Mac's clock: database and
+  app clocks agree to the second), restored from `legal_memory_p38`; the worktree's `.venv` linked to the project
+  environment (git-ignored). Docker could not be used: its CLI stopped responding, and its VM clock is ~2 days slow.
+- Result: **2,297 passed, 0 failed, 11 skipped** (full suite, 11 min). The 5 clock tests (audit view ×2, follow feed
+  ×2, records disposal) pass when the clocks agree; the demo guard passes when the checkout has its own `.venv`.
+- Fixed on the way (`deb30c9`, earlier): two-clock faults in sessions and the desktop sign-in door, the dev persona
+  list's firm, the Word ticket route's public-route record. Remaining risk: the shared Docker VM clock is still slow
+  (owner: restart Docker Desktop when no session needs the shared database).
+
+### 2. Redis → Valkey — decided and prepared, not switched on any server
+
+- Valkey 9.1.3 pinned (`valkey/valkey:9.1.3-alpine3.24`) in both compose files; production on a new `valkeydata`
+  volume, `redisdata` kept for rollback. Plan, evidence and rollback: `deploy/VALKEY_MIGRATION.md`.
+- Evidence (native Valkey 9.1.3 built from source, native Redis 8.4.0): `scripts/kv_compat_check.py` (Precentis's own
+  throttle, caches, invalidation, queue; each checked on the server) 10/10 on both; persistence across restart (1,002
+  keys, queue order, TTLs) kept; throughput and latency the same within noise; rollback rehearsal kept Redis's data.
+- Found: the dev `docker-compose.yml` had not parsed since `61226c3` (a pasted second copy of the services, including
+  the removed Nango ones); repaired, and `tests/test_compose_files.py` now guards both files (MinIO out of production,
+  no `latest` tags, Valkey pinned with its own volume). The app's deprecated `setex` calls now use `set(..., ex=)`.
+- Not done: the container image itself and a production-architecture soak (Docker unavailable here).
+
+### 3. Dependency audit and the production image
+
+- Found: the production image installed **no OCR programs**, so scanned PDFs got no text in production (logged at
+  info level only). Fixed: pages render with PDFium (`app/ingest/page_image.py`, pypdfium2, Apache-2.0 OR
+  BSD-3-Clause) instead of GPL Poppler, and the image installs Tesseract (Apache-2.0) with `eng` and `hin` (the firm
+  default); PDF OCR now uses the firm's languages like picture OCR. `tests/test_scanned_pdf_ocr.py` (3) reads a
+  scanned two-page filing and locates words for highlights.
+- Found: `requirements.lock` lacked python-pptx, Pillow and XlsxWriter (decks would fail in production). The lock is
+  regenerated with the recorded `uv pip compile` command: only these and pypdfium2 were added; no pin moved.
+- Audit regenerated: 98 Python + 269 shipped frontend packages, 0 strong-copyleft or unknown; weak copyleft psycopg
+  (LGPL, owner-approved) and certifi/tqdm (MPL). ClamAV recorded under the owner's 2026-11-08 authorisation with its
+  obligations; legal review before release. No legal clearance is claimed.
+- Not done: running the audit and generating `THIRD_PARTY_NOTICES.txt` **inside the built production image** (Docker
+  unavailable; 24 packages lack licence texts here), and pinning `gotenberg:8`, `caddy:2`, `clamav:stable` to exact
+  versions.
+
+### 6. Exposed web-research keys
+
+- Done: the only file copy (session scratch `webkeys.env`) and the script that read it are deleted. A search of the
+  repository, every worktree, shell history and shell snapshots found no other copy (file names checked, contents not
+  printed). The keys remain in two Claude Code session logs (this session and the platform session), which are not
+  edited; rotation makes them worthless.
+- Rotate (owner, needs the accounts): Firecrawl dashboard → API Keys → revoke the exposed key, create a new one;
+  LangSearch dashboard → API Keys → same.
+- Install the replacements only through the secret store: on the server, `deploy/secrets/firecrawl_api_key` and
+  `deploy/secrets/langsearch_api_key` (one value per file, chmod 600; mounted read-only at `SECRETS_DIR`; `secrets/` is
+  git-ignored). `deploy/env.production.example` documents this by name only. For local evaluation, export them in the
+  shell for that run only; do not write them to files.
