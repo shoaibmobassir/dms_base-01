@@ -118,7 +118,11 @@ def dev_directory(request: Request, firm: str | None = Query(default=None, max_l
     host = request.client.host if request.client else ""
     if host not in {"127.0.0.1", "::1", "localhost", "testclient"} and not settings.dev_auth_any_host:
         raise HTTPException(status_code=401, detail="Sign-in is disabled on this server; it only accepts local requests")
-    firm_id = public_firm.firm_for_sign_in(None, firm) or settings.default_firm_id
+    # A caller who names themselves (the persona already chosen) sees their own firm's people, never another firm's.
+    named = request.headers.get("x-member-id")
+    from app.auth.deps import firm_of
+
+    firm_id = (firm_of(named) if named else None) or public_firm.firm_for_sign_in(None, firm) or settings.default_firm_id
     with use_firm(firm_id):
         with connect() as conn:
             rows = conn.execute(
