@@ -44,6 +44,17 @@ What is done, what remains, the evidence, and material risks. Newest first. Bran
   unavailable; 24 packages lack licence texts here), and pinning `gotenberg:8`, `caddy:2`, `clamav:stable` to exact
   versions.
 
+### 4. MinIO and the Mike similarity review
+
+- MinIO: development only; `tests/test_compose_files.py` fails if it appears in the production compose file.
+- `scripts/similarity_scan.py`: a mechanical screen for the independent reviewer (prose literals by 8-word sequences,
+  shared multi-word identifiers). Its report shows only Precentis text and reference file paths.
+- **Material finding, stopped for human review** (details in `docs/legal/IP_ORIGIN_RECORD.md`): 11 tool descriptions in
+  `app/chat/tools/schema.py` are word-for-word identical to strings in Mike's tool schema, and one system-prompt block
+  shares 82% of its wording with Mike's prompt; all from `1e346f44` (2026-09-21). The person who rewrites them must not
+  have seen the matching text (the author of this record has). Needs: an independent reviewer, a separate writer, and
+  counsel. 670 shared multi-word identifiers are listed for the reviewer; most are ordinary programming names.
+
 ### 6. Exposed web-research keys
 
 - Done: the only file copy (session scratch `webkeys.env`) and the script that read it are deleted. A search of the

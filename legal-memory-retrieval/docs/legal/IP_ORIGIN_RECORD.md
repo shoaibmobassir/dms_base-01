@@ -892,3 +892,21 @@ Prior Precentis basis: research tools and binding labels (design doc §22.5), we
 Mike source used as coding basis: NO
 New dependencies introduced: none.
 IP notes: Not legal advice.
+
+### Finding (open): verbatim text shared with Mike in the chat tool schema and system prompt
+Date: 2026-11-08
+Found by: `scripts/similarity_scan.py` (mechanical screen; report `docs/legal/similarity_scan_2026-11-08.md`, which shows
+only Precentis text and reference file paths).
+What: 11 tool-description strings in `app/chat/tools/schema.py` (lines ~140–314: fetch_documents, find_in_document,
+generate_docx, generate_excel, ask_inputs descriptions) are identical to strings in Mike's
+`backend/src/lib/chat/tools/toolSchemas.ts`; the "DOCUMENT NAMES IN PROSE" block of `app/chat/system_prompt.py` (line
+~97, and its copy in `evals/research/baseline_system_prompt_bf4eb59.py`) shares 82% of its 8-word sequences with
+Mike's `backend/src/lib/chat/prompts.ts`. All were introduced in `1e346f44` (2026-09-21), before plan 38.
+Status: **stopped for human review** (clean-room protocol stop condition: an implementation that cannot be confirmed as
+independently designed). The engineer who ran the screen has now seen the matching wording and must not write the
+replacement. Required: (1) the independent similarity reviewer confirms the scope (plan 38 doc 10 §3, items 1–2);
+(2) a person who has not read Mike writes the replacement descriptions and prompt text from a written requirement;
+(3) qualified counsel advises on the historical versions. Tool names that mirror Mike's (`ask_inputs`,
+`generate_docx`, `generate_excel`) are part of the same review.
+Mike source used as coding basis: under review for these strings.
+IP notes: Not legal advice. Do not ship a release built from these strings before (2).
