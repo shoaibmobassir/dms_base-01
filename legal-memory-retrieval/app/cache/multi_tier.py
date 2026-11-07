@@ -188,7 +188,7 @@ async def cache_set_async(
     key = _cache_key(tier, *key_parts)
     effective_ttl = _tier_ttl(tier, ttl)
     try:
-        await client.setex(key, effective_ttl, json.dumps(value, default=str))
+        await client.set(key, json.dumps(value, default=str), ex=effective_ttl)
     except Exception as exc:
         logger.debug("Cache set error [%s]: %s", key, exc)
     finally:
@@ -220,7 +220,7 @@ def cache_set(
     key = _cache_key(tier, *key_parts)
     effective_ttl = _tier_ttl(tier, ttl)
     try:
-        client.setex(key, effective_ttl, json.dumps(value, default=str))
+        client.set(key, json.dumps(value, default=str), ex=effective_ttl)
     except Exception:
         pass
 

@@ -1,5 +1,5 @@
 # Precentis production stack for one server (plan 36): Caddy (automatic HTTPS) → api; ingest worker; background jobs;
-# Postgres 16 + pgvector; Redis; Gotenberg (Office previews); ClamAV (upload scanning).
+# Postgres 16 + pgvector; Valkey (cache, rate limits); Gotenberg (Office previews); ClamAV (upload scanning).
 #
 #   cd deploy && docker compose -f docker-compose.prod.yml --env-file .env.compose up -d
 #
@@ -86,11 +86,13 @@ services:
       timeout: 5s
       retries: 20
 
+  # Valkey (BSD-3-Clause, Redis-protocol compatible), pinned; it holds caches and rate-limit counters only.
+  # Its own volume: the old Redis volume (redisdata) is left untouched for rollback. See deploy/VALKEY_MIGRATION.md.
   redis:
-    image: redis:7-alpine
+    image: valkey/valkey:9.1.3-alpine3.24
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes: [redisdata:/data]
+    command: ["valkey-server", "--appendonly", "yes"]
+    volumes: [valkeydata:/data]
 
   gotenberg:
     image: gotenberg/gotenberg:8
@@ -103,7 +105,8 @@ services:
 
 volumes:
   pgdata:
-  redisdata:
+  redisdata:    # Redis's data before the move to Valkey; kept for rollback, remove once the move is settled
+  valkeydata:
   objects:
   clamdb:
   caddy_data:
