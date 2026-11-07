@@ -26,7 +26,11 @@ class FirecrawlProvider:
         except httpx.HTTPError as exc:
             raise WebProviderError(f"web provider unreachable: {type(exc).__name__}") from exc
         if resp.status_code >= 400:
-            raise WebProviderError(f"web provider answered {resp.status_code}")
+            try:
+                said = str((resp.json() or {}).get("error") or "")
+            except ValueError:
+                said = ""
+            raise WebProviderError(f"web provider answered {resp.status_code}" + (f": {said[:300]}" if said else ""))
         data = resp.json()
         if not data.get("success", True):
             raise WebProviderError("web provider reported a failure")
@@ -50,12 +54,37 @@ class FirecrawlProvider:
     def fetch(self, url: str) -> WebPage:
         from app.config import settings
 
-        body = {"url": url, "formats": ["markdown"], "onlyMainContent": True,
-                "timeout": int(settings.web_fetch_timeout * 1000)}
-        data = self._post("/v2/scrape", body, settings.web_fetch_timeout + 5)
+        # A long PDF (a judgment of a hundred pages) takes Firecrawl about 0.2 s a page; ordinary pages get the short
+        # timeout. If Firecrawl says how long it needs, it is asked once more with that, within a cap.
+        timeout = settings.web_pdf_fetch_timeout if _looks_like_pdf(url) else settings.web_fetch_timeout
+        try:
+            data = self._scrape(url, timeout)
+        except WebProviderError as exc:
+            needed = _needed_seconds(str(exc))
+            if needed is None or needed <= timeout:
+                raise
+            data = self._scrape(url, min(needed * 1.2, settings.web_pdf_fetch_timeout_cap))
         meta = data.get("metadata") or {}
         text = str(data.get("markdown") or "")
         if not text.strip():
             raise WebProviderError("the page had no readable text")
         return WebPage(url=url, final_url=str(meta.get("url") or meta.get("sourceURL") or url),
                        title=str(meta.get("title") or ""), text=text, status=meta.get("statusCode"))
+
+    def _scrape(self, url: str, timeout: float) -> dict:
+        body = {"url": url, "formats": ["markdown"], "onlyMainContent": True, "timeout": int(timeout * 1000)}
+        return self._post("/v2/scrape", body, timeout + 5)
+
+
+def _looks_like_pdf(url: str) -> bool:
+    from urllib.parse import urlsplit
+
+    return urlsplit(url).path.lower().endswith(".pdf")
+
+
+def _needed_seconds(message: str) -> float | None:
+    """Firecrawl's "increase the timeout ... to at least 20450ms" as seconds, or None."""
+    import re
+
+    m = re.search(r"at least (\d+)\s*ms", message)
+    return int(m.group(1)) / 1000 if m else None

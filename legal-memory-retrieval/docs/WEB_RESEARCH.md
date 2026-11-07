@@ -4,8 +4,14 @@ The web as a governed source for the Assistant. Off unless a firm turns it on. P
 
 ## Switching it on
 
-- Deployment: `WEB_PROVIDER=firecrawl` (default) with `FIRECRAWL_API_KEY`, and `FIRECRAWL_BASE_URL` for a firm's own
-  Firecrawl service; `WEB_PROVIDER=fake` for development (fixed pages, no network). Without a provider it stays off.
+- Deployment: `WEB_PROVIDER=auto` (default). With `FIRECRAWL_API_KEY` and `LANGSEARCH_API_KEY` both set, the forum's
+  official sites (and `site:` queries) are searched with Firecrawl, the open web with LangSearch, and Firecrawl reads
+  pages; with one key, that provider does everything it can (LangSearch alone reads only the pages it just found, from
+  the text it returned). `FIRECRAWL_BASE_URL` for a firm's own Firecrawl service; `WEB_PROVIDER=firecrawl|langsearch`
+  to force one; `WEB_PROVIDER=fake` for development (fixed pages, no network). Without a key it stays off.
+- Why the split (measured 2026-11-05 on Indian questions): LangSearch's index of court and regulator sites is mostly
+  navigation pages; Firecrawl's search of them returns orders and judgments. Official-first results must also be about
+  the question (`web_tools.relevant`: the site's own name does not count as a match).
 - Firm settings (Settings → Web research): `web.mode` off / suggest / auto; `web.daily_budget`; `web.official_domains`;
   `web.blocked_domains`; `web.public_names` (names that may be searched although they belong to a matter).
 - Per matter: `matters.no_external_research` — nothing about the matter is searched.
@@ -35,7 +41,8 @@ not a verified authority", the publisher, when it was read, and the live page li
 ## Firecrawl
 
 Called over its REST API (`POST /v2/search`, `POST /v2/scrape`) with httpx; no SDK or Firecrawl code (the server is
-AGPL-3.0 and stays a separate service). Search 8 s and fetch 15 s timeouts; a failure tells the model to answer from
+AGPL-3.0 and stays a separate service). The default search timeout is 12 s; reads normally get 15 s and PDF reads get
+45 s, with one retry when Firecrawl requests more time (capped at 90 s). A failure tells the model to answer from
 firm sources and say so.
 
 Forum: when the turn's forum is known, search goes to that legal system's official sites first and the open web
@@ -46,4 +53,6 @@ always within the firm's setting and the matter's opt-out.
 Eval: `evals/web_research_eval.py` (manual, live API; the real gate needs a Firecrawl key on a staging firm). Smoke run
 with the fake provider: 1/1 official cited, 4/4 web quotes verified, 0 leaks in 3 outbound queries.
 
-Not yet: a confirm card to send a generalised query instead of refusing, a live-page change check, the real-key eval.
+Not yet: a confirm card to send a generalised query instead of refusing, a live-page change check, and a passing
+real-key eval. The recorded six-question run cited official sources in 2/6 answers, below the 0.80 target; two turns
+were cut off by model quota errors. Repeat with adequate quota before judging the gate.

@@ -143,6 +143,10 @@ export const officeHost: WordHost = {
     });
   },
   async track(original, proposed) {
+    // Turning tracking on needs WordApi 1.4 (the pane's manifest asks for 1.3). Without it a change could go in
+    // untracked, so it is not placed at all.
+    if (!Office.context.requirements.isSetSupported("WordApi", "1.4"))
+      return { ok: false, reason: "This version of Word cannot track the change from the pane: copy the wording by hand with Track Changes on." };
     return Word.run(async (ctx: any) => {
       const hit = await uniqueRange(ctx, original);
       if ("reason" in hit) return { ok: false as const, reason: hit.reason };

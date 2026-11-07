@@ -1,5 +1,6 @@
 """Web research eval (plan 38, phase 4.5). Manual: needs a running API with web research on, and for the real gate a
-Firecrawl key (WEB_PROVIDER=firecrawl, FIRECRAWL_API_KEY) on a staging firm. Never run in CI.
+Firecrawl key, best with a LangSearch key too (WEB_PROVIDER=auto, FIRECRAWL_API_KEY, LANGSEARCH_API_KEY) on a staging
+firm. Never run in CI.
 
 Asks questions that need current outside facts through the live Assistant and checks (docs/plan/38_beyond_mike/05 §10):
   official_cited      >= 0.80  answers that cite at least one official publisher
