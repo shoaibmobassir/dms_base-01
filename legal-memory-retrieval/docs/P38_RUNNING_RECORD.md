@@ -55,6 +55,19 @@ What is done, what remains, the evidence, and material risks. Newest first. Bran
   have seen the matching text (the author of this record has). Needs: an independent reviewer, a separate writer, and
   counsel. 670 shared multi-word identifiers are listed for the reviewer; most are ordinary programming names.
 
+### 5. Product work and evaluation gates
+
+- Playbook lawyer review (plan 38, 5.6): `playbook_reviews` (migration `20261108a`, RLS); a lawyer who did not save the
+  version approves it or requests changes (with a note); an edit shows "changed since review"; the Assistant is told
+  whether the version it follows was approved and says so when relying on unreviewed positions; `playbook_used`
+  carries `lawyer_approved`; review panel and list badge in the workbench. Tests `test_playbook_reviews.py` (3) and 42
+  related pass; schema drift clean. **Not done:** browser check of the panel (the run hit a wrong selector); the
+  lawyer-written playbook content itself.
+- Model capacity, measured: the DeepSeek-V4-Flash deployment allows **125,000 tokens and 125 requests per minute**
+  (response headers). A web-research question uses about 90,000–170,000 tokens over ~100 s (5.5M tokens over 64
+  requests by the eval member), with single rounds of 40–60k, and the quote checker shares the quota. The 12-question
+  web gate needs **≥ 250,000 tokens/minute** (or a separate verifier deployment), or questions spaced a minute apart.
+
 ### 6. Exposed web-research keys
 
 - Done: the only file copy (session scratch `webkeys.env`) and the script that read it are deleted. A search of the

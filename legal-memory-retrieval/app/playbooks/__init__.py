@@ -228,6 +228,7 @@ def _out(conn, actor: str | None, pb: dict, full: bool = False) -> dict:
     base["column_count"] = len(pb["columns"] or [])
     base["positions"], base["asks"], base["forum"] = pb.get("positions") or [], pb.get("asks") or [], pb.get("forum") or []
     base["origin_version"] = pb.get("origin_version")
+    base["review"] = review_status(conn, pb)
     base["update_available"] = None
     if pb.get("origin_playbook_id") and pb.get("origin_version"):
         origin = one(conn, "SELECT version, title, archived_at FROM playbooks WHERE playbook_id = %s",
@@ -444,6 +445,49 @@ def pin_playbook(conn, actor: str | None, playbook_id: str, pinned: bool) -> dic
     return {"playbook_id": playbook_id, "pinned": pinned}
 
 
+# ── lawyer review (plan 38, 5.6) ─────────────────────────────────────────────
+
+def review_status(conn, pb: dict) -> dict:
+    """Whether a lawyer of the firm has reviewed this playbook as it stands: ``approved`` (the current version was
+    approved), ``changes_requested``, ``changed_since_review`` (an earlier version was approved), or ``unreviewed``."""
+    last = one(conn, """SELECT r.version, r.decision, r.note, r.reviewed_at, m.name AS reviewer
+                          FROM playbook_reviews r JOIN members m ON m.member_id = r.reviewer_member_id
+                         WHERE r.playbook_id = %s ORDER BY r.reviewed_at DESC LIMIT 1""", (pb["playbook_id"],))
+    if last is None:
+        return {"status": "unreviewed"}
+    out = {"version": last["version"], "reviewer": last["reviewer"], "reviewed_at": last["reviewed_at"], "note": last["note"]}
+    if last["version"] != pb["version"]:
+        approved = one(conn, """SELECT version FROM playbook_reviews WHERE playbook_id = %s AND decision = 'approved'
+                                 ORDER BY version DESC LIMIT 1""", (pb["playbook_id"],))
+        return {**out, "status": "changed_since_review" if approved else "unreviewed"}
+    return {**out, "status": last["decision"]}
+
+
+@guard
+def review_playbook(conn, actor: str | None, playbook_id: str, decision: str, note: str) -> dict:
+    """A lawyer records a review of the playbook's current version. Not the person who saved that version."""
+    if decision not in ("approved", "changes_requested"):
+        raise FirmError(422, "decision must be approved or changes_requested")
+    pb = _playbook(conn, actor, playbook_id, "read")
+    me = one(conn, "SELECT is_lawyer FROM members WHERE member_id = %s", (actor,))
+    if not me or not me["is_lawyer"]:
+        raise FirmError(403, "Only a lawyer of the firm can review a playbook")
+    saved = one(conn, "SELECT saved_by FROM playbook_versions WHERE playbook_id = %s AND version = %s",
+                (playbook_id, pb["version"]))
+    if saved and saved["saved_by"] == actor:
+        raise FirmError(409, "You saved this version: another lawyer reviews it")
+    note = (note or "").strip()[:2000]
+    if decision == "changes_requested" and not note:
+        raise FirmError(422, "Say what should change")
+    review_id = "PBR-" + uuid.uuid4().hex[:12].upper()
+    conn.execute("""INSERT INTO playbook_reviews (review_id, playbook_id, version, reviewer_member_id, decision, note)
+                    VALUES (%s, %s, %s, %s, %s, %s)""", (review_id, playbook_id, pb["version"], actor, decision, note))
+    audit.record_in(conn, "playbook.reviewed", member_id=actor, object_type="playbook", object_id=playbook_id,
+                    detail={"version": pb["version"], "decision": decision})
+    conn.commit()
+    return _out(conn, actor, _playbook(conn, actor, playbook_id, "read"), full=True)
+
+
 @guard
 def set_quick_action(conn, actor: str | None, playbook_id: str, on: bool, prompt: str | None,
                      needs_documents: bool) -> dict:
@@ -535,6 +579,15 @@ def for_assistant_read(conn, actor: str | None, playbook_id: str, nonce: str, ve
            "instructions": spotlight_workflow(pb["body_md"], nonce) if pb["body_md"] else "",
            "reference_documents": [{"document_id": f["document_id"], "title": f["title"]} for f in pb["files"]]}
     out["version"] = pb["version"]
+    # Whether a lawyer of the firm approved this very version (plan 38, 5.6): the answer says so when it leans on it.
+    approved = one(conn, """SELECT m.name, r.reviewed_at FROM playbook_reviews r JOIN members m ON m.member_id = r.reviewer_member_id
+                             WHERE r.playbook_id = %s AND r.version = %s AND r.decision = 'approved'
+                             ORDER BY r.reviewed_at DESC LIMIT 1""", (pb["playbook_id"], pb["version"]))
+    if approved:
+        out["lawyer_review"] = f"Approved by {approved['name']} on {approved['reviewed_at']:%d %B %Y}."
+    else:
+        out["lawyer_review"] = ("Not yet approved by a lawyer of the firm in this version. When the answer relies on its "
+                                "positions, say that they have not been reviewed.")
     if pb["positions"]:
         out["positions"] = pb["positions"]
         out["how_to_use_positions"] = ("Judge the document against each position: say whether it meets the standard, "

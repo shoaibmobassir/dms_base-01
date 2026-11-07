@@ -121,6 +121,17 @@ def pin_playbook(playbook_id: str, body: PinIn, member_id: str | None = Depends(
     return _run(svc.pin_playbook, member_id, playbook_id, body.pinned)
 
 
+class ReviewIn(BaseModel):
+    decision: Literal["approved", "changes_requested"]
+    note: str = Field(default="", max_length=2000)
+
+
+@router.post("/{playbook_id}/review")
+def review_playbook(playbook_id: str, body: ReviewIn, member_id: str | None = Depends(resolve_member)) -> dict:
+    """A lawyer reviews the playbook's current version (plan 38, 5.6): approved, or changes requested with a note."""
+    return _run(svc.review_playbook, member_id, playbook_id, body.decision, body.note)
+
+
 @router.put("/{playbook_id}/quick-action")
 def set_quick_action(playbook_id: str, body: QuickActionIn, member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(svc.set_quick_action, member_id, playbook_id, body.on, body.prompt, body.needs_documents)

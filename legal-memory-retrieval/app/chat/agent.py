@@ -404,7 +404,8 @@ def _attach_playbook(messages: list[dict[str, Any]], choice: dict[str, Any], mem
         "function": {"name": "read_workflow", "arguments": json.dumps({"workflow_id": choice["playbook_id"]})}}]})
     messages.append({"role": "tool", "tool_call_id": call_id, "name": "read_workflow",
                      "content": json.dumps({**read, "chosen_by_user": True}, default=str)})
-    return {"type": "playbook_used", "playbook_id": read["id"], "title": read["title"], "version": read.get("version")}
+    return {"type": "playbook_used", "playbook_id": read["id"], "title": read["title"], "version": read.get("version"),
+            "lawyer_approved": str(read.get("lawyer_review", "")).startswith("Approved")}
 
 
 REVIEW_CITE_DOCUMENTS = 20

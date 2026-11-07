@@ -20,7 +20,12 @@ export type PlaybookSummary = {
   origin_version: number | null
   /** A copy whose origin has a newer version (plan 38). */
   update_available: { from_version: number; to_version: number; origin_title: string } | null
+  /** Whether a lawyer of the firm reviewed this version (plan 38, 5.6). */
+  review: PlaybookReview
 }
+export type PlaybookReview =
+  | { status: 'unreviewed' }
+  | { status: 'approved' | 'changes_requested' | 'changed_since_review'; version: number; reviewer: string; reviewed_at: string; note: string }
 export type PlaybookPosition = { topic: string; standard: string; fallback?: string; walk_away?: string }
 export type PlaybookAsk = { id: string; question: string; kind: 'text' | 'choice' | 'documents'; options?: string[] }
 export type PlaybookUpdateDiff = {
@@ -68,6 +73,8 @@ export const playbookVersions = (id: string) =>
   apiFetch<{ items: { version: number; title: string; saved_by: string | null; saved_at: string }[] }>(`/api/playbooks/${enc(id)}/versions`)
 export const playbookUpdateDiff = (id: string) => apiFetch<PlaybookUpdateDiff>(`/api/playbooks/${enc(id)}/update`)
 export const takePlaybookUpdate = (id: string) => apiFetch<Playbook>(`/api/playbooks/${enc(id)}/update`, json('POST'))
+export const reviewPlaybook = (id: string, decision: 'approved' | 'changes_requested', note: string) =>
+  apiFetch<Playbook>(`/api/playbooks/${enc(id)}/review`, json('POST', { decision, note }))
 export type QuickAction = {
   playbook_id: string; title: string; summary: string | null; kind: PlaybookKind; version: number
   origin: 'firm' | 'pinned'; prompt: string; needs_documents: boolean

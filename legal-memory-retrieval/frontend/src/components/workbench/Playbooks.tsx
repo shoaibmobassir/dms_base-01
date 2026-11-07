@@ -12,6 +12,7 @@ import {
   type PlaybookUpdateDiff,
   publishPlaybook,
   sharePlaybook,
+  reviewPlaybook,
   updatePlaybook,
   usePlaybook,
   usePlaybooks,
@@ -78,6 +79,9 @@ export function PlaybooksView({ onUse, onStartReview }: {
               <div className="flex items-center gap-1.5 text-[13px] font-medium">
                 <Icon name={p.kind === "columns" ? "view_column" : "menu_book"} className="shrink-0 text-muted-foreground" style={{ fontSize: 15 }} />
                 <span className="truncate">{p.title}</span>
+                {p.review.status === "approved" && (
+                  <span className="shrink-0 text-xs text-success" title={`Approved by ${p.review.reviewer}`} data-testid="playbook-reviewed">✓ Reviewed</span>
+                )}
                 <span className="ml-auto shrink-0 text-xs uppercase tracking-wide text-muted-foreground">{SOURCE_LABEL[p.source]}</span>
               </div>
               {(p.practice_area || p.jurisdiction) && (
@@ -136,6 +140,8 @@ function PlaybookDialog({ id, onClose, onOpenOther, onUse, onStartReview }: {
                 {p.practice_area ? ` · ${p.practice_area}` : ""}{p.version > 1 ? ` · version ${p.version}` : ""}
               </DialogDescription>
             </DialogHeader>
+            <ReviewPanel playbook={p} onReview={(decision, note) => act(() => reviewPlaybook(p.playbook_id, decision, note),
+              decision === "approved" ? "Approved" : "Changes requested")} />
             {p.update_available && (
               <div className="space-y-2 rounded-md border border-warning/40 bg-warning-soft/40 px-3 py-2 text-sm" data-testid="playbook-update-available">
                 <p>
@@ -245,6 +251,51 @@ function PlaybookDialog({ id, onClose, onOpenOther, onUse, onStartReview }: {
     </Dialog>
   );
 }
+
+const REVIEW_TEXT = {
+  unreviewed: "Not yet reviewed by a lawyer of the firm. The Assistant says so when it relies on these positions.",
+  approved: "Approved",
+  changes_requested: "Changes requested",
+  changed_since_review: "Changed since it was reviewed",
+} as const;
+
+/** Whether a lawyer of the firm has reviewed this version, and (for lawyers) approving it or asking for changes. */
+function ReviewPanel({ playbook: p, onReview }: {
+  playbook: Playbook
+  onReview: (decision: "approved" | "changes_requested", note: string) => Promise<unknown>
+}) {
+  const { me } = useApp();
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState("");
+  const r = p.review;
+  const tone = r.status === "approved" ? "border-success/40 bg-success/5" : r.status === "unreviewed" ? "border-border bg-secondary/40" : "border-warning/40 bg-warning-soft/40";
+  return (
+    <div className={cn("space-y-2 rounded-md border px-3 py-2 text-sm", tone)} data-testid="playbook-review" data-status={r.status}>
+      <p>
+        <span className="font-medium">{REVIEW_TEXT[r.status]}</span>
+        {r.status !== "unreviewed" && <> · {r.reviewer}, {new Date(r.reviewed_at).toLocaleDateString()} (version {r.version})</>}
+      </p>
+      {r.status !== "unreviewed" && r.note && <p className="text-xs text-muted-foreground">“{r.note}”</p>}
+      {me?.is_lawyer && r.status !== "approved" && !asking && (
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => void onReview("approved", "")} data-testid="playbook-approve">Approve version {p.version}</Button>
+          <Button size="sm" variant="outline" onClick={() => setAsking(true)} data-testid="playbook-request-changes">Request changes</Button>
+        </div>
+      )}
+      {asking && (
+        <div className="space-y-2">
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label="What should change"
+            placeholder="What should change" className="w-full rounded-md border border-border bg-card px-2 py-1 text-sm" />
+          <div className="flex gap-2">
+            <Button size="sm" disabled={!note.trim()} onClick={() => void onReview("changes_requested", note).then(() => { setAsking(false); setNote(""); })}>Send</Button>
+            <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>Cancel</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 function ShareBox({ playbook, onChanged }: { playbook: Playbook; onChanged: () => void }) {
   const [person, setPerson] = useState<string | null>(null);
