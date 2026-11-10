@@ -5,7 +5,9 @@ independent similarity reviewer a starting list (docs/plan/38_beyond_mike/10 §3
 What it compares, after normalising case and whitespace:
 - string literals of 25+ characters that read as prose (prompts, instructions, messages; CSS class lists and format
   strings are left out): 8-word shingles; a Precentis literal is listed
-  when at least half of its shingles also occur in one reference literal;
+  when at least half of its shingles also occur somewhere in one reference *file* (the union of that file's literals,
+  not necessarily a single literal). Shingles ignore case and punctuation, so 100% is not byte equality, and adjacent
+  string tokens that form one runtime string are scored separately;
 - identifiers of three or more words (``ask_inputs``-style names, with camelCase split): names that occur in both.
 
 Clean-room rule: the report shows **only Precentis text** (the matching literal or name as it is in our code), and for
