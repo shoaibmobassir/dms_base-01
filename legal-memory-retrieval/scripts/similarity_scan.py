@@ -77,7 +77,9 @@ def main() -> int:
     ap.add_argument("--reference", required=True, help="root of the reference codebase")
     ap.add_argument("--out", default=str(ROOT / "docs" / "legal" / "similarity_scan.md"))
     ap.add_argument("--threshold", type=float, default=0.5)
+    ap.add_argument("--ours", nargs="+", help="folders to screen instead of Precentis's own (e.g. a candidate text)")
     a = ap.parse_args()
+    ours = [Path(o).resolve() for o in a.ours] if a.ours else OURS
     ref_root = Path(a.reference)
 
     # Reference side: shingle → files, and identifier word-tuples → files. Its text is never kept beyond these sets.
@@ -96,9 +98,9 @@ def main() -> int:
                 ref_names[w].add(rel)
 
     lit_hits, name_hits, our_count = [], defaultdict(set), 0
-    for p in files(OURS):
+    for p in files(ours):
         our_count += 1
-        rel = str(p.relative_to(ROOT))
+        rel = str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
         for line, body, words in literals(p):
             sh = shingles(words)
             if not sh:
