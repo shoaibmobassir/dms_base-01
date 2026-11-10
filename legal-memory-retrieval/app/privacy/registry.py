@@ -135,7 +135,7 @@ ACTOR_COLUMNS: frozenset[tuple[str, str]] = frozenset({
     ("firm_settings", "updated_by"), ("legal_hold_matters", "added_by"), ("legal_holds", "created_by"),
     ("legal_holds", "released_by"), ("lookup_lists", "created_by"), ("lookup_values", "created_by"),
     ("matter_access", "updated_by"), ("member_erasures", "requested_by"), ("tool_connectors", "created_by"),
-    ("playbook_versions", "saved_by"), ("matter_events", "created_by"), ("matter_grants", "granted_by"),
+    ("playbook_reviews", "reviewer_member_id"), ("playbook_versions", "saved_by"), ("matter_events", "created_by"), ("matter_grants", "granted_by"),
     ("matter_links", "created_by"), ("matter_screens", "created_by"), ("matter_templates", "created_by"),
     ("matter_tombstones", "deleted_by"), ("matters", "conflict_recorded_by"), ("matters", "created_by_member_id"),
     ("member_limits", "updated_by"), ("member_roles", "granted_by"), ("members", "deactivated_by"),
@@ -170,6 +170,7 @@ CHILDREN: dict[str, tuple[str, str, str]] = {
     "agent_oauth_refresh": ("family_id", "agent_oauth_families", "family_id"),
     "playbook_versions": ("playbook_id", "playbooks", "playbook_id"),           # a private playbook's history goes with it
     "playbook_pins": ("playbook_id", "playbooks", "playbook_id"),               # tiles of a private playbook go with it
+    "playbook_reviews": ("playbook_id", "playbooks", "playbook_id"),            # and the lawyers' reviews of it
 }
 
 
