@@ -3,6 +3,22 @@
 What is done, what remains, the evidence, and material risks. Newest first. Branch `p38/3-assistant-flow` (worktree
 `.claude/worktrees/beyond-mike`); nothing pushed or deployed. Private test database `legal_memory_p38`.
 
+## 2026-11-11 — technical similarity follow-up; independent gate still open
+
+- A source comparison found **2,334 exactly matching characters across four consecutive safety-prompt sections**, in
+  the production prompt and evaluation baseline. Earlier 82% was a shingle score for a larger literal. The 11 tool
+  hits are fragments across five descriptions and one parameter description; exact details and source hashes are in
+  [the technical review](legal/MIKE_SIMILARITY_TECHNICAL_REVIEW_2026-11-11.md).
+- The comparison also identifies structural review leads in citation parsing, quote verification and nonce-fencing.
+  The fresh mechanical screen is [here](legal/similarity_scan_2026-11-11.md). It is not a comprehensive clearance.
+- The technical reviewer had previously inspected Mike source, so this work is **not the required independent review**
+  and the reviewer is not eligible to be the unexposed writer. A separate [writer brief](legal/CLEAN_ROOM_WRITER_BRIEF_2026-11-11.md)
+  prepares the prompt/tool-text handoff without exposing matched wording. Independent review, actual unexposed writing,
+  counsel and the user's no-release gate all remain outstanding. No application source was rewritten in this follow-up.
+- New review, brief and scan files are local and ignored by the existing `docs/` rule. If the owner later chooses to
+  commit them, add these three explicit paths with `git add -f`; otherwise a commit of this running record would link
+  to files that are not included. They have not been staged, committed, pushed or deployed.
+
 ## 2026-11-07 — owner brief (broad authority; no push/deploy)
 
 ### 1. The six remaining test failures — proven environmental
@@ -53,9 +69,11 @@ What is done, what remains, the evidence, and material risks. Newest first. Bran
 - MinIO: development only; `tests/test_compose_files.py` fails if it appears in the production compose file.
 - `scripts/similarity_scan.py`: a mechanical screen for the independent reviewer (prose literals by 8-word sequences,
   shared multi-word identifiers). Its report shows only Precentis text and reference file paths.
-- **Material finding, stopped for human review** (details in `docs/legal/IP_ORIGIN_RECORD.md`): 11 tool descriptions in
-  `app/chat/tools/schema.py` are word-for-word identical to strings in Mike's tool schema, and one system-prompt block
-  shares 82% of its wording with Mike's prompt; all from `1e346f44` (2026-09-21). The person who rewrites them must not
+- **Material finding, stopped for human review** (details in `docs/legal/IP_ORIGIN_RECORD.md`): the screen flagged 11
+  string fragments in `app/chat/tools/schema.py` and a system-prompt block at 82%; all from `1e346f44` (2026-09-21).
+  *Corrected 2026-11-11:* the 11 are fragments across five tool descriptions and one parameter description, not 11 whole
+  descriptions; the prompt overlap is four sections exactly equal (2,334 characters), also in the evaluation baseline.
+  See the 2026-11-11 entry above. The person who rewrites them must not
   have seen the matching text (the author of this record has). Needs: an independent reviewer, a separate writer, and
   counsel. 670 shared multi-word identifiers are listed for the reviewer; most are ordinary programming names.
 

@@ -910,3 +910,17 @@ replacement. Required: (1) the independent similarity reviewer confirms the scop
 `generate_docx`, `generate_excel`) are part of the same review.
 Mike source used as coding basis: under review for these strings.
 IP notes: Not legal advice. Do not ship a release built from these strings before (2).
+
+### Technical follow-up (not the independent review): 2026-11-11
+
+The comparison in [MIKE_SIMILARITY_TECHNICAL_REVIEW_2026-11-11.md](MIKE_SIMILARITY_TECHNICAL_REVIEW_2026-11-11.md)
+found four consecutive safety-prompt sections, totaling 2,334 characters, are exactly equal to the inspected local
+Mike snapshot. The same range is in the evaluation baseline. The earlier 82% is a shingle score for a larger literal,
+not the matching rate of each section. The 11 reported tool hits are lexical fragments across five tool descriptions
+and one parameter description, not 11 complete descriptions; the report gives exact and punctuation-qualified results.
+Additional structural similarities in citation parsing, quote verification and fenced content are review leads.
+
+The comparison author had previously inspected Mike source, so this is **not** an independently certified review and
+the author cannot be the unexposed writer. The [writer brief](CLEAN_ROOM_WRITER_BRIEF_2026-11-11.md) contains only
+functional requirements and does not authorize remediation of those additional code areas. Independent reviewer,
+unexposed writer and counsel remain outstanding. Preserve the release stop until those steps are complete.
