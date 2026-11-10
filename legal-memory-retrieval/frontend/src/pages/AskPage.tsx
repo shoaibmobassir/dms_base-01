@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { History, PanelLeftClose } from "lucide-react";
 import { deleteAskHistory, listAskHistory, useAskStream, useQuestionIdeas } from "@/api/ask";
 import { ApiError } from "@/api/client";
 import type { AskScopeType } from "@/api/resources";
@@ -11,6 +12,8 @@ import { AskComposer } from "@/components/ai/AskComposer";
 import { DocumentPanelProvider, useDocumentPanel } from "@/components/ai/DocumentPanelDrawer";
 import { ErrorState, Icon, SectionLabel } from "@/components/common/primitives";
 import { useApp } from "@/context/AppContext";
+import { keys } from "@/lib/keys";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
 export function AskPage() {
@@ -34,10 +37,12 @@ function RecentQuestions({
   currentId,
   onPick,
   limit,
+  onHide,
 }: {
   currentId?: string | null;
   onPick: (item: AskHistoryItem) => void;
   limit?: number;
+  onHide?: () => void;
 }) {
   const { identityKey, toast } = useApp();
   const queryClient = useQueryClient();
@@ -60,8 +65,22 @@ function RecentQuestions({
   if (!history.data?.items.length) return null;
   return (
     <div data-testid="ask-history">
-      <div className="flex items-baseline justify-between gap-2">
-        <SectionLabel>Recent questions</SectionLabel>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
+          {onHide && (
+            <button
+              type="button"
+              onClick={onHide}
+              title={`Hide recent questions (${keys("⌥H")})`}
+              aria-label="Hide recent questions"
+              className="-ml-1.5 rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              data-testid="ask-history-hide"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
+          <SectionLabel className="mb-0">Recent questions</SectionLabel>
+        </div>
         {confirmClear ? (
           <span className="flex items-center gap-2 text-xs">
             <span className="text-muted-foreground">Delete all {history.data?.items.length} saved answers? This cannot be undone.</span>
@@ -194,6 +213,33 @@ function AskView() {
   useEffect(() => closePanel?.(), [answerId, q, closePanel]);
 
   const pick = (h: AskHistoryItem) => navigate(`/ask/${h.id}`);
+  const wide = useMediaQuery("(min-width: 1200px)");
+  // Like the Assistant's history: shown until hidden, and the choice is remembered.
+  const [historyShown, setHistoryShown] = useState(() => {
+    try {
+      return window.localStorage.getItem("ask.historyOpen") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const showHistory = useCallback((open: boolean) => {
+    setHistoryShown(open);
+    try {
+      window.localStorage.setItem("ask.historyOpen", open ? "1" : "0");
+    } catch {
+      // storage unavailable
+    }
+  }, []);
+  // Alt+H (Option+H) shows or hides the recent questions, as in the Assistant.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.metaKey || e.ctrlKey || e.code !== "KeyH") return;
+      e.preventDefault();
+      showHistory(!historyShown);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [historyShown, showHistory]);
 
   if (!answerId && !q) {
     return (
@@ -213,6 +259,8 @@ function AskView() {
   }
 
   const split = !!panel?.isOpen;
+  const railRoom = wide && !split;
+  const rail = railRoom && historyShown;
   const scopeLabel = scope ?? (typeof ask.result?.scope === "string" ? ask.result.scope : null);
   const rateLimited = /HTTP 429|Rate limit exceeded/i.test(ask.error ?? "");
   const missingAnswer = ask.error === "That Ask answer is not available.";
@@ -227,92 +275,119 @@ function AskView() {
     ) : null;
 
   return (
-    <div className={cn("mx-auto w-full px-6 py-8 lg:px-10", split ? "max-w-3xl" : "max-w-[1320px]")}>
-      <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" aria-label="Where this answer comes from" data-testid="ask-breadcrumb">
-        <Link to="/ask" className="hover:text-wine">Ask the Firm</Link>
-        {card?.client_name && (
-          <>
-            <Icon name="chevron_right" style={{ fontSize: 14 }} aria-hidden />
-            <span>{card.client_name}</span>
-          </>
+    // Recent questions stay in view beside the answer, as the Assistant keeps its conversations. With a document
+    // open beside the answer the room goes to the document, and the list follows the composer instead.
+    <div className={cn("mx-auto w-full px-6 py-8 lg:px-10", split ? "max-w-3xl" : "max-w-[1600px]")}>
+      <div className={cn(rail && "grid grid-cols-[232px_minmax(0,1fr)] gap-8")}>
+        {rail && (
+          <aside data-testid="ask-history-rail">
+            <div className="sticky top-6 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
+              <RecentQuestions currentId={answerId} onPick={pick} limit={30} onHide={() => showHistory(false)} />
+            </div>
+          </aside>
         )}
-        {card && (
-          <>
-            <Icon name="chevron_right" style={{ fontSize: 14 }} aria-hidden />
-            <Link to={`/matters/${card.matter_id}`} className="font-medium text-foreground hover:text-wine">
-              {card.matter_code} · {card.title}
-            </Link>
-          </>
-        )}
-        {!card && scopeLabel && (
-          <>
-            <Icon name="chevron_right" style={{ fontSize: 14 }} aria-hidden />
-            <span className="font-medium text-foreground">Scope: {scopeLabel}</span>
-          </>
-        )}
-      </nav>
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 animate-rise">
         <div className="min-w-0">
-          {ask.result?.follow_up_of && ask.result.follow_up_query ? (
+          <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" aria-label="Where this answer comes from" data-testid="ask-breadcrumb">
+            {railRoom && !historyShown && (
+              <button
+                type="button"
+                onClick={() => showHistory(true)}
+                title={`Show recent questions (${keys("⌥H")})`}
+                className="mr-2 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
+                data-testid="ask-history-toggle"
+              >
+                <History className="h-3.5 w-3.5 text-muted-foreground" />
+                Recent questions
+              </button>
+            )}
+            <Link to="/ask" className="hover:text-wine">Ask the Firm</Link>
+            {card?.client_name && (
+              <>
+                <Icon name="chevron_right" style={{ fontSize: 14 }} aria-hidden />
+                <span>{card.client_name}</span>
+              </>
+            )}
+            {card && (
+              <>
+                <Icon name="chevron_right" style={{ fontSize: 14 }} aria-hidden />
+                <Link to={`/matters/${card.matter_id}`} className="font-medium text-foreground hover:text-wine">
+                  {card.matter_code} · {card.title}
+                </Link>
+              </>
+            )}
+            {!card && scopeLabel && (
+              <>
+                <Icon name="chevron_right" style={{ fontSize: 14 }} aria-hidden />
+                <span className="font-medium text-foreground">Scope: {scopeLabel}</span>
+              </>
+            )}
+          </nav>
+          <header className="mb-6 flex items-start justify-between gap-4 animate-rise">
+            <div className="min-w-0 flex-1">
+              {ask.result?.follow_up_of && ask.result.follow_up_query ? (
+                <Link
+                  to={`/ask/${ask.result.follow_up_of}`}
+                  className="mb-2 inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground hover:text-wine"
+                  data-testid="ask-follows"
+                >
+                  <Icon name="subdirectory_arrow_right" style={{ fontSize: 15 }} />
+                  <span className="truncate">In reply to: {ask.result.follow_up_query}</span>
+                </Link>
+              ) : null}
+              <h1 className="max-w-3xl text-balance font-display text-2xl leading-tight text-ink sm:text-[32px]" data-testid="ask-question">
+                {questionText || "…"}
+              </h1>
+            </div>
             <Link
-              to={`/ask/${ask.result.follow_up_of}`}
-              className="mb-2 inline-flex max-w-full items-center gap-1.5 text-xs text-muted-foreground hover:text-wine"
-              data-testid="ask-follows"
+              to="/ask"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-secondary"
+              data-testid="ask-new"
             >
-              <Icon name="subdirectory_arrow_right" style={{ fontSize: 15 }} />
-              <span className="truncate">In reply to: {ask.result.follow_up_query}</span>
+              <Icon name="add" style={{ fontSize: 16 }} /> New question
             </Link>
-          ) : null}
-          <h1 className="max-w-3xl text-balance font-display text-2xl leading-tight text-ink sm:text-[32px]" data-testid="ask-question">
-            {questionText || "…"}
-          </h1>
-        </div>
-        <Link
-          to="/ask"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-secondary"
-          data-testid="ask-new"
-        >
-          <Icon name="add" style={{ fontSize: 16 }} /> New question
-        </Link>
-      </header>
+          </header>
 
-      {ask.phase === "done" && ask.fromCache && (
-        <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span data-testid="ask-from-cache">This is a saved answer: the firm's records were not searched again.</span>
-          <button type="button" className="font-medium text-wine hover:underline" data-testid="ask-refresh" onClick={retry}>
-            Ask again
-          </button>
-        </div>
-      )}
+          {ask.phase === "done" && ask.fromCache && (
+            <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span data-testid="ask-from-cache">This is a saved answer: the firm's records were not searched again.</span>
+              <button type="button" className="font-medium text-wine hover:underline" data-testid="ask-refresh" onClick={retry}>
+                Ask again
+              </button>
+            </div>
+          )}
 
-      {ask.phase === "error" ? (
-        <ErrorState
-          title={rateLimited ? "Ask the Firm needs a minute" : "The answer could not be produced"}
-          description={
-            rateLimited
-              ? "Too many questions were sent in the last minute. Wait a minute, then try again. Your question is kept above."
-              : missingAnswer
-                ? "That saved answer is no longer available. Ask the question again from the box below."
-                : "The firm's search did not finish. Your question is kept above: try again now, or in a few minutes."
-          }
-          details={ask.error && ask.error !== "Unknown error" && !rateLimited && !missingAnswer ? ask.error : undefined}
-          onRetry={retry}
-        />
-      ) : ask.phase === "done" && ask.result ? (
-        <AskResults result={ask.result} question={questionText} onRetry={retry} narrow={split} />
-      ) : context && pending ? (
-        <AskResults result={context} question={questionText} onRetry={retry} narrow={split} pending={pending} />
-      ) : (
-        pending
-      )}
+          {ask.phase === "error" ? (
+            <ErrorState
+              title={rateLimited ? "Ask the Firm needs a minute" : "The answer could not be produced"}
+              description={
+                rateLimited
+                  ? "Too many questions were sent in the last minute. Wait a minute, then try again. Your question is kept above."
+                  : missingAnswer
+                    ? "That saved answer is no longer available. Ask the question again from the box below."
+                    : "The firm's search did not finish. Your question is kept above: try again now, or in a few minutes."
+              }
+              details={ask.error && ask.error !== "Unknown error" && !rateLimited && !missingAnswer ? ask.error : undefined}
+              onRetry={retry}
+            />
+          ) : ask.phase === "done" && ask.result ? (
+            <AskResults result={ask.result} question={questionText} onRetry={retry} narrow={split} rail={rail} />
+          ) : context && pending ? (
+            <AskResults result={context} question={questionText} onRetry={retry} narrow={split} rail={rail} pending={pending} />
+          ) : (
+            pending
+          )}
 
-      {/* One question, one answer: a new question starts afresh rather than following on from this one. */}
-      <div className={cn("mt-10 grid gap-8", !split && "lg:grid-cols-[minmax(0,1fr)_320px]")}>
-        <div>
-          <SectionLabel>Ask another question</SectionLabel>
-          <AskComposer scopeLabel={scopeLabel ?? undefined} scopeType={scopeType} placeholder="Ask the firm a new question." />
+          {/* One question, one answer: a new question starts afresh rather than following on from this one. */}
+          <div className="mt-8 max-w-3xl">
+            <SectionLabel>Ask another question</SectionLabel>
+            <AskComposer scopeLabel={scopeLabel ?? undefined} scopeType={scopeType} placeholder="Ask the firm a new question." />
+          </div>
+          {!railRoom && (
+            <div className="mt-8">
+              <RecentQuestions currentId={answerId} onPick={pick} limit={6} />
+            </div>
+          )}
         </div>
-        <RecentQuestions currentId={answerId} onPick={pick} limit={6} />
       </div>
     </div>
   );

@@ -9,11 +9,14 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$(cd "$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"   # the main checkout, also from a worktree
 SECRETS="${SECRETS:-$(dirname "$REPO")/seceret_pre}"
-HOST="${HOST:-13.206.192.238}"
+HOST="${HOST:-15.252.33.110}"
 BASE="${BASE:-https://app.precentis.com}"
 SUPABASE_URL="${VITE_SUPABASE_URL:-https://rlinmgdscdfcjvamhiyt.supabase.co}"
+# The publishable key is meant for browsers (the OAuth consent page); it comes from the owner's Supabase settings file.
+SUPABASE_KEY="${VITE_SUPABASE_PUBLISHABLE_KEY:-$(sed -n 's/^SUPABASE_PUBLISHABLE_KEY=//p' "$SECRETS/supabase-prod.env" 2>/dev/null)}"
 KEY="$SECRETS/precentis-prod-mumbai.pem"
-SSH="ssh -i '$KEY' -o UserKnownHostsFile='$SECRETS/known_hosts_prod' -o BatchMode=yes"
+# ssh splits UserKnownHostsFile on spaces (the secrets folder has one), so the path is double-quoted inside the value.
+SSH="ssh -i '$KEY' -o 'UserKnownHostsFile=\"$SECRETS/known_hosts_prod\"' -o StrictHostKeyChecking=yes -o BatchMode=yes"
 
 cd "$HERE"
 if [ -n "$(git status --porcelain -- app scripts frontend/src requirements.lock Dockerfile deploy)" ]; then
@@ -27,11 +30,11 @@ rsync -az --delete --exclude node_modules --exclude __pycache__ --exclude '.env*
   app scripts frontend requirements.lock Dockerfile "ubuntu@$HOST:/opt/precentis/src/"
 rsync -az -e "$SSH" deploy/backup.sh deploy/docker-compose.prod.yml deploy/Caddyfile "ubuntu@$HOST:/opt/precentis/deploy/"
 
-eval "$SSH ubuntu@$HOST" bash -s -- "$rev" "$SUPABASE_URL" <<'REMOTE'
+eval "$SSH ubuntu@$HOST" bash -s -- "$rev" "$SUPABASE_URL" "$SUPABASE_KEY" <<'REMOTE'
 set -euo pipefail
-rev=$1; supabase=$2
+rev=$1; supabase=$2; supabase_key=${3:-}
 cd /opt/precentis/src
-docker build -q --build-arg VITE_SUPABASE_URL="$supabase" --label "precentis.rev=$rev" -t precentis-api:latest -t "precentis-api:$rev" . >/dev/null
+docker build -q --build-arg VITE_SUPABASE_URL="$supabase" --build-arg VITE_SUPABASE_PUBLISHABLE_KEY="$supabase_key" --label "precentis.rev=$rev" -t precentis-api:latest -t "precentis-api:$rev" . >/dev/null
 cd /opt/precentis/deploy
 docker compose -f docker-compose.prod.yml --env-file .env.compose up -d caddy api worker jobs >/dev/null 2>&1
 for _ in $(seq 1 60); do

@@ -8,7 +8,7 @@ import pytest
 
 from app.grounding.verify import SUPPORTED, Claim, Source, is_heading, narrow, segment, verify_claims
 from app.km import panel as panel_mod
-from app.km.answer import shown_citations
+from app.km.answer import _loose_payload, shown_citations
 from tests.test_grounding import scripted_judge
 
 SHEET = (
@@ -164,3 +164,16 @@ def test_a_stored_answer_from_before_plan_37_is_asked_again_not_replayed():
     assert _outdated({"answer": "old", "span_citations": []})
     assert not _outdated({"answer": "new", "answer_version": ANSWER_VERSION})
     assert _new_base("q", {})["answer_version"] == ANSWER_VERSION
+
+
+def test_a_reply_that_bends_the_format_never_shows_its_labels():
+    # Seen live: the writer gave STATUS but no KEY FINDING / --- lines, and "STATUS: answered" became the summary.
+    p = _loose_payload("STATUS: answered\n\n Resolution 39 established a Commission [DOC-1].")
+    assert p == {"status": "answered", "key_finding": "", "answer": "Resolution 39 established a Commission [DOC-1]."}
+    p = _loose_payload("STATUS: not_found\nKEY FINDING: Nothing on file.\n\nNo record covers this.")
+    assert (p["status"], p["key_finding"], p["answer"]) == ("not_found", "Nothing on file.", "No record covers this.")
+    assert _loose_payload("Plain answer [DOC-2].")["answer"] == "Plain answer [DOC-2]."
+    # Also seen live: no "---" and no body, the whole answer on the KEY FINDING line. An empty body used to drop the
+    # written answer for raw passages.
+    p = _loose_payload("STATUS: answered\n\nKEY FINDING: Resolution 39 set up a Commission (DOC-00298).")
+    assert p == {"status": "answered", "key_finding": "", "answer": "Resolution 39 set up a Commission (DOC-00298)."}

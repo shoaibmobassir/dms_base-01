@@ -83,7 +83,7 @@ test("shortcuts are shown where they work, not on a page of their own", async ({
 });
 
 test("clearing Ask history asks first", async ({ page }) => {
-  await page.route("**/api/answers/history", (route) =>
+  await page.route("**/api/answers/history**", (route) =>
     route.request().method() === "GET"
       ? route.fulfill({ json: { items: [{ id: "a1", query: "A saved question", scope: null, scope_type: null, asked_at: new Date().toISOString() }] } })
       : route.fulfill({ status: 204, body: "" }),

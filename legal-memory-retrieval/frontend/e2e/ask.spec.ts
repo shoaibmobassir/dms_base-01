@@ -309,13 +309,13 @@ test.describe("Ask the Firm with the language model", () => {
 });
 
 // Sections that support the answer instead of burying it.
-test("the documents section shows the cited documents first and keeps the rest behind a button", async ({ page }) => {
+test("the documents section lists only the cited documents and keeps the rest behind a button", async ({ page }) => {
   const docs = Array.from({ length: 10 }, (_, i) => ({
     document_id: `DOC-${String(i + 1).padStart(10, "0")}`, title: `Related file ${i + 1}.pdf`, document_type: "Pleading",
-    matter_id: "MTR-2026-10044", matter_code: "DISP/HQ/10044/2026", why: "relevant passage", cited: i === 7,
+    matter_id: "MTR-2026-10044", matter_code: "DISP/HQ/10044/2026", why: "relevant passage", cited: i < 8,
   }));
   const people = Array.from({ length: 5 }, (_, i) => ({
-    member_id: `MEM-0000${i + 1}`, name: `Person ${i + 1}`, role: "Associate", office: "Geneva", on_matters: [], why: "author",
+    member_id: `MEM-0000${i + 1}`, name: `Person ${i + 1}`, role: "Associate", office: "Geneva", on_matters: [], why: `author of Related file ${i + 1}.pdf`,
   }));
   const panel = {
     matters: [{ matter_id: "MTR-2026-10044", matter_code: "DISP/HQ/10044/2026", title: "Verification protocol dispute",
@@ -330,12 +330,12 @@ test("the documents section shows the cited documents first and keeps the rest b
   await page.goto("/ui/ask?q=what%20relief");
   const rows = page.getByTestId("ask-document");
   await expect(rows).toHaveCount(6);
-  await expect(rows.first()).toContainText("Related file 8.pdf"); // the cited one leads
   await page.getByTestId("ask-more-documents").click();
-  await expect(rows).toHaveCount(10);
+  await expect(rows).toHaveCount(8); // the two passages the answer did not cite are not listed
+  await expect(page.getByTestId("ask-documents")).not.toContainText("Related file 9.pdf");
   await page.getByTestId("ask-more-documents").click();
   await expect(rows).toHaveCount(6);
-  await expect(page.getByTestId("ask-person")).toHaveCount(5);
+  await expect(page.getByTestId("ask-person")).toHaveCount(5); // authors of cited documents
 });
 
 // The answer that read "In short …" and then "the records do not contain a supported answer": a checker that failed
