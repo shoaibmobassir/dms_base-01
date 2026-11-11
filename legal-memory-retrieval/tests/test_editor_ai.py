@@ -106,3 +106,13 @@ def test_a_document_the_member_cannot_read_is_not_found(api):
     r = client.post("/api/editor/documents/DOC-DOES-NOT-EXIST/ai/v1/chat/completions", headers=as_member(MEMBER),
                     json={"messages": [{"role": "user", "content": "hi"}]})
     assert r.status_code == 404 and "body" not in sent
+
+
+def test_the_editor_page_may_be_framed_by_precentis_only_and_reads_blob_urls():
+    from app.api.security_headers import csp_for
+
+    editor = csp_for("/ui/editor/word.html")
+    assert "frame-ancestors 'self'" in editor and "*" not in editor.split("frame-ancestors")[1]
+    assert "connect-src 'self' blob:" in editor and "worker-src 'self' blob:" in editor
+    assert "unsafe-eval" not in editor and "script-src 'self'" in editor
+    assert "frame-ancestors 'none'" in csp_for("/ui/documents/DOC-1")      # the app itself is still never framed

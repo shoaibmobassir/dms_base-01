@@ -49,6 +49,7 @@ def _hashes_for(filename: str) -> str:
 
 
 ADDIN_PREFIX = "/ui/addin/"
+EDITOR_PREFIX = "/ui/editor/"
 
 
 def _supabase_origin() -> str:
@@ -86,6 +87,16 @@ def csp_for(path: str) -> str:
             f"script-src 'self' https://appsforoffice.microsoft.com {_hashes_for('word-signin.html')}; "
             "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
             "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        )
+    if path.startswith(EDITOR_PREFIX):
+        # The Word editor (GenOffice's Docs editor): framed by Precentis's own pages only. It reads the document and its
+        # pictures through blob: URLs, lays out text in workers, and loads fonts it builds in memory.
+        return (
+            "default-src 'self'; "
+            f"script-src 'self' {_hashes_for('editor/word.html')}; "
+            "style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; img-src 'self' data: blob:; "
+            "media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; "
+            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         )
     if path == "/ui" or path.startswith("/ui/"):
         # style 'unsafe-inline': React/Radix set style attributes; scripts stay hash-only.
