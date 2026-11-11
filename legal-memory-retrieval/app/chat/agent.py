@@ -65,6 +65,7 @@ from app.chat.tools.review_tools import propose_edits
 from app.chat.tools.schema import ALL_TOOLS
 from app.chat.verify_citations import verify_document_citation
 from app.config import settings
+from app.chat.outside_text import flag as flag_outside_text, guard_answer
 from app.grounding import Source, ground_answer, verifier_llms
 from app.db.connection import connect
 from app.llm.chat_gateway import chat_complete, chat_configured, preferred_provider, writer_model
@@ -1202,6 +1203,14 @@ def drop_scan_claims(text: str, doc_index: DocIndex, doc_store: DocStore) -> tup
     return cleaned, len(removed)
 
 
+def guard_outside_text(text: str, doc_index: DocIndex, doc_store: DocStore) -> tuple[str, int]:
+    """Keep wording aimed at an AI, found in what this turn read, out of the answer as fact or task (outside_text)."""
+    cleaned, removed = guard_answer(text, doc_store, {slug: e.filename for slug, e in doc_index.items()})
+    if removed:
+        logger.info("[chat/agent] removed %d line(s) repeating wording aimed at an AI", removed)
+    return cleaned, removed
+
+
 def _record_working_set(all_events: list[dict[str, Any]]) -> None:
     """Persist (with the message, not streamed) which documents this turn read or searched."""
     docs = working_set(all_events)
@@ -1460,12 +1469,12 @@ def run_chat_agent(
             elif tool_name in RESEARCH_TOOLS and not result.get("error"):
                 records.append(_record_text(_research_metadata(result)))
 
-            # Add tool result to messages
+            # Add tool result to messages (marked when outside text in it reads like instructions to an AI)
             messages.append({
                 "role": "tool",
                 "tool_call_id": tc.get("id", str(uuid.uuid4())),
                 "name": tool_name,
-                "content": json.dumps(result, default=str),
+                "content": json.dumps(flag_outside_text(result), default=str),
             })
 
     if not answered:
@@ -1503,6 +1512,9 @@ def run_chat_agent(
         clean_text, scan_claims = drop_scan_claims(clean_text, doc_index, doc_store)
         if scan_claims:
             timings["scan_claims_removed"] = scan_claims
+        clean_text, planted = guard_outside_text(clean_text, doc_index, doc_store)
+        if planted:
+            timings["planted_lines_removed"] = planted
         timings["grounding_ms"] = round((time.perf_counter() - t) * 1000, 1)
         timings["grounding"] = report.pop("timings", {})
         all_events.append({"type": "grounding", **report})
@@ -1544,6 +1556,7 @@ def run_chat_agent(
     # Clean response text (strip CITATIONS block, never show internal doc labels)
     clean_text = name_documents(extract_citations_text(full_text), doc_index)
     clean_text, _ = drop_scan_claims(clean_text, doc_index, doc_store)
+    clean_text, _ = guard_outside_text(clean_text, doc_index, doc_store)
 
     CHAT_TURNS.labels(outcome="completed").inc()
     _record_working_set(all_events)

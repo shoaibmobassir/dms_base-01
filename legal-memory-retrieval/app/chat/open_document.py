@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.agents.origin import INSTRUCTION_NOTICE, instruction_like
 from app.chat.spotlight import spotlight
 from app.chat.tools.document_tools import DocEntry
 
@@ -58,6 +59,8 @@ def add_to_turn(doc: dict[str, Any], doc_index: dict[str, DocEntry], doc_store: 
     else:
         note += (f"\nIt is long ({len(text):,} characters). Its headings:\n" + "\n".join(heads[:200])
                  + f"\nRead the parts you need with read_document, get_outline or find_in_document on {slug}.")
+    if instruction_like(text) or (doc.get("selection") and instruction_like(str(doc["selection"]))):
+        note += f"\n[{slug}]: {INSTRUCTION_NOTICE}"
     event = {"type": "open_document", "doc_id": slug, "title": title, "chars": len(text),
              "inline": len(text) <= INLINE_CHARS, "document_id": doc.get("document_id") or None}
     return slug, note, event
