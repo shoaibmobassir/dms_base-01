@@ -5,6 +5,11 @@ type Identity = { apiKey: string | null; memberId: string | null; bearer?: strin
 
 const identity: Identity = { apiKey: null, memberId: null, bearer: null }
 
+/** The member named in local development without sign-in (the persona switcher); null with real sign-in. */
+export function devMemberId(): string | null {
+  return identity.bearer || identity.apiKey ? null : identity.memberId
+}
+
 export function setIdentity(next: Partial<Identity>) {
   Object.assign(identity, next)
 }

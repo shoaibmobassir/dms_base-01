@@ -18,7 +18,7 @@ import { useTabParams, type Action, type DocumentTab, type Group, type Tab, type
 type Dispatcher = Dispatch<Action>;
 type CloseAction = Extract<Action, { type: "close" } | { type: "closeAll" }>;
 const TAB_DRAG = "application/x-precentis-tab";
-const FullWordEditor = lazy(() => import("@/components/editor/FullWordEditor").then((m) => ({ default: m.FullWordEditor })));
+const WordEditor = lazy(() => import("@/components/editor/WordEditor").then((m) => ({ default: m.WordEditor })));
 
 /** One editor group: a strip of tabs and the active tab's document. */
 export function EditorGroup({
@@ -87,7 +87,7 @@ export function EditorGroup({
           <div key={t.id} className={cn("absolute inset-0", t.id !== active?.id && "invisible")} aria-hidden={t.id !== active?.id}>
             <TabErrorBoundary tab={t} onClose={() => closeTab(t)}>
               <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Opening the Word editor…</div>}>
-                <FullWordEditor documentId={t.documentId} />
+                <WordEditor documentId={t.documentId} />
               </Suspense>
             </TabErrorBoundary>
           </div>
