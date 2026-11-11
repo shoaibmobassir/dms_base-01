@@ -51,6 +51,7 @@ def surface(s: Settings) -> dict[str, bool]:
         "ai_review": s.feature_ai_review,
         "research": s.feature_research,
         "word_editor": s.feature_word_editor,
+        "genoffice_editor": s.feature_word_editor and s.feature_genoffice_editor,
         "projects": s.feature_projects and s.workbench_enabled,
         "knowledge": s.feature_knowledge,
         "mcp": s.feature_mcp,
@@ -177,6 +178,11 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
         ("activity", activity.router),
     ):
         mount(name, router)
+    if s.feature_word_editor and s.feature_genoffice_editor:
+        # The GenOffice Word editor's model calls (its agent edits the document in the browser).
+        from app.api.routers import editor_ai
+
+        mount("editor", editor_ai.router, listed=False)
 
     # Write layer (plan 17, P2), beside the read routers.
     for name, router in (

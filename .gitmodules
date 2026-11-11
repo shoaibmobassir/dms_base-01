@@ -1,0 +1,5 @@
+[submodule "legal-memory-retrieval/frontend/vendor/genoffice"]
+	path = legal-memory-retrieval/frontend/vendor/genoffice
+	url = https://github.com/Precentis/genoffice.git
+	shallow = true
+	branch = precentis

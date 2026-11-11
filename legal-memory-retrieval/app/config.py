@@ -115,6 +115,8 @@ class Settings(BaseSettings):
     feature_ai_review: bool = False    # AI document review and tabular review
     feature_research: bool = False     # case-law citation extraction and verification
     feature_word_editor: bool = False  # in-browser editing (drafts, save, AI review markup)
+    # The Word editor is GenOffice's Docs editor (frontend/vendor/genoffice) instead of Folio; needs feature_word_editor.
+    feature_genoffice_editor: bool = False
     feature_projects: bool = False     # ad-hoc projects, personal library, firm templates
     feature_knowledge: bool = False    # arguments knowledge base page
     feature_agent_protocol: bool = True  # /api/agent, /api/agents, /api/approvals: registered agents propose, people approve (plan 34)
