@@ -1,0 +1,1 @@
+import{f as e}from"./client-DQSc0Z4g.js";import{cn as t}from"./main-DMoRoOHI.js";var n=e();function r({feature:e,children:r,fallback:i=null}){return(0,n.jsx)(n.Fragment,{children:t()[e]?r:i})}export{r as t};
