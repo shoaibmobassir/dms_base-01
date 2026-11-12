@@ -13,7 +13,7 @@ import type {
 } from "../../vendor/genoffice/apps/docs/src/shared/ipc";
 import { AI_PROVIDERS } from "@genoffice/ai-provider/browser";
 import { DEFAULT_AI_PANEL_PREFS, type AiPanelPrefs } from "@genoffice/ui/ai-panel-prefs";
-import { aiChat, aiStream, cancelAiStream, onAiChunk } from "./ai";
+import { aiChat, aiStream, cancelAiStream, onAiChunk, endpoint } from "./ai";
 import { SCHEME, type EditorHost } from "./host";
 
 const noop = () => {};
@@ -55,7 +55,7 @@ export function precentisAiSettings(documentId: string, model: string): AiSettin
     providers[meta.id] = { apiKey: "", model: meta.defaultModel, baseUrl: meta.needsBaseUrl ? "" : undefined,
                            cliPath: meta.needsCliPath ? "" : undefined };
   }
-  providers.custom = { apiKey: "", model, baseUrl: `/api/editor/documents/${encodeURIComponent(documentId)}/ai/v1` };
+  providers.custom = { apiKey: "", model, baseUrl: endpoint(documentId) };
   return { provider: "custom", providers, gskToolsEnabled: false } as AiSettings;
 }
 

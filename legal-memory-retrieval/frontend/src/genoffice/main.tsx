@@ -6,14 +6,16 @@
 import { apiFetch } from "@/api/client";
 import type { HostOptions } from "../../vendor/genoffice/apps/docs/src/renderer/host-options";
 import { createPrecentisDesktop } from "./desktop";
+import { createPrecentisSkill } from "./firm-skill";
 import { EditorHost, tell } from "./host";
 
-// Precentis's name on the AI entry points (GenOffice's marks are not ours to show), and law-firm practice: changes
-// are tracked unless the document itself says otherwise.
+// Precentis's name on the AI entry points (GenOffice's marks are not ours to show), law-firm practice (changes are
+// tracked unless the document itself says otherwise), and the firm's tools for the editor's AI.
 const HOST: HostOptions = {
   brandName: "Precentis",
   brandMark: ({ size }) => <img src="/ui/favicon.svg" width={size} height={size} alt="" />,
   trackChangesByDefault: true,
+  skills: ({ getEditor }) => [createPrecentisSkill({ getEditor })],
 };
 
 function status(text: string): void {

@@ -13,7 +13,9 @@ const handlers = new Set<(chunk: AiStreamChunk) => void>();
 const running = new Map<string, AbortController>();
 const MAX_TOKENS = 8000;
 
-export const endpoint = (documentId: string) => `/api/editor/documents/${encodeURIComponent(documentId)}/ai/v1`;
+// absolute: GenOffice's client parses the address with new URL(), which refuses a path on its own
+export const endpoint = (documentId: string) =>
+  `${location.origin}/api/editor/documents/${encodeURIComponent(documentId)}/ai/v1`;
 
 export function onAiChunk(handler: (chunk: AiStreamChunk) => void): () => void {
   handlers.add(handler);
