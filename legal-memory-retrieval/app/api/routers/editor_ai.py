@@ -12,8 +12,10 @@ and passes the model's stream back untouched (tool calls included). What the fir
 """
 from __future__ import annotations
 
+import html
 import json
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -43,9 +45,51 @@ def _text_of(message: dict[str, Any]) -> str:
     return ""
 
 
+_LIST_LINE = re.compile(r"^(\d+)\|[^|\n]*\|(.*)$", re.M)                  # the editor's block list: index|type|preview
+_BLOCK_START = re.compile(r"(?=<(?:p|h[1-6]|li|table|blockquote)\b)", re.I)  # read_blocks: one tag per block
+_TAGS = re.compile(r"</?[a-zA-Z][^>]*>")  # real tags only; an escaped <!-- comment --> is document text
+
+
+def _flagged_blocks(text: str, start: int | None) -> list[int]:
+    """Indexes of the editor blocks in ``text`` that read like instructions to an AI: lines of the block list, or the
+    blocks of a read_blocks result that began at ``start``."""
+    if _LIST_LINE.search(text):
+        return [int(m.group(1)) for m in _LIST_LINE.finditer(text) if instruction_like(m.group(2))]
+    if start is None:
+        return []
+    pieces = [p for p in _BLOCK_START.split(text) if p.strip()]
+    return [start + i for i, p in enumerate(pieces) if instruction_like(html.unescape(_TAGS.sub(" ", p)).strip())]
+
+
+def _block_starts(messages: list[Any]) -> dict[str, int]:
+    """tool_call_id -> the first block a read_blocks call asked for."""
+    out: dict[str, int] = {}
+    for m in messages:
+        for call in (m.get("tool_calls") or []) if isinstance(m, dict) else []:
+            fn = call.get("function") or {}
+            if fn.get("name") != "read_blocks":
+                continue
+            try:
+                out[call.get("id")] = int(json.loads(fn.get("arguments") or "{}").get("startBlockIndex") or 0)
+            except (ValueError, TypeError, AttributeError):
+                continue
+    return out
+
+
+def _with_marker(message: dict[str, Any], blocks: list[int]) -> dict[str, Any]:
+    """``message`` with the notice beside the text it is about, naming the blocks when they are known."""
+    where = f" It is in block {', '.join(map(str, blocks[:10]))}." if blocks else ""
+    marker = f"\n\n[{INSTRUCTION_NOTICE}{where}]"
+    content = message.get("content")
+    if isinstance(content, list):
+        return {**message, "content": [*content, {"type": "text", "text": marker}]}
+    return {**message, "content": f"{content or ''}{marker}"}
+
+
 def prepare(body: dict[str, Any], model: str) -> tuple[dict[str, Any], bool]:
     """The request sent on: only known fields, the firm's model, capped output, and the notice when outside text
-    (the document, tool results) reads like instructions to an AI. Returns (request, flagged)."""
+    (the document, tool results) reads like instructions to an AI: once at the top, and beside each flagged message,
+    naming the blocks. The planted words are never repeated. Returns (request, flagged)."""
     messages = body.get("messages")
     if not isinstance(messages, list) or not messages or len(messages) > MAX_MESSAGES:
         raise HTTPException(status_code=400, detail="The request has no messages, or too many.")
@@ -55,10 +99,20 @@ def prepare(body: dict[str, Any], model: str) -> tuple[dict[str, Any], bool]:
     out["model"] = model
     asked = body.get("max_completion_tokens") or body.get("max_tokens") or MAX_OUTPUT_TOKENS
     out["max_tokens"] = max(1, min(int(asked), MAX_OUTPUT_TOKENS))
-    flagged = any(isinstance(m, dict) and m.get("role") in ("user", "tool") and instruction_like(_text_of(m)) for m in messages)
+    starts = _block_starts(messages)
+    marked, flagged = [], False
+    for m in messages:
+        if isinstance(m, dict) and m.get("role") in ("user", "tool"):
+            # block by block: the block list's "index|type|" prefix and read_blocks' one-line HTML hide line starts
+            text = _text_of(m)
+            blocks = _flagged_blocks(text, starts.get(m.get("tool_call_id")))
+            if blocks or instruction_like(text):
+                flagged = True
+                m = _with_marker(m, blocks)
+        marked.append(m)
     if flagged:
-        first_user = next((i for i, m in enumerate(messages) if isinstance(m, dict) and m.get("role") != "system"), len(messages))
-        out["messages"] = [*messages[:first_user], {"role": "system", "content": INSTRUCTION_NOTICE}, *messages[first_user:]]
+        first_user = next((i for i, m in enumerate(marked) if isinstance(m, dict) and m.get("role") != "system"), len(marked))
+        out["messages"] = [*marked[:first_user], {"role": "system", "content": INSTRUCTION_NOTICE}, *marked[first_user:]]
     return out, flagged
 
 

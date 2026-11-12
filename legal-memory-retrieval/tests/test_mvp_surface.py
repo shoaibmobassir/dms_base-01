@@ -30,6 +30,7 @@ def test_settings_default_to_the_mvp_surface(monkeypatch):
     assert surface(s) == {
         "ask": True, "assistant": False, "ai_review": False, "research": False, "word_editor": False,
         "projects": False, "knowledge": False, "mcp": False, "context_api": True, "agent_protocol": True, "agent_oauth": False, "agent_oauth_desktop": False, "workbench": True,
+        "genoffice_editor": False,
     }
 
 
@@ -85,7 +86,7 @@ def test_ask_can_be_switched_off():
 
 def test_system_info_publishes_the_surface(client):
     body = client.get("/api/system/info").json()
-    assert set(body["surface"]) == {*FLAGS, "workbench", "agent_oauth", "agent_oauth_desktop"}
+    assert set(body["surface"]) == {*FLAGS, "workbench", "agent_oauth", "agent_oauth_desktop", "genoffice_editor"}
     assert body["surface"]["ask"] is True
 
 

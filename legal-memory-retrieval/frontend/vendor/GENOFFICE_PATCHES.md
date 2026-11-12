@@ -11,6 +11,7 @@ upstream when Precentis does not use it, so it could be offered upstream.
 | Commit | Patch | Why |
 |---|---|---|
 | `c16f883` | `renderer/host-options.tsx`: `window.genofficeHost` sets the product name and mark on the AI entry points, and the Track Changes default; used in `Ribbon.tsx`, `AiPanel.tsx`, `file-actions.ts` | The Genspark/GenOffice names and marks are trademarks the licence does not grant; law firms track changes by default |
+| `5597880` | `host-options.tsx` `withProductName`, used in `ai/docs-skill.ts` and `ai/doc-writer.ts`: the AI's system prompts carry the host's product name | Without it the model calls itself GenOffice Docs inside Precentis |
 
 **Updating:** `scripts/genoffice_sync.sh` merges upstream `main` into the fork's `precentis` branch, runs GenOffice's
 own `docx-engine` tests and our type checks, and leaves the result for review. Then run the editor gates in
