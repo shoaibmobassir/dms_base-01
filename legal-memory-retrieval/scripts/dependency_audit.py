@@ -119,6 +119,18 @@ def _applies(req: str, extra: str | None = None) -> tuple[bool, bool]:
     return here, here or linux
 
 
+def _on_linux_image(marker: str) -> bool:
+    from packaging.markers import InvalidMarker, Marker
+
+    try:
+        return Marker(marker).evaluate({"sys_platform": "linux", "platform_system": "Linux",
+                                        "platform_machine": "x86_64", "python_version": "3.12",
+                                        "python_full_version": "3.12.0", "implementation_name": "cpython",
+                                        "platform_python_implementation": "CPython", "os_name": "posix"})
+    except InvalidMarker:
+        return True  # unreadable: count it as shipped, so it is audited
+
+
 def production_lock() -> dict[str, str]:
     """``requirements.lock`` (what the production image installs, with hashes): name → version, for Linux."""
     path = ROOT / "requirements.lock"
@@ -130,8 +142,8 @@ def production_lock() -> dict[str, str]:
         if not m:
             continue
         marker = (m.group(3) or "").strip()
-        if marker and "darwin" in marker and "!=" not in marker:
-            continue  # the Mac build of a package; the image is Linux
+        if marker and not _on_linux_image(marker):
+            continue  # only for another platform (a Mac build, colorama on Windows); the image is Linux
         out[m.group(1).lower().replace("_", "-")] = m.group(2)
     return out
 
@@ -229,9 +241,32 @@ def frontend_packages() -> list[dict]:
     return sorted(out, key=lambda p: p["name"])
 
 
+# Source built into the frontend from a git submodule rather than npm (name, folder under frontend/vendor, licence).
+VENDORED = (("genoffice", "genoffice", "Apache-2.0"),)
+
+
+def vendored_packages() -> list[dict]:
+    """Submodules compiled into the frontend: the commit is the version. GenOffice's ee/ folder (another licence) is
+    never imported (see frontend/vendor/GENOFFICE_PATCHES.md)."""
+    import subprocess
+
+    out = []
+    for name, folder, licence in VENDORED:
+        path = ROOT / "frontend" / "vendor" / folder
+        try:
+            commit = subprocess.run(["git", "-C", str(path), "rev-parse", "--short", "HEAD"], capture_output=True,
+                                    text=True, check=True).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            commit = None
+        out.append({"name": name, "version": commit, "licence": licence, "dev": False, "optional": False,
+                    "missing": not path.is_dir()})
+    return out
+
+
 def audit() -> dict:
     decisions = json.loads((LEGAL / "license_decisions.json").read_text()) if (LEGAL / "license_decisions.json").exists() else {}
-    rows = [{"ecosystem": "pypi", **p} for p in python_packages()] + [{"ecosystem": "npm", **p} for p in frontend_packages()]
+    rows = [{"ecosystem": "pypi", **p} for p in python_packages()] + [{"ecosystem": "npm", **p} for p in frontend_packages()] \
+        + [{"ecosystem": "vendored", **p} for p in vendored_packages()]
     for r in rows:
         r["class"], r["chosen"] = classify(r["licence"])
         r["shipped"] = not r.get("dev") and not r.get("platform_only") and not r.get("missing")
@@ -355,6 +390,8 @@ def notices(res: dict) -> str:
     for r in shipped:
         if r["ecosystem"] == "npm":
             folder = ROOT / "frontend" / "node_modules" / r["name"]
+        elif r["ecosystem"] == "vendored":
+            folder = ROOT / "frontend" / "vendor" / r["name"]
         else:
             try:
                 dist = metadata.distribution(r["name"])

@@ -32,6 +32,14 @@ const TOOLS = [
     inputSchema: { type: "object", properties: {}, required: [] },
   },
   {
+    name: "check_before_sending",
+    description:
+      "Before the document goes to the other side: check the saved file for tracked changes, comments, hidden text, " +
+      "people or company names in its properties, and unfilled placeholders such as [●] or [TBC]. Unsaved edits are " +
+      "not included. Reports what a clean copy (Prepare to send on the document page) removes and what the lawyer must fill.",
+    inputSchema: { type: "object", properties: {}, required: [] },
+  },
+  {
     name: "search_firm",
     description:
       "Search the firm's documents (precedents, earlier drafts, correspondence, matter files) that the signed-in lawyer " +
@@ -42,6 +50,18 @@ const TOOLS = [
         query: { type: "string", description: "What to find, in plain words" },
         matter: { type: "string", description: "Only this matter: its number, when known" },
       },
+      required: ["query"],
+    },
+  },
+  {
+    name: "find_clause",
+    description:
+      "Find clauses in the firm's clause library (documents filed with the type Clause): the firm's approved wording " +
+      "for a provision, such as limitation of liability, confidentiality or governing law. Returns each clause's id, " +
+      "title, approval status and the matching wording. Read one in full with read_firm_document before inserting it.",
+    inputSchema: {
+      type: "object",
+      properties: { query: { type: "string", description: "The provision, in plain words" } },
       required: ["query"],
     },
   },
@@ -83,6 +103,16 @@ async function run(call: AgentToolCall, getEditor: () => Editor): Promise<ToolEx
       const report = checkDefinedTerms(blocksOf(getEditor()));
       return { output: describeTermReport(report), summary: `Checked defined terms: ${report.findings.length} findings` };
     }
+    if (call.name === "check_before_sending") {
+      const doc = new URLSearchParams(location.search).get("doc") ?? "";
+      const report = await apiFetch<{ ready: boolean; findings: { code: string; text: string }[]; clean_copy_fixes: string[] }>(
+        `/api/documents/${encodeURIComponent(doc)}/send-check`);
+      const fixes = new Set(report.clean_copy_fixes);
+      const lines = report.ready ? ["The saved file is ready to send: nothing found."]
+        : report.findings.map((f) => `- ${f.text} ${fixes.has(f.code) ? "(a clean copy removes this)" : "(the lawyer must fix this)"}`);
+      return { output: ["Checked the last saved version (unsaved edits are not included).", ...lines].join("\n"),
+               summary: report.ready ? "Ready to send" : `Before sending: ${report.findings.length} findings` };
+    }
     if (call.name === "search_firm") {
       const query = String(input.query ?? "").trim();
       if (!query) return { output: "Give a query.", isError: true, summary: "Firm search" };
@@ -91,6 +121,16 @@ async function run(call: AgentToolCall, getEditor: () => Editor): Promise<ToolEx
         body: JSON.stringify({ query, limit: 6, per_doc: 2, ...(input.matter ? { matter: String(input.matter) } : {}) }),
       });
       return { output: describeItems(found.items ?? []), summary: `Searched the firm: ${query}` };
+    }
+    if (call.name === "find_clause") {
+      const query = String(input.query ?? "").trim();
+      if (!query) return { output: "Give the provision to find.", isError: true, summary: "Clause library" };
+      const found = await apiFetch<{ items: Item[] }>("/api/context/search", {
+        method: "POST", body: JSON.stringify({ query: `type:clause ${query}`, limit: 5, per_doc: 2 }),
+      });
+      const items = found.items ?? [];
+      return { output: items.length ? describeItems(items) : "The clause library has no clause for that.",
+               summary: `Clause library: ${query}` };
     }
     if (call.name === "read_firm_document") {
       const item = String(input.item ?? "").trim();

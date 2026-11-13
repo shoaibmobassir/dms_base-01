@@ -7,6 +7,7 @@ import { apiFetch } from "@/api/client";
 import type { HostOptions } from "../../vendor/genoffice/apps/docs/src/renderer/host-options";
 import { createPrecentisDesktop } from "./desktop";
 import { createPrecentisSkill } from "./firm-skill";
+import { listenForSuggestions } from "./suggest";
 import { EditorHost, tell } from "./host";
 
 // Precentis's name on the AI entry points (GenOffice's marks are not ours to show), law-firm practice (changes are
@@ -15,7 +16,10 @@ const HOST: HostOptions = {
   brandName: "Precentis",
   brandMark: ({ size }) => <img src="/ui/favicon.svg" width={size} height={size} alt="" />,
   trackChangesByDefault: true,
-  skills: ({ getEditor }) => [createPrecentisSkill({ getEditor })],
+  skills: (context) => {
+    listenForSuggestions(context); // the Assistant's edit cards in the page around this editor
+    return [createPrecentisSkill({ getEditor: context.getEditor })];
+  },
 };
 
 function status(text: string): void {

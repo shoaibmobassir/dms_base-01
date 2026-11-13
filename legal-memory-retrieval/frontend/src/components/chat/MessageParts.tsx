@@ -439,9 +439,9 @@ export function EditProposalsCard({
 
   const isPdf = readOnly;
   const wordEditorOpen = useWordEditorOpen(group.document_id);
-  const suggestInEditor = () => {
+  const suggestInEditor = async () => {
     const pending = edits.filter((e) => e.status === "pending" && !e.applied_version_id);
-    const out = suggestInWordEditor(group.document_id, pending.map((e) => ({ id: e.id, original: e.original, proposed: e.proposed })));
+    const out = await suggestInWordEditor(group.document_id, pending.map((e) => ({ id: e.id, original: e.original, proposed: e.proposed })));
     if (out.error) return void toast.error(out.error);
     toast.success(
       `${out.suggested} suggestion${out.suggested === 1 ? "" : "s"} added to the Word editor — accept or reject each there, then save a version.` +

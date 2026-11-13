@@ -15,6 +15,7 @@ import { AI_PROVIDERS } from "@genoffice/ai-provider/browser";
 import { DEFAULT_AI_PANEL_PREFS, type AiPanelPrefs } from "@genoffice/ui/ai-panel-prefs";
 import { aiChat, aiStream, cancelAiStream, onAiChunk, endpoint } from "./ai";
 import { SCHEME, type EditorHost } from "./host";
+import { pickVersion } from "./pick-version";
 
 const noop = () => {};
 const unsubscribe = () => noop;
@@ -61,6 +62,7 @@ export function precentisAiSettings(documentId: string, model: string): AiSettin
 
 export function createPrecentisDesktop(host: EditorHost, opts: { authorName: string; aiModel: string; lang?: "en" }): DesktopApi {
   let pending: OpenDocxResult | null | undefined;
+  let lastDraft = "";
   let panelPrefs: AiPanelPrefs = { ...DEFAULT_AI_PANEL_PREFS };
   const settings = precentisAiSettings(host.documentId, opts.aiModel);
 
@@ -116,7 +118,17 @@ export function createPrecentisDesktop(host: EditorHost, opts: { authorName: str
 
     // -- opening ----------------------------------------------------------------------------------------------------
     // One page edits the one DMS document it was opened for; other files are opened from Precentis.
-    openDocx: async () => null,
+    // "Open" and Review → Compare ask for another document: an earlier DMS version of this one, or a local file
+    openDocx: async () => {
+      const s = host.state;
+      if (!s) return null;
+      const title = s.model.title ?? s.documentId;
+      const chosen = await pickVersion(host.documentId, s.model.base_version_id, title);
+      if (chosen !== "file") return chosen;
+      const file = await pickFile(".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      if (!file) return null;
+      return { path: `local:${file.name}`, name: file.name, dataUrl: URL.createObjectURL(file), hash: await sha256(await file.arrayBuffer()) };
+    },
     openDocxPath: async (path) => (path === host.path ? opened() : null),
     confirmDocumentReplace: async () => false,
     openDocxDecrypt: async () => ({ ok: false, reason: "unsupported" }),
@@ -143,7 +155,14 @@ export function createPrecentisDesktop(host: EditorHost, opts: { authorName: str
     // -- saving: drafts while working, a version on Save ----------------------------------------------------------
     saveDocx: async (path, data, auto) => {
       if (!path.startsWith(SCHEME)) return { ok: false, error: "Only the open document is saved here." };
-      return auto ? host.draft(data) : host.save(data);
+      if (!auto) return host.save(data);
+      // AutoSave keeps a draft, not a version. Reported as "deferred to a manual save", so the editor stays dirty
+      // and Save stays on; a plain ok would mark the document saved and the lawyer could never make the version.
+      // an unchanged document (AutoSave also runs on every blur) is not uploaded again
+      const hash = await sha256(data);
+      const drafted = hash === lastDraft ? { ok: true } : await host.draft(data);
+      if (drafted.ok) lastDraft = hash;
+      return drafted.ok ? { ok: false, reason: "external-modified" as const } : drafted;
     },
     writeRecoveryCopy: async (_path, data) => ({ ok: (await host.draft(data)).ok }),
     saveDocxAs: async (defaultName, data) => {

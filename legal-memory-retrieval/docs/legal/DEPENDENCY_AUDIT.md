@@ -1,4 +1,4 @@
-# Dependency audit — 2026-11-08
+# Dependency audit — 2026-11-13
 
 Decisions a scan cannot make (infrastructure images, system programs, datasets, owner approvals) are in
 `DEPENDENCY_DECISIONS.md`. Third-party notices for shipping: `--notices` writes `THIRD_PARTY_NOTICES.txt`.
@@ -8,7 +8,7 @@ inventory, not legal advice: licences come from package metadata, which can be w
 
 | | Python | Frontend (shipped) | Frontend (development only) | Frontend (other platforms, not installed) |
 |---|---|---|---|---|
-| permissive | 98 | 269 | 34 | 10 |
+| permissive | 96 | 240 | 37 | 10 |
 | weak-copyleft | 5 | 0 | 12 | 0 |
 | strong-copyleft | 0 | 0 | 0 | 0 |
 | unknown | 0 | 0 | 0 | 0 |
@@ -37,7 +37,6 @@ Used unmodified as libraries; keep their notices and offer their source if modif
 | pypi:packaging | Apache-2.0 OR BSD-2-Clause | Apache-2.0 |
 | pypi:structlog | MIT OR Apache-2.0 | MIT |
 | pypi:uvloop | Apache-2.0 OR MIT | Apache-2.0 |
-| npm:dompurify | (MPL-2.0 OR Apache-2.0) | Apache-2.0 |
 | npm:jszip | (MIT OR GPL-3.0-or-later) | MIT |
 
 ## In the production image only (Linux)

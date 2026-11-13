@@ -1,0 +1,1 @@
+import{m as e,v as t}from"./client-BSEdXeyd.js";var n=t(e(),1),r=new Set,i=new Set,a=new Set;function o(){a=new Set(r);for(let e of i)e()}function s(e,t){t!==r.has(e)&&(t?r.add(e):r.delete(e),o())}function c(e){return r.has(e)}function l(){return(0,n.useSyncExternalStore)(e=>(i.add(e),()=>i.delete(e)),()=>a)}export{s as n,l as r,c as t};

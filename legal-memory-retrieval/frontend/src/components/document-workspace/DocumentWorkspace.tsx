@@ -34,6 +34,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { downloadDocument } from "@/api/resources";
+import { PrepareToSend } from "./PrepareToSend";
 import { useApp } from "@/context/AppContext";
 import { FindInDocument } from "@/components/document-workspace/FindInDocument";
 import { CommentsPanel, SelectionComment, useDocComments } from "@/components/comments/DocComments";
@@ -958,6 +959,9 @@ function Toolbar({
           >
             <Icon name="download" style={{ fontSize: 16 }} /> Download
           </Button>
+        )}
+        {doc.has_original && doc.can_download !== false && (
+          <PrepareToSend documentId={doc.document_id} title={doc.title} versionId={openVersionId} />
         )}
         {/* A record is kept exactly as it is: nothing to check out, no new version to add. */}
         {!doc.record?.is_record && (

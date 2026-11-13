@@ -1,5 +1,5 @@
 /**
- * The DMS side of the Word editor (GenOffice's Docs editor, plan: replace Folio). One page edits one document:
+ * The DMS side of the Word editor (GenOffice's Docs editor). One page edits one document:
  * it holds the edit lock, keeps a draft while the lawyer works, and saves each "Save" as the document's next version.
  * The editor itself only knows a path; for us that path is `precentis://<document id>`.
  */

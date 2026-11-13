@@ -1017,6 +1017,51 @@ def document_download(
     )
 
 
+def _word_file_to_send(document_id: str, version_id: str | None, member_id: str | None) -> tuple[bytes, str, str | None]:
+    data, _mime, filename, kind, vid = _original_file(document_id, version_id, member_id)
+    if kind == "generated" or not filename.lower().endswith(".docx"):
+        raise HTTPException(status_code=422, detail="The send check is for Word documents.")
+    _require_download(member_id, document_id)
+    return data, filename, vid
+
+
+@router.get("/{document_id}/send-check")
+def document_send_check(
+    document_id: str,
+    version_id: str | None = Query(default=None, description="defaults to the current version"),
+    member_id: str | None = Depends(resolve_member),
+) -> dict:
+    """What in the Word file the other side should not see before it leaves the firm (tracked changes, comments,
+    hidden text, people in the properties, unfilled placeholders), and which of those a clean copy removes."""
+    from app.documents import send_check
+
+    data, filename, vid = _word_file_to_send(document_id, version_id, member_id)
+    return {"service": "documents", "document_id": document_id.upper(), "version_id": vid, "filename": filename,
+            **send_check.check(data)}
+
+
+@router.get("/{document_id}/send-copy")
+def document_send_copy(
+    document_id: str,
+    version_id: str | None = Query(default=None, description="defaults to the current version"),
+    member_id: str | None = Depends(resolve_member),
+):
+    """A copy to send: every change accepted; comments, hidden text, the people and company in the properties and
+    Precentis's identity stamp removed. Placeholders stay for the lawyer to fill. The DMS version is not changed."""
+    from fastapi.responses import Response
+
+    from app.documents import send_check
+
+    data, filename, vid = _word_file_to_send(document_id, version_id, member_id)
+    clean = send_check.clean_copy(data)
+    audit.record("document.send_copy", member_id=member_id, object_type="document", object_id=document_id.upper(),
+                 matter_id=audit.matter_of_document(document_id), detail={"version_id": vid,
+                                                                          "removed": send_check.check(data)["clean_copy_fixes"]})
+    name = filename[:-5] + " (clean).docx"
+    return Response(content=clean, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
+
+
 @router.get("/{document_id}/render")
 def document_render(
     document_id: str,

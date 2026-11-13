@@ -21,7 +21,8 @@ Carried over from the hand-kept audit last tracked in `ef46765` (2026-10-08), an
 | Item | Licence | Decision |
 |---|---|---|
 | psycopg, psycopg-binary, psycopg-pool | LGPL-3.0 | ✅ owner, 2026-08-27: used unmodified as a library (dynamic link) |
-| `@stll/folio-*` Word editor packages | Apache-2.0, with a NOTICE file (fork of Eigenpal docx-editor) | ✅ 2026-10-07; **the NOTICE must ship with the frontend's third-party notices** |
+| `@stll/folio-*` Word editor packages | Apache-2.0, with a NOTICE file (fork of Eigenpal docx-editor) | Removed 2026-11-13: the Word editor is GenOffice's (below) |
+| GenOffice Docs editor and packages (git submodule `frontend/vendor/genoffice`, fork `Precentis/genoffice`) | Apache-2.0 with NOTICE; `ee/` (another licence) is never imported; the Genspark/GenOffice names and marks are not ours to show (fork patches put the Precentis name on the AI entry points and prompts) | ✅ 2026-11-13; listed as `vendored:genoffice` in the SBOM and notices (`scripts/dependency_audit.py`) |
 | dompurify | MPL-2.0 OR Apache-2.0 | Apache-2.0 taken |
 | jszip | MIT OR GPL-3.0-or-later | MIT taken |
 | axe-core | MPL-2.0 | ✅ owner, 2026-10-08: external accessibility audit only (`evals/a11y_audit.cjs`, loaded from outside the repo); never imported, bundled or installed |

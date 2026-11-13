@@ -131,18 +131,6 @@
   },
   {
    "type": "library",
-   "name": "colorama",
-   "version": "0.4.6",
-   "purl": "pkg:pypi/colorama@0.4.6",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "BSD"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "cryptography",
    "version": "50.0.1",
    "purl": "pkg:pypi/cryptography@50.0.1",
@@ -1151,18 +1139,6 @@
   },
   {
    "type": "library",
-   "name": "tzdata",
-   "version": "2026.4",
-   "purl": "pkg:pypi/tzdata@2026.4",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "urllib3",
    "version": "2.8.0",
    "purl": "pkg:pypi/urllib3@2.8.0",
@@ -1259,42 +1235,6 @@
   },
   {
    "type": "library",
-   "name": "@babel/runtime",
-   "version": "7.29.10",
-   "purl": "pkg:npm/@babel/runtime@7.29.10",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@base-ui/react",
-   "version": "1.8.0",
-   "purl": "pkg:npm/@base-ui/react@1.8.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@base-ui/utils",
-   "version": "0.4.0",
-   "purl": "pkg:npm/@base-ui/utils@0.4.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "@floating-ui/core",
    "version": "1.8.0",
    "purl": "pkg:npm/@floating-ui/core@1.8.0",
@@ -1367,54 +1307,6 @@
   },
   {
    "type": "library",
-   "name": "@fontsource/arimo",
-   "version": "5.3.0",
-   "purl": "pkg:npm/@fontsource/arimo@5.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "OFL-1.1"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@fontsource/caladea",
-   "version": "5.3.0",
-   "purl": "pkg:npm/@fontsource/caladea@5.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "OFL-1.1"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@fontsource/carlito",
-   "version": "5.3.0",
-   "purl": "pkg:npm/@fontsource/carlito@5.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "OFL-1.1"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@fontsource/cousine",
-   "version": "5.3.0",
-   "purl": "pkg:npm/@fontsource/cousine@5.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "OFL-1.1"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "@fontsource/dm-serif-display",
    "version": "5.3.0",
    "purl": "pkg:npm/@fontsource/dm-serif-display@5.3.0",
@@ -1430,54 +1322,6 @@
    "name": "@fontsource/ibm-plex-mono",
    "version": "5.3.0",
    "purl": "pkg:npm/@fontsource/ibm-plex-mono@5.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "OFL-1.1"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@fontsource/lato",
-   "version": "5.3.0",
-   "purl": "pkg:npm/@fontsource/lato@5.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "OFL-1.1"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@fontsource/noto-sans-arabic",
-   "version": "5.3.0",
-   "purl": "pkg:npm/@fontsource/noto-sans-arabic@5.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "OFL-1.1"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@fontsource/source-sans-3",
-   "version": "5.3.0",
-   "purl": "pkg:npm/@fontsource/source-sans-3@5.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "OFL-1.1"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@fontsource/tinos",
-   "version": "5.3.0",
-   "purl": "pkg:npm/@fontsource/tinos@5.3.0",
    "scope": "required",
    "licenses": [
     {
@@ -1791,6 +1635,30 @@
    "version": "0.150.0",
    "purl": "pkg:npm/@oxc-project/types@0.150.0",
    "scope": "excluded",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@pdf-lib/standard-fonts",
+   "version": "1.0.0",
+   "purl": "pkg:npm/@pdf-lib/standard-fonts@1.0.0",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "@pdf-lib/upng",
+   "version": "1.0.1",
+   "purl": "pkg:npm/@pdf-lib/upng@1.0.1",
+   "scope": "required",
    "licenses": [
     {
      "expression": "MIT"
@@ -2423,78 +2291,6 @@
   },
   {
    "type": "library",
-   "name": "@stll/conditions",
-   "version": "0.4.0",
-   "purl": "pkg:npm/@stll/conditions@0.4.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@stll/docx-core",
-   "version": "0.31.0",
-   "purl": "pkg:npm/@stll/docx-core@0.31.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@stll/docx-utils",
-   "version": "0.1.5",
-   "purl": "pkg:npm/@stll/docx-utils@0.1.5",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@stll/folio-core",
-   "version": "0.55.0",
-   "purl": "pkg:npm/@stll/folio-core@0.55.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@stll/folio-react",
-   "version": "0.25.0",
-   "purl": "pkg:npm/@stll/folio-react@0.25.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@stll/template-conditions",
-   "version": "0.6.4",
-   "purl": "pkg:npm/@stll/template-conditions@0.6.4",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "@supabase/auth-js",
    "version": "2.118.0",
    "purl": "pkg:npm/@supabase/auth-js@2.118.0",
@@ -2939,6 +2735,18 @@
   },
   {
    "type": "library",
+   "name": "@types/node",
+   "version": "24.13.3",
+   "purl": "pkg:npm/@types/node@24.13.3",
+   "scope": "excluded",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ]
+  },
+  {
+   "type": "library",
    "name": "@types/react",
    "version": "19.3.0",
    "purl": "pkg:npm/@types/react@19.3.0",
@@ -2954,18 +2762,6 @@
    "name": "@types/react-dom",
    "version": "19.3.0",
    "purl": "pkg:npm/@types/react-dom@19.3.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "@types/trusted-types",
-   "version": "2.0.7",
-   "purl": "pkg:npm/@types/trusted-types@2.0.7",
    "scope": "required",
    "licenses": [
     {
@@ -3083,9 +2879,9 @@
   },
   {
    "type": "library",
-   "name": "better-result",
-   "version": "3.0.1",
-   "purl": "pkg:npm/better-result@3.0.1",
+   "name": "bidi-js",
+   "version": "1.0.3",
+   "purl": "pkg:npm/bidi-js@1.0.3",
    "scope": "required",
    "licenses": [
     {
@@ -3311,18 +3107,6 @@
   },
   {
    "type": "library",
-   "name": "dompurify",
-   "version": "3.4.16",
-   "purl": "pkg:npm/dompurify@3.4.16",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "(MPL-2.0 OR Apache-2.0)"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "electron-to-chromium",
    "version": "1.5.434",
    "purl": "pkg:npm/electron-to-chromium@1.5.434",
@@ -3396,8 +3180,8 @@
   {
    "type": "library",
    "name": "fast-xml-parser",
-   "version": "5.11.2",
-   "purl": "pkg:npm/fast-xml-parser@5.11.2",
+   "version": "5.10.1",
+   "purl": "pkg:npm/fast-xml-parser@5.10.1",
    "scope": "required",
    "licenses": [
     {
@@ -3534,18 +3318,6 @@
    "licenses": [
     {
      "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "hyphen",
-   "version": "1.14.1",
-   "purl": "pkg:npm/hyphen@1.14.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "ISC"
     }
    ]
   },
@@ -3695,18 +3467,6 @@
   },
   {
    "type": "library",
-   "name": "isomorphic.js",
-   "version": "0.2.5",
-   "purl": "pkg:npm/isomorphic.js@0.2.5",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "jiti",
    "version": "1.21.7",
    "purl": "pkg:npm/jiti@1.21.7",
@@ -3720,24 +3480,12 @@
   {
    "type": "library",
    "name": "jszip",
-   "version": "3.10.2",
-   "purl": "pkg:npm/jszip@3.10.2",
+   "version": "3.10.1",
+   "purl": "pkg:npm/jszip@3.10.1",
    "scope": "required",
    "licenses": [
     {
      "expression": "(MIT OR GPL-3.0-or-later)"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "lib0",
-   "version": "0.2.119",
-   "purl": "pkg:npm/lib0@0.2.119",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
     }
    ]
   },
@@ -3936,18 +3684,6 @@
   {
    "type": "library",
    "name": "lucide-react",
-   "version": "1.24.0",
-   "purl": "pkg:npm/lucide-react@1.24.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "ISC"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "lucide-react",
    "version": "0.516.0",
    "purl": "pkg:npm/lucide-react@0.516.0",
    "scope": "required",
@@ -3960,8 +3696,8 @@
   {
    "type": "library",
    "name": "marked",
-   "version": "18.1.0",
-   "purl": "pkg:npm/marked@18.1.0",
+   "version": "17.0.6",
+   "purl": "pkg:npm/marked@17.0.6",
    "scope": "required",
    "licenses": [
     {
@@ -4067,6 +3803,18 @@
   },
   {
    "type": "library",
+   "name": "opentype.js",
+   "version": "2.0.0",
+   "purl": "pkg:npm/opentype.js@2.0.0",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ]
+  },
+  {
+   "type": "library",
    "name": "orderedmap",
    "version": "2.1.1",
    "purl": "pkg:npm/orderedmap@2.1.1",
@@ -4106,6 +3854,18 @@
    "name": "path-parse",
    "version": "1.0.7",
    "purl": "pkg:npm/path-parse@1.0.7",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "MIT"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pdf-lib",
+   "version": "1.17.1",
+   "purl": "pkg:npm/pdf-lib@1.17.1",
    "scope": "required",
    "licenses": [
     {
@@ -4487,18 +4247,6 @@
   },
   {
    "type": "library",
-   "name": "react-compiler-runtime",
-   "version": "1.0.0",
-   "purl": "pkg:npm/react-compiler-runtime@1.0.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "react-dom",
    "version": "19.3.0",
    "purl": "pkg:npm/react-dom@19.3.0",
@@ -4607,9 +4355,9 @@
   },
   {
    "type": "library",
-   "name": "reselect",
-   "version": "5.3.0",
-   "purl": "pkg:npm/reselect@5.3.0",
+   "name": "require-from-string",
+   "version": "2.0.2",
+   "purl": "pkg:npm/require-from-string@2.0.2",
    "scope": "required",
    "licenses": [
     {
@@ -4727,18 +4475,6 @@
   },
   {
    "type": "library",
-   "name": "slimdom",
-   "version": "4.3.5",
-   "purl": "pkg:npm/slimdom@4.3.5",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "sonner",
    "version": "2.0.8",
    "purl": "pkg:npm/sonner@2.0.8",
@@ -4847,42 +4583,6 @@
   },
   {
    "type": "library",
-   "name": "temporal-polyfill",
-   "version": "1.0.5",
-   "purl": "pkg:npm/temporal-polyfill@1.0.5",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "temporal-spec",
-   "version": "1.0.1",
-   "purl": "pkg:npm/temporal-spec@1.0.1",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "Apache-2.0"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "temporal-utils",
-   "version": "1.0.3",
-   "purl": "pkg:npm/temporal-utils@1.0.3",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "thenify",
    "version": "3.3.1",
    "purl": "pkg:npm/thenify@3.3.1",
@@ -4944,6 +4644,18 @@
   {
    "type": "library",
    "name": "tslib",
+   "version": "1.14.1",
+   "purl": "pkg:npm/tslib@1.14.1",
+   "scope": "required",
+   "licenses": [
+    {
+     "expression": "0BSD"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "tslib",
    "version": "2.8.1",
    "purl": "pkg:npm/tslib@2.8.1",
    "scope": "required",
@@ -4958,10 +4670,22 @@
    "name": "typescript",
    "version": "5.9.3",
    "purl": "pkg:npm/typescript@5.9.3",
-   "scope": "required",
+   "scope": "excluded",
    "licenses": [
     {
      "expression": "Apache-2.0"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "undici-types",
+   "version": "7.18.2",
+   "purl": "pkg:npm/undici-types@7.18.2",
+   "scope": "excluded",
+   "licenses": [
+    {
+     "expression": "MIT"
     }
    ]
   },
@@ -5051,30 +4775,6 @@
   },
   {
    "type": "library",
-   "name": "valibot",
-   "version": "1.4.2",
-   "purl": "pkg:npm/valibot@1.4.2",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "valibot",
-   "version": "1.5.0",
-   "purl": "pkg:npm/valibot@1.5.0",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
    "name": "vite",
    "version": "8.3.0",
    "purl": "pkg:npm/vite@8.3.0",
@@ -5111,37 +4811,13 @@
   },
   {
    "type": "library",
-   "name": "y-prosemirror",
-   "version": "1.3.7",
-   "purl": "pkg:npm/y-prosemirror@1.3.7",
+   "name": "genoffice",
+   "version": "98cfbf1",
+   "purl": "pkg:vendored/genoffice@98cfbf1",
    "scope": "required",
    "licenses": [
     {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "y-protocols",
-   "version": "1.0.7",
-   "purl": "pkg:npm/y-protocols@1.0.7",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "name": "yjs",
-   "version": "13.6.33",
-   "purl": "pkg:npm/yjs@13.6.33",
-   "scope": "required",
-   "licenses": [
-    {
-     "expression": "MIT"
+     "expression": "Apache-2.0"
     }
    ]
   }
