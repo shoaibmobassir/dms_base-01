@@ -5,9 +5,12 @@ Poppler's ``pdftoppm`` (GPL), which also was not installed in the production ima
 """
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 RENDER_DPI = 200
+# PDFium is not thread-safe (two threads rendering at once crash the process): one render at a time per process.
+_LOCK = threading.Lock()
 
 
 class PageImageError(Exception):
@@ -24,6 +27,11 @@ def available() -> bool:
 
 def render_png(pdf: bytes | str | Path, page_number: int, out: Path, dpi: int = RENDER_DPI) -> tuple[int, int]:
     """Render page ``page_number`` (1-based) of ``pdf`` (bytes or a path) to ``out``; returns (width, height)."""
+    with _LOCK:
+        return _render(pdf, page_number, out, dpi)
+
+
+def _render(pdf: bytes | str | Path, page_number: int, out: Path, dpi: int) -> tuple[int, int]:
     import pypdfium2 as pdfium
 
     try:

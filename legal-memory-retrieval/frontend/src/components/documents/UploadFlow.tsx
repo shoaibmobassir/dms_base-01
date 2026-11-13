@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { firmError, withdrawDocument } from "@/api/firm";
 import { ingestDocument } from "@/api/resources";
-import { ACCEPTED_HINT, ACCEPTED_TYPES, fileProblem, pathOf, uploadToMatter, type UploadOutcome } from "@/api/uploads";
+import { ACCEPTED_HINT, ACCEPTED_TYPES, fileProblem, pathOf, type UploadOutcome } from "@/api/uploads";
+import { stageOf, startUpload, useUploadJob } from "@/lib/uploadCenter";
 import { MatterPicker, type MatterOption } from "@/components/common/MatterPicker";
 import { Icon } from "@/components/common/primitives";
 import { Button } from "@/components/ui/button";
@@ -87,7 +88,6 @@ function FilesTab({ matter, folder, onClose, start, initialFiles }: {
   const input = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const emailInput = useRef<HTMLInputElement>(null);
-  const abort = useRef<AbortController | null>(null);
   const [files, setFiles] = useState<File[]>(initialFiles ?? []);
   const [undo, setUndo] = useState<{ busy: boolean; done?: number; problems: string[] } | null>(null);
   // The picker for the way in that was chosen opens at once (the menu click still counts as the person's gesture).
@@ -98,13 +98,18 @@ function FilesTab({ matter, folder, onClose, start, initialFiles }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [over, setOver] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState<[number, number] | null>(null);
-  const [sending, setSending] = useState<string | null>(null);
+  // The upload runs in the upload center: this dialog can be closed at any time and it carries on (the tray shows it).
+  const [jobId, setJobId] = useState<string | null>(null);
+  const job = useUploadJob(jobId);
+  const busy = job?.state === "active";
   const [outcomes, setOutcomes] = useState<UploadOutcome[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // What the files are; left empty, the folder's defaults apply and the documents start as drafts.
   const [said, setSaid] = useState<UploadProfile>({});
+  useEffect(() => {
+    if (job?.state === "done") setOutcomes(job.outcomes ?? []);
+    if (job?.state === "failed") setError(job.error ?? "Upload failed");
+  }, [job?.state, job?.outcomes, job?.error]);
 
   const add = (list: FileList | File[]) => {
     const next = [...files];
@@ -119,33 +124,18 @@ function FilesTab({ matter, folder, onClose, start, initialFiles }: {
   };
 
   const valid = files.filter((f) => !fileProblem(f, { large: true }));
-  const submit = async () => {
+  const submit = () => {
     if (!matter || valid.length === 0) return;
-    setBusy(true);
     setError(null);
-    setProgress([0, valid.length]);
-    abort.current = new AbortController();
-    try {
-      const result = await uploadToMatter(matter.matter_id, valid, {
-        signal: abort.current.signal,
-        folderPrefix: folder,
-        onProgress: (done, total) => { setSending(null); setProgress([done, total]); },
-        onSending: (path, sent, total) => setSending(`Sending ${path.split("/").pop()}: ${Math.floor((sent / total) * 100)}%`),
-        profile: said,
-      });
-      setOutcomes(result);
-      await queryClient.invalidateQueries();
-      const ok = result.filter((r) => r.status === "indexed").length;
-      toast(ok === result.length ? `${ok} ${ok === 1 ? "document" : "documents"} added to ${matter.matter_number || matter.matter_code}` : `${ok} of ${result.length} added to ${matter.matter_number || matter.matter_code}`);
-    } catch (err) {
-      if ((err as { name?: string }).name === "AbortError") setError("Upload cancelled. Files already received may still be processed.");
-      else setError(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setBusy(false);
-      setProgress(null);
-      abort.current = null;
-    }
+    setJobId(startUpload({
+      kind: "matter", containerId: matter.matter_id, files: valid, folderPrefix: folder, profile: said,
+      title: matter.title || matter.matter_number || matter.matter_code || "the matter", href: `/matters/${matter.matter_id}`,
+    }));
   };
+  const stage = job ? stageOf(job) : null;
+  const status = !job || !busy ? null
+    : stage === "sending" ? `Sending ${Math.round(job.sent * 100)}%…`
+    : `Reading and indexing ${job.done} of ${job.total}…`;
 
   if (outcomes) {
     return (
@@ -304,21 +294,21 @@ function FilesTab({ matter, folder, onClose, start, initialFiles }: {
       {!matter && files.length > 0 && <p className="text-xs text-muted-foreground">Choose the matter these documents belong to.</p>}
 
       <div className="flex items-center justify-end gap-2">
-        {progress && (
+        {status && (
           <span className="mr-auto text-xs text-muted-foreground" role="status">
-            {sending ?? `Indexing ${progress[0]} of ${progress[1]}…`}
+            {status}
           </span>
         )}
         {busy ? (
-          <Button variant="outline" onClick={() => abort.current?.abort()}>
-            Stop waiting
+          <Button variant="outline" onClick={onClose} data-testid="upload-keep-working" title="The upload carries on; the tray in the corner shows how it is going">
+            Keep working
           </Button>
         ) : (
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
         )}
-        <Button disabled={busy || !matter || valid.length === 0} onClick={() => void submit()} data-testid="upload-submit">
+        <Button disabled={busy || !matter || valid.length === 0} onClick={submit} data-testid="upload-submit">
           {busy ? "Uploading…" : `Add ${valid.length || ""} ${valid.length === 1 ? "document" : "documents"}`.replace("  ", " ")}
         </Button>
       </div>

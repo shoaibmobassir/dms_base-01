@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
 import { CommandPalette } from "@/components/shell/CommandPalette";
+import { UploadTray } from "@/components/shell/UploadTray";
 import { ConfirmProvider } from "@/components/common/Confirm";
 import { InspectorProvider } from "@/components/common/Inspector";
 import { ErrorState, Icon } from "@/components/common/primitives";
@@ -212,7 +213,8 @@ function Shell({ children }: { children: ReactNode }) {
       <BottomNav />
       <LiveUpdates />
       <CommandPalette open={cmdOpen} setOpen={setCmdOpen} />
-      <Toaster position="bottom-right" />
+      <UploadTray />
+      <Toaster position="bottom-right" offset={{ bottom: "calc(var(--upload-tray-h, 0px) + 24px)" }} mobileOffset={{ bottom: "calc(var(--upload-tray-h, 0px) + 80px)" }} />
       </ConfirmProvider>
     </InspectorProvider>
   );

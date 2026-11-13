@@ -33,9 +33,10 @@ CLAIM_SQL = """
 UPDATE upload_batches SET status = 'running', attempts = attempts + 1, updated_at = now()
 WHERE batch_id = (
     SELECT b.batch_id FROM upload_batches b
-    WHERE b.status = 'queued'
-       OR (b.status = 'running' AND b.updated_at < now() - make_interval(mins => %(stale)s)
-           AND b.attempts < %(max_attempts)s)
+    WHERE (b.status = 'queued'
+           OR (b.status = 'running' AND b.updated_at < now() - make_interval(mins => %(stale)s)
+               AND b.attempts < %(max_attempts)s))
+      AND b.priority >= %(min_priority)s
     ORDER BY b.priority DESC,
              (SELECT count(*) FROM upload_batches r WHERE r.firm_id = b.firm_id AND r.status = 'running'
                 AND r.updated_at >= now() - make_interval(mins => %(stale)s)),
@@ -68,8 +69,8 @@ def enqueue(batch_id: str) -> None:
         conn.commit()
 
 
-def _params() -> dict:
-    return {"stale": settings.ingest_stale_minutes, "max_attempts": settings.ingest_max_attempts}
+def _params(min_priority: int = 0) -> dict:
+    return {"stale": settings.ingest_stale_minutes, "max_attempts": settings.ingest_max_attempts, "min_priority": min_priority}
 
 
 def give_up_on_poison() -> list[str]:
@@ -136,14 +137,14 @@ def prerender(batch_id: str) -> int:
     return made
 
 
-def run_once() -> str | None:
+def run_once(min_priority: int = 0) -> str | None:
     """Claim and process one batch. Returns its id, or None if the queue is empty.
 
     The queue spans firms, so the claim uses the owner login; the batch itself is then processed as its own
     firm (row-level security applies to everything the pipeline reads and writes)."""
     give_up_on_poison()
     with connect("system") as conn:
-        row = conn.execute(CLAIM_SQL, _params()).fetchone()
+        row = conn.execute(CLAIM_SQL, _params(min_priority)).fetchone()
         conn.commit()
     if row is None:
         return None
@@ -163,10 +164,10 @@ def run_once() -> str | None:
     return batch_id
 
 
-def _loop(poll_seconds: float) -> None:
+def _loop(poll_seconds: float, min_priority: int = 0) -> None:
     while not _stop.is_set():
         try:
-            if run_once() is None:
+            if run_once(min_priority) is None:
                 _stop.wait(poll_seconds)
         except Exception:  # noqa: BLE001 — a database blip must not end the worker
             log.exception("claim failed; retrying")
@@ -192,8 +193,11 @@ def main() -> int:
         return 0
     log.info("ingest worker started: %s at a time, stale after %s min, %s attempts",
              args.concurrency, settings.ingest_stale_minutes, settings.ingest_max_attempts)
-    threads = [threading.Thread(target=_loop, args=(args.poll_seconds,), name=f"ingest-{i + 1}")
-               for i in range(max(1, args.concurrency))]
+    # With more than one thread, the first takes only the small uploads people are waiting on (priority 1), so a
+    # bulk import or a long scan never leaves someone's few files queued behind it.
+    n = max(1, args.concurrency)
+    threads = [threading.Thread(target=_loop, args=(args.poll_seconds, 1 if n > 1 and i == 0 else 0), name=f"ingest-{i + 1}")
+               for i in range(n)]
     for t in threads:
         t.start()
     for t in threads:

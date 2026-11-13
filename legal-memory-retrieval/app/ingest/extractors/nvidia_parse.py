@@ -17,7 +17,6 @@ import json
 import logging
 import re
 import tempfile
-import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -30,7 +29,6 @@ log = logging.getLogger(__name__)
 # stays well under the request limit.
 _DPI = 150
 _RETRIES = 3
-_RENDER_LOCK = threading.Lock()
 # Pages in flight at once, per document. The hosted catalogue limits requests per minute.
 _CONCURRENCY = 4
 
@@ -178,8 +176,7 @@ def parse_pdf_pages(path: str, fallback: list[str], *, parser: NvidiaPageParser 
     def read(number: int, workdir: Path) -> str | None:
         image = workdir / f"p{number}.png"
         try:
-            with _RENDER_LOCK:  # PDFium is not thread-safe: render one page at a time, read several at once
-                render_png(path, number, image, dpi=_DPI)
+            render_png(path, number, image, dpi=_DPI)  # one render at a time (page_image's lock), several reads at once
             return parser.parse_png(image.read_bytes())
         except (PageImageError, ParseError, OSError) as exc:
             log.warning("parsing model could not read page %s (%s); keeping its own text", number, exc)

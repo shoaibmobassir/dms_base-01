@@ -59,7 +59,7 @@ services:
 
   worker:
     <<: *app
-    command: ["python", "-m", "app.workers.ingest"]
+    command: ["python", "-m", "app.workers.ingest", "--concurrency", "${INGEST_CONCURRENCY:-3}"]
     # The image's check calls the api's HTTP port, which the worker does not serve; Docker restarts it if it exits.
     healthcheck: {disable: true}
     depends_on:

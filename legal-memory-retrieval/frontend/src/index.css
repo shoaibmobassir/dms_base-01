@@ -218,8 +218,25 @@
         from { opacity: 0; }
         to { opacity: 1; }
     }
+    /* Upload tray (components/shell/UploadTray): a sheen across an active bar, the current stage breathing. */
+    .upload-sheen {
+        background: linear-gradient(90deg, transparent 0%, color-mix(in oklab, var(--paper) 55%, transparent) 50%, transparent 100%);
+        background-size: 40% 100%;
+        background-repeat: no-repeat;
+        animation: upload-sheen 1.6s ease-in-out infinite;
+    }
+    .upload-pulse { animation: upload-pulse 1.4s ease-in-out infinite; }
+    .upload-ring-busy { filter: drop-shadow(0 0 2px color-mix(in oklab, var(--wine) 40%, transparent)); }
+    @keyframes upload-sheen {
+        from { background-position: -40% 0; }
+        to { background-position: 140% 0; }
+    }
+    @keyframes upload-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.45; }
+    }
     @media (prefers-reduced-motion: reduce) {
-        .animate-rise, .animate-fade, .animate-pulse, [class*="animate-in"], [class*="animate-out"] { animation: none !important; }
+        .animate-rise, .animate-fade, .animate-pulse, .upload-sheen, .upload-pulse, [class*="animate-in"], [class*="animate-out"] { animation: none !important; }
         * { transition-duration: 0.001ms !important; }
     }
 }
