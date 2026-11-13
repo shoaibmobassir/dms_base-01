@@ -338,6 +338,7 @@ def test_nvidia_parser_takes_turns_with_several_keys_and_moves_on_when_rate_limi
     from app.ingest.extractors import nvidia_parse
 
     monkeypatch.setattr(nvidia_parse.time, "sleep", lambda s: None)
+    monkeypatch.setattr(nvidia_parse, "_PACER", nvidia_parse._KeyPacer())
     seen = []
 
     def handler(request):
@@ -348,11 +349,23 @@ def test_nvidia_parser_takes_turns_with_several_keys_and_moves_on_when_rate_limi
         return httpx.Response(200, json={"choices": [{"message": {"tool_calls": [
             {"function": {"arguments": '[{"text": "page from %s"}]' % key}}]}}]})
 
-    parser = nvidia_parse.NvidiaPageParser(base_url="https://nv.test/v1", api_key="k1, k2,k3", model="m")
+    parser = nvidia_parse.NvidiaPageParser(base_url="https://nv.test/v1", api_key="k1, k2,k3", model="m", rpm_per_key=6000)
     parser._client = httpx.Client(transport=httpx.MockTransport(handler))
     texts = [parser.parse_png(b"x") for _ in range(3)]
-    assert texts == ["page from k1", "page from k3", "page from k3"]
-    assert seen == ["k1", "k2", "k3", "k3"]
+    # k2 is refused for its rate and rests; the retry and later pages go to the keys free soonest
+    assert texts == ["page from k1", "page from k3", "page from k1"]
+    assert seen == ["k1", "k2", "k3", "k1"]
+
+
+def test_the_key_pacer_holds_each_key_to_its_rate(monkeypatch):
+    from app.ingest.extractors import nvidia_parse
+
+    waits = []
+    monkeypatch.setattr(nvidia_parse.time, "sleep", waits.append)
+    pacer = nvidia_parse._KeyPacer()
+    keys = [pacer.take(["a", "b", "c"], rpm=40) for _ in range(6)]
+    assert keys == ["a", "b", "c", "a", "b", "c"]
+    assert waits and all(1.3 < w <= 1.5 for w in waits[-3:])  # the second round waits ~60/40 s per key
 
 
 def test_nemotron_35_parse_blocks_become_plain_page_text():

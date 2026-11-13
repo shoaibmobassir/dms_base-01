@@ -18,6 +18,7 @@ not sent, so one bad file never fails a batch. Safe to run again: files already 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -85,11 +86,16 @@ def main() -> int:
     ap.add_argument("--client", default="Office backup (imported)")
     ap.add_argument("--practice", default="Litigation")
     ap.add_argument("--batch", type=int, default=100)
+    ap.add_argument("--exclude-regex", default="", help="file names never to file (case-insensitive), e.g. personal papers")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     root = Path(a.root)
     done_file = root / "_imported.txt"
     done = set(done_file.read_text().splitlines()) if done_file.exists() else set()
+    # Taken out on purpose (scripts/exclude_documents.py): "<matter title>\t<path inside it>"; never filed again.
+    excluded_file = root / "_excluded.txt"
+    excluded = set(excluded_file.read_text().splitlines()) if excluded_file.exists() else set()
+    skip_name = re.compile(a.exclude_regex, re.I) if a.exclude_regex else None
     refused: list[str] = []
     filed = 0
     with use_firm(a.firm):
@@ -107,16 +113,16 @@ def main() -> int:
         for (top, case), files in groups.items():
             base = root / top / case if case else root / top
             todo = []
+            title = f"{top} — {case or 'general'}"
             for f in files:
                 rel = str(f.relative_to(root))
-                if rel in done:
+                if rel in done or f"{title}\t{f.relative_to(base)}" in excluded or (skip_name and skip_name.search(f.name)):
                     continue
                 why = acceptable(f)
                 if why:
                     refused.append(f"{rel}\t{why}")
                 else:
                     todo.append(f)
-            title = f"{top} — {case or 'general'}"
             print(f"{title}: {len(files)} files, {len(todo)} to file", flush=True)
             if a.dry_run or not todo:
                 continue

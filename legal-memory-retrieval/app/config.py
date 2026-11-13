@@ -227,6 +227,7 @@ class Settings(BaseSettings):
     # nvidia/nemotron-3.5-parse goes through the retrieval API below; older parse models through chat completions.
     nvidia_parse_model: str = "nvidia/nemotron-3.5-parse"
     nvidia_retrieval_base: str = "https://ai.api.nvidia.com/v1/retrieval"
+    nvidia_rpm_per_key: float = 38.0  # hosted keys allow 40 requests a minute each; a little under, to stay clear
     nvidia_parse_timeout: float = 120.0
     nvidia_parse_max_pages: int = 2000  # pages past this keep the PDF's own text
     redis_url: str = "redis://localhost:6380"
