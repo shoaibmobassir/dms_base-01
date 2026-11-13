@@ -353,3 +353,17 @@ def test_nvidia_parser_takes_turns_with_several_keys_and_moves_on_when_rate_limi
     texts = [parser.parse_png(b"x") for _ in range(3)]
     assert texts == ["page from k1", "page from k3", "page from k3"]
     assert seen == ["k1", "k2", "k3", "k3"]
+
+
+def test_nemotron_35_parse_blocks_become_plain_page_text():
+    from app.ingest.extractors.nvidia_parse import NvidiaPageParser, page_text_from_tagged
+
+    content = ("<x_0.33><y_0.08>ADVISORY OPINION No. 8.<x_0.61><y_0.09><class_Page-header>\n\n"
+               "<x_0.30><y_0.12>I. Case of the Polish Government.<x_0.68><y_0.13><class_Section-header>\n\n"
+               "<x_0.18><y_0.14>The Polish case\nis based on<x_0.80><y_0.25><class_Text>\n\n"
+               "<x_0.4><y_0.9>7<x_0.5><y_0.95><class_Page-footer>")
+    assert page_text_from_tagged(content) == "## I. Case of the Polish Government.\n\nThe Polish case\nis based on"
+    assert page_text_from_tagged("plain words") == "plain words"
+    parser = NvidiaPageParser(base_url="https://nv.test/v1", api_key="k", model="nvidia/nemotron-3.5-parse",
+                              retrieval_base="https://ai.test/v1/retrieval")
+    assert parser._url == "https://ai.test/v1/retrieval/nvidia/nemotron-3.5-parse/parse"

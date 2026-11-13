@@ -3,6 +3,8 @@
 Each page is rendered to an image and sent to the model, which returns the page as markdown: reading order across
 columns, tables as tables, and text on scanned pages. The model is reached through NVIDIA's OpenAI-style
 ``/chat/completions`` API (NVIDIA_API_BASE): the hosted catalogue, or a self-hosted NIM at its own address.
+Newer parse models (``nvidia/nemotron-3.5-parse``) are reached through NVIDIA's retrieval API instead
+(NVIDIA_RETRIEVAL_BASE ``/<model>/parse``): the page goes up as a file, and the answer is tagged text blocks.
 
 A page the model cannot read keeps the text the ordinary extractor found for it, so a parsing outage slows nothing
 down and loses no document; it only lowers the quality of that page.
@@ -13,6 +15,7 @@ import base64
 import itertools
 import json
 import logging
+import re
 import tempfile
 import threading
 import time
@@ -34,6 +37,32 @@ _CONCURRENCY = 4
 
 class ParseError(RuntimeError):
     pass
+
+
+# Models served by the retrieval API (multipart upload, tagged text back) rather than chat completions.
+RETRIEVAL_PARSE_MODELS = frozenset({"nvidia/nemotron-3.5-parse"})
+
+# A block in the retrieval API's answer: <x_..><y_..>text<x_..><y_..><class_Kind>
+_BLOCK = re.compile(r"<x_[\d.]+><y_[\d.]+>(.*?)<x_[\d.]+><y_[\d.]+><class_([A-Za-z-]+)>", re.S)
+# Repeated on every page, so they would only add noise to search.
+_SKIPPED_BLOCKS = frozenset({"Page-header", "Page-footer", "Picture"})
+
+
+def page_text_from_tagged(content: str) -> str:
+    """Plain page text from the retrieval API's tagged blocks: headers become markdown headings, running page
+    headers and footers are dropped. Text with no tags is returned as it is."""
+    blocks = _BLOCK.findall(content or "")
+    if not blocks:
+        return re.sub(r"<x_[\d.]+>|<y_[\d.]+>|<class_[A-Za-z-]+>", "", content or "").strip()
+    out = []
+    for text, kind in blocks:
+        text = text.strip()
+        if not text or kind in _SKIPPED_BLOCKS:
+            continue
+        if kind in ("Title", "Section-header") and not text.startswith("#"):
+            text = ("# " if kind == "Title" else "## ") + text
+        out.append(text)
+    return "\n\n".join(out)
 
 
 def _texts(value) -> list[str]:
@@ -68,14 +97,17 @@ def page_text_from_response(body: dict) -> str:
 
 
 class NvidiaPageParser:
-    def __init__(self, *, base_url: str, api_key: str, model: str, timeout: float = 120.0) -> None:
+    def __init__(self, *, base_url: str, api_key: str, model: str, timeout: float = 120.0,
+                 retrieval_base: str = "https://ai.api.nvidia.com/v1/retrieval") -> None:
         # Several keys may be given, comma-separated: requests take turns, and a rate-limited request moves on to
         # the next key (each hosted key has its own per-minute limit).
         self._keys = [k.strip() for k in (api_key or "").split(",") if k.strip()]
         if not self._keys:
             raise ParseError("NVIDIA_API_KEY is not set")
         self._turn = itertools.count()
-        self._url = base_url.rstrip("/") + "/chat/completions"
+        self._retrieval = model in RETRIEVAL_PARSE_MODELS
+        self._url = (f"{retrieval_base.rstrip('/')}/{model}/parse" if self._retrieval
+                     else base_url.rstrip("/") + "/chat/completions")
         self._model = model
         self._client = httpx.Client(timeout=timeout)
 
@@ -84,18 +116,26 @@ class NvidiaPageParser:
         from app.config import settings
 
         return cls(base_url=settings.nvidia_api_base, api_key=settings.nvidia_api_key,
-                   model=settings.nvidia_parse_model, timeout=settings.nvidia_parse_timeout)
+                   model=settings.nvidia_parse_model, timeout=settings.nvidia_parse_timeout,
+                   retrieval_base=settings.nvidia_retrieval_base)
 
     def parse_png(self, png: bytes) -> str:
         return self.parse_image(png, "image/png")
 
     def parse_image(self, data: bytes, mime: str) -> str:
-        image = f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
-        body = {
-            "model": self._model,
-            "tools": [{"type": "function", "function": {"name": "markdown_no_bbox"}}],
-            "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}}]}],
-        }
+        if self._retrieval:
+            ext = "jpg" if mime == "image/jpeg" else "png"
+            request = {"files": {
+                "document": (f"page.{ext}", data, mime),
+                "options": (None, json.dumps({"decoding": {"max_output_tokens": 8192}}), "application/json"),
+            }}
+        else:
+            image = f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
+            request = {"json": {
+                "model": self._model,
+                "tools": [{"type": "function", "function": {"name": "markdown_no_bbox"}}],
+                "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": image}}]}],
+            }}
         delay = 2.0
         err = ""
         first = next(self._turn)
@@ -103,11 +143,13 @@ class NvidiaPageParser:
             key = self._keys[(first + attempt) % len(self._keys)]
             headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
             try:
-                resp = self._client.post(self._url, json=body, headers=headers)
+                resp = self._client.post(self._url, headers=headers, **request)
             except httpx.HTTPError as exc:
                 err = type(exc).__name__
             else:
                 if resp.status_code == 200:
+                    if self._retrieval:
+                        return page_text_from_tagged(resp.json().get("content") or "")
                     return page_text_from_response(resp.json())
                 err = f"HTTP {resp.status_code}: {resp.text[:200]}"
                 if resp.status_code < 500 and resp.status_code != 429:

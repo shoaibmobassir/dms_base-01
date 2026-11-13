@@ -221,7 +221,9 @@ class Settings(BaseSettings):
     pdf_parser: str = "text"
     nvidia_api_base: str = "https://integrate.api.nvidia.com/v1"
     nvidia_api_key: str = ""  # one key, or several comma-separated (requests take turns)
-    nvidia_parse_model: str = "nvidia/nemotron-parse"
+    # nvidia/nemotron-3.5-parse goes through the retrieval API below; older parse models through chat completions.
+    nvidia_parse_model: str = "nvidia/nemotron-3.5-parse"
+    nvidia_retrieval_base: str = "https://ai.api.nvidia.com/v1/retrieval"
     nvidia_parse_timeout: float = 120.0
     nvidia_parse_max_pages: int = 500
     redis_url: str = "redis://localhost:6380"
