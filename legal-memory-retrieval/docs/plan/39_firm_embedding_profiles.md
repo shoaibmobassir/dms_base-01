@@ -79,3 +79,9 @@ Not changed: keyword search, the cross-encoder reranker (works on text, not vect
   Google allowed downloads again after ~40 min; `/opt/precentis/import/tools/vinvere_runner.sh` (log
   /opt/precentis/import/runner.log) fetches in rounds (stops a round after 25 refusals, waits 30 min, max 12 rounds,
   stops under 8 GB free) and imports after each round.
+- 2026-11-14: Personal papers excluded (owner): scripts/exclude_documents.py deleted 20 documents / 26 paths (IDs,
+  certificates, voter roll, bills, enrolment) incl. 4 phone scans found by text markers; pattern
+  var/personal_regex.txt also stops the downloader and the import. NVIDIA pacer (38 RPM/key). Worker concurrency 5
+  (INGEST_CONCURRENCY in .env.compose). Full suite 2370 passed, 2 env failures (production_guard; a context test that
+  passes alone); e2e upload specs (matter dialog, workbench) pass. Released 98ba37d6 (20/20) and fast-forwarded
+  mvp-v1 and release/2026-11-12-editor to it. Re-run exclude_documents --id-markers once the import finishes.
