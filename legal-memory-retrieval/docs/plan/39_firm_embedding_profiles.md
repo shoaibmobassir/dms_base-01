@@ -49,15 +49,27 @@ Not changed: keyword search, the cross-encoder reranker (works on text, not vect
 - [x] Switch script, per-firm `embed.py` and `build_matter_profiles.py`
 - [x] NVIDIA page parser + fallback
 - [x] Tests `tests/test_firm_embedding_profiles.py` (18)
-- [ ] Full suite vs baseline
-- [ ] Live check with real keys: OpenRouter bge-m3 dims, NVIDIA parse on a real PDF
-- [ ] Live HTTP check: two firms, two models, one local server
-- [ ] Supabase project (owner) → provision roles, migrate, verify pgvector/search_path
-- [ ] Server: client stack up, Caddy site, DNS (owner go-ahead), first admin, smoke test
-- [ ] Main stack: ship the migration + Caddy mount in the next normal release (additive)
+- [x] Full suite vs baseline (no regressions; 2 known environment failures)
+- [x] Live check with real keys: OpenRouter bge-m3 = 1024; nemotron-3.5-parse 53/53 pages in 15 s (3 keys)
+- [x] Live HTTP check: two firms, two models (local, then production)
+- [~] Supabase project: not needed — owner chose a firm inside app.precentis.com (2026-11-13)
+- [x] Vinvere Legal = FIRM-00003 on app.precentis.com (bge-m3-1024, pdf_parser nvidia); admin MEM-00085; smoke test passed
+- [x] Shipped e0881abc to production 2026-11-13 (e2e 20/20); main Caddy/compose unchanged
+- [ ] Rest of the client's Drive (Google refuses anonymous downloads after ~1,000 files): owner downloads in a browser
+- [ ] Calibrate BGE-M3 thresholds on Vinvere's real questions
 
 ## Log
 
 - 2026-11-13: Analysis done; owner decisions recorded above. Built the feature on the release line. Private test
   cluster: PG17 `var/pg-emb` :55511, template `emb_tpl_base` (a copy of `ctx_clean_tpl`). Baseline =
   release code on the same template. Waiting on keys (`seceret_pre/client-ai.env`) and the Supabase project.
+- 2026-11-13 (later): Owner chose Vinvere Legal as a firm inside app.precentis.com (not a separate stack), the parse
+  model nemotron-3.5-parse (NVIDIA retrieval API, multipart; tagged blocks → text) with three keys taking turns.
+  Added firms.pdf_parser (only a firm that chose NVIDIA sends pages there) and SIGN_IN_FALLBACK_FIRM=FIRM-00002 (a
+  second active firm would otherwise refuse personal-address sign-ins). Fixed: PDFium page rendering is not
+  thread-safe (crash, exit 133) → rendered one at a time. Search and Ask read matter documents only, so
+  `scripts/import_folder.py` files each case folder as an open matter under the client "Office backup (imported)".
+  Deployed e0881abc; Vinvere = FIRM-00003, BGE-M3 + NVIDIA; Aster Rowe unchanged (MiniLM, text). Drive: 689 of 6,659
+  wanted files fetched before Google refused further anonymous downloads; those 683 importable are queued
+  (matter MTR-2026-10041 "Miscellaneous — general"). Keys: server secrets embedding_api_key / nvidia_api_key
+  (uid 10001, 0400). Owner credentials for Vinvere: seceret_pre/vinvere-access.md.

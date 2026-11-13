@@ -1,5 +1,12 @@
 # Runbook — a client's own stack on the production server (plan 39)
 
+> **Simpler path, used for Vinvere Legal:** a firm inside the main app. Create the firm (`create_firm.py`), then
+> `firm_embedding_profile.py set --firm X --profile bge-m3-1024` and `firm_embedding_profile.py parser --firm X
+> --parser nvidia`. Keys are server secrets `embedding_api_key` and `nvidia_api_key` (comma-separated keys allowed),
+> owned by uid 10001, mode 0400. With several active firms set `SIGN_IN_FALLBACK_FIRM` to the original firm; the new
+> firm signs in at `/?firm=<slug>` or by its email domain. Import an archive with `scripts/import_folder.py`. The
+> separate stack below is for a client whose data must live in its own database.
+
 A client stack is a second Compose project on the production EC2 server. It has:
 
 - its own api, worker, jobs and cache;
