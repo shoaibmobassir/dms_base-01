@@ -367,3 +367,42 @@ def test_nemotron_35_parse_blocks_become_plain_page_text():
     parser = NvidiaPageParser(base_url="https://nv.test/v1", api_key="k", model="nvidia/nemotron-3.5-parse",
                               retrieval_base="https://ai.test/v1/retrieval")
     assert parser._url == "https://ai.test/v1/retrieval/nvidia/nemotron-3.5-parse/parse"
+
+
+def test_only_a_firm_that_chose_nvidia_has_its_pdfs_sent_there(bge_firm, monkeypatch):
+    from app.config import settings
+    from app.db.connection import connect
+    from app.embeddings import profiles
+
+    monkeypatch.setattr(settings, "pdf_parser", "text")
+    with connect("system") as conn:
+        conn.execute("UPDATE firms SET pdf_parser = 'nvidia' WHERE firm_id = %s", (bge_firm["firm"],))
+        conn.commit()
+    try:
+        profiles.forget_firm_profiles()
+        assert profiles.pdf_parser_for_firm(bge_firm["firm"]) == "nvidia"
+        assert profiles.pdf_parser_for_firm("FIRM-00001") == "text"
+        assert profiles.pdf_parser_for_firm(None) == "text"
+        with use_firm(bge_firm["firm"]):
+            assert profiles.current_pdf_parser() == "nvidia"
+    finally:
+        with connect("system") as conn:
+            conn.execute("UPDATE firms SET pdf_parser = NULL WHERE firm_id = %s", (bge_firm["firm"],))
+            conn.commit()
+        profiles.forget_firm_profiles()
+
+
+def test_a_second_active_firm_does_not_lock_out_the_original_firm(bge_firm, monkeypatch):
+    from app.auth import public_firm
+    from app.config import settings
+    from app.db.connection import connect
+
+    with connect("system") as conn:
+        conn.execute("UPDATE firms SET status = 'active' WHERE firm_id = %s", (bge_firm["firm"],))
+        conn.commit()
+    monkeypatch.setattr(settings, "sign_in_fallback_firm", "")
+    assert public_firm.firm_for_sign_in("someone@gmail.com") is None
+    monkeypatch.setattr(settings, "sign_in_fallback_firm", "FIRM-00001")
+    assert public_firm.firm_for_sign_in("someone@gmail.com") == "FIRM-00001"
+    slug = public_firm._lookup("SELECT slug AS firm_id FROM firms WHERE firm_id = %s", (bge_firm["firm"],))
+    assert public_firm.firm_for_sign_in("someone@gmail.com", slug) == bge_firm["firm"]

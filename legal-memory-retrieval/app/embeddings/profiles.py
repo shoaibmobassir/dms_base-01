@@ -73,13 +73,12 @@ def default_profile() -> EmbeddingProfile:
 
 # A firm's profile changes only when an operator re-indexes it, so a short cache saves a lookup per question.
 _TTL = 30.0
-_cache: dict[str, tuple[float, EmbeddingProfile]] = {}
+_cache: dict[str, tuple[float, dict]] = {}
 _cache_lock = threading.Lock()
 
 
-def profile_for_firm(firm_id: str | None) -> EmbeddingProfile:
-    if not firm_id:
-        return default_profile()
+def _firm_settings(firm_id: str) -> dict:
+    """The firm's embedding_profile and pdf_parser (cached for _TTL seconds)."""
     now = time.monotonic()
     with _cache_lock:
         hit = _cache.get(firm_id)
@@ -90,11 +89,32 @@ def profile_for_firm(firm_id: str | None) -> EmbeddingProfile:
 
     # Read as the firm itself: the request login sees its own firm's row (and only that one).
     with use_firm(firm_id), connect() as conn:
-        row = conn.execute("SELECT embedding_profile FROM firms WHERE firm_id = %s", (firm_id,)).fetchone()
-    profile = get_profile(row["embedding_profile"]) if row else default_profile()
+        row = conn.execute("SELECT embedding_profile, pdf_parser FROM firms WHERE firm_id = %s", (firm_id,)).fetchone()
+    found = dict(row) if row else {}
     with _cache_lock:
-        _cache[firm_id] = (now, profile)
-    return profile
+        _cache[firm_id] = (now, found)
+    return found
+
+
+def profile_for_firm(firm_id: str | None) -> EmbeddingProfile:
+    if not firm_id:
+        return default_profile()
+    key = _firm_settings(firm_id).get("embedding_profile")
+    return get_profile(key) if key else default_profile()
+
+
+def pdf_parser_for_firm(firm_id: str | None) -> str:
+    """'nvidia' or 'text': the firm's own choice, else the deployment's PDF_PARSER."""
+    from app.config import settings
+
+    chosen = _firm_settings(firm_id).get("pdf_parser") if firm_id else None
+    return chosen or settings.pdf_parser
+
+
+def current_pdf_parser() -> str:
+    from app.db.firm_context import get_firm
+
+    return pdf_parser_for_firm(get_firm())
 
 
 def current_profile() -> EmbeddingProfile:

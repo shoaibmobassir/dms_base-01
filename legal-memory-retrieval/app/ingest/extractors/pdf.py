@@ -91,7 +91,7 @@ class PdfExtractor:
             page_texts = [""]
         from app.config import settings
 
-        if settings.pdf_parser == "nvidia":
+        if _firm_parser() == "nvidia":
             from app.ingest.extractors.nvidia_parse import parse_pdf_pages
 
             page_texts = parse_pdf_pages(path, page_texts, max_pages=settings.nvidia_parse_max_pages)
@@ -107,3 +107,10 @@ class PdfExtractor:
             tmp.write(data)
             tmp.flush()
             return self.extract_structured(tmp.name)
+
+
+def _firm_parser() -> str:
+    """How the firm being served reads PDFs and scans (firms.pdf_parser, else PDF_PARSER)."""
+    from app.embeddings.profiles import current_pdf_parser
+
+    return current_pdf_parser()

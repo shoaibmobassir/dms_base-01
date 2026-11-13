@@ -207,6 +207,9 @@ class Settings(BaseSettings):
     web_searches_per_turn: int = 3
     web_reads_per_turn: int = 5
     embedding_provider: str = "minilm"
+    # With several active firms, sign-in finds a person's firm by email domain or the ?firm= link; anyone else goes to
+    # this firm (the server's original firm, whose people use personal addresses). Empty: nobody else is let in.
+    sign_in_fallback_firm: str = ""
     # Each firm's embedding model is firms.embedding_profile (app/embeddings/profiles.py). This is the profile of a new
     # firm, and of code acting for no firm. A deployment whose firms all use BGE-M3 sets it to "bge-m3-1024".
     default_embedding_profile: str = "minilm-384"

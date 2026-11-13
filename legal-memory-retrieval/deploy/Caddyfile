@@ -18,7 +18,3 @@
 {$PRECENTIS_OLD_DOMAINS} {
 	redir https://{$PRECENTIS_DOMAIN}{uri} permanent
 }
-
-# Client stacks on this server (plan 39): one file per client in deploy/sites/, made from deploy/client/site.caddy.
-# No file is fine: Caddy only warns that the pattern matched nothing.
-import /etc/caddy/sites/*.caddy

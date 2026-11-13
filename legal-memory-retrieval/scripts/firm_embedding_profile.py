@@ -3,6 +3,7 @@
 
     python scripts/firm_embedding_profile.py show
     python scripts/firm_embedding_profile.py set --firm FIRM-00003 --profile bge-m3-1024
+    python scripts/firm_embedding_profile.py parser --firm FIRM-00003 --parser nvidia   # or text, or default
 
 Changing a firm's model happens in this order, so its search never compares vectors from two models:
   1. every chunk and matter profile of the firm is embedded with the new model, in the new model's column,
@@ -34,13 +35,13 @@ from app.embeddings.pending import embed_firm, missing_vectors
 
 def show() -> None:
     with connect("system") as conn:
-        firms = conn.execute("SELECT firm_id, slug, status, embedding_profile FROM firms WHERE status <> 'system' ORDER BY firm_id").fetchall()
+        firms = conn.execute("SELECT firm_id, slug, status, embedding_profile, pdf_parser FROM firms WHERE status <> 'system' ORDER BY firm_id").fetchall()
     for f in firms:
         cover = []
         for key in profiles.PROFILES:
             missing, total = missing_vectors(f["firm_id"], key)
             cover.append(f"{key} {total - missing}/{total}")
-        print(f"{f['firm_id']}  {f['slug']:<24} {f['status']:<9} uses {f['embedding_profile']:<12} vectors: " + ", ".join(cover))
+        print(f"{f['firm_id']}  {f['slug']:<24} {f['status']:<9} uses {f['embedding_profile']:<12} pdf {f['pdf_parser'] or 'default':<7} vectors: " + ", ".join(cover))
 
 
 def switch(firm_id: str, key: str) -> None:
@@ -80,6 +81,22 @@ def switch(firm_id: str, key: str) -> None:
     print(f"done: {firm_id} uses {key}; {late} late chunks embedded")
 
 
+def set_parser(firm_id: str, parser: str) -> None:
+    """How the firm's PDFs and scans are read from now on. 'nvidia' sends its pages to NVIDIA's parsing model."""
+    value = None if parser == "default" else parser
+    with connect("system") as conn:
+        row = conn.execute("UPDATE firms SET pdf_parser = %s WHERE firm_id = %s RETURNING firm_id", (value, firm_id)).fetchone()
+        conn.commit()
+    if row is None:
+        raise SystemExit(f"no firm {firm_id}")
+    from app.audit import events as audit
+
+    with use_firm(firm_id):
+        audit.record("firm.pdf_parser.change", member_id=None, object_type="firm", object_id=firm_id,
+                     detail={"to": parser})
+    print(f"{firm_id}: PDFs read with {parser} (servers see it within {profiles._TTL:.0f} s)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -87,9 +104,14 @@ def main() -> None:
     s = sub.add_parser("set")
     s.add_argument("--firm", required=True)
     s.add_argument("--profile", required=True, choices=sorted(profiles.PROFILES))
+    pp = sub.add_parser("parser")
+    pp.add_argument("--firm", required=True)
+    pp.add_argument("--parser", required=True, choices=["nvidia", "text", "default"])
     args = ap.parse_args()
     if args.cmd == "show":
         show()
+    elif args.cmd == "parser":
+        set_parser(args.firm, args.parser)
     else:
         switch(args.firm, args.profile)
 

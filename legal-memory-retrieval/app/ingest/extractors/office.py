@@ -237,7 +237,7 @@ def extract_image(filename: str, data: bytes, languages: str | None = None) -> E
     from app.config import settings
 
     suffix = Path(filename).suffix.lower()
-    if settings.pdf_parser == "nvidia" and suffix in (".png", ".jpg", ".jpeg"):
+    if _firm_parser() == "nvidia" and suffix in (".png", ".jpg", ".jpeg"):
         from app.ingest.extractors.nvidia_parse import NvidiaPageParser, ParseError
 
         try:
@@ -267,3 +267,10 @@ def extract_image(filename: str, data: bytes, languages: str | None = None) -> E
     if not text:
         return None
     return _doc([page for page in text.split("\f") if page.strip()] or [text], IMAGE_MIME.get(suffix, "image/*"), "image")
+
+
+def _firm_parser() -> str:
+    """How the firm being served reads PDFs and scans (firms.pdf_parser, else PDF_PARSER)."""
+    from app.embeddings.profiles import current_pdf_parser
+
+    return current_pdf_parser()
