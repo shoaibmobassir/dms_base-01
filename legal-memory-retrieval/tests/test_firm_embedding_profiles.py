@@ -330,3 +330,26 @@ def _has_pdfium() -> bool:
     except ImportError:
         return False
     return True
+
+
+def test_nvidia_parser_takes_turns_with_several_keys_and_moves_on_when_rate_limited(monkeypatch):
+    import httpx
+
+    from app.ingest.extractors import nvidia_parse
+
+    monkeypatch.setattr(nvidia_parse.time, "sleep", lambda s: None)
+    seen = []
+
+    def handler(request):
+        key = request.headers["authorization"].split()[-1]
+        seen.append(key)
+        if key == "k2":
+            return httpx.Response(429, text="slow down")
+        return httpx.Response(200, json={"choices": [{"message": {"tool_calls": [
+            {"function": {"arguments": '[{"text": "page from %s"}]' % key}}]}}]})
+
+    parser = nvidia_parse.NvidiaPageParser(base_url="https://nv.test/v1", api_key="k1, k2,k3", model="m")
+    parser._client = httpx.Client(transport=httpx.MockTransport(handler))
+    texts = [parser.parse_png(b"x") for _ in range(3)]
+    assert texts == ["page from k1", "page from k3", "page from k3"]
+    assert seen == ["k1", "k2", "k3", "k3"]

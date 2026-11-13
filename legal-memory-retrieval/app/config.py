@@ -220,7 +220,7 @@ class Settings(BaseSettings):
     # read by NVIDIA's document parsing model (tables, columns, scans), falling back to "text" for a page it fails.
     pdf_parser: str = "text"
     nvidia_api_base: str = "https://integrate.api.nvidia.com/v1"
-    nvidia_api_key: str = ""
+    nvidia_api_key: str = ""  # one key, or several comma-separated (requests take turns)
     nvidia_parse_model: str = "nvidia/nemotron-parse"
     nvidia_parse_timeout: float = 120.0
     nvidia_parse_max_pages: int = 500

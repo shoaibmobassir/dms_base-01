@@ -10,9 +10,11 @@ down and loses no document; it only lowers the quality of that page.
 from __future__ import annotations
 
 import base64
+import itertools
 import json
 import logging
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -25,6 +27,7 @@ log = logging.getLogger(__name__)
 # stays well under the request limit.
 _DPI = 150
 _RETRIES = 3
+_RENDER_LOCK = threading.Lock()
 # Pages in flight at once, per document. The hosted catalogue limits requests per minute.
 _CONCURRENCY = 4
 
@@ -66,10 +69,13 @@ def page_text_from_response(body: dict) -> str:
 
 class NvidiaPageParser:
     def __init__(self, *, base_url: str, api_key: str, model: str, timeout: float = 120.0) -> None:
-        if not api_key:
+        # Several keys may be given, comma-separated: requests take turns, and a rate-limited request moves on to
+        # the next key (each hosted key has its own per-minute limit).
+        self._keys = [k.strip() for k in (api_key or "").split(",") if k.strip()]
+        if not self._keys:
             raise ParseError("NVIDIA_API_KEY is not set")
+        self._turn = itertools.count()
         self._url = base_url.rstrip("/") + "/chat/completions"
-        self._headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
         self._model = model
         self._client = httpx.Client(timeout=timeout)
 
@@ -92,9 +98,12 @@ class NvidiaPageParser:
         }
         delay = 2.0
         err = ""
+        first = next(self._turn)
         for attempt in range(_RETRIES):
+            key = self._keys[(first + attempt) % len(self._keys)]
+            headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
             try:
-                resp = self._client.post(self._url, json=body, headers=self._headers)
+                resp = self._client.post(self._url, json=body, headers=headers)
             except httpx.HTTPError as exc:
                 err = type(exc).__name__
             else:
@@ -127,7 +136,8 @@ def parse_pdf_pages(path: str, fallback: list[str], *, parser: NvidiaPageParser 
     def read(number: int, workdir: Path) -> str | None:
         image = workdir / f"p{number}.png"
         try:
-            render_png(path, number, image, dpi=_DPI)
+            with _RENDER_LOCK:  # PDFium is not thread-safe: render one page at a time, read several at once
+                render_png(path, number, image, dpi=_DPI)
             return parser.parse_png(image.read_bytes())
         except (PageImageError, ParseError, OSError) as exc:
             log.warning("parsing model could not read page %s (%s); keeping its own text", number, exc)
