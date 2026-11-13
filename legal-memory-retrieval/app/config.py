@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     # Supabase Auth as the sign-in provider (plan 36): its project URL lets the sign-in approval page (/ui/oauth/consent)
     # talk to Supabase under the page's security policy. The provider itself is configured as the firm's OIDC issuer.
     supabase_url: str = ""
+    # Its secret key (server only): sends and checks the one-time codes of email sign-in (app/auth/email_code.py).
+    supabase_secret_key: str = ""
     # The access refresher and the webhooks loop run inside the API process unless this is false (then run
     # `python -m app.workers.jobs` once per deployment).
     run_background_jobs: bool = True

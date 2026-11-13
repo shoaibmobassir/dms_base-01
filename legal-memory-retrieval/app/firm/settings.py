@@ -122,6 +122,10 @@ REGISTRY: tuple[Setting, ...] = (
        "For a firm without single sign-on, or for people outside it. Off: single sign-on only.", "Sign-in"),
     _s("auth.require_mfa", "bool", True, "A password sign-in also needs an authenticator code",
        "Each person sets up an authenticator app the first time they sign in with a password.", "Sign-in"),
+    _s("auth.second_factor", "choice", "authenticator", "How a password sign-in is confirmed",
+       "Authenticator app: a code from the person's app. Code by email: a one-time code sent to their email address "
+       "(through the firm's Supabase Auth); \"Forgot your password?\" then sends a code too.", "Sign-in",
+       choices=(("authenticator", "Authenticator app"), ("email", "Code sent by email"))),
     _s("auth.password_min_length", "int", 12, "Shortest password allowed", "Long passphrases are better than complicated short ones.",
        "Sign-in", minimum=10, maximum=64),
     _s("auth.step_up_minutes", "int", 10, "Minutes a confirmation lasts before a sensitive action",

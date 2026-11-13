@@ -52,6 +52,17 @@ class Forgot(BaseModel):
     firm: str | None = Field(default=None, max_length=41)
 
 
+class EmailLink(BaseModel):
+    challenge: str = Field(min_length=10, max_length=100)
+    access_token: str = Field(min_length=20, max_length=4000)
+
+
+class ResetWithCode(BaseModel):
+    challenge: str = Field(min_length=10, max_length=100)
+    code: str = Field(min_length=6, max_length=12)
+    password: str = Field(min_length=1, max_length=256)
+
+
 class SetPassword(BaseModel):
     token: str = Field(min_length=10, max_length=100)
     password: str = Field(min_length=1, max_length=256)
@@ -281,7 +292,16 @@ def password_sign_in(body: PasswordSignIn, request: Request):
     out = _local(local.password_sign_in, body.email, body.password, firm_slug=body.firm, next_path=body.next or "/ui/",
                  ip=current_client_ip() or None, user_agent=request.headers.get("user-agent"))
     if out.challenge:
-        return {"signed_in": False, "code_required": True, "challenge": out.challenge, "enroll": out.enroll}
+        return {"signed_in": False, "code_required": True, "challenge": out.challenge, "enroll": out.enroll,
+                "method": out.method, "sent_to": out.sent_to}
+    return _signed_in(out)
+
+
+@router.post("/password/email-link", dependencies=[Depends(same_origin)])
+def password_email_link(body: EmailLink, request: Request):
+    """The link in the emailed code's message: Supabase sent the browser back with an access token for the address."""
+    out = _local(local.complete_email_link, body.challenge, body.access_token, ip=current_client_ip() or None,
+                 user_agent=request.headers.get("user-agent"))
     return _signed_in(out)
 
 
@@ -294,9 +314,22 @@ def password_code(body: CodeStep, request: Request):
 
 @router.post("/password/forgot", status_code=202, dependencies=[Depends(same_origin)])
 def password_forgot(body: Forgot) -> dict:
-    """Always the same answer, whether or not the address has an account."""
+    """Always the same answer, whether or not the address has an account. With Supabase Auth set up the email holds a
+    one-time code (answered at /password/reset with this step's id); otherwise a link."""
+    from app.auth import email_code
+
+    if email_code.configured():
+        challenge = _local(local.forgot_with_code, body.email, firm_slug=body.firm, ip=current_client_ip() or None)
+        return {"sent": "If that address can sign in with a password, a code to reset it is on its way.",
+                "method": "code", "challenge": challenge}
     local.forgot(body.email, firm_slug=body.firm, ip=current_client_ip() or None)
-    return {"sent": "If that address can sign in with a password, a link to reset it is on its way."}
+    return {"sent": "If that address can sign in with a password, a link to reset it is on its way.", "method": "link"}
+
+
+@router.post("/password/reset", dependencies=[Depends(same_origin)])
+def password_reset(body: ResetWithCode) -> dict:
+    """Spend the emailed code on a new password; then sign in with it."""
+    return _local(local.reset_with_code, body.challenge, body.code, body.password)
 
 
 @router.post("/password/set", dependencies=[Depends(same_origin)])
