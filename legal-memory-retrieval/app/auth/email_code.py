@@ -46,7 +46,10 @@ def send(email: str) -> None:
     except httpx.HTTPError as exc:
         raise EmailCodeError(f"the email service could not be reached ({type(exc).__name__})") from exc
     if r.status_code == 429:
-        raise EmailCodeError("too many codes were asked for; wait a minute and try again")
+        log.warning("Supabase /otp rate-limited (429): with its built-in sender Supabase mails only a few emails an hour; "
+                    "set a custom SMTP sender in Supabase (Authentication → Emails → SMTP)")
+        raise EmailCodeError("the email service has reached its sending limit for now; try again in a few minutes, "
+                             "or ask your administrator")
     if r.status_code >= 400:
         log.warning("Supabase /otp refused: %s %s", r.status_code, r.text[:200])
         raise EmailCodeError("the email service refused to send the code")
