@@ -56,7 +56,7 @@ function groups(secret: string) {
 
 type Step =
   | { kind: "start" }
-  | { kind: "code"; challenge: string; enroll: { secret: string; uri: string } | null; method: "totp" | "email"; sentTo?: string | null }
+  | { kind: "code"; challenge: string; enroll: { secret: string; uri: string } | null; method: "totp" | "email"; sentTo?: string | null; notice?: string | null }
   | { kind: "recovery"; codes: string[] }
   | { kind: "forgot" }
   | { kind: "forgot-sent"; text: string }
@@ -147,7 +147,7 @@ export function SignIn({ error }: { error?: string }) {
       if (out.signed_in) await adoptSession();
       else {
         if (out.method === "email") remember.set(out.challenge);
-        setStep({ kind: "code", challenge: out.challenge, enroll: out.enroll, method: out.method ?? "totp", sentTo: out.sent_to });
+        setStep({ kind: "code", challenge: out.challenge, enroll: out.enroll, method: out.method ?? "totp", sentTo: out.sent_to, notice: out.notice });
       }
     });
   };
@@ -195,6 +195,7 @@ export function SignIn({ error }: { error?: string }) {
       <Centered>
         <Frame title={step.method === "email" ? "Check your email" : step.enroll ? "Set up your authenticator" : "Enter your code"} subtitle={email.trim() || firm?.name}>
           {problem && <Alert>{problem}</Alert>}
+          {step.notice && <p className="rounded-md border border-border bg-secondary/40 px-3 py-2 text-sm" data-testid="sign-in-notice">{step.notice}</p>}
           {step.method === "email" ? (
             <p className="text-sm text-muted-foreground" data-testid="sign-in-email-code">
               We sent a sign-in code to <span className="font-medium text-foreground">{step.sentTo ?? "your email"}</span>. Type it

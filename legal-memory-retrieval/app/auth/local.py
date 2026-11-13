@@ -65,6 +65,7 @@ class Outcome:
     next_path: str = "/ui/"
     method: str = "totp"         # how the code step is answered: "totp" (authenticator) or "email"
     sent_to: str | None = None   # the masked address an emailed code went to
+    notice: str | None = None    # why the step is not the firm's usual one (the email code could not be sent)
 
 
 def _person(conn, firm_id: str, email: str) -> dict | None:
@@ -142,17 +143,22 @@ def password_sign_in(email: str, password: str, *, firm_slug: str | None = None,
                          (passwords.hash_password(password), person["member_id"]))
         conn.commit()
         throttle.clear(f"pwd-email:{email}")
+        notice = None
         if firm_setting(conn, firm_id, "auth.second_factor") == "email" and email_code.configured():
-            challenge = _start_email_challenge(conn, person["member_id"], firm_id, person["email"], "email", sessions_safe_next(next_path))
             try:
                 email_code.send(person["email"], origin)
             except email_code.EmailCodeError as exc:
-                raise SignInError(503, f"Your sign-in code could not be sent: {exc}") from exc
-            return Outcome(member_id=person["member_id"], challenge=challenge, method="email", sent_to=email_code.masked(person["email"]))
-        needs_code = bool(firm_setting(conn, firm_id, "auth.require_mfa")) or bool(person["totp_confirmed"])
+                # Never a way round the second step: when the email cannot go, the authenticator app is asked for.
+                notice = f"The sign-in code could not be emailed ({exc}), so use an authenticator app this time."
+                with use_firm(firm_id):
+                    audit.record("auth.email_code_unsent", member_id=person["member_id"], outcome="error", detail={"reason": str(exc)})
+            else:
+                challenge = _start_email_challenge(conn, person["member_id"], firm_id, person["email"], "email", sessions_safe_next(next_path))
+                return Outcome(member_id=person["member_id"], challenge=challenge, method="email", sent_to=email_code.masked(person["email"]))
+        needs_code = notice is not None or bool(firm_setting(conn, firm_id, "auth.require_mfa")) or bool(person["totp_confirmed"])
         if needs_code:
             challenge, enroll = _start_challenge(conn, person, firm_id, sessions_safe_next(next_path))
-            return Outcome(member_id=person["member_id"], challenge=challenge, enroll=enroll)
+            return Outcome(member_id=person["member_id"], challenge=challenge, enroll=enroll, notice=notice)
     token, csrf = sessions.issue(person["member_id"], subject=None, ip=ip, user_agent=user_agent, amr="pwd")
     with use_firm(firm_id):
         audit.record("auth.sign_in", member_id=person["member_id"], detail={"method": "password"})

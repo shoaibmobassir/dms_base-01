@@ -304,3 +304,20 @@ def test_email_code_helpers_mask_and_refuse_odd_codes():
 
     assert email_code.masked("ali@precentis.com") == "a••@precentis.com"
     assert email_code.verify("ali@precentis.com", "abc") is False
+
+
+def test_when_the_email_code_cannot_be_sent_the_authenticator_is_asked_for(client, person, fake_supabase, monkeypatch):
+    from app.auth import email_code
+
+    def refuse(email, origin=None):
+        raise email_code.EmailCodeError("the email service has reached its sending limit for now")
+
+    _set_password(client, person)
+    client.put("/api/settings/auth.second_factor", json={"value": "email"}, headers={"X-Member-Id": ADMIN})
+    client.put("/api/settings/auth.require_mfa", json={"value": False}, headers={"X-Member-Id": ADMIN})
+    monkeypatch.setattr(email_code, "send", refuse)
+    try:
+        step = _browser().post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+        assert step["code_required"] and step["method"] == "totp" and step["enroll"] and "authenticator" in step["notice"]
+    finally:
+        client.delete("/api/settings/auth.second_factor", headers={"X-Member-Id": ADMIN})

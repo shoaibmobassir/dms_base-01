@@ -293,7 +293,7 @@ def password_sign_in(body: PasswordSignIn, request: Request):
                  ip=current_client_ip() or None, user_agent=request.headers.get("user-agent"), origin=request.headers.get("origin"))
     if out.challenge:
         return {"signed_in": False, "code_required": True, "challenge": out.challenge, "enroll": out.enroll,
-                "method": out.method, "sent_to": out.sent_to}
+                "method": out.method, "sent_to": out.sent_to, "notice": out.notice}
     return _signed_in(out)
 
 
