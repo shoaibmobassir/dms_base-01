@@ -80,7 +80,9 @@ async def branding_firm(request: Request) -> None:
         asked = request.query_params.get("firm") or (request.url.hostname or "").split(".")[0]
         firm = await run_in_threadpool(firm_by_slug, asked)
     if firm is None:
-        firm = await run_in_threadpool(only_firm)  # several firms and nothing to go on: no firm's name is shown
+        # Several firms and nothing in the address: no firm's name is shown (the sign-in fallback firm decides only
+        # where a personal address signs in, never whose name is on the page).
+        firm = await run_in_threadpool(single_active_firm)
     _act_for(request, firm)
 
 
@@ -100,6 +102,13 @@ def firm_for_sign_in(email: str | None = None, slug: str | None = None) -> str |
     if named:
         return named
     return only_firm()
+
+
+def single_active_firm() -> str | None:
+    """The firm, when the server has exactly one active firm."""
+    with connect("auth") as conn:
+        rows = conn.execute("SELECT firm_id FROM firms WHERE status = 'active' LIMIT 2").fetchall()
+    return rows[0]["firm_id"] if len(rows) == 1 else None
 
 
 def only_firm() -> str | None:

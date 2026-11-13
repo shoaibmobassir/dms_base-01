@@ -179,7 +179,13 @@ if _static_dir.is_dir():
 
 
 @app.get("/")
-def root() -> dict:
+def root(request: Request):
+    # A person opening the bare address gets the app (with ?firm= and the like kept); programs get the service list.
+    if "text/html" in request.headers.get("accept", ""):
+        from fastapi.responses import RedirectResponse
+
+        query = request.url.query
+        return RedirectResponse("/ui/" + (f"?{query}" if query else ""), status_code=307)
     return {
         "service": "LEXOS Legal DMS",
         "version": "1.0.0",

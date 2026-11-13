@@ -36,6 +36,8 @@ services:
       PRECENTIS_DOMAIN: ${PRECENTIS_DOMAIN:?set PRECENTIS_DOMAIN in .env.compose}
       # Earlier addresses (space-separated) that now redirect to PRECENTIS_DOMAIN; localhost when there are none.
       PRECENTIS_OLD_DOMAINS: ${PRECENTIS_OLD_DOMAINS:-localhost}
+      # A firm's own addresses (space-separated), served like PRECENTIS_DOMAIN; the app takes the firm from the subdomain.
+      PRECENTIS_FIRM_DOMAINS: ${PRECENTIS_FIRM_DOMAINS:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

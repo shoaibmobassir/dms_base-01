@@ -253,7 +253,7 @@ def fake_supabase(monkeypatch):
     monkeypatch.setattr(settings, "supabase_url", "https://sb.test")
     monkeypatch.setattr(settings, "supabase_secret_key", "sb-secret")
     box = {"sent": [], "code": "424242"}
-    monkeypatch.setattr(email_code, "send", lambda email: box["sent"].append(email))
+    monkeypatch.setattr(email_code, "send", lambda email, origin=None: box["sent"].append(email))
     monkeypatch.setattr(email_code, "verify", lambda email, code: code == box["code"] and email in box["sent"])
     monkeypatch.setattr(email_code, "email_of_access_token", lambda token: box["sent"][-1] if token == "good-token-" + "x" * 20 else None)
     return box

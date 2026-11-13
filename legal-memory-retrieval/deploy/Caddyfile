@@ -1,6 +1,7 @@
 # Automatic HTTPS (Let's Encrypt) for the domain in PRECENTIS_DOMAIN, proxied to the api. A temporary address such as
-# <elastic-ip-with-dashes>.sslip.io works until the real domain's DNS points here.
-{$PRECENTIS_DOMAIN} {
+# <elastic-ip-with-dashes>.sslip.io works until the real domain's DNS points here. PRECENTIS_FIRM_DOMAINS lists a firm's
+# own addresses (e.g. vinvere.precentis.com, space-separated): the same app, which takes the firm from the subdomain.
+{$PRECENTIS_DOMAIN} {$PRECENTIS_FIRM_DOMAINS} {
 	encode zstd gzip
 	request_body {
 		max_size 1100MB

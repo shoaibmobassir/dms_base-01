@@ -419,3 +419,36 @@ def test_a_second_active_firm_does_not_lock_out_the_original_firm(bge_firm, monk
     assert public_firm.firm_for_sign_in("someone@gmail.com") == "FIRM-00001"
     slug = public_firm._lookup("SELECT slug AS firm_id FROM firms WHERE firm_id = %s", (bge_firm["firm"],))
     assert public_firm.firm_for_sign_in("someone@gmail.com", slug) == bge_firm["firm"]
+
+
+def test_a_browser_at_the_bare_address_goes_to_the_app_keeping_the_firm(client):
+    r = client.get("/?firm=vinvere", headers={"accept": "text/html,application/xhtml+xml"}, follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "/ui/?firm=vinvere"
+    assert "services" in client.get("/").json()  # programs still get the service list
+
+
+def test_with_several_firms_the_shared_address_shows_no_firms_name(bge_firm, client, monkeypatch):
+    from app.config import settings
+    from app.db.connection import connect
+
+    with connect("system") as conn:
+        conn.execute("UPDATE firms SET status = 'active' WHERE firm_id = %s", (bge_firm["firm"],))
+        slug = conn.execute("SELECT slug FROM firms WHERE firm_id = %s", (bge_firm["firm"],)).fetchone()["slug"]
+        conn.commit()
+    monkeypatch.setattr(settings, "sign_in_fallback_firm", "FIRM-00001")
+    anon = {"X-Member-Id": ""}
+    assert client.get("/api/system/firm", headers=anon).json()["name"] == "Precentis"
+    named = client.get(f"/api/system/firm?firm={slug}", headers=anon).json()["name"]
+    assert named != "Precentis"
+
+
+def test_the_emailed_link_returns_to_this_services_own_addresses_only(monkeypatch):
+    from app.auth import email_code
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "public_base_url", "https://app.precentis.com")
+    assert email_code.return_base("https://vinvere.precentis.com") == "https://vinvere.precentis.com"
+    assert email_code.return_base("https://app.precentis.com") == "https://app.precentis.com"
+    assert email_code.return_base("https://evil.example") == "https://app.precentis.com"
+    assert email_code.return_base("http://vinvere.precentis.com") == "https://app.precentis.com"
+    assert email_code.return_base(None) == "https://app.precentis.com"

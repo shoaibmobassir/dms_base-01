@@ -75,6 +75,13 @@ export type AppContextValue = {
 // Exported for the Word pane, which supplies a small value of its own (it has no app shell or persona switcher).
 export const AppContext = createContext<AppContextValue | null>(null)
 
+/** A firm's own address names it: vinvere.precentis.com → "vinvere". The service's shared addresses name none. */
+export function firmFromHost(hostname: string): string | null {
+  const parts = hostname.toLowerCase().split('.')
+  if (parts.length < 3 || /^\d+$/.test(parts[0])) return null
+  return ['app', 'www', 'api', 'staging', 'dev', 'demo'].includes(parts[0]) || parts.slice(1).join('.').endsWith('sslip.io') ? null : parts[0]
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [boot, setBoot] = useState<BootState>({ phase: 'loading' })
@@ -121,7 +128,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         // A firm can be named in the address (?firm=northgate) when several share this server.
-        const firmSlug = new URLSearchParams(window.location.search).get('firm')
+        const firmSlug = new URLSearchParams(window.location.search).get('firm') ?? firmFromHost(window.location.hostname)
         const suffix = firmSlug ? `?firm=${encodeURIComponent(firmSlug)}` : ''
         const [config, firmProfile] = await Promise.all([
           apiFetch<{ auth_enabled: boolean; oidc_enabled: boolean; api_key_login: boolean; password_enabled?: boolean; mfa_required?: boolean; known?: boolean; deployment_sso?: boolean }>(
