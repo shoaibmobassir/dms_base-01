@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""File a folder of documents into a firm, one project per top-level folder (operator use, plan 39).
+"""File a folder of documents into a firm's matters (operator use, plan 39).
 
     python scripts/import_folder.py --firm FIRM-00003 --member MEM-00123 --root /import/vinvere \
-        [--skip-top Personal] [--batch 100] [--dry-run]
+        [--skip-top Personal] [--client "Office backup (imported)"] [--practice Litigation] [--batch 100] [--dry-run]
 
-Each top-level folder under ROOT becomes a project of that name (made once, owned by MEMBER); every file below it is
-filed into the project keeping its sub-folders. The files go through the ordinary upload path: the same type and size
+Each second-level folder (ROOT/<top>/<case>) becomes a matter "<top> — <case>", and the loose files of a top-level
+folder a matter "<top> — general". The matters are open to the whole firm, led by MEMBER, under one client (CLIENT,
+taken on once through a conflict check recorded as an import). Files keep their sub-folders inside the matter. Search
+and Ask read matter documents, so this is where an existing archive belongs (projects and libraries are left out of
+firm-wide retrieval). The files go through the ordinary upload path: the same type and size
 checks and virus scan, and the ingest worker then reads, parses and embeds them with the firm's own settings
 (firms.embedding_profile, firms.pdf_parser).
 
@@ -26,6 +29,7 @@ from app.db.connection import connect  # noqa: E402
 from app.db.firm_context import use_firm  # noqa: E402
 from app.ingest.upload_batch import create_upload_batch  # noqa: E402
 from app.ingest.upload_policy import UploadRejected, check_type  # noqa: E402
+from app.workers.ingest import enqueue  # noqa: E402
 
 
 def acceptable(path: Path) -> str | None:
@@ -45,14 +49,31 @@ def acceptable(path: Path) -> str | None:
     return None
 
 
-def project_for(conn, member: str, title: str) -> str:
-    row = conn.execute("SELECT project_id FROM projects WHERE title = %s AND owner_member_id = %s AND archived_at IS NULL",
-                       (title, member)).fetchone()
-    if row:
-        return row["project_id"]
-    from app.workspaces.projects import create_project
+def client_for(conn, member: str, name: str) -> tuple[str, str]:
+    """The import's client (client_id, its intake conflict check), taken on once."""
+    from app.firm import clients
 
-    return create_project(conn, member, {"title": title, "description": "Imported from the firm's office backup"})["project_id"]
+    row = conn.execute("SELECT client_id, intake_check_id FROM clients WHERE lower(name) = lower(%s) AND merged_into IS NULL",
+                       (name,)).fetchone()
+    if row:
+        return row["client_id"], row["intake_check_id"]
+    check = clients.run_check(conn, member, [name], purpose=f"Import of the firm's existing files: {name}")
+    check_id = check.get("check_id") or check.get("id")
+    if (check.get("decision") or "") not in ("clear", "waived"):
+        clients.decide(conn, member, check_id, "clear", "The firm's own archive, imported by the operator")
+    made = clients.create_client(conn, member, {"name": name, "check_id": check_id, "confirm_not_duplicate": True})
+    return (made.get("client") or made)["client_id"], check_id
+
+
+def matter_for(conn, member: str, client: tuple[str, str], title: str, practice: str) -> str:
+    row = conn.execute("SELECT matter_id FROM matters WHERE client_id = %s AND title = %s", (client[0], title)).fetchone()
+    if row:
+        return row["matter_id"]
+    from app.firm.matters import create_matter
+
+    made = create_matter(conn, member, {"title": title, "client_id": client[0], "practice_area": practice,
+                                        "access_mode": "open", "lead_member_id": member, "conflict_check_id": client[1]})
+    return (made.get("matter") or made)["matter_id"]
 
 
 def main() -> int:
@@ -61,6 +82,8 @@ def main() -> int:
     ap.add_argument("--member", required=True, help="who files them (owns the projects)")
     ap.add_argument("--root", required=True)
     ap.add_argument("--skip-top", action="append", default=[], help="a top-level folder to leave out (repeatable)")
+    ap.add_argument("--client", default="Office backup (imported)")
+    ap.add_argument("--practice", default="Litigation")
     ap.add_argument("--batch", type=int, default=100)
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
@@ -74,8 +97,15 @@ def main() -> int:
             if not conn.execute("SELECT 1 FROM members WHERE member_id = %s AND firm_id = %s AND active",
                                 (a.member, a.firm)).fetchone():
                 sys.exit(f"{a.member} is not an active member of {a.firm}")
+        groups: dict[tuple[str, str], list[Path]] = {}
         for top in sorted(p for p in root.iterdir() if p.is_dir() and p.name not in a.skip_top):
-            files = sorted(p for p in top.rglob("*") if p.is_file())
+            for f in sorted(p for p in top.rglob("*") if p.is_file()):
+                inner = f.relative_to(top)
+                case = inner.parts[0] if len(inner.parts) > 1 else ""
+                groups.setdefault((top.name, case), []).append(f)
+        client = None
+        for (top, case), files in groups.items():
+            base = root / top / case if case else root / top
             todo = []
             for f in files:
                 rel = str(f.relative_to(root))
@@ -86,18 +116,20 @@ def main() -> int:
                     refused.append(f"{rel}\t{why}")
                 else:
                     todo.append(f)
-            print(f"{top.name}: {len(files)} files, {len(todo)} to file", flush=True)
+            title = f"{top} — {case or 'general'}"
+            print(f"{title}: {len(files)} files, {len(todo)} to file", flush=True)
             if a.dry_run or not todo:
                 continue
             with connect() as conn:
-                project_id = project_for(conn, a.member, top.name)
+                client = client or client_for(conn, a.member, a.client)
+                matter_id = matter_for(conn, a.member, client, title, a.practice)
             for i in range(0, len(todo), a.batch):
                 group = todo[i:i + a.batch]
                 handles = [f.open("rb") for f in group]
                 try:
                     result = create_upload_batch(
-                        files=[(str(f.relative_to(top)), h) for f, h in zip(group, handles)],
-                        created_by=a.member, container_kind="project", container_id=project_id)
+                        files=[(str(f.relative_to(base)), h) for f, h in zip(group, handles)],
+                        created_by=a.member, container_kind="matter", container_id=matter_id)
                 except UploadRejected as exc:
                     print(f"  batch refused ({exc}); filing one by one", flush=True)
                     result = None
@@ -105,19 +137,22 @@ def main() -> int:
                     for h in handles:
                         h.close()
                 ok = group if result else []
+                if result:
+                    enqueue(result["batch_id"])  # the ingest worker reads, parses and embeds it
                 if result is None:
                     for f in group:
                         try:
                             with f.open("rb") as h:
-                                create_upload_batch(files=[(str(f.relative_to(top)), h)], created_by=a.member,
-                                                    container_kind="project", container_id=project_id)
+                                one = create_upload_batch(files=[(str(f.relative_to(base)), h)], created_by=a.member,
+                                                          container_kind="matter", container_id=matter_id)
+                            enqueue(one["batch_id"])
                             ok.append(f)
                         except UploadRejected as exc:
                             refused.append(f"{f.relative_to(root)}\t{exc}")
                 with done_file.open("a") as out:
                     out.writelines(f"{f.relative_to(root)}\n" for f in ok)
                 filed += len(ok)
-                print(f"  {project_id}: {filed} filed", flush=True)
+                print(f"  {matter_id}: {filed} filed", flush=True)
     if refused:
         (root / "_refused.txt").write_text("\n".join(refused) + "\n")
     print(f"done: {filed} filed, {len(refused)} refused (see {root / '_refused.txt'})", flush=True)
