@@ -73,3 +73,9 @@ Not changed: keyword search, the cross-encoder reranker (works on text, not vect
   wanted files fetched before Google refused further anonymous downloads; those 683 importable are queued
   (matter MTR-2026-10041 "Miscellaneous — general"). Keys: server secrets embedding_api_key / nvidia_api_key
   (uid 10001, 0400). Owner credentials for Vinvere: seceret_pre/vinvere-access.md.
+- 2026-11-13 (evening): Uploads made non-blocking organisation-wide (upload center + tray, 1e5750c8, e2e 20/20).
+  Worker --concurrency 3 with thread 1 reserved for priority (small, person-sized) batches; INGEST_STALE_MINUTES=5 on
+  the server (heartbeat 30 s). `deploy/set_ai_keys.sh <env file>` swaps OpenRouter/NVIDIA keys (secret files, restart).
+  Google allowed downloads again after ~40 min; `/opt/precentis/import/tools/vinvere_runner.sh` (log
+  /opt/precentis/import/runner.log) fetches in rounds (stops a round after 25 refusals, waits 30 min, max 12 rounds,
+  stops under 8 GB free) and imports after each round.
