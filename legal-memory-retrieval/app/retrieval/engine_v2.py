@@ -44,7 +44,6 @@ import time
 from typing import Any
 
 from app.db.pool import acquire, init_pool, pool_stats
-from app.embeddings.minilm import MiniLMEmbedder
 from app.observability.tracing import span
 from app.query.understand import ParsedQuery, query_class, understand
 from app.retrieval.matter_llm import (
@@ -76,7 +75,6 @@ from app.retrieval.fusion_policy import (
 )
 from app.retrieval.planner import plan as plan_retrieval
 from app.retrieval.reranker import rerank
-from app.retrieval.route import VECTOR_MIN_SCORE
 from app.storage.postgres import (
     PgGraphStore,
     PgHierarchicalStore,
@@ -104,11 +102,12 @@ _hierarchical_store = PgHierarchicalStore()
 # ── Embedder (lazy init) ────────────────────────────────────────────────────
 
 
-def _get_embedder() -> MiniLMEmbedder:
-    # Shared with the rest of the process (see app.embeddings.factory.get_minilm).
-    from app.embeddings.factory import get_minilm
+def _get_embedder():
+    """The embedder of the firm the code acts for (its embedding profile); the vectors it makes are compared only
+    with that profile's columns (``app.embeddings.profiles.column``)."""
+    from app.embeddings.profiles import current_embedder
 
-    return get_minilm()
+    return current_embedder()
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -135,6 +134,9 @@ async def _channel_bm25(ctx: RetrievalContext, limit: int) -> list[Candidate]:
 
 async def _channel_vector(ctx: RetrievalContext, limit: int) -> list[Candidate]:
     """Vector ANN search channel."""
+    from app.embeddings.profiles import current_profile
+
+    min_score = current_profile().vector_min_score
     embedder = _get_embedder()
     qvec = embedder.encode([ctx.query_raw])[0]
     filters = scope_filters(ctx.matter_ids, ctx.intent)
@@ -147,7 +149,7 @@ async def _channel_vector(ctx: RetrievalContext, limit: int) -> list[Candidate]:
     candidates = []
     for r in rows:
         c = Candidate.from_db_row(r, "vector")
-        if c.raw_score >= VECTOR_MIN_SCORE:
+        if c.raw_score >= min_score:
             candidates.append(c)
     return candidates
 

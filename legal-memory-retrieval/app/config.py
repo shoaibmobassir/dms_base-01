@@ -207,6 +207,23 @@ class Settings(BaseSettings):
     web_searches_per_turn: int = 3
     web_reads_per_turn: int = 5
     embedding_provider: str = "minilm"
+    # Each firm's embedding model is firms.embedding_profile (app/embeddings/profiles.py). This is the profile of a new
+    # firm, and of code acting for no firm. A deployment whose firms all use BGE-M3 sets it to "bge-m3-1024".
+    default_embedding_profile: str = "minilm-384"
+    # The hosted embedding service for "remote" profiles: any OpenAI-style /embeddings API. OpenRouter by default;
+    # NVIDIA's catalogue is https://integrate.api.nvidia.com/v1, a self-hosted NIM is its own address.
+    embedding_api_base: str = "https://openrouter.ai/api/v1"
+    embedding_api_key: str = ""
+    embedding_api_model: str = ""   # overrides the profile's model name where a provider names it differently
+    embedding_api_timeout: float = 60.0
+    # How PDFs are read. "text": the PDF's own text layer, with OCR for scanned pages. "nvidia": each page is
+    # read by NVIDIA's document parsing model (tables, columns, scans), falling back to "text" for a page it fails.
+    pdf_parser: str = "text"
+    nvidia_api_base: str = "https://integrate.api.nvidia.com/v1"
+    nvidia_api_key: str = ""
+    nvidia_parse_model: str = "nvidia/nemotron-parse"
+    nvidia_parse_timeout: float = 120.0
+    nvidia_parse_max_pages: int = 500
     redis_url: str = "redis://localhost:6380"
     cache_ttl_seconds: int = 300
 
@@ -348,6 +365,16 @@ class Settings(BaseSettings):
             problems.append("INGEST_MODE must be 'queue' (parsing and embedding off the API process)")
         if self.malware_scanner == "off":
             problems.append("MALWARE_SCANNER is off (uploads would be ingested unscanned)")
+        from app.embeddings.profiles import PROFILES
+
+        if self.default_embedding_profile not in PROFILES:
+            problems.append(f"DEFAULT_EMBEDDING_PROFILE must be one of {', '.join(sorted(PROFILES))}")
+        elif PROFILES[self.default_embedding_profile].provider == "remote" and not self.embedding_api_key:
+            problems.append("EMBEDDING_API_KEY is unset but the default embedding profile uses a hosted model")
+        if self.pdf_parser not in ("text", "nvidia"):
+            problems.append("PDF_PARSER must be 'text' or 'nvidia'")
+        elif self.pdf_parser == "nvidia" and not self.nvidia_api_key:
+            problems.append("NVIDIA_API_KEY is unset but PDF_PARSER is 'nvidia'")
         return problems
 
 

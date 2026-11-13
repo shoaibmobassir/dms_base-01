@@ -32,10 +32,12 @@ def warm() -> None:
     """Load retrieval models off the request path (runs in a daemon thread)."""
     _set("warming")
     try:
-        from app.retrieval.engine_v2 import _get_embedder
+        from app.embeddings.profiles import default_profile, embedder_for
         from app.retrieval.reranker import _predict
 
-        _get_embedder().encode(["warm up"])
+        # Only a model that runs in this process needs loading; a hosted one is reached per request.
+        if default_profile().provider == "local":
+            embedder_for(default_profile()).encode(["warm up"])
         _predict([("warm up", "warm up")])
         _set("ok")
         logger.info("Retrieval models warmed")

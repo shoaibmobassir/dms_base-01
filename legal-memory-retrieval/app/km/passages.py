@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.embeddings.profiles import column as vector_column
 from app.km.scope import ACL_SQL, DOC_SQL, _fetch
 from app.retrieval.matter_resolver import chunk_or_tsquery
 
@@ -123,10 +124,10 @@ def scoped_passages(
             for r in _fetch(
                 conn,
                 f"""
-                SELECT {_SELECT}, 1 - (c.embedding <=> %(v)s::vector) AS sim
+                SELECT {_SELECT}, 1 - ({vector_column("c")} <=> %(v)s::vector) AS sim
                 {_FROM}
-                WHERE {ACL_SQL} AND {DOC_SQL} AND c.matter_id = ANY(%(ids)s) AND c.embedding IS NOT NULL
-                ORDER BY (c.embedding <=> %(v)s::vector) + 0 LIMIT 60
+                WHERE {ACL_SQL} AND {DOC_SQL} AND c.matter_id = ANY(%(ids)s) AND {vector_column("c")} IS NOT NULL
+                ORDER BY ({vector_column("c")} <=> %(v)s::vector) + 0 LIMIT 60
                 """,
                 {**base, "v": vec},
             )

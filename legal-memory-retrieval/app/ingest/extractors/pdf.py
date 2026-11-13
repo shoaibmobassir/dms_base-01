@@ -89,6 +89,13 @@ class PdfExtractor:
             page_texts.append(text)
         if not page_texts:
             page_texts = [""]
+        from app.config import settings
+
+        if settings.pdf_parser == "nvidia":
+            from app.ingest.extractors.nvidia_parse import parse_pdf_pages
+
+            page_texts = parse_pdf_pages(path, page_texts, max_pages=settings.nvidia_parse_max_pages)
+        # Pages still without text (scans the model did not read, or PDF_PARSER=text) go to OCR.
         page_texts = _fill_scanned_pages(path, page_texts, self.ocr_languages)
         doc = join_pages(page_texts)
         doc.mime_type = "application/pdf"

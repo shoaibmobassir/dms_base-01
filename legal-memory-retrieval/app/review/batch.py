@@ -92,18 +92,21 @@ def screen(conn, document_ids: list[str], questions: list[str], per_question: in
     # instance would load cold on the first review and cost ~8 s).
     from app.retrieval.engine_v2 import _get_embedder
 
+    from app.embeddings.profiles import column
+
     vectors = _get_embedder().encode(questions)
+    vc = column("c")
     queries = [_distinctive_query(conn, document_ids, q) for q in questions]
     out: dict[str, dict] = {d: {"passages": {}, "score": [0.0] * len(questions)} for d in document_ids}
     for qi, (question, vec) in enumerate(zip(queries, vectors)):
         rows = conn.execute(
-            """
+            f"""
             WITH q AS (
               SELECT NULLIF(%(q)s, '')::tsquery AS tq
             ), scored AS (
               SELECT c.document_id, c.chunk_id, c.chunk_index, c.page_number, c.text,
                      coalesce(ts_rank_cd(coalesce(c.tsv_full, c.tsv), (SELECT tq FROM q)), 0) AS lex,
-                     coalesce(1 - (c.embedding <=> %(vec)s::vector), 0) AS sem
+                     coalesce(1 - ({vc} <=> %(vec)s::vector), 0) AS sem
               FROM chunks c
               WHERE c.document_id = ANY(%(ids)s) AND NOT c.is_parent
             )

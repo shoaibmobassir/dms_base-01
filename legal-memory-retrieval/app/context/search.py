@@ -24,6 +24,7 @@ from app.agents.origin import INSTRUCTION_NOTICE, instruction_like, origin_sql
 from app.api.acl import ACL_CLAUSE, doc_acl
 from app.context import nl_filters, permits
 from app.km.passages import MIN_PASSAGE_CHARS, _collapse, _cross_encode, _embed, _is_heading
+from app.embeddings.profiles import column as vector_column
 from app.km.scope import ACL_SQL, DOC_SQL, _fetch
 from app.retrieval.matter_resolver import chunk_or_tsquery
 
@@ -91,10 +92,11 @@ def _channels(conn, words: str, member_id: str | None, ids: list[str] | None) ->
     vec = _embed(words)
     if vec:
         exact = ids is not None and len(ids) <= EXACT_VECTOR_DOCUMENTS
-        order = "(c.embedding <=> %(v)s::vector) + 0" if exact else "c.embedding <=> %(v)s::vector"   # "+ 0" keeps the planner off the index: exact within the ids
+        vc = vector_column("c")
+        order = f"({vc} <=> %(v)s::vector) + 0" if exact else f"{vc} <=> %(v)s::vector"   # "+ 0" keeps the planner off the index: exact within the ids
         found += [{**r, "_vec": float(r["sim"])} for r in _fetch(conn, f"""
-            SELECT {_SELECT}, 1 - (c.embedding <=> %(v)s::vector) AS sim {_FROM}
-             WHERE {_READABLE} {scope} AND c.embedding IS NOT NULL ORDER BY {order} LIMIT 60""", {**base, "v": vec})]
+            SELECT {_SELECT}, 1 - ({vc} <=> %(v)s::vector) AS sim {_FROM}
+             WHERE {_READABLE} {scope} AND {vc} IS NOT NULL ORDER BY {order} LIMIT 60""", {**base, "v": vec})]
     return found
 
 

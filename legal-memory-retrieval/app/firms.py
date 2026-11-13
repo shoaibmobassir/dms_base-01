@@ -109,7 +109,9 @@ def create_firm(conn, *, name: str, slug: str, admin_name: str, admin_email: str
         template = row["firm_id"] if row else template
     with use_firm(firm_id):
         conn.execute("SELECT set_config('app.firm_id', %s, true)", (firm_id,))  # defaults on any row below
-        conn.execute("INSERT INTO firms (firm_id, name, slug) VALUES (%s, %s, %s)", (firm_id, name, slug))
+        # A new firm starts on the deployment's embedding model (DEFAULT_EMBEDDING_PROFILE); it has no vectors yet.
+        conn.execute("INSERT INTO firms (firm_id, name, slug, embedding_profile) VALUES (%s, %s, %s, %s)",
+                     (firm_id, name, slug, settings.default_embedding_profile))
         conn.execute("INSERT INTO firm_profile (firm_id, name, office, tenant_id) VALUES (%s, %s, %s, %s)", (firm_id, name, office, slug))
         for d in domains:
             conn.execute("INSERT INTO firm_domains (domain, firm_id) VALUES (%s, %s)", (d, firm_id))

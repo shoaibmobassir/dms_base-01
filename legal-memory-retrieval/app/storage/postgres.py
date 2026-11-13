@@ -121,20 +121,23 @@ class PgVectorStore:
         matter_clause = ""
         if matter_ids:
             matter_clause = "AND d.matter_id = ANY(%(matter_ids)s)"
+        from app.embeddings.profiles import column
+
+        vec = column("c")
         sql = f"""
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
                    c.chunk_id, c.chunk_index, c.text,
-                   1.0 - (c.embedding <=> %(qvec)s::vector) AS score
+                   1.0 - ({vec} <=> %(qvec)s::vector) AS score
             FROM chunks c
             JOIN documents d ON d.document_id = c.document_id
             JOIN matters m ON m.matter_id = d.matter_id
             JOIN permissions p ON p.matter_id = c.matter_id
-            WHERE c.embedding IS NOT NULL
+            WHERE {vec} IS NOT NULL
             AND {_ACL_WHERE} AND {doc_acl('c')}
             {matter_clause}
-            ORDER BY c.embedding <=> %(qvec)s::vector
+            ORDER BY {vec} <=> %(qvec)s::vector
             LIMIT %(limit)s
         """
         params = {
@@ -154,16 +157,14 @@ class PgVectorStore:
         vector: list[float],
         metadata: dict[str, Any] | None = None,
     ) -> None:
-        await conn.execute(
-            "UPDATE chunks SET embedding = %s WHERE chunk_id = %s",
-            (vector, id),
-        )
+        from app.embeddings.profiles import column
+
+        await conn.execute(f"UPDATE chunks SET {column()} = %s WHERE chunk_id = %s", (vector, id))
 
     async def delete(self, conn, id: str) -> None:
-        await conn.execute(
-            "UPDATE chunks SET embedding = NULL WHERE chunk_id = %s",
-            (id,),
-        )
+        from app.embeddings.profiles import column
+
+        await conn.execute(f"UPDATE chunks SET {column()} = NULL WHERE chunk_id = %s", (id,))
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

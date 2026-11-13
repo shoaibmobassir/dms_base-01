@@ -232,11 +232,26 @@ def ocr_languages(wanted: str | None = None) -> str:
 
 
 def extract_image(filename: str, data: bytes, languages: str | None = None) -> ExtractedDocument | None:
-    """A scan or phone photo read with Tesseract. None when Tesseract is not installed or finds nothing."""
+    """A scan or phone photo read with the document parsing model (PDF_PARSER=nvidia) or Tesseract. None when
+    neither can read it."""
+    from app.config import settings
+
+    suffix = Path(filename).suffix.lower()
+    if settings.pdf_parser == "nvidia" and suffix in (".png", ".jpg", ".jpeg"):
+        from app.ingest.extractors.nvidia_parse import NvidiaPageParser, ParseError
+
+        try:
+            # The model takes PNG and JPEG as sent; TIFF goes to Tesseract below.
+            mime = "image/png" if suffix == ".png" else "image/jpeg"
+            text = NvidiaPageParser.from_settings().parse_image(data, mime)
+        except ParseError as exc:
+            log.warning("parsing model could not read picture %s (%s); trying Tesseract", filename, exc)
+            text = ""
+        if text.strip():
+            return _doc([text], IMAGE_MIME.get(suffix, "image/*"), "image")
     if shutil.which("tesseract") is None:
         log.info("picture %s stored without text: tesseract is not installed", filename)
         return None
-    suffix = Path(filename).suffix.lower()
     with tempfile.TemporaryDirectory(prefix="img-ocr-") as tmp:
         source = Path(tmp) / f"image{suffix}"
         source.write_bytes(data)

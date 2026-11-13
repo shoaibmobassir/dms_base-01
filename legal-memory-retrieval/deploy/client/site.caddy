@@ -1,0 +1,15 @@
+# The client's domain, served by its own stack (deploy/client/docker-compose.client.yml). Copied to
+# /opt/precentis/deploy/sites/<slug>.caddy with <client-domain> and <slug> filled in, then: docker exec precentis-caddy-1 caddy reload --config /etc/caddy/Caddyfile
+<client-domain> {
+	encode zstd gzip
+	request_body {
+		max_size 1100MB
+	}
+	reverse_proxy precentis-<slug>-api:8000 {
+		header_up X-Forwarded-Proto {scheme}
+		transport http {
+			read_timeout 10m
+			write_timeout 10m
+		}
+	}
+}

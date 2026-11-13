@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
+"""Embed every chunk that has no vector yet, each firm with its own embedding profile.
+
+    python scripts/embed.py                  # every active firm
+    python scripts/embed.py --firm FIRM-00002
+"""
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -12,55 +18,20 @@ from dotenv import load_dotenv
 load_dotenv(ROOT / ".env")
 load_dotenv(ROOT / ".env.example")
 
-from pgvector import Vector
-from pgvector.psycopg import register_vector
-
-from app.db.connection import system_connect as connect
-from app.embeddings.minilm import MiniLMEmbedder
-
-BATCH = 256
-HNSW_SQL = """
-CREATE INDEX IF NOT EXISTS idx_chunks_embedding_hnsw
-ON chunks USING hnsw (embedding vector_cosine_ops);
-"""
+from app.db.firm_context import active_firms
+from app.embeddings.pending import embed_firm, missing_vectors
+from app.embeddings.profiles import profile_for_firm
 
 
 def main() -> None:
-    embedder = MiniLMEmbedder()
-    total = 0
-    with connect() as conn:
-        register_vector(conn)
-        while True:
-            rows = conn.execute(
-                """
-                SELECT chunk_id, text FROM chunks
-                WHERE embedding IS NULL
-                ORDER BY chunk_id
-                LIMIT %s
-                """,
-                (BATCH,),
-            ).fetchall()
-            if not rows:
-                break
-            vectors = embedder.encode([r["text"] for r in rows])
-            with conn.cursor() as cur:
-                for row, vec in zip(rows, vectors):
-                    cur.execute(
-                        "UPDATE chunks SET embedding = %s WHERE chunk_id = %s",
-                        (Vector(vec), row["chunk_id"]),
-                    )
-            conn.commit()
-            total += len(rows)
-            print(f"embedded {total}", flush=True)
-        conn.execute(HNSW_SQL)
-        conn.commit()
-        remaining = conn.execute(
-            "SELECT COUNT(*) AS n FROM chunks WHERE embedding IS NULL"
-        ).fetchone()["n"]
-        indexed = conn.execute(
-            "SELECT COUNT(*) AS n FROM chunks WHERE embedding IS NOT NULL"
-        ).fetchone()["n"]
-    print({"embedded_this_run": total, "with_embedding": indexed, "still_null": remaining})
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--firm", action="append", help="only this firm (repeatable)")
+    args = ap.parse_args()
+    for firm_id in args.firm or active_firms():
+        profile = profile_for_firm(firm_id)
+        done = embed_firm(firm_id, progress=lambda n: print(f"  {firm_id}: embedded {n}", flush=True))
+        missing, total = missing_vectors(firm_id, profile.key)
+        print({"firm": firm_id, "profile": profile.key, "embedded_this_run": done, "chunks": total, "still_missing": missing})
 
 
 if __name__ == "__main__":

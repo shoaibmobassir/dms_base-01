@@ -159,12 +159,15 @@ def _vector_scores(conn, question: str, ids: set[str]) -> dict[str, float]:
 
         vec = _get_embedder().encode([question])[0]
         literal = "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
+        from app.embeddings.profiles import column
+
+        col = column(matter_profile=True)
         rows = _fetch(
             conn,
-            """
-            SELECT matter_id, 1 - (embedding <=> %(v)s::vector) AS sim
-            FROM matter_profiles WHERE embedding IS NOT NULL AND matter_id = ANY(%(ids)s)
-            ORDER BY (embedding <=> %(v)s::vector) + 0 LIMIT 25
+            f"""
+            SELECT matter_id, 1 - ({col} <=> %(v)s::vector) AS sim
+            FROM matter_profiles WHERE {col} IS NOT NULL AND matter_id = ANY(%(ids)s)
+            ORDER BY ({col} <=> %(v)s::vector) + 0 LIMIT 25
             """,
             {"v": literal, "ids": list(ids)},
         )

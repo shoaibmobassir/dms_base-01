@@ -1,11 +1,14 @@
-"""Build matter profile rows (text + MiniLM embedding) for the resolver."""
+"""Build matter profile rows (text + the firm's embedding) for the resolver."""
 from __future__ import annotations
 
 from app.km.scope import _fetch
 
 
 def profile_rows(conn, matter_ids: list[str] | None = None) -> list[dict]:
-    where = "WHERE m.matter_id = ANY(%(ids)s)" if matter_ids else ""
+    # The firm acted for only, whatever the login (the owner login is not filtered by row-level security).
+    where = "WHERE m.firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), m.firm_id)"
+    if matter_ids:
+        where += " AND m.matter_id = ANY(%(ids)s)"
     return _fetch(
         conn,
         f"""
@@ -34,23 +37,27 @@ def profile_rows(conn, matter_ids: list[str] | None = None) -> list[dict]:
     )
 
 
-def rebuild(conn, matter_ids: list[str] | None = None, batch: int = 64) -> int:
-    from app.retrieval.engine_v2 import _get_embedder
+def rebuild(conn, matter_ids: list[str] | None = None, batch: int = 64, profile_key: str | None = None) -> int:
+    from app.embeddings.profiles import column, current_profile, embedder_for, get_profile
 
     rows = profile_rows(conn, matter_ids)
-    embedder = _get_embedder()
+    profile = get_profile(profile_key) if profile_key else current_profile()
+    embedder = embedder_for(profile)
+    col = column(profile=profile, matter_profile=True)
+    # MiniLM reads ~256 tokens; a long-context model (BGE-M3, 8k tokens) is given more of the profile.
+    keep = 2000 if profile.dim <= 384 else 8000
     for start in range(0, len(rows), batch):
         chunk = rows[start:start + batch]
         # MiniLM reads ~256 tokens; lead with identity fields, which come first in the text.
-        vectors = embedder.encode([r["profile_text"][:2000] for r in chunk])
+        vectors = embedder.encode([r["profile_text"][:keep] for r in chunk])
         with conn.cursor() as cur:
             for r, vec in zip(chunk, vectors):
                 cur.execute(
-                    """
-                    INSERT INTO matter_profiles (matter_id, profile_text, embedding, built_at)
+                    f"""
+                    INSERT INTO matter_profiles (matter_id, profile_text, {col}, built_at)
                     VALUES (%s, %s, %s::vector, now())
                     ON CONFLICT (matter_id) DO UPDATE
-                      SET profile_text = EXCLUDED.profile_text, embedding = EXCLUDED.embedding, built_at = now()
+                      SET profile_text = EXCLUDED.profile_text, {col} = EXCLUDED.{col}, built_at = now()
                     """,
                     (r["matter_id"], r["profile_text"], "[" + ",".join(f"{x:.6f}" for x in vec) + "]"),
                 )

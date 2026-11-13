@@ -38,6 +38,7 @@ services:
       PRECENTIS_OLD_DOMAINS: ${PRECENTIS_OLD_DOMAINS:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro      # client stacks' domains (deploy/client)
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [api]

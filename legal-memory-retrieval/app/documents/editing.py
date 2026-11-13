@@ -569,11 +569,14 @@ _embedder_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="edit-embe
 def _snapshot_vectors(conn, document_id: str) -> None:
     """Keep the current version's chunk vectors (by text) before the new version replaces
     its chunks — the search index holds only the current version."""
+    from app.embeddings.profiles import column
+
+    col = column()  # the firm's profile: only its vectors are carried over
     conn.execute("DROP TABLE IF EXISTS pg_temp.edit_prev_vectors")
     conn.execute(
-        """CREATE TEMP TABLE edit_prev_vectors AS
-           SELECT DISTINCT ON (md5(text)) md5(text) AS h, embedding
-           FROM chunks WHERE document_id = %s AND embedding IS NOT NULL""",
+        f"""CREATE TEMP TABLE edit_prev_vectors AS
+           SELECT DISTINCT ON (md5(text)) md5(text) AS h, {col} AS embedding
+           FROM chunks WHERE document_id = %s AND {col} IS NOT NULL""",
         (document_id,),
     )
 
@@ -589,17 +592,20 @@ def _index_vectors(conn, document_id: str, version_id: str) -> None:
     # The new chunks are hashed once into a temp table and joined to the previous vectors by hash. Both sides are
     # temp tables analysed here: a save deletes and re-inserts every chunk of the document, so the planner's
     # statistics for ``chunks`` itself are stale right after one (a 400-page save took 5 s on that plan).
+    from app.embeddings.profiles import column
+
+    col = column()
     conn.execute("DROP TABLE IF EXISTS pg_temp.edit_new_chunks")
     conn.execute(
-        """CREATE TEMP TABLE edit_new_chunks AS
+        f"""CREATE TEMP TABLE edit_new_chunks AS
            SELECT chunk_id, md5(text) AS h FROM chunks
-           WHERE document_id = %s AND version_id = %s AND embedding IS NULL""",
+           WHERE document_id = %s AND version_id = %s AND {col} IS NULL""",
         (document_id, version_id),
     )
     conn.execute("ANALYZE pg_temp.edit_prev_vectors")
     conn.execute("ANALYZE pg_temp.edit_new_chunks")
     conn.execute(
-        """UPDATE chunks c SET embedding = p.embedding
+        f"""UPDATE chunks c SET {col} = p.embedding
            FROM pg_temp.edit_new_chunks n JOIN pg_temp.edit_prev_vectors p ON p.h = n.h
            WHERE c.chunk_id = n.chunk_id""",
     )
@@ -622,14 +628,16 @@ def _embed_rest(document_id: str, version_id: str) -> None:
         from pgvector.psycopg import register_vector
 
         from app.db.connection import connect
-        from app.embeddings.pending import _get_embedder
+        from app.embeddings.profiles import column, current_profile, embedder_for
 
-        embedder = _get_embedder()
+        profile = current_profile()
+        embedder = embedder_for(profile)
+        col = column(profile=profile)
         with connect() as conn:
             register_vector(conn)
             while True:
                 rows = conn.execute(
-                    "SELECT chunk_id, text FROM chunks WHERE document_id = %s AND version_id = %s AND embedding IS NULL "
+                    f"SELECT chunk_id, text FROM chunks WHERE document_id = %s AND version_id = %s AND {col} IS NULL "
                     "ORDER BY chunk_id LIMIT %s",
                     (document_id, version_id, _EMBED_BATCH),
                 ).fetchall()
@@ -639,7 +647,7 @@ def _embed_rest(document_id: str, version_id: str) -> None:
                 vectors = embedder.encode([r["text"] for r in rows])
                 conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (_INDEX_LOCK + document_id,))
                 with conn.cursor() as cur:
-                    cur.executemany("UPDATE chunks SET embedding = %s WHERE chunk_id = %s AND version_id = %s",
+                    cur.executemany(f"UPDATE chunks SET {col} = %s WHERE chunk_id = %s AND version_id = %s",
                                     [(Vector(v), r["chunk_id"], version_id) for r, v in zip(rows, vectors)])
                 conn.commit()
     except Exception:

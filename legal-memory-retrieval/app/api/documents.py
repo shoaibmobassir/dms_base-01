@@ -8,17 +8,13 @@ from app.api.acl import ACL_CLAUSE, doc_acl, doc_read
 from app.audit import events as audit
 from app.db.chunking import chunk_text
 from app.db.connection import connect
-from app.embeddings.minilm import MiniLMEmbedder
+from app.embeddings.profiles import column, current_profile, embedder_for
 from app.retrieval.highlight import highlight_document_body
 
-_embedder: MiniLMEmbedder | None = None
 
-
-def get_embedder() -> MiniLMEmbedder:
-    global _embedder
-    if _embedder is None:
-        _embedder = MiniLMEmbedder()
-    return _embedder
+def get_embedder():
+    """The embedder of the firm the request acts for."""
+    return embedder_for(current_profile())
 
 
 def ingest_document(req, member_id: str | None) -> dict:
@@ -87,15 +83,16 @@ def ingest_document(req, member_id: str | None) -> dict:
                 )
 
             pieces = chunk_text(req.body)
-            embedder = get_embedder()
-            vectors = embedder.encode(pieces) if pieces else []
+            profile = current_profile()
+            vectors = embedder_for(profile).encode(pieces) if pieces else []
+            vec_col = column(profile=profile)
 
             for idx, (piece, vec) in enumerate(zip(pieces, vectors)):
                 chunk_id = f"{new_doc_id}-C{idx:02d}"
                 cur.execute(
-                    """
+                    f"""
                     INSERT INTO chunks (
-                        chunk_id, document_id, matter_id, chunk_index, text, embedding, tsv
+                        chunk_id, document_id, matter_id, chunk_index, text, {vec_col}, tsv
                     ) VALUES (
                         %(chunk_id)s, %(doc_id)s, %(matter_id)s, %(idx)s, %(text)s,
                         %(vec)s::vector, to_tsvector('english', %(text)s)
