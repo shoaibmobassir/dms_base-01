@@ -24,6 +24,7 @@ def keyword_search(conn, query: str, member_id: str | None, limit: int = 50) -> 
         JOIN matters m ON m.matter_id = d.matter_id
         JOIN permissions p ON p.matter_id = c.matter_id
         WHERE c.firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), c.firm_id)  -- this firm only, whatever the login (plan 29 W1)
+        AND d.archived_at IS NULL
         AND (
             (%(member_id)s::text IS NULL)
             OR ((p.restricted = FALSE OR %(member_id)s::text = ANY (p.allowed_members))
@@ -31,9 +32,9 @@ def keyword_search(conn, query: str, member_id: str | None, limit: int = 50) -> 
         )
         AND (%(member_id)s::text IS NULL OR c.visible_to IS NULL OR %(member_id)s::text = ANY (c.visible_to))
         AND ({match_vec}) @@ to_tsquery('english', %(tsquery)s)
-        ORDER BY score DESC
+        ORDER BY ({match_vec} @@ phraseto_tsquery('english', %(phrase)s)) DESC, score DESC, c.chunk_id
         LIMIT %(limit)s
     """
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(sql, {"tsquery": tsquery, "member_id": member_id, "limit": limit})
+        cur.execute(sql, {"tsquery": tsquery, "phrase": query[:2000], "member_id": member_id, "limit": limit})
         return list(cur.fetchall())

@@ -3,11 +3,15 @@ Workflow Catalog Loader: Loads declarative YAML playbooks from disk.
 Clean-room independent implementation.
 """
 
+from hashlib import sha256
+import logging
 from pathlib import Path
 from typing import Dict, List, Optional
 import yaml
 
-from app.workflows.engine import WorkflowDefinition, WorkflowStep
+from app.workflows.engine import STEP_TYPES, WorkflowDefinition, WorkflowStep
+
+logger = logging.getLogger(__name__)
 
 
 class WorkflowCatalogLoader:
@@ -21,10 +25,9 @@ class WorkflowCatalogLoader:
         workflows: List[WorkflowDefinition] = []
         for yaml_file in sorted(self.catalog_dir.glob("*.yaml")):
             try:
-                with open(yaml_file, "r", encoding="utf-8") as f:
-                    data = yaml.safe_load(f)
-                    if not data or "id" not in data:
-                        continue
+                raw = yaml_file.read_bytes()
+                data = yaml.safe_load(raw)
+                if data and "id" in data:
                     steps = [
                         WorkflowStep(
                             id=s["id"],
@@ -34,6 +37,7 @@ class WorkflowCatalogLoader:
                             prompt=s.get("prompt"),
                             template=s.get("template"),
                             k=s.get("k", 5),
+                            document_input=s.get("document_input"),
                         )
                         for s in data.get("steps", [])
                     ]
@@ -44,10 +48,16 @@ class WorkflowCatalogLoader:
                         category=data.get("category", "general"),
                         inputs=data.get("inputs", []),
                         steps=steps,
+                        digest=sha256(raw).hexdigest(),
                     )
+                    fields = {item["name"] for item in wf.inputs}
+                    if (not steps or len({step.id for step in steps}) != len(steps)
+                            or any(step.type not in STEP_TYPES or not 1 <= step.k <= 20 for step in steps)
+                            or any(step.document_input and step.document_input not in fields for step in steps)):
+                        raise ValueError("invalid workflow step")
                     workflows.append(wf)
-            except Exception as exc:
-                continue
+            except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError):
+                logger.warning("Skipping invalid workflow package %s", yaml_file.name)
         return workflows
 
     def get_workflow(self, workflow_id: str) -> Optional[WorkflowDefinition]:

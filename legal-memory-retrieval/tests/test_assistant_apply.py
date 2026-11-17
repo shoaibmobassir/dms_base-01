@@ -248,3 +248,34 @@ def test_a_new_turn_or_someone_elses_save_makes_a_new_version(client, doc, peopl
     assert client.patch(f"{other_url}/e9", json={"status": "accepted"}, headers=h).json()["applied_version_number"] == 3
     # back to the first turn: its version is no longer the newest, so this is a new version too
     assert client.patch(f"{url}/e2", json={"status": "accepted"}, headers=h).json()["applied_version_number"] == 4
+
+
+def test_versioned_cards_refuse_unrelated_saves_even_when_passage_still_exists(client, doc, people):
+    who = people["editor"]
+    v1 = _model(client, doc, who)["base_version_id"]
+    url, headers = _message(
+        client, doc, who, [_edit("e1", "forty-five (45) days", "sixty (60) days")], version_id=v1,
+    )
+    later = client.post(f"/api/editor/documents/{doc}/save", headers=headers, json={
+        "base_version_id": v1, "ops": [{"op": "insert_after", "pid": 0, "text": "Review draft"}],
+    })
+    assert later.status_code == 201, later.text
+    refused = client.patch(f"{url}/e1", json={"status": "accepted"}, headers=headers)
+    assert refused.status_code == 409
+    assert "earlier version" in refused.json()["detail"]
+    assert _model(client, doc, who)["version_number"] == 2
+    assert "forty-five (45) days" in _text(_file(doc))
+
+
+def test_versioned_cards_can_continue_their_own_turn_after_paragraphs_move(client, doc, people):
+    who = people["editor"]
+    model = _model(client, doc, who)
+    url, headers = _message(client, doc, who, [
+        _edit("e1", "", "Review draft", op="insert_after", pid=0, anchor=model["paragraphs"][0]["text"]),
+        _edit("e2", FEES, FEES.replace("forty-five (45)", "sixty (60)"), op="replace", pid=FEES_PID),
+    ], version_id=model["base_version_id"])
+    assert client.patch(f"{url}/e1", json={"status": "accepted"}, headers=headers).status_code == 200
+    second = client.patch(f"{url}/e2", json={"status": "accepted"}, headers=headers)
+    assert second.status_code == 200, second.text
+    assert second.json()["applied_version_number"] == 3
+    assert "sixty (60) days" in _text(_file(doc))

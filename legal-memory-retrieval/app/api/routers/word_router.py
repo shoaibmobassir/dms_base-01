@@ -101,11 +101,12 @@ def identify(body: IdentifyBody, member_id: str | None = Depends(resolve_member)
                FROM documents d LEFT JOIN matters m ON m.matter_id = d.matter_id WHERE d.document_id = %s""",
             (doc_id,)).fetchone()
         current = conn.execute(
-            """SELECT version_id, version_number FROM document_versions
-               WHERE document_id = %s AND deleted_at IS NULL ORDER BY version_number DESC LIMIT 1""", (doc_id,)).fetchone()
+            """SELECT v.version_id, v.version_number FROM documents d JOIN document_versions v
+               ON v.version_id = d.current_version_id WHERE d.document_id = %s AND v.deleted_at IS NULL""", (doc_id,)).fetchone()
         taken = None
         if body.version_id:
-            taken = conn.execute("SELECT version_id, version_number FROM document_versions WHERE document_id = %s AND version_id = %s",
+            taken = conn.execute("SELECT version_id, version_number FROM document_versions "
+                                 "WHERE document_id = %s AND version_id = %s AND deleted_at IS NULL",
                                  (doc_id, body.version_id)).fetchone()
     return {
         "document_id": doc["document_id"],
@@ -115,7 +116,7 @@ def identify(body: IdentifyBody, member_id: str | None = Depends(resolve_member)
         "matter_title": doc["matter_title"],
         "current_version": dict(current) if current else None,
         "file_version": dict(taken) if taken else None,
-        "newer_saved": bool(taken and current and current["version_id"] != taken["version_id"]),
+        "newer_saved": bool(body.version_id and current and current["version_id"] != body.version_id),
         "level": info["level"],
         "can_save": access.LEVELS.index(info["level"]) >= access.LEVELS.index("edit"),
     }
@@ -136,13 +137,14 @@ def _bytes(upload: UploadFile) -> bytes:
 def save_version(
     document_id: str = Form(min_length=3, max_length=64),
     base_version_id: str | None = Form(default=None, max_length=64),
+    confirm_stale_stamp: bool = Form(default=False),
     note: str = Form(default="", max_length=2000),
     file: UploadFile = File(...),
     member_id: str | None = Depends(resolve_member),
 ) -> dict:
     """The open Word file becomes the next version of its DMS document, through the same path as any new version
     (edit right, check-out lock, file type, tracked changes and comments read). If someone saved a newer version
-    since this copy was taken, 409 says so; the pane sends no ``base_version_id`` only after the lawyer confirms."""
+    since this copy was taken, 409 says so; an explicit confirmation must name the current version."""
     from app.documents import editing
 
     doc_id = document_id.strip().upper()
@@ -154,7 +156,7 @@ def save_version(
             name = f"{name}.docx"
         try:
             out = editing.upload_version(conn, doc_id, member_id, name, data, base_version_id,
-                                         note=note.strip() or "Saved from Word")
+                                         note=note.strip() or "Saved from Word", confirm_stale_stamp=confirm_stale_stamp)
         except editing.EditError as exc:
             raise HTTPException(status_code=exc.status, detail={"message": exc.detail, **(getattr(exc, "extra", None) or {})}) from exc
     return {"document_id": doc_id, "version_id": out.get("version_id"), "version_number": out.get("version_number")}

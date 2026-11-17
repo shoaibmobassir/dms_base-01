@@ -14,6 +14,7 @@ inputs:
 steps:
   - id: retrieve_msa_sections
     type: retrieve
+    document_input: msa_document_id
     query: "Master services agreement intellectual property indemnity limitation of liability warranties SLAs in {{inputs.msa_document_id}}"
     k: 6
 

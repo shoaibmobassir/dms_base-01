@@ -14,6 +14,7 @@ inputs:
 steps:
   - id: retrieve_contract_context
     type: retrieve
+    document_input: contract_title
     query: "Contract terms, liability cap, indemnities, governing law in {{inputs.contract_title}}"
     k: 5
 

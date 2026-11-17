@@ -528,7 +528,7 @@ def _create(conn, doc: dict, member_id: str | None, *, text: str, note: str, ori
     """A new version from ``text`` and, for a file, ``stored`` (what ``_store_version_file`` returned).
 
     ``audit_action`` / ``audit_detail`` are written to the audit trail in the version's own transaction."""
-    from app.documents import create_version, sync_page_count
+    from app.documents import VersionConflict, create_version, sync_page_count
 
     storage_uri = stored.storage_uri if stored else None
     size = stored.size if stored else None
@@ -543,9 +543,12 @@ def _create(conn, doc: dict, member_id: str | None, *, text: str, note: str, ori
             source="edit" if origin in ("editor", "restore") else "upload", version_status="developing", version_label=label,
             change_summary=note or None, storage_uri=storage_uri, page_spans=page_spans,
             file_sha256=stored.sha256 if stored else None, revision_group=revision_group,
+            expected_base=doc["current_version_id"],
             audit_event={"action": audit_action, "member_id": member_id,
                          "detail": {"origin": origin, **(audit_detail or {})}},
         )
+    except VersionConflict as exc:
+        raise EditError(409, str(exc), {"current_version_id": exc.current_version_id}) from exc
     finally:
         conn.execute("SELECT pg_advisory_unlock(hashtext(%s))", (_INDEX_LOCK + doc["document_id"],))
     conn.execute(
@@ -936,7 +939,7 @@ def discard_docx_draft(conn, document_id: str, member_id: str | None) -> None:
 
 def upload_version(conn, document_id: str, member_id: str | None, filename: str, data: bytes,
                    base_version_id: str | None, note: str = "", label: str | None = None,
-                   token: str | None = None) -> dict:
+                   token: str | None = None, *, confirm_stale_stamp: bool = False) -> dict:
     """A file the member uploads becomes the next version of the document."""
     from app.config import settings
     from app.ingest.extractors.dispatch import extract_from_bytes
@@ -958,6 +961,16 @@ def upload_version(conn, document_id: str, member_id: str | None, filename: str,
         check_type(filename or "", data[:8192])
     except UploadRejected as exc:
         raise EditError(415, str(exc)) from exc
+    if suffix == ".docx":
+        from app.documents.docx_identity import identity
+
+        stamped_document, stamped_version = identity(data)
+        if stamped_document and stamped_document.upper() != document_id:
+            raise EditError(409, "This Word file belongs to a different document", {"reason": "document_mismatch"})
+        if stamped_document and stamped_version and stamped_version != doc["current_version_id"]:
+            if not (confirm_stale_stamp and base_version_id == doc["current_version_id"]):
+                raise EditError(409, "This Word file was taken from a different version. Compare before uploading.",
+                                {"reason": "stale_file", "current_version_id": doc["current_version_id"]})
     if not (note or "").strip() and firm_settings.get(conn, "documents.require_version_comment"):
         raise EditError(422, "Say what changed in this version", {"reason": "note_required"})
     _check_can_write(conn, document_id, member_id, token)
@@ -1058,6 +1071,7 @@ def _import_reviewed(conn, doc: dict, member_id: str | None, filename: str, data
                     page_spans=base_text.pages, is_clean=True,
                     audit_action="document.version.import", audit_detail={"filename": filename, "tracked_changes": len(revs)})
         made.append(v)
+        doc = {**doc, "current_version_id": v["version_id"]}
 
     stored = _store_version_file(name, final_file, DOCX_MIME)
     raw = _store_version_file(name, data, DOCX_MIME)  # the file as it was uploaded, kept as evidence

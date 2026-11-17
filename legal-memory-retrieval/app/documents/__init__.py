@@ -82,6 +82,15 @@ def stored_headings(storage_uri: str | None) -> list[str] | None:
         return None
 
 
+class VersionConflict(Exception):
+    def __init__(self, current_version_id: str | None):
+        super().__init__("A newer version was saved. Reload it before saving again.")
+        self.current_version_id = current_version_id
+
+
+_UNSPECIFIED_BASE = object()
+
+
 def create_version(
     document_id: str,
     body: str,
@@ -99,6 +108,7 @@ def create_version(
     revision_group: str | None = None,
     label_suffix: str = "",
     audit_event: dict | None = None,
+    expected_base: str | None | object = _UNSPECIFIED_BASE,
 ) -> dict:
     """Create a new immutable version for an existing document with canonical blocks.
 
@@ -135,6 +145,8 @@ def create_version(
             # The row is locked now: read the current version again, a save that finished meanwhile moved it.
             cur.execute("SELECT current_version_id FROM documents WHERE document_id = %(doc_id)s", {"doc_id": document_id})
             doc["current_version_id"] = cur.fetchone()["current_version_id"]
+            if expected_base is not _UNSPECIFIED_BASE and expected_base != doc["current_version_id"]:
+                raise VersionConflict(doc["current_version_id"])
             label = version_label or f"v{ver_num}.0{label_suffix}"
             parent_vid = parent_version_id or doc.get("current_version_id")
             status_map = {

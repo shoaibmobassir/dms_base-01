@@ -32,6 +32,7 @@ from app.chat.models import (
 )
 from app.chat.spotlight import generate_nonce, spotlight
 from app.chat.system_prompt import build_system_prompt
+from app.chat.skills import Skill
 from app.chat.events import is_declared
 from app.chat.tools.document_tools import (
     DocEntry,
@@ -1235,6 +1236,8 @@ def run_chat_agent(
     playbook: dict[str, Any] | None = None,
     open_document: dict[str, Any] | None = None,
     forum: dict[str, Any] | None = None,
+    skill: Skill | None = None,
+    attachments_only: bool = False,
 ) -> Generator[str, None, dict[str, Any]]:
     """
     Execute the multi-round tool-use agent loop.
@@ -1254,6 +1257,7 @@ def run_chat_agent(
         logger.debug("[chat/agent] no request connection, request_id pending")
     all_events: list[dict[str, Any]] = []
     if resume:
+        attachments_only = bool((resume.get("turn") or {}).get("attachments_only"))
         nonce = resume["nonce"]
         doc_store: DocStore = dict(resume.get("store") or {})
         opening = {"type": "reasoning", "text": "Continuing with your answers", "mode": mode or "answer"}
@@ -1274,8 +1278,16 @@ def run_chat_agent(
             _slug, open_note, open_event = add_to_turn(open_document, doc_index, doc_store, nonce)
             page_note = (page_note or "") + open_note
         messages = build_llm_messages(history, user_message, doc_index, nonce, mode=mode, matter=matter, workspace=workspace, page_note=page_note)
+        if skill:
+            messages[0]["content"] += (
+                f"\n\nPROCEDURE FOR THIS TURN ({skill.title}, v{skill.version})\n{skill.instructions}"
+            )
     all_events.append(opening)
     yield sse_event("reasoning", {"text": opening["text"], "mode": opening["mode"]})
+    if skill and not resume:
+        used_skill = {"id": skill.id, "title": skill.title, "version": skill.version, "digest": skill.digest}
+        all_events.append({"type": "skill_used", **used_skill})
+        yield sse_event("skill_used", used_skill)
     if not resume and open_event:
         all_events.append(open_event)
         yield sse_event("open_document", {k: v for k, v in open_event.items() if k != "type"})
@@ -1286,6 +1298,15 @@ def run_chat_agent(
             all_events.append(used)
             yield sse_event("playbook_used", {k: v for k, v in used.items() if k != "type"})
     tools = ALL_TOOLS if workspace else [t for t in ALL_TOOLS if t["function"]["name"] != "search_workspace"]
+    if attachments_only:
+        readable = {"read_document", "find_in_document", "get_outline", "fetch_documents", "propose_edits",
+                    "edit_document", "generate_docx", "generate_excel", "ask_inputs",
+                    "list_workflows", "read_workflow"}
+        tools = [tool for tool in tools if tool["function"]["name"] in readable]
+        messages[0]["content"] += (
+            "\n\nThe lawyer limited this turn to attached documents. Use those documents and facts "
+            "explicitly supplied by the lawyer. Ask for missing material or state that it is absent."
+        )
     if resume and not web:
         web = (resume.get("turn") or {}).get("web")
     if resume and not forum:
@@ -1295,13 +1316,14 @@ def run_chat_agent(
         from app.chat.tools.us_caselaw import set_turn_forum
 
         set_turn_forum(nonce, forum)
-    if web:
+    if web and not attachments_only:
         from app.chat.tools.web_tools import READ_WEB_PAGE, SEARCH_WEB, turn_state
 
         tools = [*tools, SEARCH_WEB, READ_WEB_PAGE]
         turn_state(nonce).scope_ids = list(web.get("scope_ids") or [])
         turn_state(nonce).legal_system = web.get("legal_system")
     request_id = current_request_id() or "-"
+    allowed_tools = {tool["function"]["name"] for tool in tools}
 
     full_text = str((resume or {}).get("full_text") or "")
     records: list[str] = list((resume or {}).get("records") or [])
@@ -1392,6 +1414,8 @@ def run_chat_agent(
 
         def run_call(call) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
             _tc, name, args, _cid = call
+            if name not in allowed_tools:
+                return {"error": "This tool is not available in the current scope"}, [], False
             if name in paused_tools:
                 return {"error": f"{name} is paused for this turn after a timeout"}, [], False
             bound = min(tool_deadline_seconds(name), max(1.0, turn_deadline - time.perf_counter()))
@@ -1452,7 +1476,7 @@ def run_chat_agent(
                     messages, [str(c[0].get("id") or c[3]) for c in calls[i + 1:]],
                     str(tc.get("id") or call_id), nonce, doc_index, doc_store, records, full_text,
                     result.get("items") or [], {"mode": mode, "matter": matter, "workspace": workspace, "web": web,
-                     "forum": forum},
+                     "forum": forum, "attachments_only": attachments_only},
                 )
                 yield sse_done()
                 return {
@@ -1651,6 +1675,8 @@ def run_chat_agent_sync(
     playbook: dict[str, Any] | None = None,
     open_document: dict[str, Any] | None = None,
     forum: dict[str, Any] | None = None,
+    skill: Skill | None = None,
+    attachments_only: bool = False,
 ) -> dict[str, Any]:
     """
     Run the agent loop synchronously, collecting all SSE events.
@@ -1674,6 +1700,8 @@ def run_chat_agent_sync(
         playbook=playbook,
         open_document=open_document,
         forum=forum,
+        skill=skill,
+        attachments_only=attachments_only,
     )
 
     result = {"full_text": "", "events": [], "citations": []}

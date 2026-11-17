@@ -254,8 +254,9 @@ function DocumentBanner({ host, loading, fileName, doc, problem, onChanged }: {
     try {
       const form = new FormData();
       form.set("document_id", doc.document_id);
-      // Without the base version the save goes on top of whatever is newest: only after the lawyer said so.
-      if (!onTop && doc.file_version) form.set("base_version_id", doc.file_version.version_id);
+      const base = onTop ? doc.current_version : doc.file_version;
+      if (base) form.set("base_version_id", base.version_id);
+      if (onTop && base) form.set("confirm_stale_stamp", "true");
       form.set("note", note.trim());
       const name = /\.docx$/i.test(doc.title) ? doc.title : `${doc.title || fileName || "document"}.docx`;
       form.set("file", await host.file(), name);
@@ -266,7 +267,10 @@ function DocumentBanner({ host, loading, fileName, doc, problem, onChanged }: {
       sonner.success(`Saved to Precentis as version ${out.version_number}.`);
       onChanged();
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409 && err.body.includes("current_version_id")) setNewer(doc.current_version?.version_number ?? 0);
+      if (err instanceof ApiError && err.status === 409 && err.body.includes("current_version_id")) {
+        setNewer(doc.current_version?.version_number ?? 0);
+        onChanged();
+      }
       else setError(err instanceof Error ? err.message : "The save failed");
     } finally {
       setBusy(false);
