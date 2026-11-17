@@ -88,7 +88,7 @@ export function WorkflowRuns({ open, onOpenChange, documents }: {
         <form className="space-y-3" onSubmit={(event) => void start(event)}>
           <label className="block text-sm">
             Workflow
-            <select className="mt-1 block w-full rounded border border-border bg-background p-2" value={workflowId}
+            <select aria-label="Workflow" className="mt-1 block w-full rounded border border-border bg-background p-2" value={workflowId}
               disabled={pending} onChange={(event) => { setWorkflowId(event.target.value); setFields({}); setError(""); }}>
               <option value="">{catalog.isPending ? "Loading workflows…" : "Choose a workflow"}</option>
               {catalog.data?.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
@@ -115,7 +115,7 @@ export function WorkflowRuns({ open, onOpenChange, documents }: {
         </form>
         <label className="block border-t border-border pt-3 text-sm">
           Recent runs
-          <select className="mt-1 block w-full rounded border border-border bg-background p-2"
+          <select aria-label="Recent runs" className="mt-1 block w-full rounded border border-border bg-background p-2"
             value={openedRun} onChange={(event) => setOpenedRun(event.target.value)}>
             <option value="">Open a run</option>
             {history.data?.map((item) => (
