@@ -1,0 +1,2292 @@
+{
+  "corpus": {
+    "matters": 1015,
+    "documents": 100025,
+    "chunks": 300025,
+    "embedded_chunks": 10025
+  },
+  "postgres": "16.14 (Debian 16.14-1.pgdg12+1)",
+  "reranker": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "unique_questions": 24,
+  "trials_per_question": 2,
+  "summary": {
+    "baseline": {
+      "questions": 48,
+      "answerable": 42,
+      "top1": 22,
+      "top5": 24,
+      "in_context": 24,
+      "recall_at_12": 0.571,
+      "mrr": 0.54,
+      "leaks": 0,
+      "p50_ms": 713.9,
+      "p95_ms": 1324.4
+    },
+    "production": {
+      "questions": 48,
+      "answerable": 42,
+      "top1": 34,
+      "top5": 40,
+      "in_context": 40,
+      "recall_at_12": 0.952,
+      "mrr": 0.881,
+      "leaks": 0,
+      "p50_ms": 115.5,
+      "p95_ms": 1126.7
+    }
+  },
+  "rows": {
+    "baseline": [
+      {
+        "id": "flood-reported",
+        "slice": "typo",
+        "ms": 1106.01,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-11920",
+          "BENCH-19840",
+          "BENCH-19860",
+          "BENCH-19880",
+          "BENCH-33120"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 16.4,
+          "parallel_wall_ms": 637.0,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-clean",
+        "slice": "holding",
+        "ms": 1324.38,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-7400",
+          "BENCH-21880",
+          "BENCH-12860",
+          "BENCH-22040",
+          "BENCH-22020"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 16.0,
+          "parallel_wall_ms": 827.8,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-open",
+        "slice": "holding",
+        "ms": 1304.43,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92001",
+          "DOC-92004",
+          "DOC-92003",
+          "BENCH-94620",
+          "BENCH-94640"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 15.4,
+          "parallel_wall_ms": 832.5,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-paraphrase",
+        "slice": "paraphrase",
+        "ms": 752.57,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92001",
+          "DOC-92003",
+          "BENCH-96140",
+          "BENCH-94880",
+          "BENCH-95220"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.8,
+          "parallel_wall_ms": 338.7,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-negative",
+        "slice": "holding",
+        "ms": 1369.07,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003",
+          "BENCH-97262",
+          "BENCH-97262",
+          "BENCH-97642",
+          "BENCH-97602"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 12.2,
+          "parallel_wall_ms": 967.6,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-scope",
+        "slice": "scoped",
+        "ms": 28.23,
+        "rank": 3,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92002",
+          "DOC-92004",
+          "DOC-92001"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 1
+      },
+      {
+        "id": "claim-only",
+        "slice": "unsupported",
+        "ms": 1008.41,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [
+          "DOC-92005",
+          "BENCH-1200",
+          "BENCH-1200",
+          "BENCH-1200",
+          "BENCH-89420"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 13.8,
+          "parallel_wall_ms": 592.6,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "claim-request",
+        "slice": "ordinary",
+        "ms": 1129.69,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92015",
+          "BENCH-1747",
+          "BENCH-84267",
+          "BENCH-93107",
+          "BENCH-93247"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 23.3,
+          "parallel_wall_ms": 664.3,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "ld",
+        "slice": "holding",
+        "ms": 787.94,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-20463",
+          "BENCH-11983",
+          "BENCH-9423",
+          "BENCH-7523",
+          "BENCH-31403"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 23.1,
+          "parallel_wall_ms": 316.9,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "ld-typo",
+        "slice": "typo",
+        "ms": 720.75,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-17183",
+          "BENCH-14483",
+          "BENCH-26083",
+          "BENCH-26063",
+          "BENCH-17183"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 12.5,
+          "parallel_wall_ms": 348.8,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "forfeiture",
+        "slice": "holding",
+        "ms": 552.66,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "DOC-92009",
+          "BENCH-8564",
+          "BENCH-8584",
+          "BENCH-8964",
+          "BENCH-8984"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.4,
+          "parallel_wall_ms": 181.8,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "forfeiture-short",
+        "slice": "holding",
+        "ms": 518.45,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "DOC-92023",
+          "BENCH-96884",
+          "BENCH-96984",
+          "BENCH-96884",
+          "BENCH-96984"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 17.1,
+          "parallel_wall_ms": 180.8,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "arbitration",
+        "slice": "holding",
+        "ms": 1129.51,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92010",
+          "BENCH-1265",
+          "BENCH-78985",
+          "BENCH-89645",
+          "BENCH-96465"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.4,
+          "parallel_wall_ms": 798.8,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "limitation",
+        "slice": "holding",
+        "ms": 644.7,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92012",
+          "BENCH-95926",
+          "BENCH-95726",
+          "BENCH-95906",
+          "BENCH-96066"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.8,
+          "parallel_wall_ms": 284.6,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "embargo",
+        "slice": "holding",
+        "ms": 1014.68,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-20767",
+          "BENCH-13787",
+          "BENCH-20727",
+          "BENCH-20787",
+          "BENCH-20967"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.9,
+          "parallel_wall_ms": 611.1,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "embargo-paraphrase",
+        "slice": "paraphrase",
+        "ms": 204.34,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92014",
+          "DOC-92005",
+          "DOC-92009"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 23.3,
+          "parallel_wall_ms": 102.6,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "negligence",
+        "slice": "holdout",
+        "ms": 576.23,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92021",
+          "BENCH-98248",
+          "BENCH-98268",
+          "BENCH-96968",
+          "BENCH-5188"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.7,
+          "parallel_wall_ms": 231.5,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "demurrage",
+        "slice": "holdout",
+        "ms": 645.74,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-97209",
+          "BENCH-99629",
+          "BENCH-1909",
+          "BENCH-1869",
+          "BENCH-1889"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.3,
+          "parallel_wall_ms": 233.3,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "email",
+        "slice": "holdout",
+        "ms": 1001.42,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-1450",
+          "BENCH-98290",
+          "BENCH-97710",
+          "BENCH-3730",
+          "BENCH-99810"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 21.0,
+          "parallel_wall_ms": 673.2,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "unrelated",
+        "slice": "unsupported",
+        "ms": 344.21,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [
+          "DOC-92005",
+          "DOC-92004",
+          "BENCH-8184",
+          "BENCH-8164",
+          "BENCH-8204"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.4,
+          "parallel_wall_ms": 118.2,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "matter-fee",
+        "slice": "ordinary",
+        "ms": 21.43,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92019"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 1
+      },
+      {
+        "id": "meeting",
+        "slice": "ordinary",
+        "ms": 878.85,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92020",
+          "BENCH-63551",
+          "BENCH-63531",
+          "BENCH-62371",
+          "BENCH-63551"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 16.4,
+          "parallel_wall_ms": 510.8,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "screened",
+        "slice": "access",
+        "ms": 11.81,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {},
+        "trial": 1
+      },
+      {
+        "id": "screened-insider",
+        "slice": "access",
+        "ms": 23.54,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92016"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 1
+      },
+      {
+        "id": "flood-reported",
+        "slice": "typo",
+        "ms": 897.76,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-19740",
+          "BENCH-19760",
+          "BENCH-19900",
+          "BENCH-7960",
+          "BENCH-11160"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 15.9,
+          "parallel_wall_ms": 481.5,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-clean",
+        "slice": "holding",
+        "ms": 1174.1,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-7080",
+          "BENCH-7100",
+          "BENCH-7020",
+          "BENCH-7040",
+          "BENCH-7060"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.6,
+          "parallel_wall_ms": 796.0,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-open",
+        "slice": "holding",
+        "ms": 1297.44,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92001",
+          "DOC-92004",
+          "DOC-92003",
+          "BENCH-1000",
+          "BENCH-80740"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.7,
+          "parallel_wall_ms": 865.3,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-paraphrase",
+        "slice": "paraphrase",
+        "ms": 807.89,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92001",
+          "DOC-92003",
+          "BENCH-98960",
+          "BENCH-98800",
+          "BENCH-98980"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 21.5,
+          "parallel_wall_ms": 381.2,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-negative",
+        "slice": "holding",
+        "ms": 1629.92,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003",
+          "BENCH-5762",
+          "BENCH-3782",
+          "BENCH-3782",
+          "BENCH-6862"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 15.5,
+          "parallel_wall_ms": 1143.5,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-scope",
+        "slice": "scoped",
+        "ms": 29.16,
+        "rank": 3,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92002",
+          "DOC-92004",
+          "DOC-92001"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 2
+      },
+      {
+        "id": "claim-only",
+        "slice": "unsupported",
+        "ms": 1143.81,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [
+          "DOC-92005",
+          "BENCH-1760",
+          "BENCH-79760",
+          "BENCH-1760",
+          "BENCH-80380"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 24.5,
+          "parallel_wall_ms": 731.9,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "claim-request",
+        "slice": "ordinary",
+        "ms": 1200.99,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92015",
+          "BENCH-93707",
+          "BENCH-92187",
+          "BENCH-86247",
+          "BENCH-87727"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 12.9,
+          "parallel_wall_ms": 734.7,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "ld",
+        "slice": "holding",
+        "ms": 706.96,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-20143",
+          "BENCH-10703",
+          "BENCH-20143",
+          "BENCH-31483",
+          "BENCH-20143"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.5,
+          "parallel_wall_ms": 354.7,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "ld-typo",
+        "slice": "typo",
+        "ms": 738.64,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-12783",
+          "BENCH-41263",
+          "BENCH-41283",
+          "BENCH-32003",
+          "BENCH-31983"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 25.0,
+          "parallel_wall_ms": 361.9,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "forfeiture",
+        "slice": "holding",
+        "ms": 562.85,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "DOC-92009",
+          "BENCH-7064",
+          "BENCH-7084",
+          "BENCH-7124",
+          "BENCH-7104"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.3,
+          "parallel_wall_ms": 186.1,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "forfeiture-short",
+        "slice": "holding",
+        "ms": 500.81,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "DOC-92023",
+          "BENCH-96724",
+          "BENCH-96704",
+          "BENCH-96764",
+          "BENCH-96744"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 20.7,
+          "parallel_wall_ms": 154.7,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "arbitration",
+        "slice": "holding",
+        "ms": 1186.85,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92010",
+          "BENCH-1365",
+          "BENCH-90285",
+          "BENCH-83525",
+          "BENCH-96825"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 17.1,
+          "parallel_wall_ms": 844.4,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "limitation",
+        "slice": "holding",
+        "ms": 688.16,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92012",
+          "BENCH-97266",
+          "BENCH-97906",
+          "BENCH-98106",
+          "BENCH-97866"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.4,
+          "parallel_wall_ms": 318.8,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "embargo",
+        "slice": "holding",
+        "ms": 1096.8,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-15287",
+          "BENCH-23267",
+          "BENCH-30167",
+          "BENCH-30187",
+          "BENCH-29887"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 16.1,
+          "parallel_wall_ms": 709.8,
+          "scoped": "unscoped",
+          "decision_ms": 0.1
+        },
+        "trial": 2
+      },
+      {
+        "id": "embargo-paraphrase",
+        "slice": "paraphrase",
+        "ms": 167.66,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92014",
+          "DOC-92005",
+          "DOC-92009"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 13.3,
+          "parallel_wall_ms": 117.1,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "negligence",
+        "slice": "holdout",
+        "ms": 574.8,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92021",
+          "BENCH-19228",
+          "BENCH-30788",
+          "BENCH-19228",
+          "BENCH-13468"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.1,
+          "parallel_wall_ms": 231.6,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "demurrage",
+        "slice": "holdout",
+        "ms": 618.73,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-94049",
+          "BENCH-95289",
+          "BENCH-95229",
+          "BENCH-95249",
+          "BENCH-95269"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.7,
+          "parallel_wall_ms": 244.4,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "email",
+        "slice": "holdout",
+        "ms": 1053.65,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "BENCH-7250",
+          "BENCH-4250",
+          "BENCH-4230",
+          "BENCH-2150",
+          "BENCH-790"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 9.5,
+          "parallel_wall_ms": 739.0,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "unrelated",
+        "slice": "unsupported",
+        "ms": 366.63,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [
+          "DOC-92005",
+          "DOC-92004",
+          "BENCH-7304",
+          "BENCH-7284",
+          "BENCH-7264"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 21.4,
+          "parallel_wall_ms": 139.6,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "matter-fee",
+        "slice": "ordinary",
+        "ms": 25.61,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92019"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 2
+      },
+      {
+        "id": "meeting",
+        "slice": "ordinary",
+        "ms": 660.2,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92020",
+          "BENCH-93551",
+          "BENCH-93651",
+          "BENCH-93631",
+          "BENCH-84391"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 15.0,
+          "parallel_wall_ms": 335.8,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "screened",
+        "slice": "access",
+        "ms": 7.74,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {},
+        "trial": 2
+      },
+      {
+        "id": "screened-insider",
+        "slice": "access",
+        "ms": 20.89,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92016"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 2
+      }
+    ],
+    "production": [
+      {
+        "id": "flood-reported",
+        "slice": "typo",
+        "ms": 108.95,
+        "rank": 2,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003",
+          "DOC-92001"
+        ],
+        "probe_hits": 2,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 89.5,
+          "decision_hits": 2
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-clean",
+        "slice": "holding",
+        "ms": 179.7,
+        "rank": 2,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003",
+          "DOC-92001"
+        ],
+        "probe_hits": 2,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 157.0,
+          "decision_hits": 2
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-open",
+        "slice": "holding",
+        "ms": 149.13,
+        "rank": 2,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003",
+          "DOC-92001"
+        ],
+        "probe_hits": 2,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 110.4,
+          "decision_hits": 2
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-paraphrase",
+        "slice": "paraphrase",
+        "ms": 817.76,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92001",
+          "DOC-92003",
+          "BENCH-94320",
+          "BENCH-93560",
+          "BENCH-99740"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 19.3,
+          "parallel_wall_ms": 379.3,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-negative",
+        "slice": "holding",
+        "ms": 81.87,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 64.3,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "flood-scope",
+        "slice": "scoped",
+        "ms": 41.64,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92001",
+          "DOC-92002",
+          "DOC-92004"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 1
+      },
+      {
+        "id": "claim-only",
+        "slice": "unsupported",
+        "ms": 1126.67,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [
+          "DOC-92005",
+          "BENCH-1540",
+          "BENCH-1400",
+          "BENCH-1540",
+          "BENCH-4820"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.9,
+          "parallel_wall_ms": 683.5,
+          "scoped": "unscoped",
+          "decision_ms": 53.5
+        },
+        "trial": 1
+      },
+      {
+        "id": "claim-request",
+        "slice": "ordinary",
+        "ms": 990.25,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92015",
+          "BENCH-86847",
+          "BENCH-91707",
+          "BENCH-91747",
+          "BENCH-91727"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 22.3,
+          "parallel_wall_ms": 572.3,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "ld",
+        "slice": "holding",
+        "ms": 66.2,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92006"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 55.7,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "ld-typo",
+        "slice": "typo",
+        "ms": 69.09,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92006"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 58.2,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "forfeiture",
+        "slice": "holding",
+        "ms": 113.17,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92008"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 93.2,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "forfeiture-short",
+        "slice": "holding",
+        "ms": 553.7,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "DOC-92023",
+          "BENCH-93684",
+          "BENCH-93684",
+          "BENCH-93824",
+          "BENCH-93664"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.1,
+          "parallel_wall_ms": 140.7,
+          "scoped": "unscoped",
+          "decision_ms": 56.9
+        },
+        "trial": 1
+      },
+      {
+        "id": "arbitration",
+        "slice": "holding",
+        "ms": 86.71,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92010"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 54.8,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "limitation",
+        "slice": "holding",
+        "ms": 77.2,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92012"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 57.8,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "embargo",
+        "slice": "holding",
+        "ms": 117.79,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92014"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 102.2,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "embargo-paraphrase",
+        "slice": "paraphrase",
+        "ms": 140.07,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92014",
+          "DOC-92005",
+          "DOC-92009"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.6,
+          "parallel_wall_ms": 86.9,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "negligence",
+        "slice": "holdout",
+        "ms": 56.93,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92021"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 39.9,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "demurrage",
+        "slice": "holdout",
+        "ms": 125.79,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92023"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 106.0,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "email",
+        "slice": "holdout",
+        "ms": 66.17,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92025"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 55.7,
+          "decision_hits": 1
+        },
+        "trial": 1
+      },
+      {
+        "id": "unrelated",
+        "slice": "unsupported",
+        "ms": 400.17,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [
+          "DOC-92005",
+          "DOC-92004",
+          "BENCH-8404",
+          "BENCH-8064",
+          "BENCH-8084"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 11.3,
+          "parallel_wall_ms": 118.5,
+          "scoped": "unscoped",
+          "decision_ms": 54.2
+        },
+        "trial": 1
+      },
+      {
+        "id": "matter-fee",
+        "slice": "ordinary",
+        "ms": 33.74,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92019"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 1
+      },
+      {
+        "id": "meeting",
+        "slice": "ordinary",
+        "ms": 1015.19,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92020",
+          "BENCH-71631",
+          "BENCH-67251",
+          "BENCH-83691",
+          "BENCH-73991"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 13.6,
+          "parallel_wall_ms": 276.6,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 1
+      },
+      {
+        "id": "screened",
+        "slice": "access",
+        "ms": 7.53,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {},
+        "trial": 1
+      },
+      {
+        "id": "screened-insider",
+        "slice": "access",
+        "ms": 32.96,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92016"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 1
+      },
+      {
+        "id": "flood-reported",
+        "slice": "typo",
+        "ms": 134.29,
+        "rank": 2,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003",
+          "DOC-92001"
+        ],
+        "probe_hits": 2,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 102.8,
+          "decision_hits": 2
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-clean",
+        "slice": "holding",
+        "ms": 118.37,
+        "rank": 2,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003",
+          "DOC-92001"
+        ],
+        "probe_hits": 2,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 105.0,
+          "decision_hits": 2
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-open",
+        "slice": "holding",
+        "ms": 124.86,
+        "rank": 2,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003",
+          "DOC-92001"
+        ],
+        "probe_hits": 2,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 113.6,
+          "decision_hits": 2
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-paraphrase",
+        "slice": "paraphrase",
+        "ms": 780.29,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92001",
+          "DOC-92003",
+          "BENCH-98320",
+          "BENCH-98340",
+          "BENCH-96720"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 14.4,
+          "parallel_wall_ms": 372.0,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-negative",
+        "slice": "holding",
+        "ms": 106.14,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92003"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 93.0,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "flood-scope",
+        "slice": "scoped",
+        "ms": 30.57,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92001",
+          "DOC-92002",
+          "DOC-92004"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 2
+      },
+      {
+        "id": "claim-only",
+        "slice": "unsupported",
+        "ms": 1327.27,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [
+          "DOC-92005",
+          "BENCH-86740",
+          "BENCH-79120",
+          "BENCH-4400",
+          "BENCH-86740"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.7,
+          "parallel_wall_ms": 801.2,
+          "scoped": "unscoped",
+          "decision_ms": 40.1
+        },
+        "trial": 2
+      },
+      {
+        "id": "claim-request",
+        "slice": "ordinary",
+        "ms": 1143.75,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92015",
+          "BENCH-81947",
+          "BENCH-95467",
+          "BENCH-88527",
+          "BENCH-95447"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 20.0,
+          "parallel_wall_ms": 679.6,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "ld",
+        "slice": "holding",
+        "ms": 75.95,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92006"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 60.5,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "ld-typo",
+        "slice": "typo",
+        "ms": 71.54,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92006"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 59.4,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "forfeiture",
+        "slice": "holding",
+        "ms": 124.58,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92008"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 113.4,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "forfeiture-short",
+        "slice": "holding",
+        "ms": 571.99,
+        "rank": null,
+        "requires_evidence": true,
+        "in_context": false,
+        "recall_at_12": 0.0,
+        "leak": [],
+        "top": [
+          "DOC-92023",
+          "BENCH-96724",
+          "BENCH-95604",
+          "BENCH-95584",
+          "BENCH-96704"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 10.9,
+          "parallel_wall_ms": 141.8,
+          "scoped": "unscoped",
+          "decision_ms": 55.5
+        },
+        "trial": 2
+      },
+      {
+        "id": "arbitration",
+        "slice": "holding",
+        "ms": 76.51,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92010"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 67.0,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "limitation",
+        "slice": "holding",
+        "ms": 93.63,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92012"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 79.7,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "embargo",
+        "slice": "holding",
+        "ms": 124.01,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92014"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 109.3,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "embargo-paraphrase",
+        "slice": "paraphrase",
+        "ms": 165.48,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92014",
+          "DOC-92005",
+          "DOC-92009"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 20.9,
+          "parallel_wall_ms": 99.4,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "negligence",
+        "slice": "holdout",
+        "ms": 68.74,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92021"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 55.7,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "demurrage",
+        "slice": "holdout",
+        "ms": 129.06,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92023"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 118.1,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "email",
+        "slice": "holdout",
+        "ms": 66.68,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92025"
+        ],
+        "probe_hits": 1,
+        "scope": "none",
+        "engine": {
+          "decision_ms": 56.0,
+          "decision_hits": 1
+        },
+        "trial": 2
+      },
+      {
+        "id": "unrelated",
+        "slice": "unsupported",
+        "ms": 410.18,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [
+          "DOC-92005",
+          "DOC-92004",
+          "BENCH-7304",
+          "BENCH-7284",
+          "BENCH-7264"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 9.3,
+          "parallel_wall_ms": 134.9,
+          "scoped": "unscoped",
+          "decision_ms": 37.3
+        },
+        "trial": 2
+      },
+      {
+        "id": "matter-fee",
+        "slice": "ordinary",
+        "ms": 23.39,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92019"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 2
+      },
+      {
+        "id": "meeting",
+        "slice": "ordinary",
+        "ms": 671.5,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92020",
+          "BENCH-94051",
+          "BENCH-75071",
+          "BENCH-84791",
+          "BENCH-70891"
+        ],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {
+          "intent": "matter_research",
+          "matter_scope_ms": 18.9,
+          "parallel_wall_ms": 297.7,
+          "scoped": "unscoped",
+          "decision_ms": 0.0
+        },
+        "trial": 2
+      },
+      {
+        "id": "screened",
+        "slice": "access",
+        "ms": 6.19,
+        "rank": null,
+        "requires_evidence": false,
+        "in_context": false,
+        "recall_at_12": null,
+        "leak": [],
+        "top": [],
+        "probe_hits": 0,
+        "scope": "none",
+        "engine": {},
+        "trial": 2
+      },
+      {
+        "id": "screened-insider",
+        "slice": "access",
+        "ms": 26.78,
+        "rank": 1,
+        "requires_evidence": true,
+        "in_context": true,
+        "recall_at_12": 1.0,
+        "leak": [],
+        "top": [
+          "DOC-92016"
+        ],
+        "probe_hits": 0,
+        "scope": "matter",
+        "engine": {},
+        "trial": 2
+      }
+    ]
+  }
+}

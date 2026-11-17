@@ -30,6 +30,38 @@ _LIST_RE = re.compile(
     re.I,
 )
 
+_LEGAL_SPELLINGS = (
+    (re.compile(r"\bforce[ -]+(?:majuere|majure|majuer|majeur)\b", re.I), "force majeure"),
+    (re.compile(r"\bliqudated damages\b", re.I), "liquidated damages"),
+)
+_DECISION_QUESTION = re.compile(
+    r"\bheld\s+(?:(?:not\s+)?to|that)\b|\b(?:judg(?:e)?ment|ruling|dismissed|upheld)\b"
+    r"|\b(?:court|tribunal|arbitrator)\b[^?.!]{0,60}"
+    r"\b(?:rules?|ruled|holds?|finds?|found|decid\w*|conclud\w*)\b",
+    re.I,
+)
+_DECISION_FRAMING = re.compile(
+    r"\b(?:held|holds?|rules?|ruled|ruling|finds?|found|decid\w*|conclud\w*|judg(?:e)?ment|"
+    r"court|tribunal|arbitrator|cases?|constitut\w*|qualif\w*|event|dismissed|upheld|"
+    r"following|whether|where|when|how|show|give|list)\b|['’]s\b",
+    re.I,
+)
+
+
+def normalize_legal_spelling(question: str) -> str:
+    """Correct specific legal phrases without rewriting names, amounts or scope."""
+    for pattern, spelling in _LEGAL_SPELLINGS:
+        question = pattern.sub(spelling, question)
+    return question
+
+
+def decision_topic(question: str) -> str | None:
+    """Terms for an additional, high-precision lookup of outcome evidence."""
+    if len(question) > 500 or not _DECISION_QUESTION.search(question):
+        return None
+    topic = _DECISION_FRAMING.sub(" ", question).strip()
+    return topic or None
+
 
 @dataclass
 class KMIntent:

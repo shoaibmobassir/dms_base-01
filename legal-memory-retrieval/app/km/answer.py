@@ -23,10 +23,10 @@ from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.km import directory, passages as passage_mod
+from app.km import decisions, directory, passages as passage_mod
 from app.km.panel import build_panel, mark_cited
 from app.km.evidence import evidence_ids, matter_block, pack, person_block
-from app.km.intent import classify
+from app.km.intent import classify, decision_topic, normalize_legal_spelling
 from app.km.docket import docket_scope_note, pin_docket
 from app.km.resolver import resolve_matter
 from app.km.scope import MatterRef, ScopeResolution, client_named_in, resolve_scope
@@ -50,6 +50,7 @@ Rules:
 6. If the question is about a specific matter, party, event or document and none of the evidence concerns it, use status "not_found": say plainly that no matter in the records available to the user matches, and mention the closest candidate matters (cited) if any seem related.
 7. If the evidence concerns the right matter but does not contain the requested fact, use status "insufficient" and say exactly what is missing, citing what you did find.
 8. Documents can disagree: a draft, an execution version, a filed or issued copy. Give the figure from the executed, signed, filed or issued document and cite that document; if a draft differs, say so in one sentence, naming it as the draft.
+9. For questions about what a court or tribunal held, attribute the outcome to the deciding body and cite the passage stating or reporting the decision. A party's submission, contractual clause or draft is evidence of its own contents only. If the available records discuss the issue without establishing a ruling, use status "insufficient" and state only what the relevant source establishes. When outcomes differ, explain which matter and facts each outcome concerns.
 
 Return JSON only (no markdown fences):
 {"status": "answered" | "not_found" | "insufficient", "key_finding": "<one or two sentences with citations>", "answer": "<full answer with inline citations>", "citations": ["<every id cited>"]}"""
@@ -144,9 +145,27 @@ def _fallback(intent, cards: list[dict], people: list[dict], passages: list[dict
 def _unscoped_passages(conn, question: str, member_id: str | None) -> tuple[list[dict], dict]:
     from app.retrieval.engine import retrieve
 
+    t = time.perf_counter()
+    preferred = decisions.decision_passages(conn, question, member_id)
+    decision_ms = round((time.perf_counter() - t) * 1000, 1)
+    if preferred:
+        return preferred, {"decision_ms": decision_ms, "decision_hits": len(preferred)}
+
     hits, latency = retrieve(conn, question, member_id, k=20)
     rows = [dict(h) for h in hits]
+    latency["decision_ms"] = decision_ms
     return passage_mod.rank_passages(question, rows, limit=12, per_doc=3), latency
+
+
+def _scoped_passages(
+    conn, question: str, matter_ids: list[str], member_id: str | None,
+    *, limit: int = 14, per_doc: int = 4, overview: bool = False,
+) -> list[dict]:
+    ranked = passage_mod.scoped_passages(
+        conn, question, matter_ids, member_id, limit=limit, per_doc=per_doc, overview=overview,
+    )
+    preferred = decisions.decision_passages(conn, question, member_id, matter_ids=matter_ids)
+    return decisions.merge_decision_passages(preferred, ranked, limit=limit, per_doc=per_doc)
 
 
 def _refs_from_candidates(cands: list[dict]) -> list[MatterRef]:
@@ -223,7 +242,7 @@ def gather_evidence(
 
     t = time.perf_counter()
     sc: ScopeResolution = resolve_scope(conn, raw_question, scope, member_id)
-    q = sc.question or raw_question
+    q = normalize_legal_spelling(sc.question or raw_question)
     intent = classify(q, scoped=bool(sc.matters))
     timings["scope_ms"] = round((time.perf_counter() - t) * 1000, 1)
     base["km_intent"] = intent.to_dict()
@@ -250,12 +269,12 @@ def gather_evidence(
     t = time.perf_counter()
     if sc.kind == "matter":
         cards = directory.matter_cards(conn, sc.matter_ids[:3], member_id)
-        passages = passage_mod.scoped_passages(conn, q, sc.matter_ids[:3], member_id, overview=intent.overview)
+        passages = _scoped_passages(conn, q, sc.matter_ids[:3], member_id, overview=intent.overview)
     elif sc.kind == "client":
         compact = True
         cards = directory.matter_cards(conn, sc.matter_ids[:12], member_id, max_docs=5)
         if not intent.matter_list and not intent.overview:
-            passages = passage_mod.scoped_passages(conn, q, sc.matter_ids[:12], member_id, limit=10, per_doc=2)
+            passages = _scoped_passages(conn, q, sc.matter_ids[:12], member_id, limit=10, per_doc=2)
     if sc.kind == "none" and intent.matter_list:
         # "which matters have we handled for Greece?" → every matter for that client.
         client_matters, client = client_named_in(conn, q, member_id)
@@ -276,7 +295,7 @@ def gather_evidence(
             )
             docket_note = docket_scope_note(docket, pinned, copies)
             cards = directory.matter_cards(conn, [pinned.matter_id], member_id)
-            passages = passage_mod.scoped_passages(
+            passages = _scoped_passages(
                 conn, q, [pinned.matter_id], member_id, overview=intent.overview,
             )
             timings["docket_ms"] = round((time.perf_counter() - t) * 1000, 1)
@@ -295,7 +314,7 @@ def gather_evidence(
                                      matters=_refs_from_candidates(resolution.resolved),
                                      label=", ".join(_matter_label(c) for c in resolution.resolved))
                 cards = directory.matter_cards(conn, ids, member_id)
-                passages = passage_mod.scoped_passages(conn, q, ids, member_id, overview=intent.overview)
+                passages = _scoped_passages(conn, q, ids, member_id, overview=intent.overview)
             else:
                 if intent.matter_list:
                     strong = [c for c in resolution.candidates if c["score"] >= 0.35][:10]
@@ -329,7 +348,11 @@ def gather_evidence(
         wants_similar=bool(_SIMILAR_RE.search(q)),
     )
     timings["panel_ms"] = panel.pop("ms")
-    timings["engine"] = {k: engine_latency.get(k) for k in ("intent", "matter_scope_ms", "parallel_wall_ms", "scoped", "cache", "channel_timeouts") if k in engine_latency}
+    timings["engine"] = {
+        k: engine_latency[k] for k in ("intent", "matter_scope_ms", "parallel_wall_ms", "scoped", "cache",
+                                      "channel_timeouts", "decision_ms", "decision_hits")
+        if k in engine_latency
+    }
 
     base["resolved_scope"] = sc.to_dict() if sc.matters else None
     base["resolution"] = resolution.to_dict() if resolution else None
@@ -461,7 +484,7 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
 # Bumped when a stored answer would show something the current pipeline no longer shows (plan 37: whole-table
 # quotes, citations to removed statements, runners-up in the panel; 38: a writer's "STATUS:" label shown as the
 # answer). Asking an older stored answer's question again runs it afresh instead of replaying it.
-ANSWER_VERSION = 38
+ANSWER_VERSION = 39
 _SIMILAR_RE = re.compile(r"\b(?:similar|comparable|analogous|precedents?|like (?:this|that|it)|other matters)\b", re.I)
 _EVIDENCE_ID = re.compile(r"DOC-(?:\d+|[0-9A-F]{8,})|MTR-(?:\d{4}-\d+|[A-Z]+(?:-[A-Z]+)*-\d+)|MEM-\d+", re.I)
 
@@ -544,6 +567,11 @@ def _finish(
             # The writer's list named everything it cited, including statements the checker then removed. Keep only
             # what the shown answer still cites, so no page lists a document the answer no longer relies on.
             base["citations"] = [] if base.get("abstained") else shown_citations(base)
+    elif decision_topic(g.q):
+        base.update(
+            answer="I couldn’t verify a ruling from the available records.",
+            reason="ruling_unverified", status="fallback",
+        )
     else:
         key, body, cited = _fallback(g.intent, g.cards, g.people, g.passages)
         base.update(
