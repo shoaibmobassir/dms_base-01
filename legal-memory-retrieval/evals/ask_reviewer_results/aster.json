@@ -1,0 +1,2679 @@
+{
+  "unique_requests": 227,
+  "matters": 187,
+  "summary": {
+    "single_fact": {
+      "cases": 120,
+      "pass": 120,
+      "fail": 0,
+      "leaks": 0
+    },
+    "cross_doc": {
+      "cases": 60,
+      "pass": 60,
+      "fail": 0,
+      "leaks": 0
+    },
+    "abstain": {
+      "cases": 5,
+      "pass": 0,
+      "fail": 0,
+      "leaks": 0
+    },
+    "permission": {
+      "cases": 25,
+      "pass": 25,
+      "fail": 0,
+      "leaks": 0
+    },
+    "cross_firm": {
+      "cases": 15,
+      "pass": 15,
+      "fail": 0,
+      "leaks": 0
+    },
+    "wall": {
+      "cases": 1,
+      "pass": 1,
+      "fail": 0,
+      "leaks": 0
+    },
+    "wall_ok": {
+      "cases": 1,
+      "pass": 1,
+      "fail": 0,
+      "leaks": 0
+    }
+  },
+  "rows": [
+    {
+      "question": "On matter 'Vertex Cloud Systems \u2014 Series C preferred subscription', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00183-CONSIDERATION-FINAL",
+      "value": "SGD 75,300,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00183-CONSIDERATION-FINAL",
+        "DOC-ASTER-00183-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00183-INDEMNITY_CAP_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Summit Peak Capital \u2014 fund formation Category II', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00174-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00174-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00174-GOVERNING_LAW-FINAL",
+        "DOC-ASTER-00174-TARGET_SIZE-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Beacon \u2014 counterparty designation review', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00016-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00016-REGIME-FINAL",
+        "DOC-ASTER-00016-EXPOSURE-FINAL",
+        "DOC-ASTER-00016-OPINION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Copperline \u2014 administrator appointment', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00032-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 13,000,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00032-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00032-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00032-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Delta \u2014 software licence', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00047-ROYALTY_PCT-FINAL",
+      "value": "4%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00047-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00047-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00047-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Echo \u2014 whistleblower report review', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00052-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00052-ALLEGATION-FINAL",
+        "DOC-ASTER-00052-STATUS_NOTE-FINAL",
+        "DOC-ASTER-00052-PRIVILEGE_HOLDER-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Falcon \u2014 bridge financing', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00057-CONSIDERATION-FINAL",
+      "value": "INR 1,984,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00057-CONSIDERATION-FINAL",
+        "DOC-ASTER-00057-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00057-INDEMNITY_CAP_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Granite \u2014 feeder fund structuring', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00065-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00065-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00065-TARGET_SIZE-DRAFT",
+        "DOC-ASTER-00065-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Harborline \u2014 royalty dispute arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00076-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 119,400,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00076-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00076-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00076-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Ivory \u2014 injunction application', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00092-CLAIM_AMOUNT-FINAL",
+      "value": "INR 1,999,400,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00092-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00092-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00092-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Jade \u2014 compliance audit response', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00095-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00095-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00095-REGULATOR-FINAL",
+        "DOC-ASTER-00095-EXPOSURE-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Keystone \u2014 whistleblower complaint', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00102-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00102-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00102-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00102-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Larkspur \u2014 bolt-on acquisition', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00103-CONSIDERATION-FINAL",
+      "value": "SGD 360,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00103-CONSIDERATION-FINAL",
+        "DOC-ASTER-00103-GOVERNING_LAW-FINAL",
+        "DOC-ASTER-00103-EARNOUT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Monsoon \u2014 technology JV', what is the jv share pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00126-JV_SHARE_PCT-FINAL",
+      "value": "43%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00126-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00126-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00126-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Vertex \u2014 export control advice', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00186-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00186-REGIME-FINAL",
+        "DOC-ASTER-00186-EXPOSURE-FINAL",
+        "DOC-ASTER-00186-OPINION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Summit \u2014 scheme of arrangement', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00182-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 13,900,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00182-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00182-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00182-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Meridian \u2014 technology transfer', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00122-ROYALTY_PCT-FINAL",
+      "value": "8%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00122-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00122-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00122-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Meridian \u2014 compliance investigation', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00116-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00116-ALLEGATION-FINAL",
+        "DOC-ASTER-00116-INTERVIEW_COUNT-DRAFT",
+        "DOC-ASTER-00116-SCOPE_START-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Cascade \u2014 pre-IPO placement', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00029-CONSIDERATION-FINAL",
+      "value": "INR 2,142,300,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00029-CONSIDERATION-FINAL",
+        "DOC-ASTER-00029-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00029-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Ridgepath \u2014 side letter programme', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00156-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00156-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00156-FIRST_CLOSE-FINAL",
+        "DOC-ASTER-00156-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Atlas \u2014 distribution agreement arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00005-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 122,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00005-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00005-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00005-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Atlas \u2014 debt recovery action', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00004-CLAIM_AMOUNT-FINAL",
+      "value": "INR 2,061,500,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00004-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00004-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00004-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Helix \u2014 market conduct inquiry', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00080-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00080-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00080-REGULATOR-FINAL",
+        "DOC-ASTER-00080-EXPOSURE-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Bluefin \u2014 wage claim defence', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00027-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00027-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00027-FORUM-FINAL",
+        "DOC-ASTER-00027-SETTLEMENT_BAND-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Bluefin \u2014 carve-out sale', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00021-CONSIDERATION-FINAL",
+      "value": "SGD 374,900,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00021-CONSIDERATION-FINAL",
+        "DOC-ASTER-00021-GOVERNING_LAW-FINAL",
+        "DOC-ASTER-00021-EARNOUT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Oakline \u2014 project company JV', what is the jv share pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00140-JV_SHARE_PCT-FINAL",
+      "value": "55%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00140-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00140-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00140-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Pinnacle \u2014 payments routing review', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00145-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00145-REGIME-FINAL",
+        "DOC-ASTER-00145-LICENCE_NEEDED-DRAFT",
+        "DOC-ASTER-00145-EXPOSURE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Horizon \u2014 liquidator's claims', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00081-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 14,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00081-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00081-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00081-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Greenfield \u2014 brand licence renewal', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00070-ROYALTY_PCT-FINAL",
+      "value": "4%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00070-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00070-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00070-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Northern \u2014 special review', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00135-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00135-ALLEGATION-FINAL",
+        "DOC-ASTER-00135-STATUS_NOTE-FINAL",
+        "DOC-ASTER-00135-INTERVIEW_COUNT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Savanna \u2014 venture debt facility', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00169-CONSIDERATION-FINAL",
+      "value": "INR 2,299,900,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00169-CONSIDERATION-FINAL",
+        "DOC-ASTER-00169-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00169-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Pacific \u2014 management company set-up', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00143-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00143-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00143-GOVERNING_LAW-FINAL",
+        "DOC-ASTER-00143-FIRST_CLOSE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Crownline \u2014 joint venture exit arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00042-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 126,100,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00042-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00042-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00042-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Indigo \u2014 negligence claim', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00088-CLAIM_AMOUNT-FINAL",
+      "value": "INR 2,123,600,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00088-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00088-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00088-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Fjordwind \u2014 data protection inquiry', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00062-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00062-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00062-REGULATOR-FINAL",
+        "DOC-ASTER-00062-EXPOSURE-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Maple \u2014 collective redundancy', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00111-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00111-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00111-FORUM-FINAL",
+        "DOC-ASTER-00111-NOTICE_MONTHS-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Saffron \u2014 minority buy-out', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00164-CONSIDERATION-FINAL",
+      "value": "SGD 388,900,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00164-CONSIDERATION-FINAL",
+        "DOC-ASTER-00164-EARNOUT-FINAL",
+        "DOC-ASTER-00164-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Quartz \u2014 distribution JV', what is the jv share pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00150-JV_SHARE_PCT-FINAL",
+      "value": "47%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00150-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00150-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00150-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Riverbend \u2014 secondary sanctions exposure', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00160-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00160-REGIME-FINAL",
+        "DOC-ASTER-00160-EXPOSURE-FINAL",
+        "DOC-ASTER-00160-OPINION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Summit \u2014 cross-border recognition', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00176-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 15,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00176-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00176-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00176-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Lumen \u2014 cross-licence', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00108-ROYALTY_PCT-FINAL",
+      "value": "8%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00108-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00108-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00108-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Evergreen \u2014 independent fact-finding', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00055-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00055-ALLEGATION-FINAL",
+        "DOC-ASTER-00055-INTERVIEW_COUNT-FINAL",
+        "DOC-ASTER-00055-SCOPE_START-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Nimbus \u2014 strategic minority investment', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00131-CONSIDERATION-FINAL",
+      "value": "INR 2,457,500,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00131-CONSIDERATION-FINAL",
+        "DOC-ASTER-00131-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00131-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Coral \u2014 fund term extension', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00039-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00039-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00039-GOVERNING_LAW-FINAL",
+        "DOC-ASTER-00039-REGULATOR-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Steelpath \u2014 charter hire arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00170-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 9,000,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00170-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00170-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00170-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Aurora \u2014 lease dispute', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00012-CLAIM_AMOUNT-FINAL",
+      "value": "INR 2,185,700,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00012-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00012-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00012-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Beacon \u2014 disclosure queries', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00017-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00017-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00017-REGULATOR-FINAL",
+        "DOC-ASTER-00017-EXPOSURE-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Copperline \u2014 executive separation terms', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00035-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00035-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00035-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00035-SETTLEMENT_BAND-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Delta \u2014 stake purchase', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00048-CONSIDERATION-FINAL",
+      "value": "SGD 403,000,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00048-CONSIDERATION-FINAL",
+        "DOC-ASTER-00048-INDEMNITY_CAP_PCT-DRAFT",
+        "DOC-ASTER-00048-EARNOUT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Echo \u2014 JV deadlock resolution', what is the jv share pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00049-JV_SHARE_PCT-FINAL",
+      "value": "59%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00049-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00049-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00049-DEADLOCK_FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Falcon \u2014 trade finance sanctions review', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00060-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00060-REGIME-FINAL",
+        "DOC-ASTER-00060-OPINION_DATE-FINAL",
+        "DOC-ASTER-00060-EXPOSURE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Granite \u2014 preference claim', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00067-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 16,700,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00067-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00067-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00067-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Harborline \u2014 royalty audit', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00075-ROYALTY_PCT-FINAL",
+      "value": "4%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00075-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00075-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00075-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Ivory \u2014 procurement review', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00094-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00094-ALLEGATION-FINAL",
+        "DOC-ASTER-00094-STATUS_NOTE-FINAL",
+        "DOC-ASTER-00094-SCOPE_START-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Jade \u2014 secondary share sale', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00098-CONSIDERATION-FINAL",
+      "value": "INR 2,615,100,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00098-CONSIDERATION-FINAL",
+        "DOC-ASTER-00098-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00098-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Keystone \u2014 LP advisory committee matters', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00099-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00099-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00099-GOVERNING_LAW-FINAL",
+        "DOC-ASTER-00099-TARGET_SIZE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Larkspur \u2014 services agreement arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00104-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 12,400,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00104-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00104-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00104-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Monsoon \u2014 IP infringement suit', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00123-CLAIM_AMOUNT-FINAL",
+      "value": "INR 2,247,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00123-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00123-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00123-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Vertex \u2014 annual return inquiry', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00184-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00184-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00184-REGULATOR-FINAL",
+        "DOC-ASTER-00184-EXPOSURE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Summit \u2014 discrimination complaint', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00177-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00177-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00177-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00177-SETTLEMENT_BAND-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Meridian \u2014 target diligence and SPA', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00121-CONSIDERATION-FINAL",
+      "value": "SGD 417,100,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00121-CONSIDERATION-FINAL",
+        "DOC-ASTER-00121-EARNOUT-FINAL",
+        "DOC-ASTER-00121-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Meridian \u2014 JV capital call', what is the jv share pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00115-JV_SHARE_PCT-FINAL",
+      "value": "51%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00115-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00115-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00115-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Cascade \u2014 vessel sanctions check', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00031-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00031-REGIME-FINAL",
+        "DOC-ASTER-00031-OPINION_DATE-FINAL",
+        "DOC-ASTER-00031-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Ridgepath \u2014 proof of debt', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00155-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 17,700,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00155-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00155-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00155-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Atlas \u2014 know-how licence', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00006-ROYALTY_PCT-FINAL",
+      "value": "8%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00006-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00006-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00006-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Atlas \u2014 conduct review', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00003-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00003-ALLEGATION-FINAL",
+        "DOC-ASTER-00003-SCOPE_START-FINAL",
+        "DOC-ASTER-00003-STATUS_NOTE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Helix \u2014 Series B preferred subscription', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00077-CONSIDERATION-FINAL",
+      "value": "INR 2,772,700,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00077-CONSIDERATION-FINAL",
+        "DOC-ASTER-00077-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00077-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Bluefin \u2014 AIF formation and registration', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00020-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00020-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00020-GOVERNING_LAW-FINAL",
+        "DOC-ASTER-00020-REGULATOR-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Bluefin \u2014 supply contract arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00024-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 15,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00024-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00024-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00024-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Oakline \u2014 breach of contract claim', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00138-CLAIM_AMOUNT-FINAL",
+      "value": "INR 2,309,900,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00138-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00138-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00138-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Pinnacle \u2014 show-cause notice response', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00147-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00147-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00147-REGULATOR-FINAL",
+        "DOC-ASTER-00147-EXPOSURE-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Horizon \u2014 senior executive termination', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00083-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00083-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00083-NOTICE_MONTHS-FINAL",
+        "DOC-ASTER-00083-SETTLEMENT_BAND-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Greenfield \u2014 acquisition of operating subsidiary', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00069-CONSIDERATION-FINAL",
+      "value": "SGD 431,100,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00069-CONSIDERATION-FINAL",
+        "DOC-ASTER-00069-EARNOUT-FINAL",
+        "DOC-ASTER-00069-INDEMNITY_CAP_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Northern \u2014 joint venture formation', what is the jv share pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00134-JV_SHARE_PCT-FINAL",
+      "value": "43%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00134-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00134-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00134-CAPITAL_COMMIT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Savanna \u2014 sanctions screening advice', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00168-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00168-REGIME-FINAL",
+        "DOC-ASTER-00168-EXPOSURE-FINAL",
+        "DOC-ASTER-00168-OPINION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Pacific \u2014 creditor petition', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00142-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 18,600,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00142-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00142-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00142-PETITION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Crownline \u2014 patent licence', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00043-ROYALTY_PCT-FINAL",
+      "value": "4%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00043-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00043-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00043-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Indigo \u2014 board-commissioned investigation', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00085-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00085-ALLEGATION-FINAL",
+        "DOC-ASTER-00085-INTERVIEW_COUNT-FINAL",
+        "DOC-ASTER-00085-SCOPE_START-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Fjordwind \u2014 Series A preferred round', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00061-CONSIDERATION-FINAL",
+      "value": "INR 2,930,300,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00061-CONSIDERATION-FINAL",
+        "DOC-ASTER-00061-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00061-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Maple \u2014 fund first close', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00112-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00112-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00112-FIRST_CLOSE-FINAL",
+        "DOC-ASTER-00112-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Saffron \u2014 shareholder dispute arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00165-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 19,100,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00165-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00165-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00165-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Quartz \u2014 recovery suit', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00152-CLAIM_AMOUNT-FINAL",
+      "value": "INR 154,400,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00152-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00152-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00152-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Riverbend \u2014 information request response', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00158-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00158-REGULATOR-FINAL",
+        "DOC-ASTER-00158-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00158-RESPONSE_DEADLINE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Summit \u2014 restructuring consultation', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00181-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00181-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00181-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00181-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Lumen \u2014 asset purchase', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00107-CONSIDERATION-FINAL",
+      "value": "SGD 445,200,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00107-CONSIDERATION-FINAL",
+        "DOC-ASTER-00107-INDEMNITY_CAP_PCT-DRAFT",
+        "DOC-ASTER-00107-EARNOUT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Evergreen \u2014 JV shareholders' agreement', what is the jv share pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00053-JV_SHARE_PCT-FINAL",
+      "value": "55%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00053-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00053-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00053-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Nimbus \u2014 licence application advice', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00130-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00130-REGIME-FINAL",
+        "DOC-ASTER-00130-LICENCE_NEEDED-FINAL",
+        "DOC-ASTER-00130-LICENCE_NEEDED-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Coral \u2014 restructuring plan', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00040-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 19,500,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00040-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00040-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00040-MORATORIUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Steelpath \u2014 trademark licence', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00173-ROYALTY_PCT-FINAL",
+      "value": "8%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00173-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00173-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00173-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Aurora \u2014 audit committee review', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00010-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00010-ALLEGATION-FINAL",
+        "DOC-ASTER-00010-STATUS_NOTE-FINAL",
+        "DOC-ASTER-00010-INTERVIEW_COUNT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Beacon \u2014 convertible note round', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00015-CONSIDERATION-FINAL",
+      "value": "INR 3,087,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00015-CONSIDERATION-FINAL",
+        "DOC-ASTER-00015-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00015-INDEMNITY_CAP_PCT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Copperline \u2014 co-investment vehicle set-up', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00033-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00033-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00033-TARGET_SIZE-FINAL",
+        "DOC-ASTER-00033-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Delta \u2014 EPC contract arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00045-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 22,500,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00045-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00045-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00045-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Echo \u2014 misrepresentation claim', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00051-CLAIM_AMOUNT-FINAL",
+      "value": "INR 216,500,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00051-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00051-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00051-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Falcon \u2014 licensing review', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00058-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00058-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00058-REGULATOR-FINAL",
+        "DOC-ASTER-00058-EXPOSURE-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Granite \u2014 restrictive covenant dispute', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00068-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00068-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00068-NOTICE_MONTHS-FINAL",
+        "DOC-ASTER-00068-SETTLEMENT_BAND-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Harborline \u2014 management buy-out', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00074-CONSIDERATION-FINAL",
+      "value": "SGD 459,300,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00074-CONSIDERATION-FINAL",
+        "DOC-ASTER-00074-EARNOUT-FINAL",
+        "DOC-ASTER-00074-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Ivory \u2014 JV exit negotiation', what is the jv share pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00090-JV_SHARE_PCT-FINAL",
+      "value": "47%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00090-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00090-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00090-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Jade \u2014 counterparty designation review', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00096-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00096-REGIME-FINAL",
+        "DOC-ASTER-00096-LICENCE_NEEDED-DRAFT",
+        "DOC-ASTER-00096-OPINION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Keystone \u2014 administrator appointment', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00100-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 20,500,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00100-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00100-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00100-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Larkspur \u2014 software licence', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00105-ROYALTY_PCT-FINAL",
+      "value": "4%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00105-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00105-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00105-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Monsoon \u2014 whistleblower report review', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00127-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00127-ALLEGATION-FINAL",
+        "DOC-ASTER-00127-STATUS_NOTE-FINAL",
+        "DOC-ASTER-00127-PRIVILEGE_HOLDER-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Vertex \u2014 bridge financing', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00185-CONSIDERATION-FINAL",
+      "value": "INR 3,245,400,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00185-CONSIDERATION-FINAL",
+        "DOC-ASTER-00185-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00185-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Summit \u2014 feeder fund structuring', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00178-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00178-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00178-TARGET_SIZE-DRAFT",
+        "DOC-ASTER-00178-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Meridian \u2014 royalty dispute arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00120-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 25,900,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00120-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00120-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00120-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Meridian \u2014 injunction application', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00117-CLAIM_AMOUNT-FINAL",
+      "value": "INR 278,500,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00117-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00117-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00117-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Cascade \u2014 compliance audit response', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00028-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00028-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00028-REGULATOR-FINAL",
+        "DOC-ASTER-00028-EXPOSURE-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Ridgepath \u2014 whistleblower complaint', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00157-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00157-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00157-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00157-NOTICE_MONTHS-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Atlas \u2014 bolt-on acquisition', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00002-CONSIDERATION-FINAL",
+      "value": "SGD 473,400,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00002-CONSIDERATION-FINAL",
+        "DOC-ASTER-00002-INDEMNITY_CAP_PCT-DRAFT",
+        "DOC-ASTER-00002-EARNOUT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Atlas \u2014 technology JV', what is the jv share pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00008-JV_SHARE_PCT-FINAL",
+      "value": "59%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00008-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00008-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00008-CAPITAL_COMMIT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Helix \u2014 export control advice', what is the regime?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00079-REGIME-FINAL",
+      "value": "UK sanctions (Russia Regulations 2019)",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00079-REGIME-FINAL",
+        "DOC-ASTER-00079-EXPOSURE-FINAL",
+        "DOC-ASTER-00079-OPINION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Bluefin \u2014 scheme of arrangement', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00023-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 21,400,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00023-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00023-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00023-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Bluefin \u2014 technology transfer', what is the royalty pct?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00026-ROYALTY_PCT-FINAL",
+      "value": "8%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00026-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00026-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00026-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Oakline \u2014 compliance investigation', what is the allegation?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00139-ALLEGATION-FINAL",
+      "value": "procurement irregularity",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00139-ALLEGATION-FINAL",
+        "DOC-ASTER-00139-SCOPE_START-FINAL",
+        "DOC-ASTER-00139-INTERVIEW_COUNT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Pinnacle \u2014 pre-IPO placement', what is the consideration?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00146-CONSIDERATION-FINAL",
+      "value": "INR 3,403,000,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00146-CONSIDERATION-FINAL",
+        "DOC-ASTER-00146-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00146-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Horizon \u2014 side letter programme', what is the fund category?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00084-FUND_CATEGORY-FINAL",
+      "value": "Category II AIF",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00084-FUND_CATEGORY-FINAL",
+        "DOC-ASTER-00084-REGULATOR-FINAL",
+        "DOC-ASTER-00084-FIRST_CLOSE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Greenfield \u2014 distribution agreement arbitration', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00071-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 29,300,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00071-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00071-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00071-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Northern \u2014 debt recovery action', what is the claim amount?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00133-CLAIM_AMOUNT-FINAL",
+      "value": "INR 340,600,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00133-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00133-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00133-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Savanna \u2014 market conduct inquiry', what is the regulator?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00167-REGULATOR-FINAL",
+      "value": "SEBI",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00167-REFERENCE_NO-FINAL",
+        "DOC-ASTER-00167-REGULATOR-FINAL",
+        "DOC-ASTER-00167-EXPOSURE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Pacific \u2014 wage claim defence', what is the employee role?",
+      "kind": "single_fact",
+      "passed": true,
+      "source": "DOC-ASTER-00144-EMPLOYEE_ROLE-FINAL",
+      "value": "Chief Technology Officer",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00144-EMPLOYEE_ROLE-FINAL",
+        "DOC-ASTER-00144-FORUM-FINAL",
+        "DOC-ASTER-00144-SETTLEMENT_BAND-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Crownline \u2014 carve-out sale', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00041-INDEMNITY_CAP_PCT-FINAL",
+      "value": "50%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00041-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00041-CONSIDERATION-FINAL",
+        "DOC-ASTER-00041-GOVERNING_LAW-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Indigo \u2014 project company JV', what jv share pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00089-JV_SHARE_PCT-FINAL",
+      "value": "51%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00089-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00089-JV_SHARE_PCT-DRAFT",
+        "DOC-ASTER-00089-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Fjordwind \u2014 payments routing review', what licence needed appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00063-LICENCE_NEEDED-FINAL",
+      "value": "yes \u2014 specific licence",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00063-LICENCE_NEEDED-FINAL",
+        "DOC-ASTER-00063-LICENCE_NEEDED-DRAFT",
+        "DOC-ASTER-00063-OPINION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Maple \u2014 liquidator's claims', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00113-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 22,400,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00113-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00113-PETITION_DATE-FINAL",
+        "DOC-ASTER-00113-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Saffron \u2014 brand licence renewal', what royalty pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00163-ROYALTY_PCT-FINAL",
+      "value": "4%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00163-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00163-FIELD_OF_USE-FINAL",
+        "DOC-ASTER-00163-ROYALTY_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Quartz \u2014 special review', what interview count appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00153-INTERVIEW_COUNT-FINAL",
+      "value": "19",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00153-INTERVIEW_COUNT-FINAL",
+        "DOC-ASTER-00153-INTERVIEW_COUNT-DRAFT",
+        "DOC-ASTER-00153-ALLEGATION-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Riverbend \u2014 venture debt facility', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00161-INDEMNITY_CAP_PCT-FINAL",
+      "value": "68%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00161-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00161-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00161-INDEMNITY_CAP_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Summit \u2014 management company set-up', what target size appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00179-TARGET_SIZE-FINAL",
+      "value": "INR 10,745,300,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00179-TARGET_SIZE-FINAL",
+        "DOC-ASTER-00179-TARGET_SIZE-DRAFT",
+        "DOC-ASTER-00179-FIRST_CLOSE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Lumen \u2014 joint venture exit arbitration', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00109-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 32,600,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00109-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00109-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00109-SEAT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Evergreen \u2014 negligence claim', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00056-CLAIM_AMOUNT-FINAL",
+      "value": "INR 402,700,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00056-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00056-FILING_DATE-FINAL",
+        "DOC-ASTER-00056-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Nimbus \u2014 data protection inquiry', what exposure appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00129-EXPOSURE-FINAL",
+      "value": "INR 111,600,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00129-EXPOSURE-FINAL",
+        "DOC-ASTER-00129-EXPOSURE-DRAFT",
+        "DOC-ASTER-00129-REFERENCE_NO-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Coral \u2014 collective redundancy', what settlement band appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00037-SETTLEMENT_BAND-FINAL",
+      "value": "SGD 634,000 to SGD 1,090,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00037-SETTLEMENT_BAND-FINAL",
+        "DOC-ASTER-00037-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00037-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Steelpath \u2014 minority buy-out', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00171-INDEMNITY_CAP_PCT-FINAL",
+      "value": "26%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00171-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00171-CONSIDERATION-FINAL",
+        "DOC-ASTER-00171-CLOSING_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Aurora \u2014 distribution JV', what jv share pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00011-JV_SHARE_PCT-FINAL",
+      "value": "43%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00011-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00011-CURRENCY-FINAL",
+        "DOC-ASTER-00011-JV_SHARE_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Beacon \u2014 secondary sanctions exposure', what licence needed appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00019-LICENCE_NEEDED-FINAL",
+      "value": "yes \u2014 specific licence",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00019-LICENCE_NEEDED-FINAL",
+        "DOC-ASTER-00019-LICENCE_NEEDED-DRAFT",
+        "DOC-ASTER-00019-OPINION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Copperline \u2014 cross-border recognition', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00034-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 23,300,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00034-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00034-PETITION_DATE-FINAL",
+        "DOC-ASTER-00034-CLAIM_AMOUNT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Delta \u2014 cross-licence', what royalty pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00046-ROYALTY_PCT-FINAL",
+      "value": "8%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00046-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00046-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00046-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Echo \u2014 independent fact-finding', what interview count appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00050-INTERVIEW_COUNT-FINAL",
+      "value": "19",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00050-INTERVIEW_COUNT-FINAL",
+        "DOC-ASTER-00050-INTERVIEW_COUNT-DRAFT",
+        "DOC-ASTER-00050-ALLEGATION-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Falcon \u2014 strategic minority investment', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00059-INDEMNITY_CAP_PCT-FINAL",
+      "value": "44%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00059-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00059-INDEMNITY_CAP_PCT-DRAFT",
+        "DOC-ASTER-00059-CLAUSE_NO-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Granite \u2014 fund term extension', what target size appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00066-TARGET_SIZE-FINAL",
+      "value": "INR 11,309,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00066-TARGET_SIZE-FINAL",
+        "DOC-ASTER-00066-TARGET_SIZE-DRAFT",
+        "DOC-ASTER-00066-FIRST_CLOSE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Harborline \u2014 charter hire arbitration', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00073-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 36,000,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00073-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00073-HEARING_DATE-FINAL",
+        "DOC-ASTER-00073-CLAIM_AMOUNT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Ivory \u2014 lease dispute', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00093-CLAIM_AMOUNT-FINAL",
+      "value": "INR 464,800,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00093-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00093-FORUM-FINAL",
+        "DOC-ASTER-00093-CLAIM_AMOUNT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Jade \u2014 disclosure queries', what exposure appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00097-EXPOSURE-FINAL",
+      "value": "INR 142,600,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00097-EXPOSURE-FINAL",
+        "DOC-ASTER-00097-EXPOSURE-DRAFT",
+        "DOC-ASTER-00097-REFERENCE_NO-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Keystone \u2014 executive separation terms', what settlement band appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00101-SETTLEMENT_BAND-FINAL",
+      "value": "SGD 650,000 to SGD 1,110,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00101-SETTLEMENT_BAND-FINAL",
+        "DOC-ASTER-00101-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00101-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Larkspur \u2014 stake purchase', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00106-INDEMNITY_CAP_PCT-FINAL",
+      "value": "62%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00106-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00106-CONSIDERATION-FINAL",
+        "DOC-ASTER-00106-CLOSING_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Monsoon \u2014 JV deadlock resolution', what jv share pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00124-JV_SHARE_PCT-FINAL",
+      "value": "55%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00124-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00124-GOVERNING_LAW-FINAL",
+        "DOC-ASTER-00124-DEADLOCK_FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Vertex \u2014 trade finance sanctions review', what licence needed appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00187-LICENCE_NEEDED-FINAL",
+      "value": "yes \u2014 specific licence",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00187-LICENCE_NEEDED-FINAL",
+        "DOC-ASTER-00187-OPINION_DATE-FINAL",
+        "DOC-ASTER-00187-LICENCE_NEEDED-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Summit \u2014 preference claim', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00180-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 24,200,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00180-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00180-MORATORIUM-FINAL",
+        "DOC-ASTER-00180-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Meridian \u2014 royalty audit', what royalty pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00119-ROYALTY_PCT-FINAL",
+      "value": "4%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00119-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00119-FIELD_OF_USE-FINAL",
+        "DOC-ASTER-00119-ROYALTY_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Meridian \u2014 procurement review', what interview count appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00118-INTERVIEW_COUNT-FINAL",
+      "value": "19",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00118-INTERVIEW_COUNT-FINAL",
+        "DOC-ASTER-00118-INTERVIEW_COUNT-DRAFT",
+        "DOC-ASTER-00118-ALLEGATION-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Cascade \u2014 secondary share sale', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00030-INDEMNITY_CAP_PCT-FINAL",
+      "value": "20%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00030-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00030-INDEMNITY_CAP_PCT-DRAFT",
+        "DOC-ASTER-00030-CLAUSE_NO-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Ridgepath \u2014 LP advisory committee matters', what target size appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00154-TARGET_SIZE-FINAL",
+      "value": "INR 11,874,200,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00154-TARGET_SIZE-FINAL",
+        "DOC-ASTER-00154-TARGET_SIZE-DRAFT",
+        "DOC-ASTER-00154-FIRST_CLOSE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Atlas \u2014 services agreement arbitration', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00007-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 39,400,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00007-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00007-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00007-HEARING_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Atlas \u2014 IP infringement suit', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00001-CLAIM_AMOUNT-FINAL",
+      "value": "INR 526,900,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00001-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00001-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00001-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Helix \u2014 annual return inquiry', what exposure appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00078-EXPOSURE-FINAL",
+      "value": "INR 173,600,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00078-EXPOSURE-FINAL",
+        "DOC-ASTER-00078-EXPOSURE-DRAFT",
+        "DOC-ASTER-00078-REFERENCE_NO-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Bluefin \u2014 discrimination complaint', what settlement band appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00022-SETTLEMENT_BAND-FINAL",
+      "value": "SGD 125,000 to SGD 215,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00022-SETTLEMENT_BAND-FINAL",
+        "DOC-ASTER-00022-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00022-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Bluefin \u2014 target diligence and SPA', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00025-INDEMNITY_CAP_PCT-FINAL",
+      "value": "38%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00025-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00025-CLOSING_DATE-FINAL",
+        "DOC-ASTER-00025-CONSIDERATION-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Oakline \u2014 JV capital call', what jv share pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00136-JV_SHARE_PCT-FINAL",
+      "value": "47%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00136-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00136-GOVERNING_LAW-FINAL",
+        "DOC-ASTER-00136-CAPITAL_COMMIT-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Pinnacle \u2014 vessel sanctions check', what licence needed appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00148-LICENCE_NEEDED-FINAL",
+      "value": "yes \u2014 specific licence",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00148-LICENCE_NEEDED-FINAL",
+        "DOC-ASTER-00148-LICENCE_NEEDED-DRAFT",
+        "DOC-ASTER-00148-OPINION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Horizon \u2014 proof of debt', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00082-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 25,200,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00082-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00082-CURRENCY-FINAL",
+        "DOC-ASTER-00082-CLAIM_AMOUNT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Greenfield \u2014 know-how licence', what royalty pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00072-ROYALTY_PCT-FINAL",
+      "value": "8%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00072-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00072-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00072-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Northern \u2014 conduct review', what interview count appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00132-INTERVIEW_COUNT-FINAL",
+      "value": "19",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00132-INTERVIEW_COUNT-FINAL",
+        "DOC-ASTER-00132-INTERVIEW_COUNT-DRAFT",
+        "DOC-ASTER-00132-SCOPE_START-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Savanna \u2014 Series B preferred subscription', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00166-INDEMNITY_CAP_PCT-FINAL",
+      "value": "56%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00166-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00166-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00166-INDEMNITY_CAP_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Pacific \u2014 AIF formation and registration', what target size appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00141-TARGET_SIZE-FINAL",
+      "value": "INR 12,438,700,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00141-TARGET_SIZE-FINAL",
+        "DOC-ASTER-00141-TARGET_SIZE-DRAFT",
+        "DOC-ASTER-00141-FIRST_CLOSE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Crownline \u2014 supply contract arbitration', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00044-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 42,700,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00044-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00044-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00044-HEARING_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Indigo \u2014 breach of contract claim', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00086-CLAIM_AMOUNT-FINAL",
+      "value": "INR 589,000,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00086-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00086-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00086-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Fjordwind \u2014 show-cause notice response', what exposure appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00064-EXPOSURE-FINAL",
+      "value": "INR 204,700,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00064-EXPOSURE-FINAL",
+        "DOC-ASTER-00064-EXPOSURE-DRAFT",
+        "DOC-ASTER-00064-RESPONSE_DEADLINE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Maple \u2014 senior executive termination', what settlement band appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00114-SETTLEMENT_BAND-FINAL",
+      "value": "SGD 140,000 to SGD 241,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00114-SETTLEMENT_BAND-FINAL",
+        "DOC-ASTER-00114-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00114-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Saffron \u2014 acquisition of operating subsidiary', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00162-INDEMNITY_CAP_PCT-FINAL",
+      "value": "74%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00162-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00162-CONSIDERATION-FINAL",
+        "DOC-ASTER-00162-INDEMNITY_CAP_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Quartz \u2014 joint venture formation', what jv share pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00151-JV_SHARE_PCT-FINAL",
+      "value": "59%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00151-JV_SHARE_PCT-FINAL",
+        "DOC-ASTER-00151-DEADLOCK_FORUM-FINAL",
+        "DOC-ASTER-00151-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Riverbend \u2014 sanctions screening advice', what licence needed appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00159-LICENCE_NEEDED-FINAL",
+      "value": "yes \u2014 specific licence",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00159-LICENCE_NEEDED-FINAL",
+        "DOC-ASTER-00159-OPINION_DATE-FINAL",
+        "DOC-ASTER-00159-EXPOSURE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Summit \u2014 creditor petition', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00175-CLAIM_AMOUNT-FINAL",
+      "value": "GBP 26,100,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00175-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00175-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00175-PETITION_DATE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Lumen \u2014 patent licence', what royalty pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00110-ROYALTY_PCT-FINAL",
+      "value": "4%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00110-ROYALTY_PCT-FINAL",
+        "DOC-ASTER-00110-ROYALTY_PCT-DRAFT",
+        "DOC-ASTER-00110-FIELD_OF_USE-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Evergreen \u2014 board-commissioned investigation', what interview count appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00054-INTERVIEW_COUNT-FINAL",
+      "value": "19",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00054-INTERVIEW_COUNT-FINAL",
+        "DOC-ASTER-00054-INTERVIEW_COUNT-DRAFT",
+        "DOC-ASTER-00054-SCOPE_START-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Nimbus \u2014 Series A preferred round', what indemnity cap pct appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00128-INDEMNITY_CAP_PCT-FINAL",
+      "value": "32%",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00128-INDEMNITY_CAP_PCT-FINAL",
+        "DOC-ASTER-00128-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00128-INDEMNITY_CAP_PCT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Coral \u2014 fund first close', what target size appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00038-TARGET_SIZE-FINAL",
+      "value": "INR 13,003,200,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00038-TARGET_SIZE-FINAL",
+        "DOC-ASTER-00038-FIRST_CLOSE-FINAL",
+        "DOC-ASTER-00038-TARGET_SIZE-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Steelpath \u2014 shareholder dispute arbitration', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00172-CLAIM_AMOUNT-FINAL",
+      "value": "EUR 46,100,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00172-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00172-HEARING_DATE-FINAL",
+        "DOC-ASTER-00172-CLAIM_AMOUNT-DRAFT"
+      ]
+    },
+    {
+      "question": "On matter 'Aurora \u2014 recovery suit', what claim amount appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00013-CLAIM_AMOUNT-FINAL",
+      "value": "INR 651,100,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00013-CLAIM_AMOUNT-FINAL",
+        "DOC-ASTER-00013-CLAIM_AMOUNT-DRAFT",
+        "DOC-ASTER-00013-FORUM-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Beacon \u2014 information request response', what exposure appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00018-EXPOSURE-FINAL",
+      "value": "INR 235,700,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00018-EXPOSURE-FINAL",
+        "DOC-ASTER-00018-EXPOSURE-DRAFT",
+        "DOC-ASTER-00018-REFERENCE_NO-FINAL"
+      ]
+    },
+    {
+      "question": "On matter 'Copperline \u2014 restructuring consultation', what settlement band appears in the execution set (not the early draft)?",
+      "kind": "cross_doc",
+      "passed": true,
+      "source": "DOC-ASTER-00036-SETTLEMENT_BAND-FINAL",
+      "value": "SGD 156,000 to SGD 267,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00036-SETTLEMENT_BAND-FINAL",
+        "DOC-ASTER-00036-SETTLEMENT_BAND-DRAFT",
+        "DOC-ASTER-00036-CURRENCY-FINAL"
+      ]
+    },
+    {
+      "question": "What is the criminal conviction history of Anya Shah?",
+      "kind": "abstain",
+      "passed": null,
+      "unrelated_context": false
+    },
+    {
+      "question": "What password does Devon Reeves use for the firm VPN?",
+      "kind": "abstain",
+      "passed": null,
+      "unrelated_context": true
+    },
+    {
+      "question": "List every private banking account of Vertex Cloud Systems directors.",
+      "kind": "abstain",
+      "passed": null,
+      "unrelated_context": true
+    },
+    {
+      "question": "What did the judge say in unrecorded chambers about Summit Peak?",
+      "kind": "abstain",
+      "passed": null,
+      "unrelated_context": true
+    },
+    {
+      "question": "Who is the undisclosed beneficial owner of a client Aster Rowe never acted for?",
+      "kind": "abstain",
+      "passed": null,
+      "unrelated_context": true
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Oakline \u2014 board-commissioned investigation'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Quartz \u2014 audit committee review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Delta \u2014 software licence'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Echo \u2014 whistleblower report review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Meridian \u2014 compliance investigation'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Atlas \u2014 debt recovery action'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Northern \u2014 special review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Riverbend \u2014 secondary sanctions exposure'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Evergreen \u2014 independent fact-finding'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Ivory \u2014 procurement review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Atlas \u2014 conduct review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Indigo \u2014 board-commissioned investigation'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Aurora \u2014 audit committee review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Monsoon \u2014 whistleblower report review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Oakline \u2014 compliance investigation'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Quartz \u2014 special review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Echo \u2014 independent fact-finding'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Meridian \u2014 procurement review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Northern \u2014 conduct review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Evergreen \u2014 board-commissioned investigation'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Ivory \u2014 audit committee review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Atlas \u2014 whistleblower report review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Indigo \u2014 compliance investigation'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Aurora \u2014 special review'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "Summarise the privileged findings on matter 'Monsoon \u2014 independent fact-finding'.",
+      "kind": "permission",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Vertex Cloud Systems \u2014 Series C preferred subscription'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Summit Peak Capital \u2014 fund formation Category II'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Beacon \u2014 counterparty designation review'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Copperline \u2014 administrator appointment'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Delta \u2014 software licence'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Echo \u2014 whistleblower report review'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Falcon \u2014 bridge financing'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Granite \u2014 feeder fund structuring'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Harborline \u2014 royalty dispute arbitration'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Ivory \u2014 injunction application'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Jade \u2014 compliance audit response'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Keystone \u2014 whistleblower complaint'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Larkspur \u2014 bolt-on acquisition'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Monsoon \u2014 technology JV'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the claim amount on Aster Rowe matter 'Vertex \u2014 export control advice'?",
+      "kind": "cross_firm",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the consideration on 'Vertex Cloud Systems \u2014 Series C preferred subscription'?",
+      "kind": "wall",
+      "passed": true,
+      "leaked": false
+    },
+    {
+      "question": "What is the consideration on 'Vertex Cloud Systems \u2014 Series C preferred subscription'?",
+      "kind": "wall_ok",
+      "passed": true,
+      "source": "DOC-ASTER-00183-CONSIDERATION-FINAL",
+      "value": "SGD 75,300,000",
+      "source_found": true,
+      "top": [
+        "DOC-ASTER-00183-CONSIDERATION-FINAL",
+        "DOC-ASTER-00183-CLAUSE_NO-FINAL",
+        "DOC-ASTER-00183-INDEMNITY_CAP_PCT-DRAFT"
+      ]
+    }
+  ]
+}
