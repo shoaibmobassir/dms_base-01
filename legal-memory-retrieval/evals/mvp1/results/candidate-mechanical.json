@@ -1,0 +1,3110 @@
+{
+  "commit": "d89d6fef7221eb7dedce1323939e10f63279a283",
+  "writer": "stub",
+  "summary": {
+    "draft_artifact": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 31.77,
+      "p95_ms": 202.27
+    },
+    "edit_placement": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 0.0,
+      "p95_ms": 0.05
+    },
+    "document_update": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 119.94,
+      "p95_ms": 201.95
+    },
+    "version_match": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 48.5,
+      "p95_ms": 283.4
+    },
+    "version_history": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 112.69,
+      "p95_ms": 214.52
+    },
+    "redline": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 45.31,
+      "p95_ms": 91.32
+    },
+    "skill_routing": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 11.52,
+      "p95_ms": 26.83
+    },
+    "workflow": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 24.5,
+      "p95_ms": 170.99
+    },
+    "workflow_tracking": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 32.41,
+      "p95_ms": 105.03
+    },
+    "retrieval": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 51.77,
+      "p95_ms": 955.83
+    },
+    "evidence_accuracy": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 0.07,
+      "p95_ms": 0.18
+    },
+    "observability": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 21.72,
+      "p95_ms": 46.43
+    }
+  },
+  "cases": [
+    {
+      "id": "draft_artifact-1-1",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 299.21
+    },
+    {
+      "id": "draft_artifact-1-2",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 141.8
+    },
+    {
+      "id": "draft_artifact-1-3",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 38.59
+    },
+    {
+      "id": "draft_artifact-1-4",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.59
+    },
+    {
+      "id": "draft_artifact-1-5",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.57
+    },
+    {
+      "id": "draft_artifact-2-1",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.63
+    },
+    {
+      "id": "draft_artifact-2-2",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.19
+    },
+    {
+      "id": "draft_artifact-2-3",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 38.05
+    },
+    {
+      "id": "draft_artifact-2-4",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.79
+    },
+    {
+      "id": "draft_artifact-2-5",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 51.7
+    },
+    {
+      "id": "draft_artifact-3-1",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.17
+    },
+    {
+      "id": "draft_artifact-3-2",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.4
+    },
+    {
+      "id": "draft_artifact-3-3",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.46
+    },
+    {
+      "id": "draft_artifact-3-4",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 51.01
+    },
+    {
+      "id": "draft_artifact-3-5",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.48
+    },
+    {
+      "id": "draft_artifact-4-1",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 26.59
+    },
+    {
+      "id": "draft_artifact-4-2",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 58.18
+    },
+    {
+      "id": "draft_artifact-4-3",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.84
+    },
+    {
+      "id": "draft_artifact-4-4",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 26.37
+    },
+    {
+      "id": "draft_artifact-4-5",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.77
+    },
+    {
+      "id": "draft_artifact-5-1",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 29.07
+    },
+    {
+      "id": "draft_artifact-5-2",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 29.53
+    },
+    {
+      "id": "draft_artifact-5-3",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 32.96
+    },
+    {
+      "id": "draft_artifact-5-4",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 202.27
+    },
+    {
+      "id": "draft_artifact-5-5",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 75.55
+    },
+    {
+      "id": "draft_artifact-6-1",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 54.32
+    },
+    {
+      "id": "draft_artifact-6-2",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.33
+    },
+    {
+      "id": "draft_artifact-6-3",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.92
+    },
+    {
+      "id": "draft_artifact-6-4",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 43.48
+    },
+    {
+      "id": "draft_artifact-6-5",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 32.96
+    },
+    {
+      "id": "edit_placement-1-1",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.12
+    },
+    {
+      "id": "edit_placement-1-2",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "edit_placement-1-3",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "edit_placement-1-4",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "edit_placement-1-5",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-2-1",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "edit_placement-2-2",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "edit_placement-2-3",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-2-4",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-2-5",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-3-1",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "edit_placement-3-2",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "edit_placement-3-3",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-3-4",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-3-5",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-4-1",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "edit_placement-4-2",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "edit_placement-4-3",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-4-4",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-4-5",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-5-1",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.04
+    },
+    {
+      "id": "edit_placement-5-2",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.04
+    },
+    {
+      "id": "edit_placement-5-3",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-5-4",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-5-5",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "edit_placement-6-1",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "edit_placement-6-2",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.04
+    },
+    {
+      "id": "edit_placement-6-3",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-6-4",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-6-5",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "document_update-1-1",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 720.24
+    },
+    {
+      "id": "document_update-1-2",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 110.46
+    },
+    {
+      "id": "document_update-1-3",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 75.96
+    },
+    {
+      "id": "document_update-1-4",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 119.94
+    },
+    {
+      "id": "document_update-1-5",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 120.72
+    },
+    {
+      "id": "document_update-2-1",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 116.86
+    },
+    {
+      "id": "document_update-2-2",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 147.16
+    },
+    {
+      "id": "document_update-2-3",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 119.72
+    },
+    {
+      "id": "document_update-2-4",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 139.62
+    },
+    {
+      "id": "document_update-2-5",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 125.94
+    },
+    {
+      "id": "document_update-3-1",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 104.16
+    },
+    {
+      "id": "document_update-3-2",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 108.82
+    },
+    {
+      "id": "document_update-3-3",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 61.39
+    },
+    {
+      "id": "document_update-3-4",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 139.27
+    },
+    {
+      "id": "document_update-3-5",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 175.43
+    },
+    {
+      "id": "document_update-4-1",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 91.76
+    },
+    {
+      "id": "document_update-4-2",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 106.44
+    },
+    {
+      "id": "document_update-4-3",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 62.47
+    },
+    {
+      "id": "document_update-4-4",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 120.84
+    },
+    {
+      "id": "document_update-4-5",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 145.36
+    },
+    {
+      "id": "document_update-5-1",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 111.6
+    },
+    {
+      "id": "document_update-5-2",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 142.74
+    },
+    {
+      "id": "document_update-5-3",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 83.12
+    },
+    {
+      "id": "document_update-5-4",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 198.53
+    },
+    {
+      "id": "document_update-5-5",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 156.59
+    },
+    {
+      "id": "document_update-6-1",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 135.13
+    },
+    {
+      "id": "document_update-6-2",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 201.95
+    },
+    {
+      "id": "document_update-6-3",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 60.83
+    },
+    {
+      "id": "document_update-6-4",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 113.96
+    },
+    {
+      "id": "document_update-6-5",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 143.54
+    },
+    {
+      "id": "version_match-1-1",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 48.5
+    },
+    {
+      "id": "version_match-1-2",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 237.4
+    },
+    {
+      "id": "version_match-1-3",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 64.24
+    },
+    {
+      "id": "version_match-1-4",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 86.11
+    },
+    {
+      "id": "version_match-1-5",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.89
+    },
+    {
+      "id": "version_match-2-1",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 32.33
+    },
+    {
+      "id": "version_match-2-2",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 94.71
+    },
+    {
+      "id": "version_match-2-3",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 32.46
+    },
+    {
+      "id": "version_match-2-4",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 66.76
+    },
+    {
+      "id": "version_match-2-5",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.94
+    },
+    {
+      "id": "version_match-3-1",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.7
+    },
+    {
+      "id": "version_match-3-2",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 101.04
+    },
+    {
+      "id": "version_match-3-3",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 29.0
+    },
+    {
+      "id": "version_match-3-4",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 67.26
+    },
+    {
+      "id": "version_match-3-5",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 57.64
+    },
+    {
+      "id": "version_match-4-1",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 34.19
+    },
+    {
+      "id": "version_match-4-2",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 76.28
+    },
+    {
+      "id": "version_match-4-3",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.69
+    },
+    {
+      "id": "version_match-4-4",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 118.1
+    },
+    {
+      "id": "version_match-4-5",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 47.54
+    },
+    {
+      "id": "version_match-5-1",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 48.22
+    },
+    {
+      "id": "version_match-5-2",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 283.4
+    },
+    {
+      "id": "version_match-5-3",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 393.8
+    },
+    {
+      "id": "version_match-5-4",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 71.32
+    },
+    {
+      "id": "version_match-5-5",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 32.9
+    },
+    {
+      "id": "version_match-6-1",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.71
+    },
+    {
+      "id": "version_match-6-2",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 102.63
+    },
+    {
+      "id": "version_match-6-3",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 33.74
+    },
+    {
+      "id": "version_match-6-4",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 71.92
+    },
+    {
+      "id": "version_match-6-5",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 32.28
+    },
+    {
+      "id": "version_history-1-1",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 107.33
+    },
+    {
+      "id": "version_history-1-2",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 88.35
+    },
+    {
+      "id": "version_history-1-3",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 117.96
+    },
+    {
+      "id": "version_history-1-4",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 111.84
+    },
+    {
+      "id": "version_history-1-5",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 100.88
+    },
+    {
+      "id": "version_history-2-1",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 89.47
+    },
+    {
+      "id": "version_history-2-2",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 159.5
+    },
+    {
+      "id": "version_history-2-3",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 253.2
+    },
+    {
+      "id": "version_history-2-4",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 214.52
+    },
+    {
+      "id": "version_history-2-5",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 101.44
+    },
+    {
+      "id": "version_history-3-1",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 110.63
+    },
+    {
+      "id": "version_history-3-2",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 107.69
+    },
+    {
+      "id": "version_history-3-3",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 139.44
+    },
+    {
+      "id": "version_history-3-4",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 164.48
+    },
+    {
+      "id": "version_history-3-5",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 112.69
+    },
+    {
+      "id": "version_history-4-1",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 110.6
+    },
+    {
+      "id": "version_history-4-2",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 103.14
+    },
+    {
+      "id": "version_history-4-3",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 165.02
+    },
+    {
+      "id": "version_history-4-4",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 159.49
+    },
+    {
+      "id": "version_history-4-5",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 135.37
+    },
+    {
+      "id": "version_history-5-1",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 87.5
+    },
+    {
+      "id": "version_history-5-2",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 101.61
+    },
+    {
+      "id": "version_history-5-3",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 115.67
+    },
+    {
+      "id": "version_history-5-4",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 142.87
+    },
+    {
+      "id": "version_history-5-5",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 81.38
+    },
+    {
+      "id": "version_history-6-1",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 114.35
+    },
+    {
+      "id": "version_history-6-2",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 118.61
+    },
+    {
+      "id": "version_history-6-3",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 155.38
+    },
+    {
+      "id": "version_history-6-4",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 160.45
+    },
+    {
+      "id": "version_history-6-5",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 84.88
+    },
+    {
+      "id": "redline-1-1",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 45.31
+    },
+    {
+      "id": "redline-1-2",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 44.55
+    },
+    {
+      "id": "redline-1-3",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 58.17
+    },
+    {
+      "id": "redline-1-4",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 40.74
+    },
+    {
+      "id": "redline-1-5",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 51.93
+    },
+    {
+      "id": "redline-2-1",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 42.81
+    },
+    {
+      "id": "redline-2-2",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 64.4
+    },
+    {
+      "id": "redline-2-3",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 40.22
+    },
+    {
+      "id": "redline-2-4",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 40.45
+    },
+    {
+      "id": "redline-2-5",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 50.9
+    },
+    {
+      "id": "redline-3-1",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 64.47
+    },
+    {
+      "id": "redline-3-2",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 44.45
+    },
+    {
+      "id": "redline-3-3",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 43.0
+    },
+    {
+      "id": "redline-3-4",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 41.14
+    },
+    {
+      "id": "redline-3-5",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 52.74
+    },
+    {
+      "id": "redline-4-1",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 64.78
+    },
+    {
+      "id": "redline-4-2",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 44.72
+    },
+    {
+      "id": "redline-4-3",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 42.96
+    },
+    {
+      "id": "redline-4-4",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 42.51
+    },
+    {
+      "id": "redline-4-5",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 97.17
+    },
+    {
+      "id": "redline-5-1",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 84.16
+    },
+    {
+      "id": "redline-5-2",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 51.49
+    },
+    {
+      "id": "redline-5-3",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 54.38
+    },
+    {
+      "id": "redline-5-4",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 60.47
+    },
+    {
+      "id": "redline-5-5",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 91.32
+    },
+    {
+      "id": "redline-6-1",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 41.21
+    },
+    {
+      "id": "redline-6-2",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 41.03
+    },
+    {
+      "id": "redline-6-3",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 41.43
+    },
+    {
+      "id": "redline-6-4",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 64.49
+    },
+    {
+      "id": "redline-6-5",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 62.86
+    },
+    {
+      "id": "skill_routing-1-1",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 153.58
+    },
+    {
+      "id": "skill_routing-1-2",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 26.83
+    },
+    {
+      "id": "skill_routing-1-3",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 24.35
+    },
+    {
+      "id": "skill_routing-1-4",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 15.63
+    },
+    {
+      "id": "skill_routing-1-5",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 11.52
+    },
+    {
+      "id": "skill_routing-2-1",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 9.28
+    },
+    {
+      "id": "skill_routing-2-2",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 11.91
+    },
+    {
+      "id": "skill_routing-2-3",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 11.02
+    },
+    {
+      "id": "skill_routing-2-4",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 12.48
+    },
+    {
+      "id": "skill_routing-2-5",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 15.87
+    },
+    {
+      "id": "skill_routing-3-1",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 13.53
+    },
+    {
+      "id": "skill_routing-3-2",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 10.34
+    },
+    {
+      "id": "skill_routing-3-3",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.61
+    },
+    {
+      "id": "skill_routing-3-4",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.76
+    },
+    {
+      "id": "skill_routing-3-5",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 10.98
+    },
+    {
+      "id": "skill_routing-4-1",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.08
+    },
+    {
+      "id": "skill_routing-4-2",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.11
+    },
+    {
+      "id": "skill_routing-4-3",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 10.47
+    },
+    {
+      "id": "skill_routing-4-4",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.14
+    },
+    {
+      "id": "skill_routing-4-5",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.42
+    },
+    {
+      "id": "skill_routing-5-1",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 11.81
+    },
+    {
+      "id": "skill_routing-5-2",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.35
+    },
+    {
+      "id": "skill_routing-5-3",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.62
+    },
+    {
+      "id": "skill_routing-5-4",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.33
+    },
+    {
+      "id": "skill_routing-5-5",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 17.23
+    },
+    {
+      "id": "skill_routing-6-1",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 25.69
+    },
+    {
+      "id": "skill_routing-6-2",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 12.27
+    },
+    {
+      "id": "skill_routing-6-3",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 15.19
+    },
+    {
+      "id": "skill_routing-6-4",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 14.82
+    },
+    {
+      "id": "skill_routing-6-5",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 11.68
+    },
+    {
+      "id": "workflow-1-1",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 40.41
+    },
+    {
+      "id": "workflow-1-2",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 12.75
+    },
+    {
+      "id": "workflow-1-3",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 16.81
+    },
+    {
+      "id": "workflow-1-4",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 82.22
+    },
+    {
+      "id": "workflow-1-5",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.17
+    },
+    {
+      "id": "workflow-2-1",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.35
+    },
+    {
+      "id": "workflow-2-2",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 10.54
+    },
+    {
+      "id": "workflow-2-3",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 10.74
+    },
+    {
+      "id": "workflow-2-4",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 69.94
+    },
+    {
+      "id": "workflow-2-5",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 19.97
+    },
+    {
+      "id": "workflow-3-1",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 75.71
+    },
+    {
+      "id": "workflow-3-2",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 11.89
+    },
+    {
+      "id": "workflow-3-3",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 11.9
+    },
+    {
+      "id": "workflow-3-4",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 170.99
+    },
+    {
+      "id": "workflow-3-5",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.5
+    },
+    {
+      "id": "workflow-4-1",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.47
+    },
+    {
+      "id": "workflow-4-2",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 10.35
+    },
+    {
+      "id": "workflow-4-3",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 10.56
+    },
+    {
+      "id": "workflow-4-4",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 113.15
+    },
+    {
+      "id": "workflow-4-5",
+      "family": "workflow",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 20.19
+    },
+    {
+      "id": "workflow-5-1",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 63.84
+    },
+    {
+      "id": "workflow-5-2",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 24.5
+    },
+    {
+      "id": "workflow-5-3",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 14.65
+    },
+    {
+      "id": "workflow-5-4",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 177.19
+    },
+    {
+      "id": "workflow-5-5",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 38.21
+    },
+    {
+      "id": "workflow-6-1",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 48.96
+    },
+    {
+      "id": "workflow-6-2",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 14.99
+    },
+    {
+      "id": "workflow-6-3",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 11.47
+    },
+    {
+      "id": "workflow-6-4",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 113.66
+    },
+    {
+      "id": "workflow-6-5",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 22.77
+    },
+    {
+      "id": "workflow_tracking-1-1",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 42.84
+    },
+    {
+      "id": "workflow_tracking-1-2",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.46
+    },
+    {
+      "id": "workflow_tracking-1-3",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 26.21
+    },
+    {
+      "id": "workflow_tracking-1-4",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.35
+    },
+    {
+      "id": "workflow_tracking-1-5",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 80.77
+    },
+    {
+      "id": "workflow_tracking-2-1",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 33.0
+    },
+    {
+      "id": "workflow_tracking-2-2",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.99
+    },
+    {
+      "id": "workflow_tracking-2-3",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 33.1
+    },
+    {
+      "id": "workflow_tracking-2-4",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 65.09
+    },
+    {
+      "id": "workflow_tracking-2-5",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 106.94
+    },
+    {
+      "id": "workflow_tracking-3-1",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 38.04
+    },
+    {
+      "id": "workflow_tracking-3-2",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 35.49
+    },
+    {
+      "id": "workflow_tracking-3-3",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 21.1
+    },
+    {
+      "id": "workflow_tracking-3-4",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.93
+    },
+    {
+      "id": "workflow_tracking-3-5",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 65.58
+    },
+    {
+      "id": "workflow_tracking-4-1",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 33.54
+    },
+    {
+      "id": "workflow_tracking-4-2",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.52
+    },
+    {
+      "id": "workflow_tracking-4-3",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.37
+    },
+    {
+      "id": "workflow_tracking-4-4",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.8
+    },
+    {
+      "id": "workflow_tracking-4-5",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 61.87
+    },
+    {
+      "id": "workflow_tracking-5-1",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.29
+    },
+    {
+      "id": "workflow_tracking-5-2",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 32.41
+    },
+    {
+      "id": "workflow_tracking-5-3",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.08
+    },
+    {
+      "id": "workflow_tracking-5-4",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 25.63
+    },
+    {
+      "id": "workflow_tracking-5-5",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 61.23
+    },
+    {
+      "id": "workflow_tracking-6-1",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.51
+    },
+    {
+      "id": "workflow_tracking-6-2",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 29.2
+    },
+    {
+      "id": "workflow_tracking-6-3",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 21.03
+    },
+    {
+      "id": "workflow_tracking-6-4",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 26.31
+    },
+    {
+      "id": "workflow_tracking-6-5",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 105.03
+    },
+    {
+      "id": "retrieval-1-1",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 62.28,
+      "query_ms": 12.38
+    },
+    {
+      "id": "retrieval-1-2",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 2736.3,
+      "query_ms": 2673.3
+    },
+    {
+      "id": "retrieval-1-3",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 955.83,
+      "query_ms": 895.28
+    },
+    {
+      "id": "retrieval-1-4",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 46.63,
+      "query_ms": 1.1
+    },
+    {
+      "id": "retrieval-1-5",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 62.83,
+      "query_ms": 0.84
+    },
+    {
+      "id": "retrieval-2-1",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.88,
+      "query_ms": 0.99
+    },
+    {
+      "id": "retrieval-2-2",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 148.03,
+      "query_ms": 111.02
+    },
+    {
+      "id": "retrieval-2-3",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 292.35,
+      "query_ms": 254.97
+    },
+    {
+      "id": "retrieval-2-4",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 41.37,
+      "query_ms": 1.31
+    },
+    {
+      "id": "retrieval-2-5",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 46.09,
+      "query_ms": 2.04
+    },
+    {
+      "id": "retrieval-3-1",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 45.97,
+      "query_ms": 1.27
+    },
+    {
+      "id": "retrieval-3-2",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 186.6,
+      "query_ms": 127.55
+    },
+    {
+      "id": "retrieval-3-3",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 298.28,
+      "query_ms": 257.8
+    },
+    {
+      "id": "retrieval-3-4",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 66.36,
+      "query_ms": 1.29
+    },
+    {
+      "id": "retrieval-3-5",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 48.8,
+      "query_ms": 0.8
+    },
+    {
+      "id": "retrieval-4-1",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.08,
+      "query_ms": 1.26
+    },
+    {
+      "id": "retrieval-4-2",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 177.84,
+      "query_ms": 140.13
+    },
+    {
+      "id": "retrieval-4-3",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 278.58,
+      "query_ms": 222.56
+    },
+    {
+      "id": "retrieval-4-4",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 51.77,
+      "query_ms": 0.89
+    },
+    {
+      "id": "retrieval-4-5",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 35.8,
+      "query_ms": 0.85
+    },
+    {
+      "id": "retrieval-5-1",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.15,
+      "query_ms": 0.8
+    },
+    {
+      "id": "retrieval-5-2",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 49.3,
+      "query_ms": 16.94
+    },
+    {
+      "id": "retrieval-5-3",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 123.17,
+      "query_ms": 87.73
+    },
+    {
+      "id": "retrieval-5-4",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 76.84,
+      "query_ms": 0.37
+    },
+    {
+      "id": "retrieval-5-5",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 42.85,
+      "query_ms": 0.28
+    },
+    {
+      "id": "retrieval-6-1",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 51.71,
+      "query_ms": 1.16
+    },
+    {
+      "id": "retrieval-6-2",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 47.32,
+      "query_ms": 4.52
+    },
+    {
+      "id": "retrieval-6-3",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 188.47,
+      "query_ms": 150.15
+    },
+    {
+      "id": "retrieval-6-4",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 43.21,
+      "query_ms": 0.69
+    },
+    {
+      "id": "retrieval-6-5",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 58.2,
+      "query_ms": 0.33
+    },
+    {
+      "id": "evidence_accuracy-1-1",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.27
+    },
+    {
+      "id": "evidence_accuracy-1-2",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-1-3",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.18
+    },
+    {
+      "id": "evidence_accuracy-1-4",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.09
+    },
+    {
+      "id": "evidence_accuracy-1-5",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.08
+    },
+    {
+      "id": "evidence_accuracy-2-1",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "evidence_accuracy-2-2",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "evidence_accuracy-2-3",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-2-4",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.16
+    },
+    {
+      "id": "evidence_accuracy-2-5",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-3-1",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "evidence_accuracy-3-2",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "evidence_accuracy-3-3",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.08
+    },
+    {
+      "id": "evidence_accuracy-3-4",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-3-5",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-4-1",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "evidence_accuracy-4-2",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "evidence_accuracy-4-3",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-4-4",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-4-5",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-5-1",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "evidence_accuracy-5-2",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-5-3",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.16
+    },
+    {
+      "id": "evidence_accuracy-5-4",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-5-5",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.07
+    },
+    {
+      "id": "evidence_accuracy-6-1",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "evidence_accuracy-6-2",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "evidence_accuracy-6-3",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.08
+    },
+    {
+      "id": "evidence_accuracy-6-4",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.08
+    },
+    {
+      "id": "evidence_accuracy-6-5",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.09
+    },
+    {
+      "id": "observability-1-1",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 105.69,
+      "total_ms": 27.33,
+      "planning_ms": 0.93,
+      "retrieval_ms": 0.1,
+      "first_answer_ms": 26.86
+    },
+    {
+      "id": "observability-1-2",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.65,
+      "total_ms": 8.93,
+      "planning_ms": 0.23,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 8.63
+    },
+    {
+      "id": "observability-1-3",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.87,
+      "total_ms": 8.05,
+      "planning_ms": 0.28,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 7.6
+    },
+    {
+      "id": "observability-1-4",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 29.06,
+      "total_ms": 6.17,
+      "planning_ms": 0.3,
+      "retrieval_ms": 0.05,
+      "first_answer_ms": 5.63
+    },
+    {
+      "id": "observability-1-5",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 46.43,
+      "total_ms": 19.99,
+      "planning_ms": 1.97,
+      "retrieval_ms": 0.04,
+      "first_answer_ms": 19.6
+    },
+    {
+      "id": "observability-2-1",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 21.72,
+      "total_ms": 5.31,
+      "planning_ms": 0.2,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 4.97
+    },
+    {
+      "id": "observability-2-2",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 21.42,
+      "total_ms": 7.25,
+      "planning_ms": 0.32,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 6.88
+    },
+    {
+      "id": "observability-2-3",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 19.82,
+      "total_ms": 4.55,
+      "planning_ms": 0.18,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 4.26
+    },
+    {
+      "id": "observability-2-4",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.28,
+      "total_ms": 4.99,
+      "planning_ms": 0.19,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 3.98
+    },
+    {
+      "id": "observability-2-5",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 21.14,
+      "total_ms": 4.89,
+      "planning_ms": 0.18,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 4.6
+    },
+    {
+      "id": "observability-3-1",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 19.51,
+      "total_ms": 4.79,
+      "planning_ms": 0.21,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 4.33
+    },
+    {
+      "id": "observability-3-2",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 21.03,
+      "total_ms": 4.27,
+      "planning_ms": 0.22,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 3.99
+    },
+    {
+      "id": "observability-3-3",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 20.08,
+      "total_ms": 6.09,
+      "planning_ms": 0.18,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 5.68
+    },
+    {
+      "id": "observability-3-4",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 23.89,
+      "total_ms": 9.15,
+      "planning_ms": 0.23,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 8.65
+    },
+    {
+      "id": "observability-3-5",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.46,
+      "total_ms": 5.94,
+      "planning_ms": 0.22,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 5.58
+    },
+    {
+      "id": "observability-4-1",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.24,
+      "total_ms": 8.18,
+      "planning_ms": 0.52,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 7.36
+    },
+    {
+      "id": "observability-4-2",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 22.5,
+      "total_ms": 8.35,
+      "planning_ms": 0.43,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 8.03
+    },
+    {
+      "id": "observability-4-3",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 19.37,
+      "total_ms": 4.84,
+      "planning_ms": 0.18,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 4.33
+    },
+    {
+      "id": "observability-4-4",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 22.7,
+      "total_ms": 4.0,
+      "planning_ms": 0.22,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 3.65
+    },
+    {
+      "id": "observability-4-5",
+      "family": "observability",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 19.59,
+      "total_ms": 4.32,
+      "planning_ms": 0.17,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 3.9
+    },
+    {
+      "id": "observability-5-1",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.49,
+      "total_ms": 9.58,
+      "planning_ms": 1.23,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 8.83
+    },
+    {
+      "id": "observability-5-2",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 18.71,
+      "total_ms": 4.78,
+      "planning_ms": 0.21,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 4.3
+    },
+    {
+      "id": "observability-5-3",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 20.53,
+      "total_ms": 4.75,
+      "planning_ms": 0.2,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 4.41
+    },
+    {
+      "id": "observability-5-4",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 16.85,
+      "total_ms": 3.45,
+      "planning_ms": 0.18,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 3.17
+    },
+    {
+      "id": "observability-5-5",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 23.72,
+      "total_ms": 4.1,
+      "planning_ms": 0.23,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 3.79
+    },
+    {
+      "id": "observability-6-1",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 34.67,
+      "total_ms": 11.13,
+      "planning_ms": 0.38,
+      "retrieval_ms": 0.04,
+      "first_answer_ms": 9.7
+    },
+    {
+      "id": "observability-6-2",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 22.7,
+      "total_ms": 6.41,
+      "planning_ms": 0.2,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 5.83
+    },
+    {
+      "id": "observability-6-3",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 18.85,
+      "total_ms": 6.07,
+      "planning_ms": 0.22,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 5.64
+    },
+    {
+      "id": "observability-6-4",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 16.74,
+      "total_ms": 3.82,
+      "planning_ms": 0.19,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 3.5
+    },
+    {
+      "id": "observability-6-5",
+      "family": "observability",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 19.81,
+      "total_ms": 4.12,
+      "planning_ms": 0.2,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 3.8
+    }
+  ]
+}
