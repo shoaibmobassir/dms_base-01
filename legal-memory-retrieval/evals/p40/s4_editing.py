@@ -269,7 +269,13 @@ def _e3_rest(paras, instruction, m, it):
     return arm_e0(paras, instruction, m)
 
 
-ARMS = {"E0": ("E0 today (plan/verify engine)", arm_e0), "E1": ("E1 one call, whole document", arm_e1),
+def arm_prod(paras, instruction, m: Meter):
+    """The product's plan_edits as shipped (E3b ported into app/editing/structured.py; real model, no injected llm)."""
+    m.calls += 1
+    return engine.apply_plan(paras, engine.plan_edits(paras, instruction).ops)
+
+
+ARMS = {"PROD": ("PROD product plan_edits (E3b ported)", arm_prod), "E0": ("E0 today (plan/verify engine)", arm_e0), "E1": ("E1 one call, whole document", arm_e1),
         "E3": ("E3 deterministic-first → E0", arm_e3), "E3b": ("E3b + code-derived short names", arm_e3b)}
 
 

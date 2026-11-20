@@ -48,6 +48,7 @@ EVENT_TYPES: dict[str, str] = {
     "playbook_used": "The playbook the lawyer chose for this message (title and version).",
     "skill_used": "The Assistant procedure selected for this turn (version and content digest).",
     "turn_timing": "Saved only: query, first answer and completion timings for this request.",
+    "composer": "Saved only: how the one-call writer handled the turn (task type, problems its checks found, repair, calls).",
     "model_used": "The approved model that wrote the answer, and whether the lawyer chose it.",
     "open_document": "The document open in Word that this answer read (its live text, plan 38 phase 6.2).",
 }

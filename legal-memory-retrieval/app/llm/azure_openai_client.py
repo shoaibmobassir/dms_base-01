@@ -6,9 +6,11 @@ Auth: api-key header (also sent as Bearer for Foundry compatibility).
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -17,6 +19,8 @@ import httpx
 from app.config import settings
 
 logger = logging.getLogger(__name__)
+
+_BUSY = (429, 503)
 
 # Registry URI → chat deployment name (Azure chat API requires a deployment id).
 AZURE_MODEL_ALIASES: dict[str, str] = {
@@ -102,8 +106,21 @@ def chat_complete(
     if tools:
         body["tools"] = tools
 
+    from app.llm import capacity
+
+    deadline = time.monotonic() + settings.llm_queue_deadline_seconds
+    prompt_tokens = capacity.estimate_tokens(messages, tools)
     with httpx.Client(timeout=timeout) as client:
-        resp = client.post(_chat_url(), headers=_auth_headers(), json=body)
+        while True:
+            body["model"] = model_id = capacity.admit(resolve_chat_model(model), prompt_tokens, max_tokens, deadline)
+            resp = client.post(_chat_url(), headers=_auth_headers(), json=body)
+            if resp.status_code in _BUSY and settings.llm_scheduler_enabled:
+                wait = capacity.retry_after_seconds(resp.headers)
+                capacity.provider_said_wait(model_id, wait)
+                if time.monotonic() + wait < deadline:
+                    logger.info("Azure OpenAI %s model=%s; retrying after %.1fs", resp.status_code, model_id, wait)
+                    continue
+            break
         if resp.status_code >= 400:
             logger.warning(
                 "Azure OpenAI chat error model=%s status=%s body=%s",
@@ -194,8 +211,24 @@ async def achat_complete(
     if tools:
         body["tools"] = tools
 
+    from app.llm import capacity
+
+    deadline = time.monotonic() + settings.llm_queue_deadline_seconds
+    prompt_tokens = capacity.estimate_tokens(messages, tools)
     async with httpx.AsyncClient(timeout=timeout) as client:
-        resp = await client.post(_chat_url(), headers=_auth_headers(), json=body)
+        while True:
+            model_id, wait = capacity.reserve(resolve_chat_model(model), prompt_tokens, max_tokens, deadline)
+            body["model"] = model_id
+            if wait > 0:
+                await asyncio.sleep(wait)
+            resp = await client.post(_chat_url(), headers=_auth_headers(), json=body)
+            if resp.status_code in _BUSY and settings.llm_scheduler_enabled:
+                wait = capacity.retry_after_seconds(resp.headers)
+                capacity.provider_said_wait(model_id, wait)
+                if time.monotonic() + wait < deadline:
+                    logger.info("Azure OpenAI %s model=%s; retrying after %.1fs", resp.status_code, model_id, wait)
+                    continue
+            break
         if resp.status_code >= 400:
             logger.warning(
                 "Azure OpenAI chat error model=%s status=%s body=%s",

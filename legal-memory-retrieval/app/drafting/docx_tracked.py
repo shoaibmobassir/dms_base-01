@@ -11,8 +11,10 @@ original formatting. Here the original file is kept and only the edited paragrap
                 formatting of its last run, all inside <w:ins> (paragraph mark inserted too)
 
 Paragraph ids are indexes into ``Document.paragraphs`` (body paragraphs, tables excluded).
-A paragraph whose runs hold more than text (fields, tabs, hyperlinks, drawings) is replaced
-as a whole — deleted and re-inserted — rather than diffed, so nothing is silently dropped.
+Tabs and line breaks are characters of the run ("4.1<tab>Clause…" numbered clauses diff word by word and keep their
+w:tab); a paragraph whose runs hold anything else (fields, page breaks, hyperlinks, drawings) is replaced as a whole
+— deleted and re-inserted — rather than diffed, so nothing is silently dropped. Revision ids continue above the
+highest id already in the file, so a file edited before keeps unique ids (plan 40, S3: T1).
 """
 from __future__ import annotations
 
@@ -27,7 +29,8 @@ from docx.oxml.ns import qn
 
 from app.documents.tokens import tokenize, word_ops
 
-_SIMPLE_CHILDREN = {qn("w:rPr"), qn("w:t")}
+_SIMPLE_CHILDREN = {qn("w:rPr"), qn("w:t"), qn("w:tab"), qn("w:br")}
+_TEXTLIKE = {qn("w:tab"): "\t", qn("w:br"): "\n"}
 
 
 class _Ids:
@@ -55,11 +58,27 @@ def _run(text: str, rpr, deleted: bool = False):
     r = OxmlElement("w:r")
     if rpr is not None:
         r.append(copy.deepcopy(rpr))
-    t = OxmlElement("w:delText" if deleted else "w:t")
-    t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
-    t.text = text
-    r.append(t)
+    for piece in re.split(r"([\t\n])", text):
+        if piece == "\t":
+            r.append(OxmlElement("w:tab"))
+        elif piece == "\n":
+            r.append(OxmlElement("w:br"))
+        elif piece:
+            t = OxmlElement("w:delText" if deleted else "w:t")
+            t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+            t.text = piece
+            r.append(t)
     return r
+
+
+def _run_text(r) -> str:
+    out = []
+    for g in r:
+        if g.tag == qn("w:t"):
+            out.append(g.text or "")
+        elif g.tag in _TEXTLIKE:
+            out.append(_TEXTLIKE[g.tag])
+    return "".join(out)
 
 
 def _runs(p) -> list:
@@ -68,14 +87,16 @@ def _runs(p) -> list:
 
 def _is_simple(p) -> bool:
     kids = [c for c in p._p if c.tag != qn("w:pPr")]
-    return all(c.tag == qn("w:r") and {g.tag for g in c} <= _SIMPLE_CHILDREN for c in kids)
+    return all(c.tag == qn("w:r") and {g.tag for g in c} <= _SIMPLE_CHILDREN
+               and not any(g.tag == qn("w:br") and g.get(qn("w:type")) for g in c)   # page/column breaks
+               for c in kids)
 
 
 def _segments(p) -> list[tuple[int, int, Any]]:
     """(start, end, rPr) for each run, over the paragraph's text."""
     out, pos = [], 0
     for r in _runs(p):
-        text = "".join(t.text or "" for t in r.iter(qn("w:t")))
+        text = _run_text(r)
         out.append((pos, pos + len(text), r.find(qn("w:rPr"))))
         pos += len(text)
     return out
@@ -116,9 +137,10 @@ def _mark_paragraph(p, tag: str, ids: _Ids, author: str, date: str) -> None:
 
 def _replace(p, new_text: str, ids: _Ids, author: str, date: str) -> bool:
     """Diff in place; returns False when the paragraph had to be replaced whole."""
-    old_text = p.text
+    simple = _is_simple(p)
+    old_text = "".join(_run_text(r) for r in _runs(p)) if simple else p.text
     segs = _segments(p)
-    if not _is_simple(p) or not segs:
+    if not simple or not segs:
         _delete(p, ids, author, date, keep_mark=True)
         ins = _mark("w:ins", ids, author, date)
         ins.append(_run(new_text, segs[-1][2] if segs else None))
@@ -181,13 +203,20 @@ def _insert_after(p, text: str, ids: _Ids, author: str, date: str):
     return para
 
 
+def _document_xml(source: bytes) -> str:
+    import zipfile
+
+    with zipfile.ZipFile(io.BytesIO(source)) as z:
+        return z.read("word/document.xml").decode("utf-8", "replace")
+
+
 def apply_tracked_changes(source: bytes, ops: list[dict], *, author: str = "Precentis Assistant",
                           date: str | None = None) -> tuple[bytes, dict]:
     """Apply paragraph-id ops (see module docstring) to a .docx; returns (new .docx bytes, stats)."""
     doc = Document(io.BytesIO(source))
     paras = list(doc.paragraphs)  # ids refer to the original paragraphs, fixed before any insertion
     when = date or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    ids = _Ids()
+    ids = _Ids(max([9000] + [int(x) for x in re.findall(r'<w:(?:ins|del)\b[^>]*\bw:id="(\d+)"', _document_xml(source))]))
     stats = {"replaced": 0, "replaced_whole": 0, "deleted": 0, "inserted": 0, "rejected": 0}
     inserts: dict[int, list[str]] = {}
     for op in ops:
@@ -237,6 +266,10 @@ def _para_view(p_el, accept: bool) -> str | None:
                 parts.append(el.text or "")
         elif el.tag == qn("w:delText") and not accept:
             parts.append(el.text or "")
+        elif el.tag in _TEXTLIKE and not (el.tag == qn("w:br") and el.get(qn("w:type"))):
+            hidden = qn("w:del") if accept else qn("w:ins")
+            if not any(a.tag == hidden for a in el.iterancestors()):
+                parts.append(_TEXTLIKE[el.tag])
     return "".join(parts)
 
 

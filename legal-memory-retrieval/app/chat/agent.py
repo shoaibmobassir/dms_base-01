@@ -1026,7 +1026,7 @@ def _call_gateway(
             clean_messages,
             model=model_id,
             temperature=0.3,
-            max_tokens=8192,
+            max_tokens=settings.chat_agent_max_tokens,
             tools=tools or None,
             timeout=120.0,
         )
@@ -1219,6 +1219,165 @@ def _record_working_set(all_events: list[dict[str, Any]]) -> None:
         all_events.append({"type": "working_set", "documents": docs})
 
 
+# Task types the composer writes even when the turn may also search the matter: the attached text is what they act on.
+_COMPOSER_ON_ATTACHMENTS = {"edit", "review", "quote", "triage", "draft_precedent"}
+
+
+def _chosen_playbook_text(messages: list[dict[str, Any]]) -> str:
+    """The lawyer's chosen playbook, as _attach_playbook put it in the conversation (empty when none)."""
+    for msg in reversed(messages):
+        if msg.get("role") == "tool" and msg.get("name") == "read_workflow":
+            try:
+                read = json.loads(msg.get("content") or "{}")
+            except json.JSONDecodeError:
+                return ""
+            if read.get("chosen_by_user"):
+                return str(read.get("body_md") or read.get("instructions") or "")
+    return ""
+
+
+def _composer_citations(text: str, sources: list, entries: list[DocEntry]) -> list[dict[str, Any]]:
+    """One citation per bracketed source reference that names an attached document. A quotation just before the
+    reference is located in that document's text; the citation is marked verified only when it is found there."""
+    from app.chat import composer
+    from app.chat.verify_citations import locate_quote
+
+    out: list[dict[str, Any]] = []
+    for ref, (i, pin) in enumerate(composer.cited_sources(text, sources), start=1):
+        entry, src = entries[i], sources[i]
+        quote, located = "", None
+        before = text.split(f"[{src.title}", 1)[0][-700:]
+        quotes = re.findall(r"[\u201c\"]([^\u201d\"]{12,600})[\u201d\"]", before)
+        if quotes:
+            located = locate_quote(src.text, quotes[-1].strip())
+            quote = located.excerpt if located else ""
+        out.append({"kind": "document", "ref": ref, "doc_id": entry.doc_id, "page": None, "quote": quote,
+                    "quotes": [{"page": None, "quote": quote}] if quote else [], "pinpoint": pin or None,
+                    "verified": bool(located), "document_id": entry.document_id, "title": entry.filename,
+                    "version_id": entry.version_id, "version_number": entry.version_number})
+    return out
+
+
+def _composer_turn(user_message, doc_index, doc_store, messages, member_id, mode, attachments_only, all_events,
+                   timings, finish_timings):
+    """Plan 41 design A5 for a turn over attached documents: route, one written answer, code checks, one repair.
+
+    Returns the turn result, or None to let the agent loop handle the turn (nothing attached, documents too long to
+    send whole, open research, or the composer failed)."""
+    from app.chat import composer
+
+    entries = [e for e in doc_index.values() if getattr(e, "attached", False)]
+    if not entries:
+        return None
+    t0 = time.perf_counter()
+    try:
+        with connect() as conn:
+            texts = [resolve_document_text(e, doc_store, conn, member_id) for e in entries]
+    except Exception as exc:
+        logger.warning("[chat/composer] could not read the attached documents: %s", exc)
+        return None
+    if sum(len(t) for t in texts) > settings.chat_composer_max_chars:
+        timings["composer"] = "documents_too_long"
+        return None
+    sources = [composer.Source(title=composer.display_title(e.filename), text=t) for e, t in zip(entries, texts)]
+    try:
+        intent, route_call = composer.route(user_message)
+    except Exception as exc:
+        logger.warning("[chat/composer] routing failed, using the agent loop: %s", exc)
+        return None
+    # Research over attached sources only is written like any other task (the agent loop could read nothing else);
+    # research that may need the matter, the firm's records or the web stays with the agent loop.
+    if not attachments_only and intent not in _COMPOSER_ON_ATTACHMENTS:
+        timings["composer"] = f"routed_to_agent:{intent}"
+        return None
+    status = {"type": "reasoning", "text": f"Reading {len(entries)} attached document{'s' if len(entries) != 1 else ''}"
+              " and writing", "mode": mode or "answer"}
+    all_events.append(status)
+    yield sse_event("reasoning", {"text": status["text"], "mode": status["mode"]})
+    for e in entries:
+        read = {"type": "doc_read", "filename": e.filename, "document_id": e.document_id,
+                "version_id": e.version_id, "version_number": e.version_number}
+        all_events.append(read)
+        yield sse_event("doc_read", read)
+    try:
+        out = composer.compose(user_message, sources, intent, skill=_chosen_playbook_text(messages),
+                               route_call=route_call)
+    except Exception as exc:
+        logger.error("[chat/composer] writing failed, using the agent loop: %s", exc)
+        timings["composer"] = "write_failed"
+        return None
+    for call in out.calls:
+        if call.get("ms") is not None:
+            timings["llm_ms"].append(call["ms"])
+    text = out.text
+
+    # Edits become the product's edit cards (located in the document, accepted or rejected by the lawyer).
+    shown_edits = False
+    by_title = {s.title.lower(): (e, s) for e, s in zip(entries, sources)}
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for ed in composer.edits(text):
+        target = by_title.get(composer.display_title(ed.get("document", "")).lower())
+        if target is None:
+            target = next(((e, s) for e, s in zip(entries, sources)
+                           if composer.norm(ed["before"]) in composer.norm(s.text)), None)
+        if target is not None:
+            grouped.setdefault(target[0].doc_id, []).append(
+                {"original": ed["before"], "proposed": ed["after"], "reason": "Requested change"})
+    for slug, items in grouped.items():
+        call_id = f"cmp-{uuid.uuid4().hex[:8]}"
+        started = {"type": "tool_started", "call_id": call_id, "tool": "propose_edits",
+                   "label": f"Preparing changes to {doc_index[slug].filename}"}
+        all_events.append(started)
+        yield sse_event("tool_started", started)
+        with connect() as conn:
+            result = propose_edits(slug, items, doc_index, doc_store, conn, member_id=member_id)
+        event = result.pop("event", None)
+        if event:
+            event["call_id"] = call_id
+            all_events.append(event)
+            yield sse_event("edit_proposals", event)
+            shown_edits = True
+        finished = {"type": "tool_finished", "call_id": call_id, "tool": "propose_edits", "ok": not result.get("error")}
+        all_events.append(finished)
+        yield sse_event("tool_finished", finished)
+
+    # A draft the lawyer asked for as a Word document is saved as one.
+    draft = composer.draft_text(text)
+    if draft and out.intent in composer.DRAFTS and composer.wants_word_file(user_message):
+        call_id = f"cmp-{uuid.uuid4().hex[:8]}"
+        started = {"type": "tool_started", "call_id": call_id, "tool": "generate_docx", "label": "Saving the draft as Word"}
+        all_events.append(started)
+        yield sse_event("tool_started", started)
+        first = draft.strip().splitlines()[0].strip("#* ") if draft.strip() else "Draft"
+        title = first if len(first) <= 80 and not first.endswith(".") else "Draft"
+        result = generate_docx(title, [{"content": draft}], owner_member_id=member_id)
+        event = result.pop("event", None)
+        if event:
+            event["call_id"] = call_id
+            all_events.append(event)
+            yield sse_event(event.get("type", "doc_created"), event)
+        finished = {"type": "tool_finished", "call_id": call_id, "tool": "generate_docx", "ok": not result.get("error")}
+        all_events.append(finished)
+        yield sse_event("tool_finished", finished)
+
+    shown = composer.for_display(text) if shown_edits else composer.for_display(text.replace("```edit", "```text"))
+    citations = _composer_citations(text, sources, entries)
+    trace = {**out.trace(), "documents": [{"document_id": e.document_id, "version_id": e.version_id} for e in entries],
+             "ms": round((time.perf_counter() - t0) * 1000, 1)}
+    all_events.append(trace)
+    timings["composer"] = out.intent
+    timings["composer_repaired"] = out.repaired
+    yield sse_event("text_delta", {"text": shown})
+    yield sse_event("text_final", {"text": shown})
+    for cit in citations:
+        CHAT_CITATION_RESULTS.labels(result="verified" if cit["verified"] else "unchecked").inc()
+        yield sse_event("citation_data", cit)
+    CHAT_TURNS.labels(outcome="completed").inc()
+    _record_working_set(all_events)
+    yield sse_done()
+    return {"full_text": shown, "events": all_events, "citations": citations, "timings": finish_timings()}
+
+
 def run_chat_agent(
     conn,
     user_message: str,
@@ -1336,6 +1495,12 @@ def run_chat_agent(
         timings["rounds"] = len(timings["llm_ms"])
         timings["total_ms"] = round((time.perf_counter() - started_at) * 1000, 1)
         return timings
+
+    if not resume and settings.chat_composer_enabled and not web and chat_configured():
+        composed = yield from _composer_turn(user_message, doc_index, doc_store, messages, member_id, mode,
+                                             attachments_only, all_events, timings, finish_timings)
+        if composed is not None:
+            return composed
 
     turn_deadline = started_at + settings.chat_turn_deadline_seconds
     paused_tools: set[str] = set()

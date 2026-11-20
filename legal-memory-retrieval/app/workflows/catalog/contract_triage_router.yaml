@@ -8,9 +8,9 @@ inputs:
     type: string
     required: true
   - name: governing_law
-    label: Governing Law / Jurisdiction
+    label: Expected governing law (optional; compared with the agreement, never assumed)
     type: string
-    default: "English / Indian Law"
+    required: false
 steps:
   - id: retrieve_contract_context
     type: retrieve
@@ -21,21 +21,21 @@ steps:
   - id: triage_analysis
     type: ask
     prompt: |
-      Perform a comprehensive risk triage on {{inputs.contract_title}} (Governing Law: {{inputs.governing_law}}):
-      1. Identify Contract Classification & Purpose.
-      2. Key Commercial Terms (Duration, Termination for Convenience, Auto-Renewal).
-      3. Risk Matrix:
-         - Indemnity Exposure (Uncapped vs Capped)
-         - Limitation of Liability & Consequential Damages Carve-outs
-         - Restrictive Covenants / Non-competes / IP Assignment
-      4. Summary of Deviations from Standard Market Position with Recommended Redlines.
+      Triage {{inputs.contract_title}} using only the agreement text retrieved above.
+      Write one line per term, in this order, each as "Term: what the agreement says, quoted with its clause
+      reference" or "Term: Not stated in the agreement":
+      Classification and purpose; Parties; Operative periods and their triggers; Notice channel; Duration;
+      Termination; Auto-renewal; Governing law; Jurisdiction; Liability cap; Consequential loss; Indemnities;
+      Restrictive covenants; IP assignment.{% if inputs.get('governing_law') %}
+      The lawyer expects the governing law to be {{inputs.governing_law}}: say whether the agreement states it, states something else, or is silent.{% endif %}
+      Then list, under "Points for the lawyer", only differences or gaps the quoted text shows. Never infer a term,
+      a governing law, a jurisdiction or a party role, and do not propose new clauses.
 
   - id: compose_triage_memo
     type: compose
     template: |
       # CONTRACT TRIAGE EXECUTIVE MEMORANDUM
       **Target:** {{inputs.contract_title}}
-      **Jurisdiction:** {{inputs.governing_law}}
 
       ## 1. Executive Summary & Risk Classification
       {{steps.triage_analysis.answer}}

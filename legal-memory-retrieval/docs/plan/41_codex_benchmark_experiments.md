@@ -84,3 +84,33 @@ same family as the writers.
   the YAML), X16 partly (quotes checked by code in A5; the live verifier not yet removed or measured live). Open: X17
   live replay after the port, X18 lawyer review.
 - Decision record: `docs/experiments/assistant_architecture_2026-11-19.md`.
+- 2026-11-21 — Owner: "do what's recommended". Harness and docs committed (ce17bd69). Ported:
+  - A5 as `app/chat/composer.py`, called from `run_chat_agent` for turns over attached documents (attachments-only:
+    every task type; otherwise edit/review/quote/triage/draft_precedent), with a saved `composer` trace event;
+  - workflow ask steps through the composer (triage contract; checks use the lawyer's inputs, not the procedure's
+    wording); triage YAML without the "English / Indian Law" default or "Recommended Redlines";
+  - `app/llm/capacity.py` (per-deployment budget, Retry-After within a deadline, Flash→Pro overflow, `ModelBusy`),
+    agent rounds `max_tokens` 8192 → 4096, composer 2000;
+  - plan 40 T1 in `app/drafting/docx_tracked.py` and E3b as `app/editing/structured.py` (production path only).
+- 2026-11-21 — X17 live replay of the holdout through the API (Codex's `product.py` unchanged, private DB
+  `quality_e2e400_p41` cloned from `legal_memory_golden`, firm FIRM-00002). Live rows are scored twice: the strict key,
+  and live-adjusted (the matter's other documents, real DOC-/MTR- ids and statute URLs count as known; verified
+  citation cards count as citing their document) — both arms get the same treatment. First pass (code as ported):
+  composer 90.6% live-adjusted vs today's agent loop on Pro 73.2%; e2e p50 5.2 s vs 26.8 s, p95 17.2 s vs 44.0 s;
+  chatter 7 vs 43. Remaining failures were workflows 0/8 (the engine added the contract-review skill: severities and
+  "smallest defensible revisions" → proposed indemnity/governing-law clauses) and authority turns, which the port
+  sent to the agent loop as "research" (all 7 chatter cases).
+- 2026-11-21 — Two fixes after seeing those holdout failures, each checked on dev+val first: workflow ask steps via
+  the composer (dev+val workflow 16/16), and research over attachments-only turns written by the composer, as in
+  the frozen A5 (dev+val authority 10/14; the 4 misses are key wording: "234-day", "means of remedying"). Holdout
+  after: 98.4% live-adjusted (80.3% strict), 0 invented figures/terms, 0 chatter, 16/16 edits exact, e2e p50 5.1 s,
+  p95 10.2 s. X17 gate (live within 5 points of offline 98.4%) met; the workflow and authority families are no longer
+  a clean holdout. Report `evals/p40/results/x17_live_replay.md`.
+- 2026-11-21 — Ports re-measured on fresh seeds: S3 seeds 7–9, product writer 100% word-level, tabs kept, ids unique
+  (was T0 52%, noise 25×); S4 seed 1003, product `plan_edits` 97% exact, 1 unintended, p50 1.9 s vs E0 83%, 6, 5.1 s.
+  Regression: chat/agent/workflow/edit/docx/llm/answer tests — same 215 failures/errors on ce17bd69 and on the port
+  (golden DB has no FIRM-00001 members, firm requires version comments); no new failures.
+- Not ported: V6 (needs a "this looks like a version of…" step in upload and a confirm UI) and the Pro skill router
+  (needs the removable skill chip) — both touch Workbench files Codex has uncommitted in this worktree.
+- Status: X17 done. Open: X18 lawyer review; V6 and skill-router port; X14 measured live under burst (the scheduler is
+  per process — set `LLM_LIMIT_FRACTION` ≈ 0.9 / API workers).

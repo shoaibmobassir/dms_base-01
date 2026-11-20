@@ -278,6 +278,33 @@ class Settings(BaseSettings):
     # Wall-clock budget for one Assistant turn (all LLM rounds and tools), then a short tool-free wrap-up.
     chat_turn_deadline_seconds: float = 180.0
     chat_wrap_up_seconds: float = 60.0
+    # Plan 41 (A5): a turn over attached documents that is not open research is written in one call by the composer
+    # (app/chat/composer.py): Flash picks the task type, Pro writes under a short contract for it over the full
+    # documents, code checks the draft (quotes, figures, standard terms, superseded figures, edits, chatter) and asks
+    # for one repair. Off = every turn uses the agent loop.
+    chat_composer_enabled: bool = True
+    chat_composer_router_model: str = "DeepSeek-V4-Flash"
+    chat_composer_writer_model: str = "DeepSeek-V4-Pro"
+    chat_composer_max_tokens: int = 2000
+    # Attached text above this goes to the agent loop, which reads long documents by section.
+    chat_composer_max_chars: int = 120000
+    # Model verification of the composer's unquoted claims (quotations are always checked by code).
+    chat_composer_model_verifier: bool = False
+    # Plan 40 (S4, E3b): a mechanical edit instruction is classified by one small call and carried out by code;
+    # judgement edits use the plan/verify engine.
+    edit_structured_first: bool = True
+    # Largest reply an agent round may ask for (the provider reserves it against the per-minute token quota).
+    chat_agent_max_tokens: int = 4096
+    # Plan 41 (X14): one token-and-request budget per deployment in this process; calls wait for room instead of
+    # hitting 429, honour Retry-After within llm_queue_deadline_seconds, and a Flash call that would wait longer than
+    # llm_overflow_after_seconds goes to the overflow model when that is sooner.
+    llm_scheduler_enabled: bool = True
+    llm_limits: str = "DeepSeek-V4-Flash=250000/250,DeepSeek-V4-Pro=600000/600"
+    llm_limit_fraction: float = 0.9
+    llm_queue_deadline_seconds: float = 60.0
+    llm_overflow_from: str = "DeepSeek-V4-Flash"
+    llm_overflow_to: str = "DeepSeek-V4-Pro"
+    llm_overflow_after_seconds: float = 4.0
     # Batch review (app/review/batch.py): one model call per document, many in parallel.
     review_map_model: str = "DeepSeek-V4-Flash"
     review_concurrency: int = 24

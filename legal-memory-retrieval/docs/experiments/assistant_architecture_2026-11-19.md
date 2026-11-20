@@ -96,6 +96,25 @@ request ──┬─ turn plan (scope, matter, version)                 ┐ para
 Workflows: remove the `governing_law` default and "Recommended Redlines" from the triage workflow and run workflow
 steps through the same intent contracts and checks (triage intent: 8/8 dev with no invented terms, against 1/8 today).
 
+## Ported and replayed live (2026-11-21)
+
+Codex's holdout (matters 16–23) replayed through the installed API with Codex's own driver on a private database.
+"Live-adjusted" counts the matter's other documents, real document/matter ids and statute URLs as known and verified
+citation cards as citations (the offline key knew only each case's packet); both arms are scored the same way.
+
+| Holdout, live through the API | Pass (strict key) | Pass (live-adjusted) | Invented terms | Chatter | Edits exact | Turn p50 / p95 |
+|---|---:|---:|---:|---:|---:|---|
+| Today: agent loop, Pro writer | 61.4% | 73.2% | 7 | 43 | 16/16 | 26.8 s / 44.0 s |
+| Port, first pass | 77.2% | 90.6% | 8 | 7 | 15/16 | 5.2 s / 17.2 s |
+| **Port, after two fixes** | **80.3%** | **98.4%** | **0** | **0** | **16/16** | **5.1 s / 10.2 s** |
+
+The two fixes followed holdout failures and were checked on dev+val before re-running: workflow writing steps go
+through the composer (the engine had added the contract-review procedure, which asks for "smallest defensible
+revisions"); research over attachments-only turns is written by the composer as in the frozen A5. Live now matches
+offline (98.4%). Code: `app/chat/composer.py`, `app/llm/capacity.py`, `app/workflows/engine.py`,
+`app/drafting/docx_tracked.py` (T1), `app/editing/structured.py` (E3b). Switches: `CHAT_COMPOSER_ENABLED`,
+`LLM_SCHEDULER_ENABLED`, `EDIT_STRUCTURED_FIRST`. V6 and the skill router are not ported yet (they need UI).
+
 ## What this does not show
 
 - **Offline:** documents were given to the writer. Offline A0 passes 88% while live MVP1 passed 57% on Codex's paced

@@ -1,5 +1,6 @@
 """Execute the shipped declarative workflow catalog with scoped source reads."""
 
+import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -15,6 +16,7 @@ from jinja2.sandbox import SandboxedEnvironment
 from app.api.acl import doc_read
 from app.chat.skills import select_skill
 from app.chat.spotlight import generate_nonce, spotlight
+from app.config import settings
 from app.db.connection import connect
 from app.db.firm_context import firm_scope
 from app.llm.chat_gateway import achat_complete
@@ -100,6 +102,23 @@ def _target(conn, reference: str, member_id: str) -> dict:
     return row[0]
 
 
+def _composed_step(workflow: WorkflowDefinition, instruction: str, outputs: dict, values: dict) -> dict:
+    """Write one workflow step with the Assistant's composer over the records the retrieve steps found."""
+    from app.chat import composer
+
+    sources = [composer.Source(title="Retrieved records", text=v["hits_summary"])
+               for v in outputs.values() if v.get("hits_summary")]
+    if workflow.category == "review" and "triage" in workflow.id:
+        intent, route_call = "triage", None
+    else:
+        intent, route_call = composer.route(instruction)
+        if intent == "research":
+            intent = "answer"
+    given = " ".join(str(v) for v in values.values())
+    out = composer.compose(instruction, sources, intent, route_call=route_call, facts_given=given)
+    return {"content": out.text, "model": settings.chat_composer_writer_model, "composer": out.trace()}
+
+
 class WorkflowEngine:
     def __init__(self):
         self.jinja_env = SandboxedEnvironment(undefined=StrictUndefined, autoescape=False)
@@ -174,11 +193,17 @@ class WorkflowEngine:
                         system += "\n\n" + skill.instructions
                     if step.type == "extract_entities":
                         system += "\nReturn one JSON object containing the extracted entities."
-                    response = await achat_complete(
-                        [{"role": "system", "content": system},
-                         {"role": "user", "content": f"{instruction}\n\n{spotlight(evidence, nonce)}"}],
-                        model=model, json_mode=step.type == "extract_entities", timeout=90,
-                    )
+                    if step.type == "ask" and settings.chat_composer_enabled:
+                        # Plan 41: a workflow's writing step uses the Assistant's task contract and code checks
+                        # (no inferred terms, quotations word for word, one repair) instead of the general review
+                        # procedure, which asked for severities and "smallest defensible revisions".
+                        response = await asyncio.to_thread(_composed_step, workflow, instruction, outputs, values)
+                    else:
+                        response = await achat_complete(
+                            [{"role": "system", "content": system},
+                             {"role": "user", "content": f"{instruction}\n\n{spotlight(evidence, nonce)}"}],
+                            model=model, json_mode=step.type == "extract_entities", timeout=90,
+                        )
                     answer = response.get("content")
                     if not isinstance(answer, str) or not answer.strip():
                         raise WorkflowError("empty_answer", "The writer returned an empty answer.")
@@ -189,6 +214,8 @@ class WorkflowEngine:
                         result = {"entities": parsed}
                     else:
                         result = {"answer": answer, "model": response.get("model") or model}
+                        if response.get("composer"):
+                            result["composer"] = response["composer"]
                 else:
                     raise WorkflowError("invalid_definition", "The workflow contains an unknown step.")
                 outcome = "completed"
