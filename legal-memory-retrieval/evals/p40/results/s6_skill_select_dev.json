@@ -1,0 +1,633 @@
+{
+ "suite": "S6",
+ "tag": "dev",
+ "table": [
+  {
+   "arm": "K0 today (no auto-selection)",
+   "n": 45,
+   "exact %": "13.3",
+   "single-skill %": "0.0",
+   "no-skill %": "100.0",
+   "multi recall %": "0.0",
+   "wrong skill loaded": 0,
+   "ms p50": 0,
+   "ms p95": 0,
+   "prompt tok/req": 0
+  },
+  {
+   "arm": "K1 BM25@4.0",
+   "n": 45,
+   "exact %": "73.3",
+   "single-skill %": "80.6",
+   "no-skill %": "83.3",
+   "multi recall %": "50.0",
+   "wrong skill loaded": 5,
+   "ms p50": 0,
+   "ms p95": 0,
+   "prompt tok/req": 0
+  },
+  {
+   "arm": "K2 MiniLM@0.35",
+   "n": 45,
+   "exact %": "73.3",
+   "single-skill %": "75.0",
+   "no-skill %": "66.7",
+   "multi recall %": "83.3",
+   "wrong skill loaded": 8,
+   "ms p50": 9,
+   "ms p95": 26,
+   "prompt tok/req": 0
+  },
+  {
+   "arm": "K3 router (Flash, all skills)",
+   "n": 45,
+   "exact %": "97.8",
+   "single-skill %": "100.0",
+   "no-skill %": "83.3",
+   "multi recall %": "100.0",
+   "wrong skill loaded": 1,
+   "ms p50": 1891,
+   "ms p95": 2447,
+   "prompt tok/req": 1131
+  },
+  {
+   "arm": "K3p router (Pro, all skills)",
+   "n": 45,
+   "exact %": "97.8",
+   "single-skill %": "97.2",
+   "no-skill %": "100.0",
+   "multi recall %": "100.0",
+   "wrong skill loaded": 1,
+   "ms p50": 2097,
+   "ms p95": 3064,
+   "prompt tok/req": 1131
+  },
+  {
+   "arm": "K4 hybrid (MiniLM top-8 \u2192 Flash)",
+   "n": 45,
+   "exact %": "88.9",
+   "single-skill %": "91.7",
+   "no-skill %": "66.7",
+   "multi recall %": "100.0",
+   "wrong skill loaded": 5,
+   "ms p50": 1809,
+   "ms p95": 41697,
+   "prompt tok/req": 421
+  }
+ ],
+ "misses": {
+  "K0 today (no auto-selection)": [
+   {
+    "q": "Can you put together a timeline of everything that happened in the Kestrel matter from the pleadings and letters?",
+    "gold": [
+     "chronology"
+    ],
+    "got": []
+   },
+   {
+    "q": "We lost before the single judge. What can we appeal on?",
+    "gold": [
+     "appeal-grounds"
+    ],
+    "got": []
+   },
+   {
+    "q": "The other side is selling knock-offs under our client's registered mark. Send them a strongly worded demand to stop.",
+    "gold": [
+     "cease-and-desist"
+    ],
+    "got": []
+   },
+   {
+    "q": "What kind of contract is this and where is it off-market?",
+    "gold": [
+     "contract-triage"
+    ],
+    "got": []
+   },
+   {
+    "q": "Go through this MSA clause by clause for the customer and rate the risk of each clause",
+    "gold": [
+     "msa-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Pull the parties, term, governing law, cap and termination rights from these twelve contracts into a table",
+    "gold": [
+     "contract-key-terms.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Check this petition before CERC \u2014 is jurisdiction right and what will the respondent attack?",
+    "gold": [
+     "electricity-petition-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Rent, break dates and repairing obligations across our client's 30 leases please",
+    "gold": [
+     "lease-review.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Summarise the outcome, directions and next hearing date of each of these orders",
+    "gold": [
+     "orders-and-judgments.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Give me a one-page note of what the respondent says in their reply",
+    "gold": [
+     "pleading-summary"
+    ],
+    "got": []
+   },
+   {
+    "q": "Across all the pleadings in this bundle, show forum, parties, relief and grounds",
+    "gold": [
+     "pleadings-at-a-glance.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Which sections of the Electricity Act and which regulations does each of these tariff petitions rely on?",
+    "gold": [
+     "regulatory-filings.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Turn the pleadings into an outline for our written submissions",
+    "gold": [
+     "written-submissions-outline"
+    ],
+    "got": []
+   },
+   {
+    "q": "Have we ever advised on a share pledge enforcement in Singapore before? Who worked on it?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   },
+   {
+    "q": "Research whether an arbitration clause survives novation under English law and write it up",
+    "gold": [
+     "research-memo"
+    ],
+    "got": []
+   },
+   {
+    "q": "Draft a share purchase agreement for the Halcyon deal using our standard form",
+    "gold": [
+     "draft-from-precedent"
+    ],
+    "got": []
+   },
+   {
+    "q": "How does the limitation of liability in this contract compare with our standard clause?",
+    "gold": [
+     "clause-comparison"
+    ],
+    "got": []
+   },
+   {
+    "q": "Run diligence over the target's material contracts: change of control, assignment and exclusivity",
+    "gold": [
+     "due-diligence-table"
+    ],
+    "got": []
+   },
+   {
+    "q": "Review this NDA from the counterparty against our positions",
+    "gold": [
+     "nda-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Write a short email to the client telling them where the arbitration stands and what we need from them",
+    "gold": [
+     "client-update"
+    ],
+    "got": []
+   },
+   {
+    "q": "Send a section 138 notice \u2014 the cheque for 12 lakh bounced last week",
+    "gold": [
+     "legal-notice-india"
+    ],
+    "got": []
+   },
+   {
+    "q": "Before this goes out, check every case cited in the submissions actually exists and says that",
+    "gold": [
+     "citation-check"
+    ],
+    "got": []
+   },
+   {
+    "q": "Proofread the SPA for defined terms that are never defined and broken clause references",
+    "gold": [
+     "defined-terms-check"
+    ],
+    "got": []
+   },
+   {
+    "q": "Turn my interview notes with the CFO into a witness statement",
+    "gold": [
+     "witness-statement-draft"
+    ],
+    "got": []
+   },
+   {
+    "q": "Prepare board resolutions approving the allotment of Series B shares",
+    "gold": [
+     "board-resolution-draft"
+    ],
+    "got": []
+   },
+   {
+    "q": "Build a chronology from the record and then draft grounds of appeal from it",
+    "gold": [
+     "chronology",
+     "appeal-grounds"
+    ],
+    "got": []
+   },
+   {
+    "q": "Find our previous mezzanine precedents and draft a new facility agreement from the best one",
+    "gold": [
+     "find-previous-work",
+     "draft-from-precedent"
+    ],
+    "got": []
+   },
+   {
+    "q": "Do the diligence table on the target's contracts and compare their liability caps against our standard",
+    "gold": [
+     "due-diligence-table",
+     "clause-comparison"
+    ],
+    "got": []
+   },
+   {
+    "q": "The counterparty's paper is miles off market. Where should we push back?",
+    "gold": [
+     "contract-triage"
+    ],
+    "got": []
+   },
+   {
+    "q": "Has anyone here done a CERC tariff case for a solar developer?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   },
+   {
+    "q": "Their confidentiality terms look one-sided \u2014 fix them for us",
+    "gold": [
+     "nda-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Do the usual first look at this outsourcing MSA for the customer",
+    "gold": [
+     "msa-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Make sure all the cross-references in the agreement point to the right clauses",
+    "gold": [
+     "defined-terms-check"
+    ],
+    "got": []
+   },
+   {
+    "q": "The 2022 order is wrong on limitation \u2014 prepare the appeal grounds",
+    "gold": [
+     "appeal-grounds"
+    ],
+    "got": []
+   },
+   {
+    "q": "Check whether the Supreme Court cases in para 14 are reported correctly",
+    "gold": [
+     "citation-check"
+    ],
+    "got": []
+   },
+   {
+    "q": "Prepare a notice to the tenant for unpaid rent under Indian law",
+    "gold": [
+     "legal-notice-india"
+    ],
+    "got": []
+   },
+   {
+    "q": "Extract the forum, case number and outcome from each order in the folder",
+    "gold": [
+     "orders-and-judgments.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Spot the red flags across the target's leases and supply contracts for the buyer",
+    "gold": [
+     "due-diligence-table"
+    ],
+    "got": []
+   },
+   {
+    "q": "Give me the gist of the plaint",
+    "gold": [
+     "pleading-summary"
+    ],
+    "got": []
+   }
+  ],
+  "K1 BM25@4.0": [
+   {
+    "q": "Can you put together a timeline of everything that happened in the Kestrel matter from the pleadings and letters?",
+    "gold": [
+     "chronology"
+    ],
+    "got": [
+     "client-update",
+     "written-submissions-outline"
+    ]
+   },
+   {
+    "q": "The other side is selling knock-offs under our client's registered mark. Send them a strongly worded demand to stop.",
+    "gold": [
+     "cease-and-desist"
+    ],
+    "got": [
+     "msa-review",
+     "client-update"
+    ]
+   },
+   {
+    "q": "Pull the parties, term, governing law, cap and termination rights from these twelve contracts into a table",
+    "gold": [
+     "contract-key-terms.columns"
+    ],
+    "got": [
+     "clause-comparison"
+    ]
+   },
+   {
+    "q": "Research whether an arbitration clause survives novation under English law and write it up",
+    "gold": [
+     "research-memo"
+    ],
+    "got": [
+     "research-memo",
+     "legal-notice-india"
+    ]
+   },
+   {
+    "q": "What is the liability cap in the attached agreement?",
+    "gold": [],
+    "got": [
+     "clause-comparison"
+    ]
+   },
+   {
+    "q": "Build a chronology from the record and then draft grounds of appeal from it",
+    "gold": [
+     "chronology",
+     "appeal-grounds"
+    ],
+    "got": [
+     "appeal-grounds"
+    ]
+   },
+   {
+    "q": "Find our previous mezzanine precedents and draft a new facility agreement from the best one",
+    "gold": [
+     "find-previous-work",
+     "draft-from-precedent"
+    ],
+    "got": [
+     "find-previous-work"
+    ]
+   },
+   {
+    "q": "Do the diligence table on the target's contracts and compare their liability caps against our standard",
+    "gold": [
+     "due-diligence-table",
+     "clause-comparison"
+    ],
+    "got": [
+     "clause-comparison"
+    ]
+   },
+   {
+    "q": "Has anyone here done a CERC tariff case for a solar developer?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   },
+   {
+    "q": "Their confidentiality terms look one-sided \u2014 fix them for us",
+    "gold": [
+     "nda-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Do the usual first look at this outsourcing MSA for the customer",
+    "gold": [
+     "msa-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Give me the gist of the plaint",
+    "gold": [
+     "pleading-summary"
+    ],
+    "got": []
+   }
+  ],
+  "K2 MiniLM@0.35": [
+   {
+    "q": "What kind of contract is this and where is it off-market?",
+    "gold": [
+     "contract-triage"
+    ],
+    "got": [
+     "contract-key-terms.columns",
+     "contract-triage"
+    ]
+   },
+   {
+    "q": "Pull the parties, term, governing law, cap and termination rights from these twelve contracts into a table",
+    "gold": [
+     "contract-key-terms.columns"
+    ],
+    "got": [
+     "clause-comparison"
+    ]
+   },
+   {
+    "q": "Have we ever advised on a share pledge enforcement in Singapore before? Who worked on it?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   },
+   {
+    "q": "Research whether an arbitration clause survives novation under English law and write it up",
+    "gold": [
+     "research-memo"
+    ],
+    "got": [
+     "clause-comparison"
+    ]
+   },
+   {
+    "q": "Prepare board resolutions approving the allotment of Series B shares",
+    "gold": [
+     "board-resolution-draft"
+    ],
+    "got": []
+   },
+   {
+    "q": "What is the liability cap in the attached agreement?",
+    "gold": [],
+    "got": [
+     "clause-comparison"
+    ]
+   },
+   {
+    "q": "How many documents are in this matter?",
+    "gold": [],
+    "got": [
+     "written-submissions-outline",
+     "chronology"
+    ]
+   },
+   {
+    "q": "Find our previous mezzanine precedents and draft a new facility agreement from the best one",
+    "gold": [
+     "find-previous-work",
+     "draft-from-precedent"
+    ],
+    "got": [
+     "draft-from-precedent"
+    ]
+   },
+   {
+    "q": "The counterparty's paper is miles off market. Where should we push back?",
+    "gold": [
+     "contract-triage"
+    ],
+    "got": [
+     "cease-and-desist"
+    ]
+   },
+   {
+    "q": "Has anyone here done a CERC tariff case for a solar developer?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": [
+     "electricity-petition-review"
+    ]
+   },
+   {
+    "q": "Spot the red flags across the target's leases and supply contracts for the buyer",
+    "gold": [
+     "due-diligence-table"
+    ],
+    "got": [
+     "lease-review.columns",
+     "cease-and-desist"
+    ]
+   },
+   {
+    "q": "Give me the gist of the plaint",
+    "gold": [
+     "pleading-summary"
+    ],
+    "got": []
+   }
+  ],
+  "K3 router (Flash, all skills)": [
+   {
+    "q": "What is the liability cap in the attached agreement?",
+    "gold": [],
+    "got": [
+     "contract-key-terms.columns"
+    ]
+   }
+  ],
+  "K3p router (Pro, all skills)": [
+   {
+    "q": "Spot the red flags across the target's leases and supply contracts for the buyer",
+    "gold": [
+     "due-diligence-table"
+    ],
+    "got": [
+     "lease-review.columns",
+     "due-diligence-table"
+    ]
+   }
+  ],
+  "K4 hybrid (MiniLM top-8 \u2192 Flash)": [
+   {
+    "q": "What is the liability cap in the attached agreement?",
+    "gold": [],
+    "got": [
+     "clause-comparison"
+    ]
+   },
+   {
+    "q": "When is the next hearing in the Aurelia case?",
+    "gold": [],
+    "got": [
+     "orders-and-judgments.columns"
+    ]
+   },
+   {
+    "q": "The counterparty's paper is miles off market. Where should we push back?",
+    "gold": [
+     "contract-triage"
+    ],
+    "got": [
+     "master_services_agreement_review"
+    ]
+   },
+   {
+    "q": "Has anyone here done a CERC tariff case for a solar developer?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": [
+     "electricity-petition-review"
+    ]
+   },
+   {
+    "q": "Spot the red flags across the target's leases and supply contracts for the buyer",
+    "gold": [
+     "due-diligence-table"
+    ],
+    "got": [
+     "lease-review.columns",
+     "contract-triage"
+    ]
+   }
+  ]
+ }
+}
