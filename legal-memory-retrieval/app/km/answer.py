@@ -23,6 +23,8 @@ from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.citation_ids import EVIDENCE_ID
+from app.documents.exact_search import find_exact_documents
 from app.km import decisions, directory, passages as passage_mod
 from app.km.panel import build_panel, mark_cited
 from app.km.evidence import evidence_ids, matter_block, pack, person_block
@@ -257,6 +259,30 @@ def gather_evidence(
         timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         return _Gathered(base, timings, t0, q, sc, intent, done=True)
 
+    started = time.perf_counter()
+    exact = find_exact_documents(
+        conn, sc.question or raw_question, member_id,
+        matter_ids=sc.matter_ids if sc.kind in {"matter", "client"} else None,
+        allow_lookup_phrase=True,
+    )
+    timings["exact_document_ms"] = round((time.perf_counter() - started) * 1000, 1)
+    if exact:
+        # A complete title or document number is a lookup. Return the actual
+        # file records even when extracted text is still unavailable.
+        ambiguous = len(exact) > 1
+        panel = {"matters": [], "people": [], "documents": [
+            {**row, "cited": False, "why": "Exact document number" if row["match_kind"] == "number" else "Exact title"}
+            for row in exact
+        ]}
+        timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        base.update(
+            answer="Several documents share this title. Use the document number or matter to choose a file."
+            if ambiguous else "Found the matching document. Open it below.",
+            abstained=False, reason="exact_document", status="answered", provider="records",
+            resolved_scope=sc.to_dict() if sc.matters else None, hits=exact, panel=panel,
+        )
+        return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel)
+
     cards: list[dict] = []
     people: list[dict] = []
     passages: list[dict] = []
@@ -484,14 +510,13 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
 # Bumped when a stored answer would show something the current pipeline no longer shows (plan 37: whole-table
 # quotes, citations to removed statements, runners-up in the panel; 38: a writer's "STATUS:" label shown as the
 # answer). Asking an older stored answer's question again runs it afresh instead of replaying it.
-ANSWER_VERSION = 39
+ANSWER_VERSION = 41
 _SIMILAR_RE = re.compile(r"\b(?:similar|comparable|analogous|precedents?|like (?:this|that|it)|other matters)\b", re.I)
-_EVIDENCE_ID = re.compile(r"DOC-(?:\d+|[0-9A-F]{8,})|MTR-(?:\d{4}-\d+|[A-Z]+(?:-[A-Z]+)*-\d+)|MEM-\d+", re.I)
 
 
 def shown_citations(base: dict[str, Any]) -> list[str]:
     """Ids the shown answer cites: in its text, then behind its [n] markers, in order of first use."""
-    ids = [m.upper() for t in (base.get("key_finding"), base.get("answer")) for m in _EVIDENCE_ID.findall(str(t or ""))]
+    ids = [ref for text in (base.get("key_finding"), base.get("answer")) for ref in evidence_ids(str(text or ""))]
     ids += [str(c.get("document_id") or "").upper() for c in base.get("span_citations") or [] if c.get("document_id")]
     return list(dict.fromkeys(ids))
 
@@ -502,7 +527,7 @@ def _span_key(c: dict[str, Any]) -> tuple:
 
 def _claim_core(text: str) -> str:
     """Strip citations and punctuation so two wordings of the same claim compare equal."""
-    t = re.sub(r"\[(\d{1,3}|DOC-[0-9A-F]+|MTR-[^\s)\]]+|MEM-\d+)\]", " ", text or "", flags=re.I)
+    t = re.sub(rf"\[(?:\d{{1,3}}|{EVIDENCE_ID})\]", " ", text or "", flags=re.I)
     t = re.sub(r"\((?:DOC-|MTR-|MEM-)[^)]*\)", " ", t, flags=re.I)
     return re.sub(r"\W+", " ", t).lower().strip()
 

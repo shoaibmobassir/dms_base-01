@@ -50,13 +50,18 @@ class DocketRef:
             forum = (self.forum or "").lower()
             return [
                 f"petition {n} {forum} {y}",
+                f"petition no {n} {forum} {y}",
                 f"{n} {forum} {y}",
             ]
         out = [
             f"appeal {n} of {y}",
+            f"appeal no {n} of {y}",
             f"apl {n} of {y}",
+            f"apl no {n} of {y}",
             f"apl {n} {y}",
+            f"apl no {n} {y}",
             f"appeal {n} {y}",
+            f"appeal no {n} {y}",
         ]
         if self.kind == "civil_appeal":
             out.insert(0, f"civil appeal {n} of {y}")
@@ -88,8 +93,8 @@ def parse_docket(text: str) -> DocketRef | None:
 
 
 def title_contains_docket(title: str, docket: DocketRef) -> bool:
-    n = _norm(title)
-    return any(p in n for p in docket.phrases())
+    n = f" {_norm(title)} "
+    return any(f" {p} " in n for p in docket.phrases())
 
 
 def _sql_norm(expr: str) -> str:
@@ -179,8 +184,8 @@ def docket_scope_note(docket: DocketRef, pinned: MatterRef, copies: list[MatterR
         f"The user named proceeding {docket.label}. It is pinned to matter "
         f"{pinned.matter_code} ({pinned.matter_id}, client {pinned.client_name or 'unknown'}).",
         "Answer from this matter's records only.",
-        "If the stored document title differs from the words in the question "
-        "(for example 'submissions' vs 'arguments'), say so in one sentence.",
+        "Treat the proceeding number as an identifier for the matter. Mention a file title "
+        "difference only if the user explicitly asked to locate a file by name.",
         "Do not repeat the key finding as the first paragraph of the answer.",
     ]
     if copies:

@@ -50,6 +50,68 @@ test("matter page asks with a structured matter scope", async ({ page, request }
   expect(body.scope).toEqual({ type: "matter", value: matter.matter_number || matter.matter_code });
 });
 
+test("exact title finds a live file and reopens the saved result", async ({ page, request }) => {
+  const matter = await firstOpenMatter(request);
+  const files = await request.get(`/api/documents?matter_id=${encodeURIComponent(matter.matter_id)}&limit=10`);
+  expect(files.ok()).toBeTruthy();
+  const { items } = (await files.json()) as { items: { document_id: string; title: string }[] };
+  expect(items.length).toBeGreaterThan(0);
+  const file = items[0]!;
+  const query = `Find the document called "${file.title}"`;
+  const scope = { type: "matter", value: matter.matter_number || matter.matter_code };
+  const search = new URLSearchParams({ q: query, scopeType: scope.type, scope: scope.value });
+  const stream = page.waitForResponse((res) => res.url().endsWith("/api/answers/stream") && res.request().method() === "POST");
+  await page.goto(`/ui/ask?${search}`);
+  const response = await stream;
+  expect(response.ok()).toBeTruthy();
+  const events = (await response.text()).split("\n").filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice(6)));
+  const final = events.find((event) => event.type === "final")?.result;
+  expect(final).toMatchObject({ reason: "exact_document", provider: "records", citations: [] });
+  expect(final.panel.documents).toEqual(expect.arrayContaining([expect.objectContaining({ document_id: file.document_id })]));
+  const row = page.getByTestId("ask-document").filter({ hasText: file.title }).first();
+  await expect(row).toBeVisible();
+  const documentPath = `/documents/${encodeURIComponent(file.document_id)}`;
+  const openFile = row.getByRole("link", { name: `Open ${file.title}` });
+  await expect(openFile).toHaveAttribute("href", `/ui${documentPath}`);
+  const fetchedFile = page.waitForResponse((res) => new URL(res.url()).pathname === `/api${documentPath}`);
+  await openFile.click();
+  await expect(page).toHaveURL(new RegExp(`/ui${documentPath}(?:[?#].*)?$`));
+  expect((await fetchedFile).ok()).toBeTruthy();
+
+  expect(final.saved_id).toBeTruthy();
+  await page.goto(`/ui/ask/${encodeURIComponent(final.saved_id)}`);
+  await expect(page.getByTestId("ask-from-cache")).toBeVisible();
+  await expect(page.getByTestId("ask-document").filter({ hasText: file.title }).first()).toBeVisible();
+});
+
+test("an unverified answer offers refinement without implying candidate support", async ({ page }) => {
+  const scope = { type: "matter", value: "CORP/BLR/0901/2026" };
+  const original = "What did the tribunal decide?";
+  await page.route("**/api/answers/stream", (route) =>
+    route.fulfill(sse({
+      status: "insufficient",
+      abstained: true,
+      reason: "no_evidence",
+      sources: [{ document_id: "DOC-E9058749C1", title: "Unverified candidate" }],
+    })),
+  );
+  const params = new URLSearchParams({ q: original, scope: scope.value, scopeType: scope.type });
+  await page.goto(`/ui/ask?${params}`);
+  await expect(page.getByTestId("ai-abstained")).toBeVisible();
+  await expect(page.getByTestId("ask-documents")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Search documents" })).toHaveAttribute("href", /search\?kind=document$/);
+
+  await page.getByRole("button", { name: "Edit question" }).click();
+  const input = page.locator("#ask-edit-question").getByRole("textbox", { name: "Question" });
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue(original);
+  const sent = page.waitForRequest((request) => request.url().endsWith("/api/answers/stream") && request.method() === "POST");
+  await input.fill("What did the final order decide?");
+  await input.press("Enter");
+  expect((await sent).postDataJSON()).toMatchObject({ query: "What did the final order decide?", scope });
+});
+
 test("answer renders evidence chips, people and not-found states", async ({ page }) => {
   await page.route("**/api/answers/stream", (route) =>
     route.fulfill(sse({

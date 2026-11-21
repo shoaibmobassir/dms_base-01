@@ -217,4 +217,11 @@ def _public(r: dict) -> dict[str, Any]:
         "title", "document_type", "doc_date", "author_name", "matter_code", "client_name",
         "matter_title", "court", "practice_area", "score", "ce_score",
     )
-    return {k: r.get(k) for k in keep}
+    result = {k: r.get(k) for k in keep}
+    # Engine v2 keeps chunk provenance in Candidate.metadata. Preserve it when
+    # converting a hybrid result into the passage contract used by Ask.
+    metadata = r.get("metadata") or {}
+    for key in ("page_number", "section_title"):
+        if result[key] is None and isinstance(metadata, dict):
+            result[key] = metadata.get(key)
+    return result

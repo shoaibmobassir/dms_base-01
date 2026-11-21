@@ -339,7 +339,8 @@ function DocumentsSection({ result, matterId }: { result: AskResult; matterId: s
                       {" · "}
                     </>
                   )}
-                  {[d.document_type, d.doc_date ? formatDate(d.doc_date) : null, d.author_name].filter(Boolean).join(" · ")}
+                  {[d.doc_number ? `#${d.doc_number}` : null, d.document_type,
+                    d.doc_date ? formatDate(d.doc_date) : null, d.author_name].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -624,10 +625,12 @@ export function AskResults({
   const result = useMemo(() => focusOnCited(given), [given]);
   // A no-match answer: the records found on the way are not evidence, so nothing is listed beside it.
   const nothingMatched = result.status === "not_found" || result.reason === "no_matching_matter" || result.reason === "scope_not_found";
-  const found = nothingMatched ? null : primaryMatter(result);
+  // Retrieved candidates can be useful during the search. Once verification
+  // abstains, don't present those candidates as records the answer draws on.
+  const showRecords = !nothingMatched && !result.abstained;
+  const found = showRecords ? primaryMatter(result) : null;
   const record = useMatter(found && !found.card ? found.id : "");
   const primary = found && { id: found.id, card: found.card ?? cardFromRecord(record.data) };
-  const showRecords = !nothingMatched && !(result.abstained && result.reason === "verifier_unavailable");
   const answer = (
     <section className="min-w-0 rounded-lg border border-border bg-card p-5" data-testid="ask-answer-section">
       {pending ?? <AIAnswer result={result} onRetry={onRetry} />}

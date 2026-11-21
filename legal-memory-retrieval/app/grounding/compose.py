@@ -18,11 +18,11 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from app.citation_ids import EVIDENCE_ID, EVIDENCE_ID_RE
 from app.grounding.verify import CONTRADICTED, PARTIAL, SUPPORTED, Claim, Source, Span, check_absences, verify_claims, verify_consensus
 
 _MARKER = re.compile(r"\s*\[(\d{1,3})\]")
-_DOC_GROUP = re.compile(r"\s*[(\[]\s*(?:DOC-[0-9A-F]{3,}|MTR-\d{4}-\d+|MEM-\d+)(?:\s*[,;]\s*(?:DOC-[0-9A-F]{3,}|MTR-\d{4}-\d+|MEM-\d+))*\s*[)\]]", re.I)
-_EVIDENCE_ID = re.compile(r"\b(DOC-[0-9A-F]{3,}|MTR-\d{4}-\d+|MEM-\d+)\b", re.I)
+_DOC_GROUP = re.compile(rf"\s*[(\[]\s*{EVIDENCE_ID}(?:\s*[,;]\s*{EVIDENCE_ID})*\s*[)\]]", re.I)
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[\[A-Z(\"'])")
 _ABBREV_END = re.compile(
     r"\b(?:v|vs|No|Nos|Ltd|Pvt|Rs|Co|Corp|Inc|Art|Arts|Reg|Regs|Sec|Cl|para|paras|p|pp|Mr|Ms|Dr|Anr|Ors|viz|i\.e|e\.g|etc|S)\.$",
@@ -127,7 +127,7 @@ def split(text: str, ref_style: str) -> list[Unit]:
             if len(re.sub(r"[\W_]+", " ", chunk).split()) < 2:
                 continue
             refs = (_MARKER.findall(chunk) if ref_style == "markers"
-                    else [m.upper() for m in _EVIDENCE_ID.findall(chunk)])
+                    else [m.upper() for m in EVIDENCE_ID_RE.findall(chunk)])
             units.append(Unit(li, s, e, chunk, refs))
     return units
 
@@ -135,7 +135,7 @@ def split(text: str, ref_style: str) -> list[Unit]:
 def _strip_doc_ids(text: str) -> str:
     """Drop DOC ids (unverified document pointers) but keep MTR/MEM record references."""
     def keep_records(m: re.Match[str]) -> str:
-        ids = [i.upper() for i in _EVIDENCE_ID.findall(m.group(0)) if not i.upper().startswith("DOC-")]
+        ids = [i.upper() for i in EVIDENCE_ID_RE.findall(m.group(0)) if not i.upper().startswith("DOC-")]
         return f" ({', '.join(ids)})" if ids else ""
     return re.sub(r"  +", " ", _DOC_GROUP.sub(keep_records, text)).strip()
 
