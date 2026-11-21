@@ -4,8 +4,9 @@ from __future__ import annotations
 import re
 
 from app.db.firm_context import firm_scope
+from app.documents.opinions import DECISION_TYPE, Opinion, passage_role
 from app.km.intent import asks_about_reasoning, decision_topic
-from app.km.passages import MIN_PASSAGE_CHARS, _FROM, _SELECT, _public
+from app.km.passages import MIN_PASSAGE_CHARS, _FROM, _SELECT, _public, rank_passages
 from app.km.scope import ACL_SQL, DOC_SQL, _fetch
 from app.retrieval.matter_resolver import chunk_or_tsquery
 
@@ -14,7 +15,6 @@ from app.retrieval.matter_resolver import chunk_or_tsquery
 _FINDINGS = "hold | held | find | found | conclude | rule | decide | determine | dismiss | grant | uphold | order"
 _ACTOR = "(court | tribunal | arbitrator | bench)"
 _DECIDER = f"{_ACTOR} <2> ({_FINDINGS}) | {_ACTOR} <-> ({_FINDINGS})"
-_DECISION_TYPE = r"(^|[ -])(judg(e)?ment|award|order|decision|ruling)$"
 _SECONDARY_TYPE = (
     r"\m(draft|proposed|summary|notes?|memo|memorandum|claim|defen[cs]e|pleadings?|"
     r"submissions?|petitions?|affidavits?|arguments?|reply|letters?|email|transcript)\M"
@@ -25,38 +25,6 @@ _TOPIC_CHUNKS = 10
 _DECIDING_DOCS = 2
 _DECIDING_PASSAGES = 6
 
-_OTHER_VOICE = re.compile(
-    r"\b(?:syllabus|dissent(?:ing)?|concurr(?:ence|ing)|submissions? (?:of|for|on behalf)|"
-    r"(?:appellant|respondent|petitioner).?s (?:submissions?|arguments?))\b",
-    re.I,
-)
-_SEPARATE_HEADER = re.compile(r"^\s*(?:syllabus\s*$|[A-Z .’'-]+,\s*(?:C\.\s*)?J\.,\s*(?:dissenting|concurring)\b)", re.M)
-_OPERATIVE = re.compile(
-    r"\b(?:it is so ordered|no order as to costs?|hereby (?:ordered|dismissed|set aside|allowed|directed)|"
-    r"(?:appeal|petition|judgment|order)\b[^.!?]{0,65}\b(?:is|are)\s+(?:partly\s+)?"
-    r"(?:allowed|affirmed|reversed|vacated|remanded|dismissed|set aside)|"
-    r"is (?:hereby )?(?:affirmed|set aside|found to be legally tenable)|"
-    r"we (?:therefore |accordingly )?(?:reverse|vacate|affirm|remand|dismiss)|"
-    r"we (?:do not reach|have no occasion to address)|"
-    r"the (?:appellant|respondent) is directed to approach)\b",
-    re.I,
-)
-_FINDING = re.compile(
-    r"\b(?:we (?:therefore |accordingly |thus )?(?:hold|find|conclude|agree)|"
-    r"this court (?:holds|finds|concludes)|the tribunal (?:finds|holds|concludes)|"
-    r"(?:we|the tribunal) (?:are|is) of the (?:considered )?view)\b",
-    re.I,
-)
-_ATTRIBUTED_ARGUMENT = re.compile(
-    r"\b(?:counsel|applicant|appellant|respondent|petitioner)\b[^.!?]{0,75}"
-    r"\b(?:submits?|submitted|contends?|contended|argues?|argued|urges?|urged)\b",
-    re.I,
-)
-_EARLIER_DECISION = re.compile(
-    r"\b(?:lower court|court below|court of appeals|commission|trial court)\b[^.!?]{0,70}"
-    r"\b(?:held|found|stated|concluded|ruled)\b",
-    re.I,
-)
 
 
 def decision_passages(
@@ -104,45 +72,132 @@ def decision_passages(
         """,
         {
             "member_id": member_id, "matters": matter_ids, "topic": topic, "findings": _FINDINGS,
-            "decider": _DECIDER, "secondary_type": _SECONDARY_TYPE, "decision_type": _DECISION_TYPE,
+            "decider": _DECIDER, "secondary_type": _SECONDARY_TYPE, "decision_type": DECISION_TYPE,
             "limit": _DECISION_LIMIT,
         },
     )
     return [_public(row) for row in rows]
 
 
-def passage_role(text: str, section: str = "") -> str | None:
-    """Identify explicit deciding language conservatively in an attributed passage."""
-    if _OTHER_VOICE.search(section) or _SEPARATE_HEADER.search("\n".join(text.splitlines()[:10])):
-        return None
-    flat = " ".join(text.split())
-    for role, pattern in (("Operative order", _OPERATIVE), ("Deciding finding", _FINDING)):
-        for match in pattern.finditer(flat):
-            prior = flat[max(0, match.start() - 120):match.start()]
-            if not (_ATTRIBUTED_ARGUMENT.search(prior) or _EARLIER_DECISION.search(prior)):
-                return role
-    return None
+_OPINION_QUERY = re.compile(r"\b(?:dissent\w*|concurr\w*|separate opinion|majority|opinion of the court|per curiam)\b", re.I)
+_JUSTICE = re.compile(
+    r"\b(?i:justice|judge|lord|lady)\s+([A-ZÀ-ÖØ-Þ][^\W\d_]*(?:[’'-][^\W\d_]+)*)"
+    r"|\b(?i:justice|judge|lord|lady)\s+([^\W\d_]+)(?=[’']s\b)",
+)
+_CASE_QUESTION = re.compile(r"\b(?:court|tribunal|appeal|judg(?:e)?ment|majority|opinion|remand)\b", re.I)
+_NAVIGATION = re.compile(r"^\s*(?:please\s+)?(?:find|open|locate|pull|show me)\b", re.I)
+
+
+def requested_opinions(question: str) -> tuple[list[str], str | None]:
+    lower = question.casefold()
+    roles = [role for prefix, role in (("dissent", "dissent"), ("concurr", "concurrence"))
+             if re.search(rf"\b{prefix}", lower)]
+    if not roles and re.search(r"\bseparate opinion", lower):
+        roles = ["dissent", "concurrence", "separate"]
+    author = _JUSTICE.search(question) if roles else None
+    if not roles or re.search(r"\b(?:majority|opinion of the court|per curiam)\b", lower):
+        roles.insert(0, "court")
+    name = (author[1] or author[2]) if author else None
+    return roles, re.sub(r"[’']s$", "", name.casefold()) if name else None
+
+
+def _judgments(shortlisted: list[dict]) -> list[str]:
+    return list(dict.fromkeys(hit["document_id"] for hit in shortlisted
+                             if re.search(DECISION_TYPE, str(hit.get("document_type") or "").casefold())))[:_DECIDING_DOCS]
+
+
+def opinion_passages(conn, question: str, member_id: str | None, shortlisted: list[dict]) -> tuple[list[dict], bool]:
+    """Read passages only inside the requested indexed opinions of shortlisted judgments."""
+    docs = _judgments(shortlisted)
+    explicit_voice = bool(_OPINION_QUERY.search(question))
+    lead_is_judgment = bool(shortlisted and shortlisted[0]["document_id"] in docs)
+    if not docs or not explicit_voice and (_NAVIGATION.search(question)
+            or not (lead_is_judgment or _CASE_QUESTION.search(question))):
+        return [], explicit_voice
+    tsq = chunk_or_tsquery(decision_topic(question) or question)
+    if not tsq:
+        return [], explicit_voice
+    roles, author = requested_opinions(question)
+    rows = _fetch(conn, f"""
+        WITH q AS (SELECT to_tsquery('english', %(tsq)s) AS terms),
+        selected AS (
+            SELECT ids.doc_id, ids.pos
+            FROM unnest(%(docs)s::text[]) WITH ORDINALITY AS ids(doc_id, pos)
+        )
+        SELECT picked.*
+        FROM selected CROSS JOIN LATERAL (
+            SELECT indexed.*
+            FROM unnest(%(roles)s::text[]) AS requested(role)
+            CROSS JOIN LATERAL (
+                SELECT candidates.*
+                FROM (
+                    SELECT {_SELECT}, c.opinion_role, c.opinion_author, c.decision_kind,
+                           ts_rank_cd(c.tsv, q.terms, 32) AS _lex,
+                           max(c.page_number) OVER (PARTITION BY c.opinion_author) AS last_page,
+                           min(c.page_number) OVER (PARTITION BY c.opinion_author) AS first_page
+                    {_FROM} CROSS JOIN q
+                    WHERE {firm_scope("c")} AND {ACL_SQL} AND {DOC_SQL} AND c.document_id = selected.doc_id
+                      AND c.opinion_role = requested.role
+                      AND (requested.role = 'court' OR %(author)s::text IS NULL
+                           OR %(author)s = ANY(string_to_array(c.opinion_author, ' ')))
+                      AND c.version_id IS NOT DISTINCT FROM d.current_version_id
+                      AND d.archived_at IS NULL AND lower(coalesce(d.status, '')) <> 'draft'
+                      AND NOT coalesce(c.is_parent, false) AND c.page_number IS NOT NULL
+                      AND length(c.text) >= %(min_chars)s
+                ) candidates
+                ORDER BY (page_number = last_page OR
+                           requested.role <> 'court' AND page_number <= first_page + 1) DESC,
+                         _lex DESC, chunk_index DESC
+                LIMIT 12
+            ) indexed
+        ) picked
+        ORDER BY selected.pos, picked.opinion_role, picked._lex DESC, picked.chunk_index DESC
+        """, {"docs": docs, "roles": roles, "author": author, "tsq": tsq, "member_id": member_id,
+               "min_chars": MIN_PASSAGE_CHARS})
+    if not rows:
+        return [], explicit_voice
+    # Allocate context to each requested voice in comparisons.
+    hits = []
+    for role in roles:
+        group = [row for row in rows if row["opinion_role"] == role]
+        ranked = rank_passages(question, group, limit=10 // len(roles), per_doc=8, ce_chars=1100)
+        by_chunk = {row["chunk_id"]: row for row in group}
+        for hit in ranked:
+            meta = by_chunk[hit["chunk_id"]]
+            label = Opinion(role, meta["opinion_author"]).label
+            section = " · ".join(dict.fromkeys(value for value in (label, meta["decision_kind"],
+                                                                  hit["section_title"]) if value))
+            hits.append({**hit, "deciding_role": label, "section_title": section})
+    return hits, True
 
 
 def deciding_passages(conn, question: str, member_id: str | None, shortlisted: list[dict]) -> list[dict]:
     """Read topic matches and closing passages from at most two shortlisted judgments."""
-    docs = list(dict.fromkeys(
-        hit["document_id"] for hit in shortlisted
-        if re.search(_DECISION_TYPE, str(hit.get("document_type") or "").casefold())
-    ))[:_DECIDING_DOCS]
+    docs = _judgments(shortlisted)
     tsq = chunk_or_tsquery(decision_topic(question) or question)
     if not docs or not tsq:
         return []
     rows = _fetch(conn, f"""
+        WITH selected AS MATERIALIZED (
+            SELECT picked.doc_id, picked.pos
+            FROM unnest(%(docs)s::text[]) WITH ORDINALITY AS picked(doc_id, pos)
+            JOIN documents d ON d.document_id = picked.doc_id
+            WHERE {firm_scope("d")} AND {DOC_SQL} AND NOT EXISTS (
+                SELECT 1 FROM chunks labeled
+                WHERE labeled.document_id = d.document_id AND labeled.firm_id = d.firm_id
+                  AND labeled.version_id IS NOT DISTINCT FROM d.current_version_id
+                  AND labeled.opinion_role IS NOT NULL
+            )
+        )
         SELECT picked.*
-        FROM unnest(%(docs)s::text[]) WITH ORDINALITY AS selected(doc_id, pos)
+        FROM selected
         CROSS JOIN LATERAL (
             WITH tail AS (
                 SELECT c.chunk_id
                 {_FROM}
                 WHERE {firm_scope("c")} AND {ACL_SQL} AND {DOC_SQL} AND c.document_id = selected.doc_id
                   AND d.archived_at IS NULL AND lower(coalesce(d.status, '')) <> 'draft'
-                  AND (c.version_id IS NULL OR c.version_id = d.current_version_id)
+                  AND c.version_id IS NOT DISTINCT FROM d.current_version_id
                   AND NOT coalesce(c.is_parent, false) AND length(c.text) >= %(min_chars)s
                 ORDER BY c.chunk_index DESC
                 LIMIT %(tail)s
@@ -152,7 +207,7 @@ def deciding_passages(conn, question: str, member_id: str | None, shortlisted: l
             {_FROM}
             WHERE {firm_scope("c")} AND {ACL_SQL} AND {DOC_SQL} AND c.document_id = selected.doc_id
               AND d.archived_at IS NULL AND lower(coalesce(d.status, '')) <> 'draft'
-              AND (c.version_id IS NULL OR c.version_id = d.current_version_id)
+              AND c.version_id IS NOT DISTINCT FROM d.current_version_id
               AND NOT coalesce(c.is_parent, false) AND length(c.text) >= %(min_chars)s
               AND (c.chunk_id IN (SELECT chunk_id FROM tail) OR c.tsv @@ to_tsquery('english', %(tsq)s))
             ORDER BY near_end DESC, score DESC, c.chunk_index DESC

@@ -241,10 +241,10 @@ def ground_answer(
     citations: list[dict[str, Any]] = []
     removed: list[dict[str, str]] = []
     unchecked = 0
-    ref_for: dict[tuple[str, int, int], int] = {}
+    ref_for: dict[tuple, int] = {}
 
     def cite(span_group: list[Span], support: str) -> int:
-        key = (span_group[0].key, span_group[0].start, span_group[-1].end)
+        key = tuple((s.key, s.chunk_id, s.page, s.start, s.end) for s in span_group)
         if key in ref_for:
             return ref_for[key]
         n = len(citations) + 1
@@ -262,6 +262,7 @@ def ground_answer(
         ref_for[key] = n
         return n
 
+    pin_passages = any(source.source_role for source in sources)
     for u, c in zip(units, claims):
         if c.kind in ("non_claim", "absence"):
             # Keep as written but never leave an unverified citation marker behind.
@@ -270,17 +271,21 @@ def ground_answer(
                 edits.setdefault(u.line, []).append((u.start, u.end, kept))
             continue
         if c.support in (SUPPORTED, PARTIAL):
-            doc_spans: dict[str, list[Span]] = {}
+            doc_spans: dict[tuple, list[Span]] = {}
             record_ids: list[str] = []
             for sp in c.spans:
                 if sp.key.startswith(RECORD_PREFIXES):
                     if sp.key.upper() not in record_ids and not sp.key.startswith("record:"):
                         record_ids.append(sp.key.upper())
                 else:
-                    doc_spans.setdefault(sp.key, []).append(sp)
-            # Two documents per statement at most: the first is the best support the checker found, a second may carry
-            # another element of it. More chips add reading, not proof.
-            marks = " ".join(f"[{cite(v[:3], c.support)}]" for v in list(doc_spans.values())[:MAX_DOCS_PER_UNIT])
+                    loc = (sp.key, sp.chunk_id, sp.page) if pin_passages else (sp.key,)
+                    doc_spans.setdefault(loc, []).append(sp)
+            # A guarded disposition retains every checked pinpoint. Dropping a
+            # page here could remove the only support for an element of the ruling.
+            groups = list(doc_spans.values())
+            if not pin_passages:
+                groups = [group[:3] for group in groups[:MAX_DOCS_PER_UNIT]]
+            marks = " ".join(f"[{cite(group, c.support)}]" for group in groups)
             if ref_style == "ids" and record_ids:
                 marks = (marks + " " if marks else "") + "(" + ", ".join(record_ids) + ")"
             body = _strip_refs(u.text, ref_style)

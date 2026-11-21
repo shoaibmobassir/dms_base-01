@@ -1,7 +1,8 @@
 """Regressions found when reviewing complete public judgments."""
+import json
 import time
 
-from app.km import answer, decisions
+from app.km import answer, decision_quotes, decisions, document_lookup
 from app.km.docket import parse_docket, title_contains_docket
 from app.km.intent import asks_about_reasoning, classify
 from app.km.passages import _public
@@ -45,36 +46,61 @@ def test_decision_markers_distinguish_an_order_from_arguments_and_separate_opini
     assert not decisions.passage_role("We hold that the agreement is enforceable.", "Respondent’s submissions")
 
 
-def test_guarded_holding_shows_only_exact_order_when_interpretation_is_partial(monkeypatch):
-    quote = "The appeal is hereby dismissed."
-    query = "What did the court decide?"
+def test_requested_opinion_resolves_possessives_and_leaves_unnamed_authors_open():
+    assert decisions.requested_opinions("What did Justice Barrett's dissent say?") == (["dissent"], "barrett")
+    assert decisions.requested_opinions("What did justice côte’s dissent say?") == (["dissent"], "côte")
+    assert decisions.requested_opinions("In her concurrence, which justice said this?") == (["concurrence"], None)
+    assert decisions.requested_opinions("What did the majority say?") == (["court"], None)
+
+
+def test_guarded_excerpt_requires_the_requested_disposition_even_on_the_right_page(monkeypatch):
+    order = "The appeal is hereby dismissed."
+    unrelated = "The Tribunal finds the evidence credible."
+    query = "What did the court decide about the appeal?"
     base = answer._new_base(query, {})
     source = {"document_id": "DOC-001", "chunk_id": "order", "page_number": 9,
-              "deciding_role": "Operative order"}
-    finding = {"document_id": "DOC-001", "chunk_id": "finding", "page_number": 8,
-               "deciding_role": "Deciding finding"}
+              "text": f"{unrelated} {order}", "version_id": "VER-123", "deciding_role": "Operative order"}
     gathered = answer._Gathered(base, {}, time.perf_counter(), query, ScopeResolution(question=query),
-                                classify(query), passages=[finding, source], check_holding=True)
+                                classify(query), passages=[source], check_holding=True)
     parsed = answer._validate({"status": "answered", "answer": "The court dismissed the appeal and awarded costs.",
                                "citations": ["DOC-001"]}, {"DOC-001"})
 
     def ground(_g, out, _conn):
         out["span_citations"] = [
-            {"ref": 1, "document_id": "DOC-001", "chunk_id": "finding", "page": 8,
-             "support": "partial", "quote": "The Tribunal finds the evidence credible.", "verified": True},
-            {"ref": 2, "document_id": "DOC-001", "chunk_id": "order", "page": 9,
-             "support": "partial", "quote": quote, "verified": True},
+            {"ref": 1, "document_id": "DOC-001", "chunk_id": "order", "page": 9,
+             "support": "partial", "quote": unrelated, "verified": True},
         ]
 
+    def verifier(messages):
+        offered = json.loads(messages[1]["content"])["options"]
+        assert any(item["text"] == unrelated for item in offered)
+        choice = next(item["id"] for item in offered if item["text"] == order)
+        return json.dumps({"excerpt": choice})
+
     monkeypatch.setattr(answer, "_ground", ground)
+    monkeypatch.setattr(decision_quotes, "verifier_llm", lambda **_: verifier)
     result = answer._finish(gathered, parsed, "test", None)
     assert result["reason"] == "deciding_excerpt"
-    assert result["answer"] == f"> {quote} [1]"
+    assert result["answer"] == f"> {order} [1]"
     assert result["span_citations"][0]["page"] == 9
+    assert result["span_citations"][0]["version_id"] == "VER-123"
     assert not result["abstained"]
-    gathered.q = "What proof did the court require?"
+    monkeypatch.setattr(decision_quotes, "verifier_llm", lambda **_: lambda _: '{"excerpt": null}')
     assert not answer._show_deciding_excerpt(gathered, {"span_citations": result["span_citations"]})
     assert asks_about_reasoning("Did the court rule that this needs a 100-year rainfall record?")
+
+
+def test_document_lookup_keeps_rank_and_requires_subject_purpose_version_and_an_offered_excerpt(monkeypatch):
+    purpose = document_lookup.requested_purpose("Find the draft about the slipped shipment schedule")
+    assert purpose.label == "draft"
+    text = "The delay moved the shipment schedule to the last week of June."
+    candidates = [{"document_id": f"DOC-{i}", "title": f"File {i}", "document_type": "Pleading", "text": text}
+                  for i in range(5)]
+    rows = [{"id": f"DOC-{i}", "subject": i != 0, "purpose": True, "version": i != 1,
+             "evidence": 1 if i != 2 else 9} for i in (4, 3, 2, 1, 0, 5)]
+    monkeypatch.setattr(document_lookup, "verifier_llm", lambda **_: lambda _: json.dumps({"matches": rows}))
+    selected = document_lookup.verify("Find the draft about the slipped shipment schedule", purpose, candidates, {})
+    assert [hit["document_id"] for hit in selected] == ["DOC-3", "DOC-4"]
 
 
 def test_true_abstention_drops_candidates_but_preserves_verified_partial_evidence():

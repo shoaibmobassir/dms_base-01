@@ -16,13 +16,16 @@ from app.api.routers import answers as router
 from app.config import settings
 from app.db.connection import connect
 from app.db.firm_context import use_firm
+from app.km import document_lookup
 from app.retrieval.engine_v2 import _get_embedder
 from ask_competitor_api import api_call
 from ask_competitor_benchmark import digest, read, write
 from ask_phase2_fixtures import COURT_URL, JUDGMENTS, SOURCES, absent_fixture, purpose_fixture
 from ask_public_rulings import flat, seed
+import ask_pilot_judgments
 
-FIRMS = {"purpose": ("FIRM-ASK-PHASE2-NAV", "MEM-96210"),
+FIRMS = {"fresh-judgment": (ask_pilot_judgments.FIRM, ask_pilot_judgments.MEMBER),
+         "purpose": ("FIRM-ASK-PHASE2-NAV", "MEM-96210"),
          "absent": ("FIRM-ASK-PHASE2-NAV", "MEM-96210"), "judgment": ("FIRM-ASK-PHASE2-COURT", "MEM-96220")}
 NAV_COLUMNS = {
     "firm_slug": "ask-phase2-navigation", "client": "CLI-PHASE2-NAV",
@@ -122,11 +125,23 @@ def seed_suite(suite: str, root: Path, manifest):
          **PUBLIC_COLUMNS)
 
 
-def run(suite: str, root: Path, mode: str, workers: int):
+def lookup_before_verification(_question, _purpose, passages, _statuses):
+    """Authorized candidate ranking before the absence gate, for ablation only."""
+    by_doc = {}
+    for hit in passages:
+        by_doc.setdefault(hit["document_id"], hit)
+    return list(by_doc.values())[:5]
+
+
+def run(suite: str, root: Path, mode: str, workers: int, ids: set[str] | None = None):
     verify_fixture_database()
     from ask_phase2_variants import experiment
 
     cases = read(root / "manifest.json")["cases"]
+    if ids:
+        cases = [case for case in cases if case["id"] in ids]
+        if ids != {case["id"] for case in cases}:
+            raise ValueError("Requested IDs must exist in the frozen manifest")
     _, member = FIRMS[suite]
     out = root / mode
     out.mkdir(exist_ok=True)
@@ -141,7 +156,13 @@ def run(suite: str, root: Path, mode: str, workers: int):
         return row
 
     with ExitStack() as stack:
-        stack.enter_context(experiment(mode, public_documents(root) if suite == "judgment" and mode != "current" else []))
+        experiment_mode = "current" if mode in {"baseline", "lookup-rerank", "lookup-verified"} else mode
+        if mode in {"lookup-rerank", "lookup-verified"}:
+            stack.enter_context(patch.object(settings, "ask_document_navigation_enabled", True))
+        if mode == "lookup-rerank":
+            stack.enter_context(patch.object(document_lookup, "verify", lookup_before_verification))
+        stack.enter_context(experiment(experiment_mode, public_documents(root)
+                                      if suite == "judgment" and experiment_mode != "current" else []))
         for key in ("_remember", "_drop_saved", "_store", "_limit"):
             stack.enter_context(patch.object(router, key, return_value=None))
         pool = stack.enter_context(ThreadPoolExecutor(max_workers=workers))
@@ -156,13 +177,18 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=FIRMS)
     parser.add_argument("root", type=Path)
-    parser.add_argument("mode", choices=("prepare", "current", "purpose-union", "purpose-rerank", "purpose-verified",
-                                         "purpose-selector", "opinion-tail", "role-gate"))
+    parser.add_argument("mode", choices=("prepare", "current", "baseline", "purpose-union", "purpose-rerank", "purpose-verified",
+                                         "purpose-selector", "opinion-tail", "role-gate", "lookup-rerank", "lookup-verified"))
     parser.add_argument("--workers", default=4, type=int)
+    parser.add_argument("--ids", nargs="+", help="Replay selected IDs from the frozen manifest")
     args = parser.parse_args()
     if args.mode == "prepare":
-        manifest = freeze(args.suite, args.root)
-        seed_suite(args.suite, args.root, manifest)
+        verify_fixture_database()
+        if args.suite == "fresh-judgment":
+            manifest = ask_pilot_judgments.prepare(args.root)
+        else:
+            manifest = freeze(args.suite, args.root)
+            seed_suite(args.suite, args.root, manifest)
         print(len(manifest["cases"]), manifest["sha256"])
     else:
-        run(args.suite, args.root, args.mode, args.workers)
+        run(args.suite, args.root, args.mode, args.workers, set(args.ids or []))

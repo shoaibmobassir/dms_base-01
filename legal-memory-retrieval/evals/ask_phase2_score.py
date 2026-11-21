@@ -11,11 +11,17 @@ from ask_competitor_benchmark import normalize_ask_public, read, score_public, w
 from ask_competitor_cli import prompt_for, run_cli
 from ask_competitor_public import write_blind_packet
 from ask_phase2 import public_documents
+import ask_pilot_judgments
 
-MODES = {"purpose": ("current", "purpose-union", "purpose-rerank", "purpose-verified", "purpose-selector"),
-         "absent": ("current", "purpose-rerank", "purpose-verified", "purpose-selector"),
-         "judgment": ("current", "opinion-tail", "role-gate")}
+MODES = {"purpose": ("current", "purpose-union", "purpose-rerank", "purpose-verified", "purpose-selector", "lookup-rerank", "lookup-verified"),
+         "absent": ("current", "purpose-rerank", "purpose-verified", "purpose-selector", "lookup-rerank", "lookup-verified"),
+         "judgment": ("current", "opinion-tail", "role-gate"),
+         "fresh-judgment": ("baseline", "current")}
 PEERS = ("codex", "claude")
+
+
+def judgment_documents(suite, root):
+    return ask_pilot_judgments.public_documents(root) if suite == "fresh-judgment" else public_documents(root)
 
 
 def peer_run(suite, root, system, manifest):
@@ -34,7 +40,7 @@ def peer_run(suite, root, system, manifest):
                     + doc["text"]
                 )
         else:
-            for doc in public_documents(root):
+            for doc in judgment_documents(suite, root):
                 pages = [f"--- PDF PAGE {i} ---\n{page}" for i, page in enumerate(doc["text"].split("\f"), 1)
                          if page.strip()]
                 (corpus / f"{doc['id']}.txt").write_text(f"{doc['id']} | {doc['title']}\n\n" + "\n\n".join(pages))
@@ -108,15 +114,16 @@ def purpose_score(root, cases, manifest):
     return {"summary": summary, "per_case": detail}
 
 
-def judgment_score(root, cases):
-    documents = public_documents(root)
+def judgment_score(root, cases, suite="judgment"):
+    documents = judgment_documents(suite, root)
     patterns = {case["id"]: case["page_patterns"] for case in cases}
     available, checks, summary = {}, {}, {}
-    for mode in MODES["judgment"]:
+    for mode in MODES[suite]:
         raw = api_rows(root, mode, cases)
         final = {key: {**reply["final"], "http_status": reply["http_status"]} for key, reply in raw.items()
                  if reply.get("final")}
-        available[mode] = normalize_ask_public({mode: final}, mode)
+        if final:
+            available[mode] = normalize_ask_public({mode: final}, mode)
     for peer in PEERS:
         if (root / f"{peer}.json").exists():
             available[peer] = read(root / f"{peer}.json")
@@ -168,9 +175,9 @@ if __name__ == "__main__":
         print(report["summary"])
     else:
         cases = manifest["cases"]
-        available, checks, summary = judgment_score(args.root, cases)
+        available, checks, summary = judgment_score(args.root, cases, args.suite)
         write(args.root / "scores" / "deterministic.json", {"summary": summary, "per_case": checks})
         if args.blind:
             patterns = {case["id"]: case["page_patterns"] for case in cases}
-            write_blind_packet(args.root, cases, public_documents(args.root), patterns, available, checks)
+            write_blind_packet(args.root, cases, judgment_documents(args.suite, args.root), patterns, available, checks)
         print(summary)

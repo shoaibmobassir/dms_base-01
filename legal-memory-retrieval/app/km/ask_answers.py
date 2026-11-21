@@ -20,7 +20,7 @@ _RESULT_KEYS = (
     "citations", "span_citations", "panel", "matter_cards", "sources", "people",
     "resolved_scope", "grounding", "structured_citations", "matchedMatters", "tags",
     "docket", "docket_copies", "latency_ms", "service", "follow_up_of", "follow_up_query", "retrieval_query",
-    "answer_version", "holding_checked",
+    "answer_version", "holding_checked", "deciding_passages_enabled", "document_navigation_enabled",
 )
 
 
@@ -77,6 +77,7 @@ def _documents_still_visible(conn, member_id: str | None, payload: dict) -> bool
     records = [
         *(panel.get("documents") or []),
         *(payload.get("sources") or []),
+        *(payload.get("hits") or []),
         *(payload.get("span_citations") or []),
         *(payload.get("structured_citations") or []),
         *(doc for card in payload.get("matter_cards") or [] for doc in card.get("documents") or []),

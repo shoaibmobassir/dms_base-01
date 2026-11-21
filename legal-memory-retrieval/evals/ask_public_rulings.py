@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "evals")]
 
 from app.db.chunking import chunk_text
+from app.documents.opinions import opinion_header, passage_role, update_opinion
 from app.db.connection import connect
 from app.db.firm_context import use_firm
 from app.km import answer, decisions
@@ -95,8 +96,14 @@ def seed(
                     pdf.write_bytes(source.read())
             extracted = subprocess.check_output(["pdftotext", "-layout", str(pdf), "-"], text=True)
             pages = extracted.split("\f")
-            chunks = [(number, re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "-", item))
-                      for number, page in enumerate(pages, 1) for item in chunk_text(page)]
+            chunks = []
+            active = None
+            for number, page in enumerate(pages, 1):
+                active = update_opinion(active, opinion_header(page))
+                chunks.extend(
+                    (number, re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "-", item), active)
+                    for item in chunk_text(page)
+                )
             # Pinpoint labels are checked directly against the parsed source, before consulting retrieval.
             for _, _, gold, patterns in questions:
                 if doc == gold:
@@ -111,16 +118,20 @@ def seed(
             conn.execute("INSERT INTO documents(document_id,matter_id,matter_code,title,document_type,status,body) "
                          "VALUES (%s,%s,%s,%s,'Judgment','Final',%s) ON CONFLICT DO NOTHING",
                          (doc, matter, matter, f"{docket} — {party}", extracted))
-            vectors = _get_embedder().encode([text for _, text in chunks])
+            vectors = _get_embedder().encode([text for _, text, _ in chunks])
             with conn.cursor() as cur:
                 cur.executemany(
                     """
-                    INSERT INTO chunks(chunk_id, document_id, matter_id, chunk_index, text, tsv, embedding, page_number)
-                    VALUES (%s,%s,%s,%s,%s,to_tsvector('english',%s),%s::vector,%s)
-                    ON CONFLICT (chunk_id) DO NOTHING
+                    INSERT INTO chunks(chunk_id, document_id, matter_id, chunk_index, text, tsv, embedding, page_number,
+                                       opinion_role, opinion_author, decision_kind)
+                    VALUES (%s,%s,%s,%s,%s,to_tsvector('english',%s),%s::vector,%s,%s,%s,%s)
+                    ON CONFLICT (chunk_id) DO UPDATE SET opinion_role = EXCLUDED.opinion_role,
+                                                        opinion_author = EXCLUDED.opinion_author,
+                                                        decision_kind = EXCLUDED.decision_kind
                     """,
-                    [(f"{doc}-C{i:04}", doc, matter, i, text, text, "[" + ",".join(map(str, vector)) + "]", page)
-                     for i, ((page, text), vector) in enumerate(zip(chunks, vectors, strict=True))],
+                    [(f"{doc}-C{i:04}", doc, matter, i, text, text, "[" + ",".join(map(str, vector)) + "]", page,
+                      opinion.role if opinion else None, opinion.author if opinion else None, passage_role(text))
+                     for i, ((page, text, opinion), vector) in enumerate(zip(chunks, vectors, strict=True))],
                 )
 
 

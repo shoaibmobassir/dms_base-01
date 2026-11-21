@@ -28,7 +28,10 @@ def read_if_exists(path):
 def normalize_ask(case, final, evidence):
     target = case["target"]
     if target == "document":
-        ranking = ranks(evidence.get("sources") or [], "document_id")
+        if final.get("reason") == "verified_document_lookup":
+            ranking = ranks((final.get("panel") or {}).get("documents") or [], "document_id")
+        else:
+            ranking = ranks(evidence.get("sources") or [], "document_id")
     elif target == "matter":
         ranking = ranks((evidence.get("panel") or {}).get("matters") or [], "matter_id")
         if not ranking:

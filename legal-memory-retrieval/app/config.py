@@ -182,6 +182,7 @@ class Settings(BaseSettings):
     # by a model other than the answer generator (see app/grounding).
     grounding_enabled: bool = True
     ask_deciding_passages_enabled: bool = False
+    ask_document_navigation_enabled: bool = False
     grounding_verifier_model: str = "DeepSeek-V4-Pro"
     # Comma-separated extra verifiers; a sentence counts as supported only if all agree.
     grounding_consensus_models: str = ""

@@ -144,3 +144,22 @@ class TestUploadCreatesVersionChunks:
         assert any(c.get("section_id") for c in chunks)
         children = get_version_chunks(vid, children_only=True)
         assert children
+
+
+def test_indexed_judgment_children_preserve_opinion_boundaries_and_pdf_pages():
+    excerpt = join_pages([
+        "Syllabus\n\nThis is the reporter's summary.",
+        "Opinion of the Court\n\nThe appeal is allowed on the statutory question.",
+        "The court explains its conclusion under the statutory text.",
+        "BARRETT, J., dissenting\n\nThe appeal should be dismissed instead.",
+        "This paragraph continues the separate opinion.",
+        "Appendix A\n\nThe earlier judgment called for a trial.",
+    ])
+    blocks = parse_from_extracted(excerpt, "DOC-O", "VER-O")
+    chunks = build_hierarchical_chunks(blocks, document_id="DOC-O", version_id="VER-O", matter_id="MTR-O",
+                                       index_opinions=True)
+    children = [chunk for chunk in chunks if not chunk.is_parent]
+    assert [(chunk.page_number, chunk.opinion_role, chunk.opinion_author) for chunk in children] == [
+        (1, "summary", None), (2, "court", None), (3, "court", None),
+        (4, "dissent", "barrett"), (5, "dissent", "barrett"), (6, "annex", None),
+    ]
