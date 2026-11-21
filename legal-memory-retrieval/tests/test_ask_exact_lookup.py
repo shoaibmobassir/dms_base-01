@@ -102,3 +102,4 @@ def test_imported_evidence_id_survives_grounding_without_authorizing_other_ids()
     assert validation["invented"] == [unknown]
     assert split(text, "evidence")[0].refs == [doc, unknown]
     assert answer.shown_citations({"answer": f"See {doc}."}) == [doc]
+    assert answer.shown_citations({"answer": "See DOC-843EA0F585."}) == ["DOC-843EA0F585"]

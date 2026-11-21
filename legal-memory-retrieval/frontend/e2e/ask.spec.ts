@@ -363,6 +363,9 @@ test.describe("Ask the Firm with the language model", () => {
   test("a scoped question gets a grounded answer, not the extractive fallback", async ({ page, request }) => {
     test.setTimeout(150_000);
     const matter = await firstOpenMatter(request);
+    await page.route("**/api/answers/stream", (route) =>
+      route.continue({ postData: { ...route.request().postDataJSON(), refresh: true } }),
+    );
     await page.goto(`/ui/ask?q=${encodeURIComponent("explain this")}&scope=${encodeURIComponent(matter.matter_code)}&scopeType=matter`);
     await expect(page.getByTestId("ai-answer")).toBeVisible({ timeout: 120_000 });
     await expect(page.getByTestId("ai-provider")).not.toContainText("Assembled from retrieved passages");

@@ -84,7 +84,7 @@ Before using this approach on real firm records, test decisions with long annexe
 
 ## Draft PR review
 
-The latest local browser run used the app database role, a disposable clone and fixture identities. The exact-title flow opened the selected document page and reopened the saved answer. The document-privacy API test confirmed that revoking the file alone blocks both the source and the saved answer while the matter stays accessible. The browser suite also found a repeated-render bug that hid matter citation chips. The fix keeps citation state within each Markdown render.
+The latest local browser run used the app database role, a disposable clone and fixture identities. The exact-title flow opened the selected document page and reopened the saved answer. The document-privacy API test confirmed that revoking the file alone blocks both the source and the saved answer while the matter stays accessible. The browser suite found a repeated-render bug that hid matter citation chips and a saved-answer failure after an upload ID was shortened during citation processing. Citation state now belongs to each Markdown render, and published citations use the shared evidence ID parser. A fresh model-enabled browser replay reopened the scoped answer successfully.
 
 The original misspelled flood query found the expected judgment in a live browser request. The answer cited the regulatory definition on PDF page 62 and omitted the tribunal’s operative result on page 79. The second fixture firm received a 404 for both the document and the saved answer. This reproduces the launch-blocking citation gap on the default path.
 
