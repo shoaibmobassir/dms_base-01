@@ -46,6 +46,23 @@ _DECISION_FRAMING = re.compile(
     r"following|whether|where|when|how|show|give|list)\b|['’]s\b",
     re.I,
 )
+_HOLDING_QUESTION = re.compile(
+    r"\bheld\s+(?:(?:not\s+)?to|that)\b|\b(?:upheld|affirmed|set aside|remanded|dismissed)\b"
+    r"|\b(?:court|tribunal|arbitrator|majority|bench)\b[^?.!]{0,60}"
+    r"\b(?:holds?|held|rules?|ruled|finds?|found|decid\w*|conclud\w*|award\w*|settl\w*|"
+    r"grant\w*|den(?:y|ied)|dismiss\w*|affirm\w*|reject\w*|adjudicat\w*)\b"
+    r"|\bhow did .{0,65}\b(?:dispose of|rule on)\b"
+    r"|\b(?:did|does)\b[^?.!]{0,75}\b(?:uphold|remand|vacate|award costs|grant a stay)\b"
+    r"|\b(?:what|where)\s+(?:was|is)\s+(?:the\s+)?(?:holding|ruling|disposition|outcome)\b"
+    r"|\b(?:was|were)\b[^?.!]{0,100}\bbinding\b[^?.!]{0,60}\b(?:appeal|petition)\b"
+    r"|\bdelay\s+(?:was\s+)?(?:excused|condoned)\b",
+    re.I,
+)
+_REASONING_QUESTION = re.compile(
+    r"\bwhy\b|\b(?:require[sd]?|requirements?|need(?:s|ed)?|prerequisite|mandatory|proof|criterion|burden|threshold)\b"
+    r"|\b(?:what|which)\s+(?:legal |evidentiary )?(?:test|standard|evidence|reason)\b",
+    re.I,
+)
 
 
 def normalize_legal_spelling(question: str) -> str:
@@ -61,6 +78,15 @@ def decision_topic(question: str) -> str | None:
         return None
     topic = _DECISION_FRAMING.sub(" ", question).strip()
     return topic or None
+
+
+def asks_for_holding(question: str) -> bool:
+    """Recognize requests for an outcome or finding, including terse research queries."""
+    return len(question) <= 500 and bool(_HOLDING_QUESTION.search(question))
+
+
+def asks_about_reasoning(question: str) -> bool:
+    return bool(_REASONING_QUESTION.search(question))
 
 
 @dataclass

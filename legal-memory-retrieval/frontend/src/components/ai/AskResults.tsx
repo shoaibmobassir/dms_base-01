@@ -275,7 +275,11 @@ function MatterSection({ result, matterId, card }: { result: AskResult; matterId
 
 // ── documents ─────────────────────────────────────────────────────────────────
 
-function DocumentsSection({ result, matterId }: { result: AskResult; matterId: string | null }) {
+function DocumentsSection({ result, matterId, preliminary = false }: {
+  result: AskResult;
+  matterId: string | null;
+  preliminary?: boolean;
+}) {
   const open = useOpenCitedDocument(result);
   const refsByDoc = new Map<string, number[]>();
   for (const c of result.span_citations ?? []) {
@@ -302,9 +306,11 @@ function DocumentsSection({ result, matterId }: { result: AskResult; matterId: s
   const cited = docs.filter((d) => d.cited).length;
   return (
     <Section
-      title="Documents"
+      title={preliminary ? "Candidate documents" : "Documents"}
       subtitle={
-        cited
+        preliminary
+          ? "Retrieved while the answer is being checked"
+          : cited
           ? `${cited} cited in the answer${manyMatters ? ", across several matters" : ""} · opens on the cited words`
           : "Found for this question"
       }
@@ -628,7 +634,7 @@ export function AskResults({
   // Retrieved candidates can be useful during the search. Once verification
   // abstains, don't present those candidates as records the answer draws on.
   const showRecords = !nothingMatched && !result.abstained;
-  const found = showRecords ? primaryMatter(result) : null;
+  const found = showRecords && !pending ? primaryMatter(result) : null;
   const record = useMatter(found && !found.card ? found.id : "");
   const primary = found && { id: found.id, card: found.card ?? cardFromRecord(record.data) };
   const answer = (
@@ -642,6 +648,12 @@ export function AskResults({
     </section>
   );
   if (!showRecords) return <div data-testid="ask-results">{answer}</div>;
+  if (pending) return (
+    <div className="space-y-5" data-testid="ask-results">
+      {answer}
+      <DocumentsSection result={result} matterId={null} preliminary />
+    </div>
+  );
   // Left: the answer, then what it rests on (documents, people). Right: the matter and what surrounds it. Each
   // column is a stack, so a section with nothing to show leaves no hole.
   return (

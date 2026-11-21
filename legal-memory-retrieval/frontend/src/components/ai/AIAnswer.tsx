@@ -332,7 +332,9 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
       )}
       {status === "insufficient" && (
         <p className="rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="ai-partial">
-          The records found concern this matter but do not fully answer the question.
+          {result.reason === "deciding_excerpt"
+            ? "Verified excerpt from the deciding passage."
+            : "The records found concern this matter but do not fully answer the question."}
         </p>
       )}
       {answer && <AnswerBody text={answer} onCite={openDoc} spans={spans} />}

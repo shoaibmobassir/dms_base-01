@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Citation } from "@/api/types";
 import { CitationDocumentPanel, sourceFromCitation, type PanelSource } from "@/components/chat/CitationDocumentPanel";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 /**
  * Opens cited documents in the same preview panel the Assistant uses (page view,
@@ -29,9 +30,15 @@ const MIN_PAGE = 520;
 export function DocumentPanelProvider({ children }: { children: ReactNode }) {
   const [source, setSource] = useState<PanelSource | null>(null);
   const nonceRef = useRef(0);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const modal = !useMediaQuery("(min-width: 1024px)");
 
   const show = useCallback((next: Omit<PanelSource, "nonce"> | null) => {
-    if (next) setSource({ ...next, nonce: ++nonceRef.current });
+    if (!next) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && !drawerRef.current?.contains(active)) returnFocus.current = active;
+    setSource({ ...next, nonce: ++nonceRef.current });
   }, []);
   const openCitation = useCallback((c: Citation) => show(sourceFromCitation(c, 0)), [show]);
   const openDocument = useCallback(
@@ -70,12 +77,38 @@ export function DocumentPanelProvider({ children }: { children: ReactNode }) {
     }
   }, [width]);
 
+  useLayoutEffect(() => {
+    if (source) {
+      drawerRef.current?.querySelector<HTMLElement>('button[aria-label="Close document"]')?.focus();
+    } else {
+      returnFocus.current?.focus();
+      returnFocus.current = null;
+    }
+  }, [source]);
+
   useEffect(() => {
     if (!source) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if (e.key === "Escape") {
+        close();
+        return;
+      }
+      const drawer = drawerRef.current;
+      if (!drawer || !modal || e.key !== "Tab") return;
+      const buttons = [...drawer.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]")]
+        .filter((element) => element.tabIndex >= 0 && !element.matches(":disabled") && element.getClientRects().length > 0);
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      const active = document.activeElement;
+      if (!drawer.contains(active) || active === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [source, close]);
+  }, [source, close, modal]);
 
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -96,11 +129,16 @@ export function DocumentPanelProvider({ children }: { children: ReactNode }) {
   return (
     <DocumentPanelContext.Provider value={value}>
       <div ref={frameRef} className="relative flex h-full min-h-0 w-full overflow-hidden">
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="document-panel-page">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto" data-testid="document-panel-page"
+             inert={modal && !!source}>
           {children}
         </div>
       {source && (
         <div
+          ref={drawerRef}
+          role={modal ? "dialog" : "region"}
+          aria-modal={modal || undefined}
+          aria-label="Document preview"
           className="absolute inset-0 z-40 flex bg-card lg:static lg:z-auto lg:w-[var(--panel-w)] lg:shrink-0"
           style={{ ["--panel-w" as string]: `${clampWidth(width)}px` }}
           data-testid="document-panel-drawer"

@@ -322,6 +322,34 @@ test("verified answers cite exact spans and report removed statements", async ({
   await expect(page.getByTestId("panel-quote")).toContainText("accorded to the transfer");
 });
 
+test("a mobile citation moves keyboard focus into the preview and back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/answers/stream", (route) => route.fulfill(sse({
+    status: "insufficient",
+    reason: "deciding_excerpt",
+    abstained: false,
+    answer: "> The appeal is hereby dismissed. [1]",
+    span_citations: [{
+      ref: 1, document_id: "DOC-06D46C4AD1", title: "Decision.pdf", page: 9,
+      quote: "The appeal is hereby dismissed.", support: "supported", verified: true,
+    }],
+  })));
+  await page.goto("/ui/ask?q=How%20did%20the%20court%20rule");
+  const citation = page.getByTestId("span-citation-1");
+  await expect(page.getByTestId("ai-partial")).toContainText("Verified excerpt");
+  await citation.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Document preview" });
+  await expect(dialog.getByRole("button", { name: "Close document" })).toBeFocused();
+  await expect(dialog.getByTestId("panel-quote")).toContainText("The appeal is hereby dismissed.");
+  for (let i = 0; i < 14; i++) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(citation).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("saved answer opens by id and does not POST the stream", async ({ page }) => {
   const answerId = `ask-${Date.now()}`;
   let streamPosts = 0;

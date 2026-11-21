@@ -28,7 +28,7 @@ from app.documents.exact_search import find_exact_documents
 from app.km import decisions, directory, passages as passage_mod
 from app.km.panel import build_panel, mark_cited
 from app.km.evidence import evidence_ids, matter_block, pack, person_block
-from app.km.intent import classify, decision_topic, normalize_legal_spelling
+from app.km.intent import asks_about_reasoning, asks_for_holding, classify, decision_topic, normalize_legal_spelling
 from app.km.docket import docket_scope_note, pin_docket
 from app.km.resolver import resolve_matter
 from app.km.scope import MatterRef, ScopeResolution, client_named_in, resolve_scope
@@ -49,8 +49,8 @@ Rules:
 3. Be direct: answer the question in the first sentence. Then give supporting detail, without restating the key finding. Cite the one document that best states each fact (rule 8 says which); do not add sentences or bullets that only say another document or the matter record repeats the same figure. A question asking for one fact gets a one-sentence key finding and an answer of at most two sentences: where it is stated, and a differing draft if there is one. Use short paragraphs; use "- " bullet lists for lists of people, matters or documents. Keep answers under about 180 words unless the question asks for an overview, a summary or a list.
 4. People questions: name each person with their role and role on the matter, citing their MEM id or the matter record.
 5. Overview/"explain this" questions: cover what the matter is, the parties, key terms or issues, status, key documents and the team.
-6. If the question is about a specific matter, party, event or document and none of the evidence concerns it, use status "not_found": say plainly that no matter in the records available to the user matches, and mention the closest candidate matters (cited) if any seem related.
-7. If the evidence concerns the right matter but does not contain the requested fact, use status "insufficient" and say exactly what is missing, citing what you did find.
+6. If the available evidence does not answer any part of the request, use status "not_found". A related matter or a similar file alone does not answer the request. Do not list unrelated records.
+7. Use status "insufficient" when the evidence supports part of the information requested. Cite the part it supports and say what remains missing.
 8. Documents can disagree: a draft, an execution version, a filed or issued copy. Give the figure from the executed, signed, filed or issued document and cite that document; if a draft differs, say so in one sentence, naming it as the draft.
 9. For questions about what a court or tribunal held, attribute the outcome to the deciding body and cite the passage stating or reporting the decision. A party's submission, contractual clause or draft is evidence of its own contents only. If the available records discuss the issue without establishing a ruling, use status "insufficient" and state only what the relevant source establishes. When outcomes differ, explain which matter and facts each outcome concerns.
 
@@ -196,6 +196,7 @@ class _Gathered:
     done: bool = False  # the base is already the final result (no evidence / unknown scope)
     panel: dict[str, Any] | None = None
     docket_note: str = ""
+    check_holding: bool = False
 
     def panel_people(self) -> list[dict]:
         """Panel people not already in the context as a person record or a matter team."""
@@ -216,6 +217,17 @@ class _Gathered:
             note = self.docket_note
         elif self.sc.matters:
             note = f"The user scoped this question to: {self.sc.label} ({', '.join(self.sc.matter_ids[:12])}).\n"
+        if self.check_holding:
+            note += (
+                "Cite the passages labeled Operative order or Deciding finding. State what the deciding body "
+                "actually decided on the issue, including the relevant relief or outcome if the source specifies it. "
+                "Use a direct, short answer. A rule, submission, dissent, or an account of another body's decision "
+                "is insufficient. If the labeled sources cannot establish the requested decision, abstain.\n"
+            )
+            if asks_about_reasoning(self.q):
+                note += "Cite the deciding body's answer to the requested evidence or reasoning. A general disposition is insufficient.\n"
+            else:
+                note += "When the Operative order addresses the question, cite its disposition first and quote its wording.\n"
         return context, allowed, note
 
 
@@ -359,6 +371,19 @@ def gather_evidence(
                     cards = directory.matter_cards(conn, [c["matter_id"] for c in close], member_id, max_docs=3)
                 if not cards:
                     candidates = [c for c in resolution.candidates if c["score"] >= 0.2][:5]
+    from app.config import settings
+
+    check_holding = settings.ask_deciding_passages_enabled and asks_for_holding(q)
+    if check_holding:
+        started = time.perf_counter()
+        decisive = decisions.deciding_passages(conn, q, member_id, passages)
+        timings["deciding_passages_ms"] = round((time.perf_counter() - started) * 1000, 1)
+        if not decisive:
+            base.update(resolved_scope=sc.to_dict() if sc.matters else None)
+            _withhold_ruling(base)
+            timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+            return _Gathered(base, timings, t0, q, sc, intent, done=True)
+        passages = decisions.merge_decision_passages(decisive, passages, limit=12, per_doc=6)
     if intent.people and sc.kind != "matter":
         people = directory.people_search(conn, q, member_id)
     timings["evidence_ms"] = round((time.perf_counter() - t) * 1000, 1)
@@ -389,7 +414,7 @@ def gather_evidence(
 
     g = _Gathered(
         base, timings, t0, q, sc, intent, cards, people, passages, candidates, compact,
-        panel=panel, docket_note=docket_note,
+        panel=panel, docket_note=docket_note, check_holding=check_holding,
     )
     if not (cards or people or passages or candidates or panel["matters"] or panel["people"]):
         base.update(reason="no_evidence", abstained=True)
@@ -406,8 +431,10 @@ def _grounding_sources(g: "_Gathered"):
         Source(key=str(h["document_id"]).upper(), document_id=str(h["document_id"]).upper(),
                title=str(h.get("title") or h["document_id"]), text=str(h.get("text") or ""),
                chunk_id=h.get("chunk_id"), page=h.get("page_number"))
-        for h in g.passages if h.get("text")
+        for h in g.passages if h.get("text") and (not g.check_holding or h.get("deciding_role"))
     ]
+    if g.check_holding:
+        return sources
     sources += [Source(key=c["matter_id"], document_id=None, title=c["title"], text=matter_block(c))
                 for c in g.cards]
     sources += [Source(key=p["member_id"], document_id=None, title=p["name"], text=person_block(p))
@@ -458,7 +485,7 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
 
     t = time.perf_counter()
     sources = _grounding_sources(g)
-    full = _full_documents(g, conn) or sources
+    full = sources if g.check_holding else _full_documents(g, conn) or sources
     llm = verifier_llms()
     # The key finding and the body are independent checks; run them side by side.
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -482,6 +509,12 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
             known[sig] = len(spans) + 1
             spans.append({**c, "ref": known[sig]})
         renum[c["ref"]] = known[sig]
+    versions = {(h["document_id"], h.get("chunk_id")): h["version_id"]
+                for h in g.passages if h.get("chunk_id") and h.get("version_id")}
+    for span in spans:
+        version = versions.get((span.get("document_id"), span.get("chunk_id")))
+        if version:
+            span["version_id"] = version
     answer = re.sub(r"\[(\d{1,3})\]", lambda m: f"[{renum.get(int(m.group(1)), int(m.group(1)))}]", body.text)
     answer = re.sub(r"(\[\d{1,3}\])(?:\s*\1)+", r"\1", answer)  # "[1] [1]" after merging
     report = body.report()
@@ -510,7 +543,7 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
 # Bumped when a stored answer would show something the current pipeline no longer shows (plan 37: whole-table
 # quotes, citations to removed statements, runners-up in the panel; 38: a writer's "STATUS:" label shown as the
 # answer). Asking an older stored answer's question again runs it afresh instead of replaying it.
-ANSWER_VERSION = 41
+ANSWER_VERSION = 42
 _SIMILAR_RE = re.compile(r"\b(?:similar|comparable|analogous|precedents?|like (?:this|that|it)|other matters)\b", re.I)
 
 
@@ -557,6 +590,51 @@ def _dedupe_key_finding(key: str, answer: str) -> tuple[str, str]:
     return key, answer
 
 
+def clean_abstention(base: dict[str, Any]) -> dict[str, Any]:
+    """An unverified answer carries no records that could look like support."""
+    if not base.get("abstained"):
+        return base
+    if base.get("status") == "not_found":
+        base["answer"] = "I couldn’t find a matching record in the sources you can open."
+    base.update(key_finding="", citations=[], span_citations=[], hits=[], sources=[], structured_citations=[],
+                panel=None, matter_cards=[], people=[], matchedMatters=[], resolution=None, grounding=None)
+    return base
+
+
+def _withhold_ruling(base: dict[str, Any]) -> None:
+    base.update(status="insufficient", reason="ruling_unverified", abstained=True,
+                answer="I couldn’t verify the requested ruling from a deciding passage.")
+
+
+def _show_deciding_excerpt(g: _Gathered, base: dict[str, Any]) -> bool:
+    """Show a verified operative quote when the generated interpretation was only partly supported."""
+    deciding_locs = {(hit["chunk_id"], hit.get("page_number")): hit["deciding_role"] for hit in g.passages
+                     if hit.get("deciding_role") and hit.get("chunk_id")}
+    reasoning = asks_about_reasoning(g.q)
+    eligible = []
+    for citation in base.get("span_citations") or []:
+        source_role = deciding_locs.get((citation.get("chunk_id"), citation.get("page")))
+        if not citation.get("verified") or not citation.get("page") or not source_role:
+            continue
+        role = decisions.passage_role(citation.get("quote") or "")
+        if reasoning:
+            if source_role == "Deciding finding" and role != "Operative order":
+                eligible.append((source_role, citation))
+        elif role:
+            eligible.append((role, citation))
+    if not eligible:
+        return False
+    _, citation = min(eligible, key=lambda entry: entry[0] != "Operative order")
+    quote = citation["quote"]
+    # Use only the exact selected quotation. The writer's surrounding claim
+    # failed the check and stays out of the displayed answer.
+    excerpt = {**citation, "ref": 1, "quotes": (citation.get("quotes") or [])[:1], "support": "supported"}
+    base.update(status="insufficient", reason="deciding_excerpt", abstained=False, holding_checked=True,
+                answer=f"> {quote} [1]", key_finding="", span_citations=[excerpt],
+                citations=[citation["document_id"]], grounding=None)
+    return True
+
+
 def _finish(
     g: _Gathered, parsed: dict[str, Any] | None, provider: str, model: str | None, conn: Any = None,
 ) -> dict[str, Any]:
@@ -564,15 +642,16 @@ def _finish(
     base = g.base
     if model:
         base["model"] = model
-    if parsed and parsed["answer"] and (parsed["citations"] or parsed["status"] == "not_found"):
+    if parsed and parsed["status"] == "not_found":
+        reason = "not_supported_by_sources" if g.sc.matters else "no_matching_matter"
+        base.update(provider=provider, status="not_found", abstained=True, reason=reason)
+    elif parsed and parsed["answer"] and parsed["citations"]:
         key, body = _dedupe_key_finding(parsed["key_finding"], parsed["answer"])
         base.update(
             answer=body, key_finding=key, citations=parsed["citations"],
             provider=provider, status=parsed["status"], invented_citations=parsed["invented"],
         )
-        if parsed["status"] == "not_found":
-            base.update(abstained=True, reason="no_matching_matter")
-        elif parsed["status"] == "insufficient":
+        if parsed["status"] == "insufficient":
             base.update(abstained=False, reason="partial_evidence")
         else:
             base.update(abstained=False, reason=None)
@@ -592,6 +671,16 @@ def _finish(
             # The writer's list named everything it cited, including statements the checker then removed. Keep only
             # what the shown answer still cites, so no page lists a document the answer no longer relies on.
             base["citations"] = [] if base.get("abstained") else shown_citations(base)
+        if g.check_holding and not base.get("abstained"):
+            spans = base.get("span_citations") or []
+            if (base["status"] != "answered" or not spans
+                    or any(c.get("support") != "supported" or not c.get("page") for c in spans)):
+                if not _show_deciding_excerpt(g, base):
+                    _withhold_ruling(base)
+            else:
+                base["holding_checked"] = True
+    elif g.check_holding:
+        _withhold_ruling(base)
     elif decision_topic(g.q):
         base.update(
             answer="I couldn’t verify a ruling from the available records.",
@@ -610,7 +699,7 @@ def _finish(
     # A withheld answer cites nothing: its draft is not shown, so no document is "cited in the answer".
     mark_cited(base.get("panel"), set() if base.get("abstained") else cited)
     g.timings["total_ms"] = round((time.perf_counter() - g.t0) * 1000, 1)
-    return base
+    return clean_abstention(base)
 
 
 def _end_reads(conn) -> None:
@@ -636,7 +725,7 @@ def ask_the_firm(
 ) -> dict[str, Any]:
     g = gather_evidence(conn, question, member_id, scope)
     if g.done:
-        return g.base
+        return clean_abstention(g.base)
     context, allowed, scope_note = g.context()
     _end_reads(conn)
     parsed = None
@@ -714,7 +803,9 @@ def ask_the_firm_stream(
     deterministic records answer and ``replaced`` is true.
     """
     g = gather_evidence(conn, question, member_id, scope)
-    yield {
+    if g.done:
+        clean_abstention(g.base)
+    evidence = {
         "type": "evidence",
         "resolved_scope": g.base.get("resolved_scope"),
         "km_intent": g.base.get("km_intent"),
@@ -725,6 +816,8 @@ def ask_the_firm_stream(
         "hits": g.base.get("hits"),
         "evidence_ms": g.timings.get("evidence_ms"),
     }
+    if not g.check_holding:
+        yield evidence
     if g.done:
         yield {"type": "final", "result": g.base, "replaced": False}
         return
@@ -747,10 +840,12 @@ def ask_the_firm_stream(
                 if header is None:
                     continue
                 g.timings["first_token_ms"] = round((time.perf_counter() - t) * 1000, 1)
-                yield {"type": "key_finding", "status": header.group(1).lower(), "text": header.group(2).strip()}
+                if not g.check_holding:
+                    yield {"type": "key_finding", "status": header.group(1).lower(), "text": header.group(2).strip()}
                 sent = header.end()
             if len(text) > sent:
-                yield {"type": "delta", "text": text[sent:]}
+                if not g.check_holding:
+                    yield {"type": "delta", "text": text[sent:]}
                 sent = len(text)
     except Exception as exc:  # provider failure mid-stream → deterministic answer in `final`
         logger.warning("Ask the Firm stream failed: %s", exc)
@@ -764,6 +859,8 @@ def ask_the_firm_stream(
         parsed = _validate(_loose_payload(text), allowed)
     yield {"type": "verifying"}
     result = _finish(g, parsed, provider, model, conn)
+    if g.check_holding:
+        yield {**evidence, **{key: result.get(key) for key in ("people", "matter_cards", "panel", "hits", "resolution")}}
     yield {"type": "final", "result": result, "replaced": result.get("status") == "fallback"}
 
 

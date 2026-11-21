@@ -20,7 +20,7 @@ _RESULT_KEYS = (
     "citations", "span_citations", "panel", "matter_cards", "sources", "people",
     "resolved_scope", "grounding", "structured_citations", "matchedMatters", "tags",
     "docket", "docket_copies", "latency_ms", "service", "follow_up_of", "follow_up_query", "retrieval_query",
-    "answer_version",
+    "answer_version", "holding_checked",
 )
 
 
@@ -188,7 +188,9 @@ def _row_to_payload(conn, member_id: str | None, row: dict) -> dict[str, Any] | 
     payload["answered_at"] = row["answered_at"].isoformat() if row.get("answered_at") else None
     payload["service"] = payload.get("service") or "answers"
     payload["hits"] = payload.get("hits") or []
-    return payload
+    from app.km.answer import clean_abstention
+
+    return clean_abstention(payload)
 
 
 _SELECT = """
