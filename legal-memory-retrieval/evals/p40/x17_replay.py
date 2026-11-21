@@ -29,6 +29,31 @@ def run(argv: list[str]) -> None:
 
     full = suite.manifest
     product.manifest = lambda: [c for c in full() if c["matter"] in MATTERS]
+    # Keep what the lawyer sees with an Ask answer: its numbered citation cards in order (the driver keeps only the
+    # set of cited roles), so a judge can read "[1]" as the document it points to.
+    original_post = product.TestClient.post
+
+    def post(self, url, *args, **kwargs):
+        resp = original_post(self, url, *args, **kwargs)
+        if url == "/api/answers" and resp.is_success:
+            data = resp.json()
+            product._last_cards = [{"ref": i + 1, "document_id": str(c)} if isinstance(c, str) else
+                                   {"ref": i + 1, **{k: c.get(k) for k in ("document_id", "doc_id", "title", "quote", "page")}}
+                                   for i, c in enumerate(data.get("citations") or [])]
+        return resp
+
+    product.TestClient.post = post
+    run_ask = product.run_ask
+
+    def run_ask_with_cards(client, case, fx, headers):
+        row = run_ask(client, case, fx, headers)
+        cards = getattr(product, "_last_cards", [])
+        titles = {d["id"].upper(): d["title"] for d in fx["docs"].values()}
+        row["cards"] = [{**c, "title": c.get("title") or titles.get(str(c.get("document_id") or c.get("doc_id") or "").upper())}
+                        for c in cards]
+        return row
+
+    product.run_ask = run_ask_with_cards
     sys.argv = ["product.py", *argv]
     product.main()
 

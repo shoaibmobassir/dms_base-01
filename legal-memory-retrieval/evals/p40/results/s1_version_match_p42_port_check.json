@@ -1,0 +1,8893 @@
+{
+ "suite": "S1",
+ "tag": "p42_port_check",
+ "seeds": [
+  2001,
+  2002,
+  2003
+ ],
+ "rows": [
+  {
+   "arm": "V0 props+sha (today)",
+   "cases": 60,
+   "doc %": "50.0",
+   "version %": "50.0",
+   "relation %": "50.0",
+   "all-correct %": "50.0",
+   "right with no question %": "50.0",
+   "lawyer asked": 0,
+   "false matches": 0,
+   "ms p50": 0.062,
+   "ms p95": 1.155,
+   "by_kind": {
+    "exact": "6/6",
+    "resaved": "0/6",
+    "stamped_edit": "6/6",
+    "emailed_edit": "0/6",
+    "counterparty_tracked": "0/6",
+    "older_draft": "6/6",
+    "pdf_text": "0/6",
+    "renamed_resaved": "0/6",
+    "sibling": "6/6",
+    "unrelated": "6/6"
+   }
+  },
+  {
+   "arm": "V1 +text hash",
+   "cases": 60,
+   "doc %": "81.7",
+   "version %": "81.7",
+   "relation %": "80.0",
+   "all-correct %": "80.0",
+   "right with no question %": "80.0",
+   "lawyer asked": 0,
+   "false matches": 0,
+   "ms p50": 0.776,
+   "ms p95": 1.239,
+   "by_kind": {
+    "exact": "6/6",
+    "resaved": "6/6",
+    "stamped_edit": "6/6",
+    "emailed_edit": "0/6",
+    "counterparty_tracked": "0/6",
+    "older_draft": "6/6",
+    "pdf_text": "6/6",
+    "renamed_resaved": "6/6",
+    "sibling": "6/6",
+    "unrelated": "6/6"
+   }
+  },
+  {
+   "arm": "V2 file name",
+   "cases": 60,
+   "doc %": "68.3",
+   "version %": "60.0",
+   "relation %": "46.7",
+   "all-correct %": "43.3",
+   "right with no question %": "43.3",
+   "lawyer asked": 0,
+   "false matches": 10,
+   "ms p50": 4.019,
+   "ms p95": 5.403,
+   "by_kind": {
+    "exact": "6/6",
+    "resaved": "6/6",
+    "stamped_edit": "0/6",
+    "emailed_edit": "0/6",
+    "counterparty_tracked": "0/6",
+    "older_draft": "0/6",
+    "pdf_text": "4/6",
+    "renamed_resaved": "0/6",
+    "sibling": "4/6",
+    "unrelated": "6/6"
+   }
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "cases": 60,
+   "doc %": "80.0",
+   "version %": "80.0",
+   "relation %": "78.3",
+   "all-correct %": "78.3",
+   "right with no question %": "78.3",
+   "lawyer asked": 0,
+   "false matches": 12,
+   "ms p50": 0.662,
+   "ms p95": 1.231,
+   "by_kind": {
+    "exact": "6/6",
+    "resaved": "6/6",
+    "stamped_edit": "6/6",
+    "emailed_edit": "6/6",
+    "counterparty_tracked": "5/6",
+    "older_draft": "6/6",
+    "pdf_text": "6/6",
+    "renamed_resaved": "6/6",
+    "sibling": "0/6",
+    "unrelated": "0/6"
+   }
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "cases": 60,
+   "doc %": "91.7",
+   "version %": "91.7",
+   "relation %": "90.0",
+   "all-correct %": "90.0",
+   "right with no question %": "90.0",
+   "lawyer asked": 0,
+   "false matches": 5,
+   "ms p50": 3.269,
+   "ms p95": 5.52,
+   "by_kind": {
+    "exact": "6/6",
+    "resaved": "6/6",
+    "stamped_edit": "6/6",
+    "emailed_edit": "6/6",
+    "counterparty_tracked": "5/6",
+    "older_draft": "6/6",
+    "pdf_text": "6/6",
+    "renamed_resaved": "6/6",
+    "sibling": "3/6",
+    "unrelated": "4/6"
+   }
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "cases": 60,
+   "doc %": "91.7",
+   "version %": "91.7",
+   "relation %": "90.0",
+   "all-correct %": "90.0",
+   "right with no question %": "90.0",
+   "lawyer asked": 0,
+   "false matches": 5,
+   "ms p50": 1.151,
+   "ms p95": 8.607,
+   "by_kind": {
+    "exact": "6/6",
+    "resaved": "6/6",
+    "stamped_edit": "6/6",
+    "emailed_edit": "6/6",
+    "counterparty_tracked": "5/6",
+    "older_draft": "6/6",
+    "pdf_text": "6/6",
+    "renamed_resaved": "6/6",
+    "sibling": "3/6",
+    "unrelated": "4/6"
+   }
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "cases": 60,
+   "doc %": "95.0",
+   "version %": "95.0",
+   "relation %": "95.0",
+   "all-correct %": "95.0",
+   "right with no question %": "95.0",
+   "lawyer asked": 0,
+   "false matches": 3,
+   "ms p50": 1.096,
+   "ms p95": 24.725,
+   "by_kind": {
+    "exact": "6/6",
+    "resaved": "6/6",
+    "stamped_edit": "6/6",
+    "emailed_edit": "6/6",
+    "counterparty_tracked": "6/6",
+    "older_draft": "6/6",
+    "pdf_text": "6/6",
+    "renamed_resaved": "6/6",
+    "sibling": "4/6",
+    "unrelated": "5/6"
+   }
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "cases": 60,
+   "doc %": "95.0",
+   "version %": "95.0",
+   "relation %": "95.0",
+   "all-correct %": "100.0",
+   "right with no question %": "93.3",
+   "lawyer asked": 4,
+   "false matches": 0,
+   "ms p50": 1.258,
+   "ms p95": 49.908,
+   "by_kind": {
+    "exact": "6/6",
+    "resaved": "6/6",
+    "stamped_edit": "6/6",
+    "emailed_edit": "6/6",
+    "counterparty_tracked": "6/6",
+    "older_draft": "6/6",
+    "pdf_text": "6/6",
+    "renamed_resaved": "6/6",
+    "sibling": "6/6",
+    "unrelated": "6/6"
+   }
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "cases": 60,
+   "doc %": "95.0",
+   "version %": "95.0",
+   "relation %": "95.0",
+   "all-correct %": "100.0",
+   "right with no question %": "91.7",
+   "lawyer asked": 5,
+   "false matches": 0,
+   "ms p50": 14.483,
+   "ms p95": 34.037,
+   "by_kind": {
+    "exact": "6/6",
+    "resaved": "6/6",
+    "stamped_edit": "6/6",
+    "emailed_edit": "6/6",
+    "counterparty_tracked": "6/6",
+    "older_draft": "6/6",
+    "pdf_text": "6/6",
+    "renamed_resaved": "6/6",
+    "sibling": "6/6",
+    "unrelated": "6/6"
+   }
+  }
+ ],
+ "sweep": [],
+ "weighted_score_ranges": {
+  "true": [
+   0.581,
+   1.0
+  ],
+  "sibling": [
+   0.41,
+   0.765
+  ],
+  "unrelated": [
+   0.435,
+   0.647
+  ]
+ },
+ "detail": [
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2001-m2-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m2-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m3-5",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m5-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2001-m4-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m4-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m4-9",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m5-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m5-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2001-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2002-m5-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m5-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m4-8",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2002-m4-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m0-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m0-8",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m0-7",
+    1,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m0-7",
+    1,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m3-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m1-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2002-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m1-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m5-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m2-8",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m1-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m1-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-9",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m0-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m5-8",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m5-8",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V0 props+sha (today)",
+   "qid": "s2003-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2001-m2-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m2-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m3-5",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m3-5",
+    1,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m5-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m5-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2001-m4-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m4-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m4-9",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m5-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m5-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2001-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2002-m5-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m5-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m4-8",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-8",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2002-m4-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m0-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m0-8",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m0-7",
+    1,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m0-7",
+    1,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m3-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m3-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m1-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2002-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m1-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m5-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m2-8",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m1-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m1-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-9",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-9",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m0-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m5-8",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m5-8",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V1 +text hash",
+   "qid": "s2003-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2001-m2-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m2-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m0-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m2-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m3-5",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m3-5",
+    1,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m5-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2001-m4-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m4-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m0-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m2-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m4-9",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-9",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m5-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m1-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2001-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2002-m5-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m5-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m3-5",
+    1,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m4-8",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m1-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2002-m4-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m0-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m0-8",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m0-7",
+    1,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m0-7",
+    2,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m3-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m1-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2002-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m1-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m5-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m2-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m2-8",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m2-8",
+    1,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m1-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m1-9",
+    1,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m0-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2003-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-9",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-9",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m0-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m5-8",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m5-8",
+    1,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V2 file name",
+   "qid": "s2003-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2001-m2-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m2-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m3-5",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m3-5",
+    1,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m5-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m5-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2001-m4-5",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2001-m1-10",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2001-m4-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m4-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m4-9",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m5-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m5-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2001-m4-0",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2001-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2001-m5-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2002-m5-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m5-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m4-8",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-8",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m1-7",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m2-8",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2002-m4-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m0-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m0-8",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-8",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m0-7",
+    1,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m0-7",
+    1,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m3-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m3-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m1-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m2-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2002-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m1-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m5-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m5-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m2-8",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m2-8",
+    1,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m1-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m1-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2003-m3-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-9",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-9",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m0-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m0-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m5-8",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m5-8",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3 shingles@0.5",
+   "qid": "s2003-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2003-m1-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2001-m2-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m2-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m3-5",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m3-5",
+    1,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m5-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m5-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2001-m4-5",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2001-m4-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m4-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m4-9",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m5-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m5-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2001-m1-0",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2001-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2002-m5-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m5-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m4-8",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-8",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m2-8",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2002-m4-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m0-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m0-8",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-8",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m0-7",
+    1,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m0-7",
+    1,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m3-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m3-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m1-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m2-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2002-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m1-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m5-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m5-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m2-8",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m2-8",
+    1,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m1-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m1-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-9",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-9",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m0-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m0-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m5-8",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m5-8",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V3w idf-shingles@0.5",
+   "qid": "s2003-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2001-m2-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m2-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m3-5",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m3-5",
+    1,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m5-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m5-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2001-m4-5",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2001-m4-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m4-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m4-9",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m5-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m5-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2001-m1-0",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2001-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2002-m5-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m5-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m4-8",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-8",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m2-8",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2002-m4-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m0-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m0-8",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-8",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m0-7",
+    1,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m0-7",
+    1,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m3-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m3-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m1-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m2-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2002-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m1-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m5-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m5-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m2-8",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m2-8",
+    1,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m1-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m1-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-9",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-9",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m0-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m0-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m5-8",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m5-8",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V4 cascade@0.5",
+   "qid": "s2003-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2001-m2-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m2-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m3-5",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m3-5",
+    1,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m5-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m5-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2001-m4-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m4-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m4-9",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m5-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m5-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2001-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2002-m5-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m5-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m4-8",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-8",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2002-m4-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m0-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m0-8",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-8",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m0-7",
+    1,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m0-7",
+    1,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m3-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m3-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m1-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m2-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2002-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m1-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m5-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m5-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m2-8",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m2-8",
+    1,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m1-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m1-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-9",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-9",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m0-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m0-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m5-8",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m5-8",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V5 revision-aware + own text@0.4",
+   "qid": "s2003-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2001-m2-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m2-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m3-5",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m3-5",
+    1,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m5-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m5-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2001-m4-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m4-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m4-9",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m5-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m5-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2001-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2002-m5-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m5-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m4-8",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-8",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2002-m4-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m0-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m0-8",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-8",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m0-7",
+    1,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m0-7",
+    1,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m3-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m3-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m1-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m2-9",
+    0,
+    "edited_from",
+    "suggest"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2002-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "edited_from",
+    "suggest"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m1-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m5-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m5-11",
+    0,
+    "edited_from",
+    "suggest"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m2-8",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m2-8",
+    1,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m1-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m1-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-9",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-9",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m0-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m0-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m5-8",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m5-8",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "suggest"
+   ]
+  },
+  {
+   "arm": "V6 banded (auto / suggest / new)",
+   "qid": "s2003-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2001-m2-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m2-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m3-5",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m3-5",
+    1,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m5-7",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m5-7",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2001-m4-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m4-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2001-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2001-m4-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-11",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2001-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2001-m4-9",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2001-m4-9",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2001-m5-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2001-m5-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2001-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2001-m0-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2001-m0-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2001-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2002-m5-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m5-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m4-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m4-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m3-5",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m3-5",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m0-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m0-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m4-8",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-8",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2002-m4-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m4-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2002-m1-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2002-m0-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-11",
+    0,
+    "edited_from",
+    "suggest"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2002-m5-1",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m5-1",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2002-m0-8",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2002-m0-8",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2002-m0-7",
+    1,
+    "older_version"
+   ],
+   "got": [
+    "s2002-m0-7",
+    1,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2002-m3-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m3-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2002-m1-6",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2002-m1-6",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m2-9",
+    0,
+    "edited_from",
+    "suggest"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2002-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2002-m1-11",
+    0,
+    "edited_from",
+    "suggest"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-exact-0",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-1",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-1",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-resaved-1",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-stamped_edit-2",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m1-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-emailed_edit-3",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m5-11",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m5-11",
+    0,
+    "edited_from",
+    "suggest"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-counterparty_tracked-4",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m2-8",
+    1,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m2-8",
+    1,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-older_draft-5",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m1-9",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m1-9",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-pdf_text-6",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-renamed_resaved-7",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-sibling-8",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-unrelated-9",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-exact-10",
+   "kind": "exact",
+   "gold": [
+    "s2003-m5-10",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-10",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-resaved-11",
+   "kind": "resaved",
+   "gold": [
+    "s2003-m5-9",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m5-9",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-stamped_edit-12",
+   "kind": "stamped_edit",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-emailed_edit-13",
+   "kind": "emailed_edit",
+   "gold": [
+    "s2003-m0-6",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m0-6",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-counterparty_tracked-14",
+   "kind": "counterparty_tracked",
+   "gold": [
+    "s2003-m1-0",
+    0,
+    "edited_from"
+   ],
+   "got": [
+    "s2003-m1-0",
+    0,
+    "edited_from",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-older_draft-15",
+   "kind": "older_draft",
+   "gold": [
+    "s2003-m5-8",
+    0,
+    "older_version"
+   ],
+   "got": [
+    "s2003-m5-8",
+    0,
+    "older_version",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-pdf_text-16",
+   "kind": "pdf_text",
+   "gold": [
+    "s2003-m3-3",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-renamed_resaved-17",
+   "kind": "renamed_resaved",
+   "gold": [
+    "s2003-m4-11",
+    0,
+    "same_as_current"
+   ],
+   "got": [
+    "s2003-m4-11",
+    0,
+    "same_as_current",
+    "auto"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-sibling-18",
+   "kind": "sibling",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    "s2003-m3-3",
+    0,
+    "edited_from",
+    "suggest"
+   ]
+  },
+  {
+   "arm": "PROD version_match (V6 ported)",
+   "qid": "s2003-unrelated-19",
+   "kind": "unrelated",
+   "gold": [
+    null,
+    null,
+    "new_document"
+   ],
+   "got": [
+    null,
+    null,
+    "new_document",
+    "new"
+   ]
+  }
+ ]
+}

@@ -331,6 +331,16 @@ def make_v6(auto_own: float = 0.9, auto_sim: float = 0.6, suggest_own: float = 0
     return arm
 
 
+def prod_arm(lib, q, _ix=None):
+    """The product's app.documents.version_match.match as shipped (V6 ported)."""
+    from app.documents import version_match as VM
+
+    lv = [VM.LibraryVersion(e.doc_id, f"{e.doc_id}:v{e.version}", e.version, e.text, e.sha) for e in lib]
+    m = VM.match(lv, q.data, q.text)
+    ver = int(m.version_id.rsplit(":v", 1)[1]) if m.version_id and ":v" in m.version_id else None
+    return m.document_id, ver, m.relation, m.band
+
+
 def run(seeds: list[int], tag: str, threshold_plain: float, threshold_w: float, sweep: bool, own: float = 0.4, per: int = 2) -> dict:
     cases = [(s, *build_cases(s, per)) for s in seeds]
     arms = {"V0 props+sha (today)": v0, "V1 +text hash": v1, "V2 file name": v2,
@@ -338,7 +348,7 @@ def run(seeds: list[int], tag: str, threshold_plain: float, threshold_w: float, 
             f"V3w idf-shingles@{threshold_w}": make_v3(True, threshold_w),
             f"V4 cascade@{threshold_w}": make_v4(threshold_w),
             f"V5 revision-aware + own text@{own}": make_v5(own),
-            "V6 banded (auto / suggest / new)": make_v6()}
+            "V6 banded (auto / suggest / new)": make_v6(), "PROD version_match (V6 ported)": prod_arm}
     rows, detail = [], []
     indexes = {seed: OwnTextIndex(lib) for seed, lib, _ in cases}
     for name, arm in arms.items():
