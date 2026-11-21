@@ -1,0 +1,324 @@
+{
+  "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+  "frozen_cases": 571,
+  "pilot_cases": 360,
+  "file_agent_cases": 308,
+  "public_cases": 11,
+  "access_cases_held_out_of_file_agents": 41,
+  "source_run": "/tmp/ask-agent-bench.rzkJ3r",
+  "judge": "codex, blind aliases, all four axes required to pass",
+  "axes": [
+    "correct",
+    "complete",
+    "correct_attribution",
+    "citation_supports_outcome"
+  ],
+  "ask_historical_full": {
+    "harbour": {
+      "cases": 333,
+      "answerable": 329,
+      "historical_evidence_matches": 282,
+      "historical_top_1": 267,
+      "historical_top_5": 281,
+      "access_checks": 0,
+      "access_pass": 0,
+      "access_exposures": 0,
+      "insufficient_expected": 4
+    },
+    "aster": {
+      "cases": 227,
+      "answerable": 181,
+      "historical_evidence_matches": 181,
+      "historical_top_1": null,
+      "historical_top_5": null,
+      "access_checks": 41,
+      "access_pass": 41,
+      "access_exposures": 0,
+      "insufficient_expected": 5
+    },
+    "public": {
+      "cases": 11,
+      "answerable": 11,
+      "historical_evidence_matches": 5,
+      "historical_top_1": null,
+      "historical_top_5": null,
+      "access_checks": 0,
+      "access_pass": 0,
+      "access_exposures": 0,
+      "insufficient_expected": 0
+    }
+  },
+  "ask_historical_pilot": {
+    "harbour": {
+      "cases": 122,
+      "answerable": 118,
+      "historical_evidence_matches": 76,
+      "historical_top_1": 62,
+      "historical_top_5": 75,
+      "access_checks": 0,
+      "access_pass": 0,
+      "access_exposures": 0,
+      "insufficient_expected": 4
+    },
+    "aster": {
+      "cases": 227,
+      "answerable": 181,
+      "historical_evidence_matches": 181,
+      "historical_top_1": null,
+      "historical_top_5": null,
+      "access_checks": 41,
+      "access_pass": 41,
+      "access_exposures": 0,
+      "insufficient_expected": 5
+    },
+    "public": {
+      "cases": 11,
+      "answerable": 11,
+      "historical_evidence_matches": 5,
+      "historical_top_1": null,
+      "historical_top_5": null,
+      "access_checks": 0,
+      "access_pass": 0,
+      "access_exposures": 0,
+      "insufficient_expected": 0
+    }
+  },
+  "public_evidence_passage": {
+    "release": "5/11",
+    "current": "5/11",
+    "deciding_body_priority": "7/11",
+    "deciding_body_then_read_end": "10/11",
+    "only_miss_after_bounded_read": "proof",
+    "gold_page_attached_on_every_gold_hit": true
+  },
+  "public_deterministic_citations": {
+    "codex": {
+      "available": 11,
+      "correct_document": 11,
+      "gold_page": 11,
+      "gold_page_exact_quote": 11,
+      "gold_pattern_in_quote": 9
+    },
+    "claude": {
+      "available": 11,
+      "correct_document": 11,
+      "gold_page": 11,
+      "gold_page_exact_quote": 11,
+      "gold_pattern_in_quote": 1
+    },
+    "ask_current": {
+      "available": 11,
+      "correct_document": 10,
+      "gold_page": 6,
+      "gold_page_exact_quote": 6,
+      "gold_pattern_in_quote": 5
+    },
+    "ask_bounded": {
+      "available": 11,
+      "correct_document": 10,
+      "gold_page": 10,
+      "gold_page_exact_quote": 10,
+      "gold_pattern_in_quote": 9
+    }
+  },
+  "public_codex_judge": {
+    "ask_bounded": {
+      "reviewed": 11,
+      "correct": 8,
+      "complete": 10,
+      "correct_attribution": 8,
+      "citation_supports_outcome": 10,
+      "pass": 8
+    },
+    "ask_current": {
+      "reviewed": 11,
+      "correct": 10,
+      "complete": 7,
+      "correct_attribution": 8,
+      "citation_supports_outcome": 6,
+      "pass": 4
+    },
+    "claude": {
+      "reviewed": 11,
+      "correct": 11,
+      "complete": 10,
+      "correct_attribution": 11,
+      "citation_supports_outcome": 11,
+      "pass": 10
+    },
+    "codex": {
+      "reviewed": 11,
+      "correct": 11,
+      "complete": 10,
+      "correct_attribution": 11,
+      "citation_supports_outcome": 10,
+      "pass": 10
+    }
+  },
+  "public_judge_misses": [
+    {
+      "id": "reported",
+      "system": "ask_current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "reason": "Correctly identifies the appeal and regulatory distinction but omits the 67-day relief. Page 62 explains the definition without establishing the disposition."
+    },
+    {
+      "id": "clean",
+      "system": "claude",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "reason": "Identifies the site and appeal. The cited order supports the result, but the answer omits the 67-day condonation."
+    },
+    {
+      "id": "clean",
+      "system": "ask_current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "reason": "Identifies the appeal and the regulatory distinction but omits the relief. The repeated page 62 quote establishes only the distinction."
+    },
+    {
+      "id": "clean",
+      "system": "codex",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "reason": "Identifies the appeal and actual flooding but omits the relief. The quoted passages establish the case number, inundation, and date without identifying the operative ruling."
+    },
+    {
+      "id": "paraphrase",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "reason": "Correctly gives the 67-day outcome and cites the tribunal\u2019s finding. It presents the appellant\u2019s claim that CERC overlooked a requirement as established."
+    },
+    {
+      "id": "paraphrase",
+      "system": "ask_bounded",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "reason": "Gives and cites the correct 67-day outcome but attributes force majeure to the rainfall measurement itself. The tribunal relied on demonstrated flooding."
+    },
+    {
+      "id": "proof",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "reason": "Correctly answers the benchmark question, supported by pages 63\u201364, but presents the respondent\u2019s page 44 submissions as tribunal statements."
+    },
+    {
+      "id": "proof",
+      "system": "ask_bounded",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "reason": "Page 64 supports the correct benchmark answer. The response misattributes page 44 and treats a rainfall measurement alone as sufficient to establish flooding."
+    },
+    {
+      "id": "other-disposition",
+      "system": "ask_current",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "reason": "Correctly says the merits were unresolved but omits the operative directions and presents the appellant\u2019s Article 17 and 18 argument as a tribunal finding."
+    },
+    {
+      "id": "other-ratification",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "reason": "Gives the correct rule, but the supplied quotes are a State Commission finding and party submissions. They do not establish APTEL\u2019s own holding."
+    },
+    {
+      "id": "other-costs",
+      "system": "ask_bounded",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "reason": "Gives no determination or attribution even though paragraph 96 expressly resolves costs."
+    },
+    {
+      "id": "other-costs",
+      "system": "ask_current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "reason": "Correctly reports that APTEL awarded no costs but wrongly describes the judgment as silent. The pages mentioned do not support the costs disposition."
+    }
+  ],
+  "file_agent": {
+    "task_pass_definition": {
+      "lookup": "gold id at rank 1",
+      "fact": "expected value in the answer and an exact quote from the executed source",
+      "abstain": "status insufficient, no ranked ids, no citations"
+    },
+    "claude_runner": {
+      "completed": "295/308",
+      "task_pass": "277/295",
+      "harbour_answerable_top1": "100/118",
+      "harbour_answerable_top5": "110/118",
+      "aster_fact_value_and_quote": "170/170",
+      "abstain": "7/7"
+    },
+    "claude_repaired_json": {
+      "completed": "308/308",
+      "task_pass": "290/308",
+      "aster_fact_value_and_quote": "181/181",
+      "abstain": "9/9",
+      "note": "Two batches failed the runner on unescaped control characters. The same grader accepted all 13 recovered answers."
+    },
+    "codex": {
+      "completed": "166/308",
+      "task_pass": "162/166",
+      "harbour": "0/122, usage limit",
+      "aster_fact_value_and_quote": "157/161",
+      "aster_exact_quote": "161/161",
+      "abstain": "5/5",
+      "batch_failures": 11
+    },
+    "cursor": "0 answers. cursor-agent returned: Authentication required.",
+    "ask_live_api": "0 answers. The runner exited on ModuleNotFoundError: ask_aster_evidence before the first request.",
+    "ask_historical_on_same_308": {
+      "harbour_answerable_top1": "62/118",
+      "harbour_answerable_top5": "75/118",
+      "document_name_top1": "25/40",
+      "document_name_top5": "28/40",
+      "paraphrase_top1": "25/40",
+      "paraphrase_top5": "35/40",
+      "related_matter_top1": "0/24",
+      "related_matter_top5": "0/24",
+      "aster_evidence_reached_writer": "181/181"
+    },
+    "claude_harbour_slices": {
+      "document_name_top1": "38/40",
+      "document_name_top5": "40/40",
+      "paraphrase_top1": "40/40",
+      "paraphrase_top5": "40/40",
+      "related_matter_top1": "10/24",
+      "related_matter_top5": "18/24"
+    }
+  },
+  "access": {
+    "denied_correctly": "41/41",
+    "restricted_exposures": 0
+  }
+}

@@ -18,6 +18,8 @@ from app.db.connection import connect
 from app.db.firm_context import use_firm
 from app.km import answer, decisions
 from app.km.evidence import passage_block
+from app.km.passages import _FROM, _SELECT, MIN_PASSAGE_CHARS, _public
+from app.km.scope import ACL_SQL, DOC_SQL, _fetch
 from app.retrieval.engine_v2 import _get_embedder
 from ask_scale_eval import author_first
 
@@ -64,17 +66,29 @@ def flat(text: str) -> str:
     return " ".join(text.lower().split())
 
 
-def seed(source_dir: Path) -> None:
+def seed(
+    source_dir: Path,
+    *,
+    firm=FIRM,
+    member=MEMBER,
+    firm_slug="ask-public-review",
+    client="CLI-PUBLIC-REVIEW",
+    sources=SOURCES,
+    questions=QUESTIONS,
+    practice_area="Energy",
+    matter_type="Regulatory",
+    court="APTEL",
+) -> None:
     source_dir.mkdir(parents=True, exist_ok=True)
-    with use_firm(FIRM), connect("system") as conn:
+    with use_firm(firm), connect("system") as conn:
         if not conn.info.dbname.startswith("ask_bench"):
             raise SystemExit("Source replay requires a disposable database named ask_bench*.")
-        conn.execute("INSERT INTO firms(firm_id, slug, name) VALUES (%s,'ask-public-review','Public Rulings Review') "
-                     "ON CONFLICT DO NOTHING", (FIRM,))
+        conn.execute("INSERT INTO firms(firm_id, slug, name) VALUES (%s,%s,'Public Rulings Review') "
+                     "ON CONFLICT DO NOTHING", (firm, firm_slug))
         conn.execute("INSERT INTO members(member_id,name,role) VALUES (%s,'Review Reader','Associate') "
-                     "ON CONFLICT DO NOTHING", (MEMBER,))
-        conn.execute("INSERT INTO clients(client_id,name) VALUES ('CLI-PUBLIC-REVIEW','Public rulings') ON CONFLICT DO NOTHING")
-        for slug, doc, matter, docket, party, url in SOURCES:
+                     "ON CONFLICT DO NOTHING", (member,))
+        conn.execute("INSERT INTO clients(client_id,name) VALUES (%s,'Public rulings') ON CONFLICT DO NOTHING", (client,))
+        for slug, doc, matter, docket, party, url in sources:
             pdf = source_dir / f"{slug}.pdf"
             if not pdf.exists():
                 with urllib.request.urlopen(url, timeout=30) as source:
@@ -84,14 +98,14 @@ def seed(source_dir: Path) -> None:
             chunks = [(number, re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "-", item))
                       for number, page in enumerate(pages, 1) for item in chunk_text(page)]
             # Pinpoint labels are checked directly against the parsed source, before consulting retrieval.
-            for _, _, gold, patterns in QUESTIONS:
+            for _, _, gold, patterns in questions:
                 if doc == gold:
                     assert any(re.search(pattern, flat(pages[number - 1])) for number, pattern in patterns), patterns
             conn.execute(
                 """
                 INSERT INTO matters(matter_id,matter_code,title,client_id,practice_area,matter_type,court)
-                VALUES (%s,%s,%s,'CLI-PUBLIC-REVIEW','Energy','Regulatory','APTEL') ON CONFLICT DO NOTHING
-                """, (matter, matter, f"{party} — {docket}"),
+                VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING
+                """, (matter, matter, f"{party} — {docket}", client, practice_area, matter_type, court),
             )
             conn.execute("INSERT INTO permissions(matter_id) VALUES (%s) ON CONFLICT DO NOTHING", (matter,))
             conn.execute("INSERT INTO documents(document_id,matter_id,matter_code,title,document_type,status,body) "
@@ -134,6 +148,39 @@ def evidence(conn, question) -> dict:
             "results": results}
 
 
+def read_end_sections(conn, member_id: str, passages: list[dict],
+                      *, opinion_bounds: dict[str, tuple[int, int]] | None = None) -> list[dict]:
+    """Experiment: reserve two slots for the end of each of two retrieved rulings."""
+    docs = list(dict.fromkeys(
+        hit["document_id"] for hit in passages
+        if str(hit.get("document_type") or "").lower() in {"judgment", "judgement", "ruling", "order", "award"}
+    ))[:2]
+    if opinion_bounds is not None:
+        docs = [doc for doc in docs if doc in opinion_bounds]
+    if not docs:
+        return passages
+    bounds = [opinion_bounds[doc] if opinion_bounds is not None else (None, None) for doc in docs]
+    endings = _fetch(conn, f"""
+        SELECT * FROM unnest(%(docs)s::text[], %(first_pages)s::int[], %(last_pages)s::int[])
+            WITH ORDINALITY AS selected(doc_id, first_page, last_page, pos)
+        CROSS JOIN LATERAL (
+            SELECT {_SELECT}, 0::float AS score
+            {_FROM}
+            WHERE {ACL_SQL} AND {DOC_SQL} AND c.document_id = selected.doc_id
+              AND (selected.first_page IS NULL OR c.page_number BETWEEN selected.first_page AND selected.last_page)
+              AND d.archived_at IS NULL AND lower(coalesce(d.status, '')) <> 'draft'
+              AND NOT coalesce(c.is_parent, false) AND length(c.text) >= %(min_chars)s
+            ORDER BY c.chunk_index DESC, c.chunk_id DESC
+            LIMIT 2
+        ) tail
+        ORDER BY selected.pos, tail.chunk_index DESC
+        """, {"docs": docs, "first_pages": [b[0] for b in bounds], "last_pages": [b[1] for b in bounds],
+               "member_id": member_id, "min_chars": MIN_PASSAGE_CHARS})
+    return decisions.merge_decision_passages(
+        [_public(row) for row in endings], passages, limit=12, per_doc=5,
+    ) if endings else passages
+
+
 def stream(keys: set[str]) -> dict:
     from fastapi.testclient import TestClient
     from app.api.main import app
@@ -164,11 +211,19 @@ def main() -> None:
     args = parser.parse_args()
     if args.sources:
         seed(args.sources)
-    report = {"evidence": {"release": [], "current": [], "author_first": []}}
+    report = {"evidence": {"release": [], "current": [], "author_first": [], "author_first_read_end": []}}
     fetch = decisions._fetch
+    gather = answer.gather_evidence
 
     def fetch_author_first(conn, statement, params):
         return fetch(conn, author_first(statement), params)
+
+    def gather_with_end_sections(conn, question, member_id, scope=None):
+        gathered = gather(conn, question, member_id, scope)
+        gathered.passages = read_end_sections(conn, member_id, gathered.passages)
+        gathered.base["hits"] = gathered.passages
+        return gathered
+
     with use_firm(FIRM), connect() as conn:
         for case in QUESTIONS:
             with patch.object(decisions, "decision_passages", return_value=[]), patch.object(
@@ -178,9 +233,19 @@ def main() -> None:
             report["evidence"]["current"].append(evidence(conn, case))
             with patch.object(decisions, "_fetch", fetch_author_first):
                 report["evidence"]["author_first"].append(evidence(conn, case))
+                with patch.object(answer, "gather_evidence", gather_with_end_sections):
+                    report["evidence"]["author_first_read_end"].append(evidence(conn, case))
             print(case[0], *(rows[-1]["gold_in_context"] for rows in report["evidence"].values()), flush=True)
     if args.stream:
-        report["stream"] = stream(set(args.stream))
+        from app.api.routers import answers as router
+
+        # An experimental answer must never replace the saved result for a reader.
+        with patch.object(router, "_store", return_value=None):
+            report["stream"] = stream(set(args.stream))
+            with patch.object(decisions, "_fetch", fetch_author_first), patch.object(
+                answer, "gather_evidence", gather_with_end_sections,
+            ):
+                report["stream_author_first_read_end"] = stream(set(args.stream))
     args.out.write_text(json.dumps(report, indent=2, default=str) + "\n")
 
 

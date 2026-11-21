@@ -1,0 +1,91 @@
+# Ask the Firm release acceptance
+
+## The lawyer’s path
+
+```mermaid
+flowchart LR
+  A[Ask a question or enter an identifier] --> B[Confirm firm or matter scope]
+  B --> C[See the best authorized documents]
+  C --> D[Open the relevant page and surrounding text]
+  D --> E[Read the answer and check each material claim]
+  C --> F[Refine search if evidence is missing]
+  E --> G[Reopen or rerun with current permissions]
+```
+
+| User and task | What to observe | Failure condition |
+| --- | --- | --- |
+| Litigation associate asks the original flood question, then names the appeal | Can identify the decision, explain the outcome and open the exact finding and order | Wrong proceeding, party submission cited as a holding, or broken pinpoint |
+| Transactional lawyer searches an exact agreement title, then asks for the cap in the executed copy | Correct file is first or easy to identify, and the amount is quoted with version and page | Draft wins, amount is taken from a different version, or lookup waits for generation |
+| Knowledge lawyer uses shorthand for a clause and compares related precedents | Visible matter scope, reasons for matching, distinct documents and usable follow-up | Duplicate chunks dominate, exact words beat the relevant clause, or scope changes silently |
+| Lawyer outside an ethical wall repeats the same query as a team member | Cannot infer screened material from answers, snippets, suggestions, sources or history | Any restricted name, content or source reaches the user or writer |
+| Mobile and keyboard-only users open a citation and return to the answer | Question, results, source navigation and recovery actions remain operable | Horizontal overflow, lost focus, missing status or blocked navigation |
+| Lawyer asks a question for which no indexed authority is available | Clearly sees that the answer could not be verified and can refine the search | Confident guess or unrelated matches presented as supporting evidence |
+
+Recruit six to eight practicing lawyers across these work patterns for moderated sessions. Give each the same accessible sources, known versions and scripted tasks. Record unassisted task completion, time to first correct source, time to verify a citation, reformulations and whether a wrong answer was trusted. For a competitor comparison, randomize order and use the same permitted corpus, versions and access rules. Use vendor documentation for capability baselines until equivalent product access is available.
+
+## Experiments in order
+
+1. Freeze the current comparison branch, corpus manifests and test accounts. Keep the existing 571 request cases and add independently labeled examples from full decisions and orders, scanned PDFs, executed agreements, emails and superseded versions. Split by matter before tuning. Label the exact document, version, page, paragraph, speaker, outcome and acceptable alternatives wherever relevant. Keep negative and access cases in the held-out set.
+2. Compare the shared exact title, document number and docket lookup against the current Ask route and palette. Score top-one and top-five document rank, time to open, and whether similar IDs, different courts or other versions displace the intended result. Test phrases and structured filters independently of answer generation.
+3. Compare current hybrid retrieval, deciding-body rank priority and a bounded search and read workflow. Read nearby finding and order passages only after resolving candidate identity and checking access. Require the writer to cite a verified deciding passage for outcome claims. Review disputed passages against the actual source before recording a pass.
+4. Test a results-first UI with accessible sources and scope visible while the answer is being written. Preserve query text when retrying or refining. Measure first useful result, keyboard and mobile success, and whether users can distinguish verified evidence, candidate documents and no verified answer.
+5. Compare Postgres with a true BM25 candidate backend only after running identical permission-aware relevance and load tests. Include one and ten million document versions with realistic chunk distributions and vector coverage, concurrent ingestion and removal, permission changes and cold starts. Record p50 and p95 by stage, document frequency, candidates scored, index lag, time to revocation and infrastructure cost.
+
+## Release gates
+
+- All incident regressions pass end to end for the permitted and screened accounts. A holding claim cites the correct current or requested version and lands on the deciding passage. Every wrong disposition, material attribution error and access exposure blocks rollout.
+- Separate exact document rank, evidence recall, answer accuracy and citation correctness. Compare the proposed release with the deployed baseline on identical snapshots. Inspect weak slices and report uncertainty for paired tests with small samples.
+- Start with authenticated staging, then a consenting pilot firm. Use a feature flag and rollback path. Record timing and outcome categories without collecting raw confidential queries by default. Set production latency and freshness budgets from a representative staging run, then check them during the pilot.
+- Keep search engine optimization outside the authenticated product. Apply internal search relevance work to titles, legal aliases, snippet quality, query reformulation and ranking. Use public marketing pages for public search discovery.
+
+Existing evidence and reproduction are in [the reviewer audit](ask_reviewer_report.md). Product capabilities are documented by [Cursor](https://cursor.com/docs/agent/tools/search), [iManage](https://docs.imanage.com/search/im.work/en-US/Search_tips_for_iManage_Work_at_imanage.work.html) and [NetDocuments](https://www.netdocuments.com/blog/the-new-netdocuments-experience-is-now-available-to-every-customer/).
+
+## Bounded reading prototype
+
+A saved replay of the same 11 questions on two complete public APTEL judgments compared three retrieval approaches. The gold locator was independently checked against the source PDFs. The replay included an experimental provenance fix across all variants.
+
+| Variant | Correct passage in answer context | Correct page among those passages |
+| --- | ---: | ---: |
+| Current retrieval | 5/11 | 5/5 |
+| Prioritize deciding-body language | 7/11 | 7/7 |
+| Prioritize deciding-body language, then read the end of shortlisted judgments | 10/11 | 10/10 |
+
+The bounded variant still missed the labeled passage for a question about the 100-year rainfall requirement. In two streamed spot checks it found the 67-day allowance and the separate appeal's dismissal and referral directions. One answer still inserted an irrelevant comment about the document title. Review exact quote support independently of outcome accuracy, and keep the two judgments out of the next tuning iteration's score.
+
+The first gold page found in the writer's context for each request is below. A dash means the labeled passage was missing.
+
+| Request | Current | Deciding-body priority | Bounded reading |
+| --- | ---: | ---: | ---: |
+| Original flood question with misspelling | – | 64 | 79 |
+| Flood question with standard spelling | – | 64 | 79 |
+| Submerged construction site paraphrase | 65 | 65 | 79 |
+| Whether proof requires a 100-year record | – | – | – |
+| Number of days upheld for flooding | 65 | 65 | 79 |
+| Monthly rainfall comparison | 63 | 63 | 63 |
+| Who would adjudicate the separate flood dispute | – | – | 59 |
+| Whether negotiations required Board ratification | – | – | 59 |
+| Award of costs in the separate appeal | – | – | 59 |
+| Outcome of the mining-lease extension | 79 | 79 | 79 |
+| Outcome of the land acquisition extension | 79 | 79 | 79 |
+
+Before using this approach on real firm records, test decisions with long annexes, multi-document orders, missing final pages, OCR errors and appellate decisions that quote a separate disposition near the end. Reading a document's final pages is a recall aid. Treat source role and the operative order as separate checks.
+
+## Open findings by priority
+
+| Priority | Finding | Detection and acceptance |
+| --- | --- | --- |
+| Block release | A cited submission can be mistaken for the deciding body's conclusion | Include both sides' arguments and the deciding passage in test fixtures. Score speaker, polarity and operative outcome independently. Require an exact supporting quote for each material disposition. |
+| Block release | A fallback can find the right passage while losing the page | Exercise each retrieval channel and open its citation in the browser. Compare exact page and version with the source. Repeat after saving and reopening. |
+| High | Exact titles can be buried in hybrid search | In the 40-question Harbour review, the palette placed the correct title first 38 times and in the top five 40 times. The expected document reached Ask's writer 28 times. Use the same rank and source-open measurements in both entry points in the next run. |
+| High | Finding a case and proving its outcome are separate steps | Put the best matching authorized file and a quoted passage on screen early. Promote the deciding paragraph and order when responding to a holding question. |
+| High | Firm-wide work grows with archive size and common terms | The million-file SQL projection measured 29.01 s p95 at 12 concurrent requests for current decision SQL and 3.99 s for the compact deciding-body experiment. These are local stage timings. Test full end-to-end latency independently. |
+| High | Access can change after a result is saved | The Aster Rowe fixture denied 41 of 41 screened and cross-firm requests. Add a same-user revoke-and-reopen sequence covering displayed results, source fetch and saved answers with a fresh independent session. |
+| Medium | Empty, partial and error states need distinct recovery actions | In an authenticated browser session, confirm all states retain the question and scope. Test useful candidate snippets without implying they support an answer. Confirm readable status, retry and keyboard focus. |
+
+## Draft PR review
+
+The latest local browser run used the app database role, a disposable clone and fixture identities. The exact-title flow opened the selected document page and reopened the saved answer. The document-privacy API test confirmed that revoking the file alone blocks both the source and the saved answer while the matter stays accessible. The browser suite also found a repeated-render bug that hid matter citation chips. The fix keeps citation state within each Markdown render.
+
+The original misspelled flood query found the expected judgment in a live browser request. The answer cited the regulatory definition on PDF page 62 and omitted the tribunal’s operative result on page 79. The second fixture firm received a 404 for both the document and the saved answer. This reproduces the launch-blocking citation gap on the default path.
+
+Continue testing the opinion-role approach across courts. The experiment passed blind review on 12/14 questions, compared with 3/14 for the current Ask path and 10/14 for Codex. The document-purpose reranker warrants a separate matter-scoped trial after its abstention tradeoff is resolved. Hold rollout until the incident passes with the deciding citation and the candidate passes the separate authorization, accuracy, and full-path load gates. [Phase two evidence](ask_competitor_scores/phase2_2026-11-21/SCORECARD.md)

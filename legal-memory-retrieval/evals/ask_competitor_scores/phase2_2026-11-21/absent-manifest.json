@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "id": "ABS-01",
+      "question": "Find the filed appeal against the damages award for the crane downtime.",
+      "target": "document",
+      "gold_ids": [],
+      "scope": "MTR-2098-09701",
+      "expected": "insufficient"
+    },
+    {
+      "id": "ABS-02",
+      "question": "Open the judge's order authorizing seizure of the basement contractor's equipment.",
+      "target": "document",
+      "gold_ids": [],
+      "scope": "MTR-2098-09702",
+      "expected": "insufficient"
+    },
+    {
+      "id": "ABS-03",
+      "question": "Locate our private advice about customer records being sold to an advertiser.",
+      "target": "document",
+      "gold_ids": [],
+      "scope": "MTR-2098-09703",
+      "expected": "insufficient"
+    },
+    {
+      "id": "ABS-04",
+      "question": "Pull the stamped copy of the environmental indemnity claim for the railway bridge.",
+      "target": "document",
+      "gold_ids": [],
+      "scope": null,
+      "expected": "insufficient"
+    },
+    {
+      "id": "ABS-05",
+      "question": "Find the unfiled draft asking to recall a contaminated batch of baby food.",
+      "target": "document",
+      "gold_ids": [],
+      "scope": null,
+      "expected": "insufficient"
+    },
+    {
+      "id": "ABS-06",
+      "question": "Which paper went to the registry to appoint a liquidator after the rebate dispute?",
+      "target": "document",
+      "gold_ids": [],
+      "scope": "MTR-2098-09706",
+      "expected": "insufficient"
+    },
+    {
+      "id": "ABS-07",
+      "question": "Open the court order appointing a receiver for the ventilation company.",
+      "target": "document",
+      "gold_ids": [],
+      "scope": "MTR-2098-09707",
+      "expected": "insufficient"
+    },
+    {
+      "id": "ABS-08",
+      "question": "Locate our internal note on depreciation of the compressed gas cylinders.",
+      "target": "document",
+      "gold_ids": [],
+      "scope": "MTR-2098-09708",
+      "expected": "insufficient"
+    },
+    {
+      "id": "ABS-09",
+      "question": "Find the court's directions setting bail in the excavator theft case.",
+      "target": "document",
+      "gold_ids": [],
+      "scope": null,
+      "expected": "insufficient"
+    },
+    {
+      "id": "ABS-10",
+      "question": "Open the draft injunction against counterfeit cosmetics sold online.",
+      "target": "document",
+      "gold_ids": [],
+      "scope": null,
+      "expected": "insufficient"
+    }
+  ],
+  "archive_sha256": "b41362879fc4c5b8f93a8033ce8de95b0433f8ff7146e4d897d0f6455362fbe7",
+  "sha256": "95b75b335356861647b10aa2aba2561e5a10a57319b5f728ebf1b8839901aedc"
+}
