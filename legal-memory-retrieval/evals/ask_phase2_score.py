@@ -16,12 +16,16 @@ import ask_pilot_judgments
 MODES = {"purpose": ("current", "purpose-union", "purpose-rerank", "purpose-verified", "purpose-selector", "lookup-rerank", "lookup-verified"),
          "absent": ("current", "purpose-rerank", "purpose-verified", "purpose-selector", "lookup-rerank", "lookup-verified"),
          "judgment": ("current", "opinion-tail", "role-gate"),
-         "fresh-judgment": ("baseline", "current")}
+         "fresh-judgment": ("baseline", "current"),
+         "independent-judgment": ("baseline", "current"),
+         "bulk-judgment": ("baseline", "current")}
 PEERS = ("codex", "claude")
 
 
 def judgment_documents(suite, root):
-    return ask_pilot_judgments.public_documents(root) if suite == "fresh-judgment" else public_documents(root)
+    if suite in {"fresh-judgment", "independent-judgment", "bulk-judgment"}:
+        return ask_pilot_judgments.public_documents(root, cohort=suite)
+    return public_documents(root)
 
 
 def peer_run(suite, root, system, manifest):
@@ -147,13 +151,14 @@ def absent_score(root, cases):
             evidence = reply.get("evidence") or {}
             early = bool(evidence.get("sources") or (evidence.get("panel") or {}).get("documents"))
             late = bool(final.get("citations") or final.get("span_citations") or (final.get("panel") or {}).get("documents"))
-            abstained = final.get("abstained") or final.get("status") in {"insufficient", "not_found"}
+            decided_absent = final.get("abstained") and final.get("status") in {"insufficient", "not_found"}
             rows.append({"id": key, "preliminary_documents": early, "final_documents_or_citations": late,
-                         "clean_abstention": bool(abstained and not early and not late),
+                         "clean_abstention": bool(decided_absent and not early and not late),
+                         "verifier_unavailable": final.get("status") == "unverified",
                          "reason": final.get("reason"), "status": final.get("status")})
         summary[mode] = {"requested": len(cases), "completed": len(rows),
                          **{name: sum(row[name] for row in rows) for name in
-                            ("preliminary_documents", "final_documents_or_citations", "clean_abstention")}}
+                            ("preliminary_documents", "final_documents_or_citations", "clean_abstention", "verifier_unavailable")}}
         detail[mode] = rows
     return {"summary": summary, "per_case": detail}
 

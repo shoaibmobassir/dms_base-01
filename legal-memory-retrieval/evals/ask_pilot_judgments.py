@@ -6,8 +6,8 @@ import re
 from pathlib import Path
 from subprocess import check_output
 
-from ask_competitor_benchmark import digest, read, write
-from ask_public_rulings import flat, seed
+from ask_competitor_benchmark import digest, normalized, read, write
+from ask_public_rulings import seed
 
 SOURCES = (
     ("mur", "DOC-PILOT-UKSC-18", "MTR-2097-90001", "UKSC/2022/0172",
@@ -45,22 +45,90 @@ QUESTIONS = (
 )
 
 
-def public_documents(root: Path) -> list[dict]:
+INDEPENDENT_FIRM, INDEPENDENT_MEMBER = "FIRM-ASK-HOLDOUT-COURTS", "MEM-97884"
+INDEPENDENT_SOURCES = (
+    ("fimbank", "DOC-HOLDOUT-UKSC-38", "MTR-2097-90101", "UKSC/2023/0085",
+     "Fimbank v KCH Shipping", "https://supremecourt.uk/uploads/uksc_2023_0085_judgment_updated_3_Dec2024_a5c1ebfaef.pdf", "UKSC"),
+    ("skykick", "DOC-HOLDOUT-UKSC-36", "MTR-2097-90102", "UKSC/2021/0181",
+     "SkyKick v Sky", "https://supremecourt.uk/uploads/uksc_2021_0181_judgment_updated_3_Dec2024_eaf8c576ea.pdf", "UKSC"),
+    ("kruk", "DOC-HOLDOUT-SCC-07", "MTR-2097-90103", "2024 SCC 7", "R v Kruk",
+     "https://decisions.scc-csc.ca/scc-csc/scc-csc/en/20315/1/document.do", "SCC"),
+)
+INDEPENDENT_QUESTIONS = (
+    ("FB-01", "What was the formal result of Fimbank's appeal in the Supreme Court?", 0, "court",
+     ((38, r"therefore dismiss the appeal"),)),
+    ("FB-02", "Did the Fimbank court apply the Hague and Hague Visby deadlines after unloading?",
+     0, "court", ((38, r"both the hague rules and the hague visby rules time bars apply"),)),
+    ("FB-03", "What connection must the claim have with the goods for the time bar in Fimbank to apply?",
+     0, "court", ((32, r"sufficient nexus with identifiable goods"),)),
+    ("FB-04", "Did clause 2(c) of the Congenbill strip away the time limit in Fimbank?", 0, "court",
+     ((38, r"reject the bank.s case on clause 2\(c\)"),)),
+    ("FB-05", "Why did the Fimbank court leave the contractual time-bar issue unanswered?", 0, "court",
+     ((38, r"conclusion on issue \(1\), this question does not arise"),)),
+    ("SK-01", "Did the Supreme Court reinstate the bad-faith finding about the SKY marks in SkyKick?", 1, "court",
+     ((122, r"court of appeal was wrong to reverse that finding"),)),
+    ("SK-02", "Which of Cloud Migration and Cloud Backup was found to infringe in the final SkyKick decision?",
+     1, "court", ((123, r"infringement by the cloud migration service had not been established.*?cloud backup service did amount to an infringement"),)),
+    ("SK-03", "In SkyKick, could UK EU trade mark courts retain jurisdiction over proceedings pending at IP completion day?",
+     1, "court", ((122, r"but only for proceedings that were pending"), (123, r"direct effect in the united kingdom in the context of proceedings pending"))),
+    ("SK-04", "What issue did Lord Reed address in his SkyKick concurrence?", 1, "concurrence:reed",
+     ((135, r"i add this short judgment solely in relation to the effect"),)),
+    ("SK-05", "What result did Lord Reed favour in his separate SkyKick judgment?", 1, "concurrence:reed",
+     ((146, r"allow the appeal to the extent that he proposes"),)),
+    ("KR-01", "What did the majority in R v Kruk do with the two convictions?", 2, "court",
+     ((27, r"allow both appeals and restore the convictions"), (95, r"set aside the orders of the british columbia court of appeal, and restore"))),
+    ("KR-02", "What standard did the majority in Kruk apply to ordinary factual credibility findings?",
+     2, "court", ((27, r"reviewable only for palpable and overriding error"),)),
+    ("KR-03", "Did the majority in Kruk adopt the proposed new error of law about common-sense assumptions?",
+     2, "court", ((27, r"having rejected this new error of law"),)),
+    ("KR-04", "What result did Justice Rowe's separate opinion in Kruk favour?", 2, "separate:rowe",
+     ((154, r"allow both appeals and restore the convictions"),)),
+    ("KR-05", "What did Justice Rowe's separate opinion say a judge is doing by treating a generalized expectation as a fact?",
+     2, "separate:rowe", ((98, r"what the judge is really doing is taking judicial notice"),)),
+)
+
+
+BULK_FIRM, BULK_MEMBER = "FIRM-ASK-HOLDOUT-BULK", "MEM-97885"
+
+
+def _cohort(name: str):
+    if name == "fresh-judgment":
+        return SOURCES, QUESTIONS, FIRM, MEMBER
+    if name == "independent-judgment":
+        return INDEPENDENT_SOURCES, INDEPENDENT_QUESTIONS, INDEPENDENT_FIRM, INDEPENDENT_MEMBER
+    labels = read(Path(__file__).with_name("ask_pilot_bulk_labels.json"))
+    sources = [(row["slug"], row["document_id"], row["matter"], row["docket"], row["title"],
+                row["url"], row["court"]) for row in labels]
+    cases = [(f"JH-{index+1:02d}-{q['id']}", q["question"], index, q["role"],
+              ((q["page"], re.escape(normalized(q["quote"]))),))
+             for index, record in enumerate(labels) for q in record["questions"]]
+    return sources, cases, BULK_FIRM, BULK_MEMBER
+
+
+def public_documents(root: Path, *, cohort: str = "fresh-judgment") -> list[dict]:
+    sources, _, _, _ = _cohort(cohort)
     return [{"id": doc, "title": title, "text": check_output(
         ["pdftotext", "-layout", str(root / "sources" / f"{slug}.pdf"), "-"], text=True)}
-        for slug, doc, _, _, title, _, _ in SOURCES]
+        for slug, doc, _, _, title, _, _ in sources]
 
 
-def prepare(root: Path) -> dict:
+def prepare(root: Path, *, cohort: str = "fresh-judgment") -> dict:
+    sources, questions, firm, member = _cohort(cohort)
+    if cohort == "bulk-judgment":
+        for row in read(Path(__file__).with_name("ask_pilot_bulk_labels.json")):
+            actual = hashlib.sha256((root / "sources" / f"{row['slug']}.pdf").read_bytes()).hexdigest()
+            if row["sha256"] != actual:
+                raise ValueError(f"Source changed for {row['slug']}")
+    suffix = "" if cohort == "fresh-judgment" else f"-{cohort}"
     root.mkdir(parents=True, exist_ok=True)
     # Check sources and labels before the first candidate or peer request.
-    docs = public_documents(root)
+    docs = public_documents(root, cohort=cohort)
     cases = []
-    for key, question, index, role, signals in QUESTIONS:
+    for key, question, index, role, signals in questions:
         doc = docs[index]
         pages = doc["text"].split("\f")
         for page, pattern in signals:
-            if not re.search(pattern, flat(pages[page - 1])):
+            if not re.search(pattern, normalized(pages[page - 1])):
                 raise ValueError(f"{key} does not locate the evidence on PDF page {page}")
         cases.append({"id": key, "question": question, "target": "judgment", "role": role,
                       "gold_ids": [doc["id"]], "gold_pages": [page for page, _ in signals],
@@ -68,16 +136,16 @@ def prepare(root: Path) -> dict:
     manifest = {"cases": cases, "sources": [
         {"id": doc, "url": url, "court": court,
          "sha256": hashlib.sha256((root / "sources" / f"{slug}.pdf").read_bytes()).hexdigest()}
-        for slug, doc, _, _, _, url, court in SOURCES
+        for slug, doc, _, _, _, url, court in sources
     ]}
     manifest["sha256"] = digest(manifest)
     target = root / "manifest.json"
     if target.exists() and read(target)["sha256"] != manifest["sha256"]:
         raise ValueError("The frozen pilot fixture changed.")
     write(target, manifest)
-    questions = [(key, query, SOURCES[index][1], signals) for key, query, index, _, signals in QUESTIONS]
-    for slug, doc, matter, docket, title, url, court in SOURCES:
-        seed(root / "sources", firm=FIRM, member=MEMBER, firm_slug="ask-pilot-judgments",
-             client="CLI-ASK-PILOT-JUDGMENTS", court=court, practice_area="Commercial litigation",
-             sources=[(slug, doc, matter, docket, title, url)], questions=questions)
+    labels = [(key, query, sources[index][1], signals) for key, query, index, _, signals in questions]
+    for slug, doc, matter, docket, title, url, court in sources:
+        seed(root / "sources", firm=firm, member=member, firm_slug="ask-pilot-judgments" + suffix,
+             client="CLI-ASK-PILOT-JUDGMENTS" + suffix.upper(), court=court, practice_area="Litigation",
+             sources=[(slug, doc, matter, docket, title, url)], questions=labels)
     return manifest

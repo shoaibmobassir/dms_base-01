@@ -90,14 +90,13 @@ def test_guarded_excerpt_requires_the_requested_disposition_even_on_the_right_pa
     assert asks_about_reasoning("Did the court rule that this needs a 100-year rainfall record?")
 
 
-def test_document_lookup_keeps_rank_and_requires_subject_purpose_version_and_an_offered_excerpt(monkeypatch):
+def test_document_lookup_keeps_rank_and_requires_an_offered_excerpt(monkeypatch):
     purpose = document_lookup.requested_purpose("Find the draft about the slipped shipment schedule")
     assert purpose.label == "draft"
     text = "The delay moved the shipment schedule to the last week of June."
     candidates = [{"document_id": f"DOC-{i}", "title": f"File {i}", "document_type": "Pleading", "text": text}
                   for i in range(5)]
-    rows = [{"id": f"DOC-{i}", "subject": i != 0, "purpose": True, "version": i != 1,
-             "evidence": 1 if i != 2 else 9} for i in (4, 3, 2, 1, 0, 5)]
+    rows = [{"id": f"DOC-{i}", "evidence": evidence} for i, evidence in ((4, 1), (3, 1), (2, 9), (1, 0), (5, 1))]
     monkeypatch.setattr(document_lookup, "verifier_llm", lambda **_: lambda _: json.dumps({"matches": rows}))
     selected = document_lookup.verify("Find the draft about the slipped shipment schedule", purpose, candidates, {})
     assert [hit["document_id"] for hit in selected] == ["DOC-3", "DOC-4"]
@@ -111,3 +110,52 @@ def test_true_abstention_drops_candidates_but_preserves_verified_partial_evidenc
     assert not result["key_finding"]
     result = answer.clean_abstention({"status": "insufficient", "abstained": False, "hits": records})
     assert result["hits"] == records
+
+
+def test_only_plain_lookup_prefix_drops_the_document_kind_from_the_topic():
+    question = "Find the unfiled draft about the generator breakdown"
+    purpose = document_lookup.requested_purpose(question)
+    assert document_lookup.plain_topic(question, purpose) == "the generator breakdown"
+    explicit = "Find the draft seeking seizure of the generator after the breakdown"
+    assert document_lookup.plain_topic(explicit, document_lookup.requested_purpose(explicit)) is None
+
+
+def test_related_order_cannot_satisfy_a_receiver_lookup_without_remedy_text(monkeypatch):
+    question = "Open the court order appointing a receiver for the lease dispute"
+    purpose = document_lookup.requested_purpose(question)
+    hit = {"document_id": "DOC-LEASE-1", "title": "Case directions", "document_type": "Court Order",
+           "text": "The court directs an exchange of evidence in the lease dispute."}
+    monkeypatch.setattr(document_lookup, "verifier_llm",
+                        lambda **_: lambda _: '{"matches":[{"id":"DOC-LEASE-1","evidence":1}]}')
+    assert document_lookup.verify(question, purpose, [hit], {}) == []
+    hit["text"] = "The court orders Jenny Oaks's appointment as receiver in this lease dispute."
+    assert document_lookup.verify(question, purpose, [hit], {}) == [hit]
+
+
+def test_lookup_retry_preserves_topic_and_evidence_boundary(monkeypatch):
+    import httpx
+
+    question = "Open the version we were still editing on the lorry gate dispute"
+    purpose = document_lookup.requested_purpose(question)
+    assert document_lookup.plain_topic(question, purpose) == "the lorry gate dispute"
+    hits = [{"document_id": f"DOC-GATE-{i}", "title": "Working copy", "document_type": "Draft",
+             "text": "This is the working draft about delivery access through the truck gate."}
+            for i in range(3)]
+    calls = []
+
+    def judge(messages):
+        offered = json.loads(messages[1]["content"])["records"]
+        calls.append([record["id"] for record in offered])
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("fixture timeout")
+        if len(calls) == 2:
+            return '{"matches":[]}'
+        return '{"matches":[{"id":"DOC-GATE-1","evidence":1},{"id":"DOC-GATE-2","evidence":1}]}'
+
+    monkeypatch.setattr(document_lookup, "verifier_llm", lambda **_: judge)
+    assert document_lookup.verify(question, purpose, hits, {}) == [hits[1]]
+    assert calls == [
+        ["DOC-GATE-0", "DOC-GATE-1", "DOC-GATE-2"],
+        ["DOC-GATE-0", "DOC-GATE-1", "DOC-GATE-2"],
+        ["DOC-GATE-0", "DOC-GATE-1"],
+    ]

@@ -163,3 +163,35 @@ def test_indexed_judgment_children_preserve_opinion_boundaries_and_pdf_pages():
         (1, "summary", None), (2, "court", None), (3, "court", None),
         (4, "dissent", "barrett"), (5, "dissent", "barrett"), (6, "annex", None),
     ]
+
+
+def test_uksc_role_uses_bench_votes_and_preserves_separate_reasons():
+    from app.documents.opinions import Opinion, opinion_regions
+
+    pages = [
+        "[2025] UKSC 13\nJUDGMENT\nbefore\nLord Reed\nLord Briggs\nLady Rose\nLord Sales\nLady Simler\nJUDGMENT GIVEN ON",
+        "LORD REED (with whom Lady Rose and Lord Briggs\nagree):\nThe appeal is allowed.",
+        "LORD SALES (dissenting):\nI would dismiss the appeal.",
+        "Appendix\nThe lower court dismissed the appeal.",
+    ]
+    indexed = opinion_regions(pages)
+    assert [page[-1][1] for page in indexed] == [
+        Opinion("summary"), Opinion("court", "lord reed"), Opinion("dissent", "lord sales"), Opinion("annex"),
+    ]
+
+
+def test_scc_role_boundary_excludes_headnote_and_unknown_separate_voice():
+    from app.documents.opinions import Opinion, opinion_regions
+
+    parts = [
+        "SUPREME COURT OF CANADA\nDISSENTING       Côté J.\nREASONS:",
+        "Held: this is the reporter’s summary.",
+        "The judgment of the panel was delivered by\n\nMARTIN J. —\nThe appeal is allowed.",
+        "End of the reasons.\nThe following are the reasons delivered by\nCÔTÉ J. —\nI would dismiss the appeal.",
+        "The following are the reasons delivered by\n[Illegible name]\nI would modify the remedy.",
+    ]
+    indexed = opinion_regions(parts)
+    assert indexed[1][-1][1] == Opinion("summary")
+    assert indexed[2][-1][1] == Opinion("court", "martin")
+    assert [part[1] for part in indexed[3]] == [Opinion("court", "martin"), Opinion("dissent", "côté")]
+    assert indexed[4][-1][1] == Opinion("separate")

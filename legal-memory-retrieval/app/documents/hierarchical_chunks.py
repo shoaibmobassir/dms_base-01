@@ -16,7 +16,7 @@ from psycopg.rows import dict_row
 
 from app.db.connection import connect
 from app.documents.canonical import DocumentBlock
-from app.documents.opinions import Opinion, opinion_header, passage_role, update_opinion
+from app.documents.opinions import Opinion, opinion_regions, passage_role
 
 
 @dataclass
@@ -81,22 +81,23 @@ def build_hierarchical_chunks(
         else:
             norm.append(dict(b))
 
-    by_section: dict[tuple, list[dict]] = defaultdict(list)
+    sections = opinion_regions([block.get("text") or "" for block in norm]) if index_opinions else (
+        [[(block.get("text") or "", None)] for block in norm]
+    )
+    by_section: dict[tuple[str, int, Opinion | None], list[dict]] = defaultdict(list)
     headings: dict[tuple[int, str], str] = {}
-    opinion: Opinion | None = None
+    opinion = None
     boundary = 0
-    for b in norm:
-        sid = b.get("section_id") or "preamble"
-        if index_opinions:
-            header = opinion_header(b.get("text") or "")
-            active = update_opinion(opinion, header)
+    for block, regions in zip(norm, sections):
+        sid = block.get("section_id") or "preamble"
+        for text, active in regions:
             if active != opinion:
                 opinion = active
                 boundary += 1
-        if b.get("block_type") == "heading":
-            headings[boundary, sid] = b.get("section_title") or b.get("text") or sid
-            continue
-        by_section[sid, boundary, opinion].append(b)
+            if block.get("block_type") == "heading":
+                headings[boundary, sid] = block.get("section_title") or text or sid
+            elif text.strip():
+                by_section[sid, boundary, opinion].append({**block, "text": text.strip()})
 
     out: list[HierarchicalChunk] = []
     index = 0

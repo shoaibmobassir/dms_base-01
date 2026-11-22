@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "evals")]
 
 from app.db.chunking import chunk_text
-from app.documents.opinions import opinion_header, passage_role, update_opinion
+from app.documents.opinions import opinion_regions, passage_role
 from app.db.connection import connect
 from app.db.firm_context import use_firm
 from app.km import answer, decisions
@@ -26,6 +26,8 @@ from ask_scale_eval import author_first
 
 FIRM = "FIRM-REVIEW-PUBLIC"
 MEMBER = "MEM-93001"
+from ask_competitor_benchmark import normalized
+
 SOURCES = (
     ("aptel-54-2021", "DOC-93054", "MTR-2021-93054", "Appeal No. 54 of 2021",
      "Bihar State Power Holding Company Ltd v CERC and KBUNL",
@@ -97,17 +99,16 @@ def seed(
             extracted = subprocess.check_output(["pdftotext", "-layout", str(pdf), "-"], text=True)
             pages = extracted.split("\f")
             chunks = []
-            active = None
-            for number, page in enumerate(pages, 1):
-                active = update_opinion(active, opinion_header(page))
+            for number, regions in enumerate(opinion_regions(pages), 1):
                 chunks.extend(
-                    (number, re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "-", item), active)
-                    for item in chunk_text(page)
+                    (number, re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "-", item), role)
+                    for text, role in regions for item in chunk_text(text)
                 )
             # Pinpoint labels are checked directly against the parsed source, before consulting retrieval.
             for _, _, gold, patterns in questions:
                 if doc == gold:
-                    assert any(re.search(pattern, flat(pages[number - 1])) for number, pattern in patterns), patterns
+                    assert any(re.search(pattern, flat(pages[number - 1])) or
+                               re.search(pattern, normalized(pages[number - 1])) for number, pattern in patterns), patterns
             conn.execute(
                 """
                 INSERT INTO matters(matter_id,matter_code,title,client_id,practice_area,matter_type,court)
@@ -120,6 +121,8 @@ def seed(
                          (doc, matter, matter, f"{docket} — {party}", extracted))
             vectors = _get_embedder().encode([text for _, text, _ in chunks])
             with conn.cursor() as cur:
+                # Dispose of old fixture passages when a role boundary splits a page.
+                cur.execute("DELETE FROM chunks WHERE document_id = %s AND version_id IS NULL", (doc,))
                 cur.executemany(
                     """
                     INSERT INTO chunks(chunk_id, document_id, matter_id, chunk_index, text, tsv, embedding, page_number,

@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import logging
 
+import httpx
+
 from app.chat.verify_citations import locate_quote
 from app.grounding import Source, verifier_llm
 from app.grounding.verify import rank_candidates, segment
@@ -63,11 +65,17 @@ def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) 
         candidates.sort(key=lambda item: passage_role(item[1]) != "Operative order")
     options = [{"id": i, "role": p["deciding_role"], "ruling": passage_role(quote), "text": quote}
                for i, (p, quote, _, _) in enumerate(candidates, 1)]
+    messages = [
+        {"role": "system", "content": _PROMPT},
+        {"role": "user", "content": json.dumps({"question": question, "options": options})},
+    ]
+    judge = verifier_llm(timeout=13.0)
     try:
-        reply = json.loads(verifier_llm(timeout=25.0)([
-            {"role": "system", "content": _PROMPT},
-            {"role": "user", "content": json.dumps({"question": question, "options": options})},
-        ]))
+        try:
+            raw = judge(messages)
+        except httpx.TransportError:
+            raw = judge(messages)
+        reply = json.loads(raw)
         choice = reply.get("excerpt") if isinstance(reply, dict) else None
     except Exception as exc:  # The excerpt is withheld when verification is unavailable.
         logger.warning("Ask deciding excerpt verification failed: %s", type(exc).__name__)

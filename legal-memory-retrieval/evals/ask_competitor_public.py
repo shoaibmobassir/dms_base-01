@@ -55,12 +55,12 @@ def write_blind_packet(run, cases, documents, patterns, available, checks):
         doc = case["gold_ids"][0]
         reference = []
         for page, pattern in patterns[identifier]:
-            text = " ".join(doc_pages[doc][page - 1].casefold().split())
+            text = normalized(doc_pages[doc][page - 1])
             match = re.search(pattern, text)
             if not match:
                 continue
             reference.append({
-                "source_id": doc, "page": page,
+                "source_id": doc, "page": page, "expected_role": case.get("role"),
                 "deciding_context": text[max(0, match.start() - 360):match.end() + 360],
             })
         if not reference:

@@ -102,3 +102,113 @@ def passage_role(text: str, section: str = "") -> str | None:
             if not (_ATTRIBUTED_ARGUMENT.search(prior) or _EARLIER_DECISION.search(prior)):
                 return role
     return None
+
+
+# These layouts provide attribution in the front matter and name the author
+# again when the reasons begin. Use both signals before accepting a court voice.
+_NAME = r"[^\W\d_]+(?:[’'\-][^\W\d_]+)*"
+_SCC_COVER = re.compile(r"^\s*SUPREME COURT OF CANADA\s*$", re.I | re.M)
+_SCC_SEPARATE = re.compile(
+    rf"^[ \t]*(dissenting|concurring)\s+(?:reasons\s*:\s*)?({_NAME})\s+(?:C\s*\.\s*)?J\.",
+    re.I | re.M,
+)
+_SCC_DELIVERY = re.compile(
+    rf"^[ \t]*(?P<lead>The (?:judgment of .{{1,240}}? was delivered by|"
+    r"reasons of the Court were delivered by|following are the (?:[a-z]+ )?reasons delivered by))[ \t]*$",
+    re.I | re.M | re.S,
+)
+_SCC_AUTHOR = re.compile(rf"\s*({_NAME}(?: and {_NAME})*)[ \t]+(?:C\s*\.\s*)?JJ?\.[ \t]*[—–-]", re.I)
+_UK_CITATION = re.compile(r"^[ \t]*\[20\d{2}\]\s+(?:UKSC|UKPC)\s+\d+", re.I | re.M)
+_UK_PANEL = re.compile(r"^[ \t]*before:?\s*(.+?)^[ \t]*judgment given on\b", re.I | re.M | re.S)
+_UK_TITLE = rf"(?:Lord|Lady|Sir)\s+{_NAME}"
+_UK_AUTHOR = re.compile(rf"\b({_UK_TITLE})", re.I)
+_UK_HEADING = re.compile(
+    rf"^[ \t]*(?P<lead>{_UK_TITLE}(?:[ \t]+and[ \t]+{_UK_TITLE})*)"
+    r"(?:\s*\((?P<note>[^():]{1,230})\))?[ \t]*:[ \t]*$",
+    re.I | re.M,
+)
+
+
+def _scc_boundaries(text: str) -> list[tuple[int, Opinion]]:
+    # The reported headnote can itself say "Held" or summarize a dissent.
+    # Start a judicial voice only where the full reasons identify their author.
+    cover = text[:3200]
+    declared = {author.casefold(): "dissent" if role.casefold() == "dissenting" else "concurrence"
+                for role, author in _SCC_SEPARATE.findall(cover)}
+    results = [(0, Opinion("summary"))]
+    for match in _SCC_DELIVERY.finditer(text):
+        name = _SCC_AUTHOR.match(text[match.end():match.end() + 160])
+        author = name[1].casefold() if name else None
+        lead = match["lead"].casefold()
+        role = declared.get(author)
+        if role is None:
+            if "dissenting reasons" in lead:
+                role = "dissent"
+            elif "concurring reasons" in lead:
+                role = "concurrence"
+            else:
+                role = "separate" if not author or "following" in lead else "court"
+        results.append((match.start(), Opinion(role, author)))
+    return results
+
+
+def _uk_boundaries(text: str) -> list[tuple[int, Opinion]]:
+    cover = text[:4200]
+    panel = _UK_PANEL.search(cover)
+    judges = {name[-1].casefold() for name in (m[1].split() for m in _UK_AUTHOR.finditer(panel[1]))} if panel else set()
+    headings = list(_UK_HEADING.finditer(text))
+    results = [(0, Opinion("summary"))]
+    for match in headings:
+        author = " ".join(match["lead"].casefold().split())
+        note = (match["note"] or "").casefold()
+        if re.search(r"\bdissent", note):
+            role = "dissent"
+        elif re.search(r"\bconcurr", note):
+            role = "concurrence"
+        else:
+            joined = note if re.match(r"with whom\b", note) and re.search(r"\bagree(?:s)?\b", note) else ""
+            votes = {m[1].split()[-1].casefold() for m in _UK_AUTHOR.finditer(author + " " + joined)}
+            # Each judge may vote with different opinions on different issues.
+            # Treat an unknown split as a separate voice unless a majority is stated.
+            majority = bool(judges) and len(judges & votes) > len(judges) // 2
+            sole_reasons = bool(judges) and len(headings) == 1 and bool(judges & votes) and not note
+            role = "court" if majority or sole_reasons else "separate"
+        results.append((match.start(), Opinion(role, author)))
+    return results
+
+
+def opinion_regions(parts: list[str]) -> list[list[tuple[str, Opinion | None]]]:
+    """Annotate pieces in reading order, splitting a piece at an internal role boundary."""
+    joined = "\n\n".join(parts)
+    if _SCC_COVER.search(joined[:1200]):
+        declared = _scc_boundaries(joined)
+    elif _UK_CITATION.search(joined[:1200]) and _UK_PANEL.search(joined[:4200]):
+        declared = _uk_boundaries(joined)
+    else:
+        declared = []
+
+    # Keep the existing header path for ordinary slip opinions. The document
+    # profile takes precedence when a cover identifies a supported layout.
+    boundaries = iter(declared)
+    upcoming = next(boundaries, None)
+    active = None
+    offset = 0
+    indexed = []
+    for part in parts:
+        segments = []
+        position = 0
+        if not declared:
+            active = update_opinion(active, opinion_header(part))
+        elif (header := opinion_header(part)) and header.role == "annex":
+            active = header
+        while upcoming and upcoming[0] < offset + len(part):
+            start, voice = upcoming
+            cut = max(0, start - offset)
+            if cut > position:
+                segments.append((part[position:cut], active))
+            position, active = cut, voice
+            upcoming = next(boundaries, None)
+        segments.append((part[position:], active))
+        indexed.append(segments)
+        offset += len(part) + 2
+    return indexed

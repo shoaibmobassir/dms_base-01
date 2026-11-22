@@ -70,6 +70,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--stage", choices=("pilot", "full"), default="pilot")
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--pilot-config", action="store_true", help="Require both pilot flags and the unpatched product path")
     parser.add_argument("--variant", choices=MODES, default="current")
     parser.add_argument("--ids", nargs="+", help="Replay only these case IDs")
     parser.add_argument("--record-writer-shape", action="store_true",
@@ -79,12 +80,24 @@ def main():
         raise SystemExit("Use the disposable local ask_bench database with fixture authentication.")
     if not chat_configured():
         raise SystemExit("Configure a benchmark writer and verifier.")
-    cases = [r for r in read(args.manifest)["cases"] if r["suite"] == args.suite
+    flags = {"deciding_passages": settings.ask_deciding_passages_enabled,
+             "document_navigation": settings.ask_document_navigation_enabled}
+    if args.pilot_config and (not all(flags.values()) or args.variant != "current"):
+        raise SystemExit("Pilot replay requires both flags enabled and the current product path.")
+    manifest = read(args.manifest)
+    cases = [r for r in manifest["cases"] if r["suite"] == args.suite
              and (r["pilot"] or args.stage == "full") and (not args.ids or r["id"] in args.ids)]
     if not cases:
         raise SystemExit("No cases selected.")
     tasks = optional_scope(cases, args.suite)
     args.out.mkdir(parents=True, exist_ok=True)
+    config_path = args.out / "run-config.json"
+    config = {"flags": flags, "variant": args.variant, "manifest_sha256": manifest.get("sha256")}
+    if config_path.exists() and read(config_path) != config:
+        raise SystemExit("Output uses a different configuration. Select a fresh output directory.")
+    if args.pilot_config and not config_path.exists() and any(args.out.glob("*.json")):
+        raise SystemExit("Pilot replay cannot resume outputs without recorded configuration.")
+    write(config_path, config)
 
     def run(item):
         case, member, scope = item
