@@ -10,9 +10,10 @@ Only ``docProps/custom.xml`` and the two files that point at it are touched; the
 from __future__ import annotations
 
 import io
-import re
 import zipfile
 from xml.sax.saxutils import escape
+
+from lxml import etree
 
 DOC_PROP = "PrecentisDocumentId"
 VERSION_PROP = "PrecentisVersionId"
@@ -22,28 +23,24 @@ _CUSTOM_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationshi
 _FMTID = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}"  # the standard id every custom property uses
 _NS = ('xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" '
        'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"')
-_PROP = re.compile(r'<property\b[^>]*\bname="([^"]*)"[^>]*>(.*?)</property>', re.S)
-_TEXT = re.compile(r"<vt:lpwstr>(.*?)</vt:lpwstr>", re.S)
-
-
-def _unescape(s: str) -> str:
-    return s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&apos;", "'").replace("&amp;", "&")
+_PROPERTY = "{http://schemas.openxmlformats.org/officeDocument/2006/custom-properties}property"
+_STRING = "{http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes}lpwstr"
 
 
 def read(data: bytes) -> dict[str, str]:
     """The custom text properties of a .docx (empty for anything else)."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
-            if _CUSTOM not in z.namelist():
+            if z.getinfo(_CUSTOM).file_size > 64 * 1024:
                 return {}
-            xml = z.read(_CUSTOM).decode("utf-8", "replace")
-    except (zipfile.BadZipFile, KeyError):
+            xml = etree.fromstring(z.read(_CUSTOM), parser=etree.XMLParser(resolve_entities=False, no_network=True))
+    except (zipfile.BadZipFile, KeyError, RuntimeError, NotImplementedError, etree.XMLSyntaxError):
         return {}
     out = {}
-    for name, inner in _PROP.findall(xml):
-        m = _TEXT.search(inner)
-        if m:
-            out[_unescape(name)] = _unescape(m.group(1))
+    for prop in xml.findall(_PROPERTY):
+        name, value = prop.get("name"), prop.findtext(_STRING)
+        if name and value is not None:
+            out[name] = value
     return out
 
 

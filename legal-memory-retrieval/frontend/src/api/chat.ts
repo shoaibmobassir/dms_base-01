@@ -29,6 +29,25 @@ export function previewPlan(content: string, sessionId?: string, plan?: PlanChoi
   })
 }
 
+const AUTO_PLAYBOOK_KEY = 'precentis.autoPlaybook'
+
+/** Whether the Assistant may choose a playbook when none was chosen (plan 40 S6); the lawyer can turn it off. */
+export function autoPlaybookOn(): boolean {
+  try {
+    return window.localStorage.getItem(AUTO_PLAYBOOK_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
+
+export function setAutoPlaybook(on: boolean): void {
+  try {
+    window.localStorage.setItem(AUTO_PLAYBOOK_KEY, on ? 'on' : 'off')
+  } catch {
+    /* private window: the choice lasts for this page only */
+  }
+}
+
 /** A playbook chosen for one message ("/" or a quick action); the server reads it. */
 export type PlaybookChoice = { playbook_id: string; version?: number; title: string }
 
@@ -143,7 +162,7 @@ export async function streamMessage(
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify({ content, mode: options?.mode, plan, playbook, files: options?.files?.length ? options.files : undefined,
-      open_document: options?.openDocument }),
+      open_document: options?.openDocument, auto_playbook: autoPlaybookOn() }),
     signal,
   })
   await readStream(res, handlers)

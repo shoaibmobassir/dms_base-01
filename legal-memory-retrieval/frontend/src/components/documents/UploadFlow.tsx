@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { firmError, withdrawDocument } from "@/api/firm";
 import { ingestDocument } from "@/api/resources";
-import { ACCEPTED_HINT, ACCEPTED_TYPES, fileProblem, pathOf, type UploadOutcome } from "@/api/uploads";
+import { ACCEPTED_HINT, ACCEPTED_TYPES, confirmVersionOf, fileProblem, pathOf, type UploadOutcome } from "@/api/uploads";
 import { stageOf, startUpload, useUploadJob } from "@/lib/uploadCenter";
 import { MatterPicker, type MatterOption } from "@/components/common/MatterPicker";
 import { Icon } from "@/components/common/primitives";
@@ -24,6 +24,38 @@ function size(bytes: number) {
  * Adds documents to the firm. The matter is always chosen by the person (or fixed by the
  * page they came from): a document is never filed into a matter by default.
  */
+/** "This looks like a new version of …": the lawyer decides; nothing is merged without them. */
+function VersionSuggestion({ outcome }: { outcome: UploadOutcome }) {
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [message, setMessage] = useState("");
+  const vm = outcome.versionMatch!;
+  if (state === "done") return <span className="block text-xs text-success" role="status">{message}</span>;
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs" data-testid="upload-version-suggestion">
+      <span>Looks like a new version of <span className="font-medium">{vm.title}</span> ({Math.round(vm.own_kept * 100)}% of its own wording kept).</span>
+      <button
+        type="button"
+        disabled={state === "busy"}
+        className="font-semibold text-wine hover:underline disabled:opacity-50"
+        onClick={async () => {
+          setState("busy");
+          try {
+            const r = await confirmVersionOf(outcome.batchId!, outcome.path);
+            setMessage(`Saved as version ${r.version_number ?? ""} of ${vm.title}; the separate copy was taken back out.`);
+            setState("done");
+          } catch (err) {
+            setMessage(err instanceof Error ? err.message : "Could not add it as a version.");
+            setState("error");
+          }
+        }}
+      >
+        Make it a new version
+      </button>
+      {state === "error" && <span className="text-destructive">{message}</span>}
+    </span>
+  );
+}
+
 export type UploadStart = "files" | "folder" | "email" | "text";
 
 export function UploadFlow({ onClose, matter: fixed, folder, start, initialFiles }: {
@@ -158,10 +190,13 @@ function FilesTab({ matter, folder, onClose, start, initialFiles }: {
                 <span className="block truncate">{o.path}</span>
                 <span className="block text-xs text-muted-foreground">
                   {o.withdrawn ? "Taken back out (archived)"
+                    : o.versionMatch?.action === "added_as_version" ? `Added as a new version of ${o.versionMatch.title}`
+                    : o.versionMatch?.action === "same_text" ? `Same text as a version of ${o.versionMatch.title} already here`
                     : o.status === "indexed" ? "Added and indexed"
                     : o.status === "duplicate" ? (o.archived ? "Already filed here and archived; a firm administrator can restore it" : "Already in this matter")
                     : o.error}
                 </span>
+                {o.versionMatch?.action === "suggested" && !o.withdrawn && <VersionSuggestion outcome={o} />}
               </span>
               {o.documentId && o.status !== "failed" && !o.archived && !o.withdrawn && (
                 <Link to={`/documents/${o.documentId}`} onClick={onClose} className="shrink-0 text-xs font-semibold text-wine hover:underline">

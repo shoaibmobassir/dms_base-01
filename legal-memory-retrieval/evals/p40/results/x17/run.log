@@ -1,0 +1,30 @@
+composer: seeding 8 matters; writer DeepSeek-V4-Flash
+version file check: {'checked': 50, 'mismatched': 0, 'missing': 50}
+composer: seeded, running 128 tasks
+
+composer 12/128 17-ask_firm_fact 
+composer 24/128 18-citation 
+composer 36/128 19-handoff 
+composer 48/128 19-missing_evidence 
+composer 60/128 20-custom_skill 
+composer 72/128 21-find_source 
+composer 84/128 22-handoff 
+composer 96/128 23-fresh_clause 
+composer 108/128 23-custom_skill 
+composer 120/128 24-citation 
+composer 128/128 24-find_source 
+DB quality_e2e400_p41 OK
+agent_pro: seeding 8 matters; writer DeepSeek-V4-Pro
+version file check: {'checked': 50, 'mismatched': 0, 'missing': 49}
+agent_pro: seeded, running 128 tasks
+agent_pro 12/128 17-citation 
+agent_pro 24/128 18-find_source 
+agent_pro 36/128 19-multi_revision 
+agent_pro 48/128 19-missing_evidence 
+agent_pro 60/128 20-custom_skill 
+agent_pro 72/128 21-find_source 
+agent_pro 84/128 22-revise_clause 
+agent_pro 96/128 22-authority 
+agent_pro 108/128 23-contract_review 
+agent_pro 120/128 24-find_source 
+agent_pro 128/128 24-missing_evidence 

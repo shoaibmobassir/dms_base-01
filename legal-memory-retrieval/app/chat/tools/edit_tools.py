@@ -53,6 +53,7 @@ def edit_document_tool(
             "id": uuid.uuid4().hex[:10],
             "op": op["op"], "pid": pid,
             "original": original,
+            **({"anchor": doc.paragraphs[pid]} if op["op"] == "insert_after" else {}),
             "proposed": op["text"] if op["op"] != "delete" else "",
             "reason": "New paragraph after: " + doc.paragraphs[pid][:80] if op["op"] == "insert_after" else "",
             "page": _page_of(doc.paragraphs, pid),

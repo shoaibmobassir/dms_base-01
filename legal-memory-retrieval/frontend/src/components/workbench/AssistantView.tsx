@@ -14,6 +14,7 @@ import { useApp } from "@/context/AppContext";
 import { attachmentKey, pageAttachment } from "@/lib/pageDrag";
 import { cn } from "@/lib/utils";
 import type { OpenRequest } from "./Explorer";
+import { WorkflowRuns } from "./WorkflowRuns";
 
 export type OpenDoc = { documentId: string; title: string };
 
@@ -55,6 +56,7 @@ export function AssistantView({
   const [loaded, setLoaded] = useState(false);
   const sentSeed = useRef<number | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [showWorkflows, setShowWorkflows] = useState(false);
   const history = useQuery({
     queryKey: [identityKey, "workspace-sessions", kind, id],
     queryFn: () => listWorkspaceSessions(kind, id),
@@ -154,6 +156,12 @@ export function AssistantView({
     <div className="flex h-full min-h-0 flex-col" data-testid="workbench-assistant">
       <div className="flex items-center gap-1 border-b border-border px-3 py-2">
         <div className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wider text-muted-foreground">Assistant · {label}</div>
+        <button type="button" title="Run or reopen a workflow" aria-label="Workflows"
+          className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+          onClick={() => setShowWorkflows(true)} data-testid="assistant-workflows">
+          <Icon name="account_tree" style={{ fontSize: 17 }} />
+        </button>
+        <WorkflowRuns key={identityKey} open={showWorkflows} onOpenChange={setShowWorkflows} documents={openDocs} />
         <button type="button" title="Earlier conversations in this workspace" aria-label="Earlier conversations" aria-expanded={showHistory}
           className={cn("rounded p-1 hover:bg-secondary hover:text-foreground", showHistory ? "text-wine" : "text-muted-foreground")}
           onClick={() => setShowHistory((v) => !v)} data-testid="assistant-history">

@@ -111,7 +111,7 @@ def _normalise_text(text: str, *, strip_punctuation: bool = False) -> tuple[str,
 # Quote location (3-tier)
 # ---------------------------------------------------------------------------
 
-def locate_quote(source: str, quote: str) -> QuoteLocation | None:
+def locate_quote(source: str, quote: str, *, unique: bool = False) -> QuoteLocation | None:
     """
     Locate `quote` inside `source`, returning the exact original substring
     (`excerpt`) plus its char offsets into `source`. Tries progressively more
@@ -125,12 +125,12 @@ def locate_quote(source: str, quote: str) -> QuoteLocation | None:
 
     # Tier 1: exact substring
     idx = source.find(quote)
-    if idx >= 0:
+    if idx >= 0 and not unique:
         return QuoteLocation(start=idx, end=idx + len(quote), excerpt=quote)
 
     # Tier 2: whitespace + case normalised
-    loc = _locate_normalised(source, quote, strip_punctuation=False)
-    if loc:
+    loc = _locate_normalised(source, quote, strip_punctuation=False, unique=unique)
+    if loc or unique:
         return loc
 
     # Tier 3: also punctuation-tolerant
@@ -142,6 +142,7 @@ def _locate_normalised(
     quote: str,
     *,
     strip_punctuation: bool,
+    unique: bool = False,
 ) -> QuoteLocation | None:
     """Find a normalised needle in a normalised haystack, mapping back to original offsets."""
     norm_source, orig_idx = _normalise_text(source, strip_punctuation=strip_punctuation)
@@ -151,7 +152,7 @@ def _locate_normalised(
         return None
 
     pos = norm_source.find(needle)
-    if pos < 0:
+    if pos < 0 or (unique and norm_source.find(needle, pos + 1) >= 0):
         return None
 
     end_norm_pos = pos + len(needle)

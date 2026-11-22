@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { ArrowUpRight, Check, Copy, FileText, Link2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
+import { autoPlaybookOn, setAutoPlaybook } from "@/api/chat";
 import type { UiMessage } from "@/components/chat/chatTypes";
 import { citationQuotes, quoted } from "@/components/chat/citationText";
 
@@ -53,6 +54,15 @@ export function AssistantMessage({
   const editGroups = events.filter((e) => e.type === "edit_proposals") as unknown as EditGroup[];
   const commentGroups = events.filter((e) => e.type === "comments_added") as unknown as CommentsAddedEvent[];
   const reviewTables = events.filter((e) => e.type === "review_table") as unknown as ReviewTableEvent[];
+  const usedSkill = events.find((event) => event.type === "skill_used");
+  const usedPlaybook = events.find((event) => event.type === "playbook_used");
+  const lastTiming = events.filter((event) => event.type === "turn_timing").at(-1);
+  const stages: [string, unknown][] = [
+    ["Planning", lastTiming?.planning_ms],
+    ["Initial search", lastTiming?.retrieval_ms],
+    ["First text", lastTiming?.first_answer_ms],
+    ["Total", lastTiming?.total_ms],
+  ];
   const files = [
     ...events
       .filter((e) => e.type === "doc_created" && typeof e.document_id === "string")
@@ -196,6 +206,25 @@ export function AssistantMessage({
                 </button>
               )}
             </div>
+          )}
+
+          {usedPlaybook && typeof usedPlaybook.title === "string" && (
+            <AutoPlaybookChip title={usedPlaybook.title} auto={Boolean(usedPlaybook.auto)} />
+          )}
+
+          {(usedSkill || lastTiming) && (
+            <details className="mt-3 text-xs text-muted-foreground">
+              <summary className="cursor-pointer">Run details</summary>
+              {typeof usedSkill?.title === "string" && (
+                <p className="mt-1">{usedSkill.title} · v{String(usedSkill.version)}</p>
+              )}
+              {stages.map(([label, value]) => typeof value === "number" && (
+                <p key={label}>{label} · {Math.round(value)} ms</p>
+              ))}
+              {typeof lastTiming?.request_id === "string" && (
+                <p className="mt-1 break-all">Request {lastTiming.request_id}</p>
+              )}
+            </details>
           )}
 
           {citations.length > 0 && (
@@ -355,5 +384,28 @@ function CitationBadge({ num, citation, onOpen }: { num: number; citation?: Cita
         </span>
       )}
     </span>
+  );
+}
+
+
+/** The playbook this answer followed. One the Assistant chose itself says so, and the lawyer can stop automatic
+ * choices for later messages (plan 40 S6). */
+function AutoPlaybookChip({ title, auto }: { title: string; auto: boolean }) {
+  const [off, setOff] = useState(!autoPlaybookOn());
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-testid="playbook-used">
+      <span className="rounded-full border border-border px-2 py-0.5">
+        Playbook: {title}{auto ? " (chosen automatically)" : ""}
+      </span>
+      {auto && (
+        <button
+          type="button"
+          className="font-semibold text-wine hover:underline"
+          onClick={() => { setAutoPlaybook(off); setOff(!off); }}
+        >
+          {off ? "Choose playbooks automatically again" : "Don't choose playbooks automatically"}
+        </button>
+      )}
+    </p>
   );
 }

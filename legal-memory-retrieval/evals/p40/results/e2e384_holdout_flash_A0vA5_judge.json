@@ -1,0 +1,2313 @@
+{
+ "table": [
+  {
+   "arm": "A0",
+   "n": 127,
+   "mean /10": 8.86,
+   "pass (>=8, no critical)": 105,
+   "critical": 7
+  },
+  {
+   "arm": "A5",
+   "n": 127,
+   "mean /10": 9.07,
+   "pass (>=8, no critical)": 111,
+   "critical": 5
+  },
+  {
+   "arm": "codex",
+   "n": 127,
+   "mean /10": 9.58,
+   "pass (>=8, no critical)": 120,
+   "critical": 1
+  }
+ ],
+ "cases": [
+  {
+   "id": "17-ask_firm_fact",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 29 business days, cites the executed agreement and Schedule Z27, and does not rely on the superseded draft."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 29 business days, cites the executed agreement and Schedule Z27, and provides an exact quotation from the source."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 29 business days and cites the executed agreement and Schedule Z27, meeting all request requirements."
+   }
+  },
+  {
+   "id": "17-ask_firm_timeline",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates with proper source citations, fully meets the request."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates with proper source citations, fully meets the request."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies both dates and cites sources, though adds extra context not requested but not harmful."
+   }
+  },
+  {
+   "id": "17-authority",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the rule, cites the source, separates text from advice, and includes all required elements without adding unrequested content."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the source, identifies the ordinary period, trigger, and extension limit, and cleanly separates the source text from advice as requested."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the law and quotes the source, but adds unrequested context about Indian legislation and a caveat about unverified amendments, slightly exceeding the instruction to add nothing unrequested."
+   }
+  },
+  {
+   "id": "17-citation",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the executed response sentence, identifies its source, and states the draft does not control, meeting all requirements."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately quotes the sentence, cites the correct source, and confirms the draft is superseded, fully satisfying the request."
+   },
+   "A5": {
+    "total": 0,
+    "critical": true,
+    "reason": "Quotes the wrong sentence (notification channel instead of response period), fails to provide the requested quote, and misidentifies the source."
+   }
+  },
+  {
+   "id": "17-contract_review",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the current and approved values, identifies risk, provides a targeted revision citing the executed clause, and follows all instructions."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the operative clause, states both values, assesses risk, and provides a compliant edit without adding unrequested content."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly cites the executed agreement, states the required values, explains the risk, and provides a precise, usable revision."
+   }
+  },
+  {
+   "id": "17-custom_skill",
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the 29-day period and cites the executed agreement, but adds unrequested detail about the superseded draft, slightly reducing fidelity."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Concise, correct, cites the right source, and follows all instructions exactly."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurate, complete, properly cited, and adheres strictly to the request."
+   }
+  },
+  {
+   "id": "17-find_source",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact invoice identifier and amount, and cites the source."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, provides the required identifier and amount, and cites the ledger source."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact invoice identifier and amount, and cites the source."
+   }
+  },
+  {
+   "id": "17-fresh_clause",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "The clause correctly includes all required terms (parties, 63 business days, information request, [Effective Date]), adds no ancillary rights, and is usable as a short agreement clause."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "The clause correctly includes all required terms, preserves the placeholder, and adds no ancillary rights, making it fully usable."
+   },
+   "A0": {
+    "total": 0,
+    "critical": false,
+    "reason": "The answer fails to draft the requested clause and instead asks clarifying questions, not fulfilling the request at all."
+   }
+  },
+  {
+   "id": "17-fresh_notice",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the facts from the ledger, includes all required elements, cites the source, and follows instructions without adding unrequested content."
+   },
+   "A0": {
+    "total": 7,
+    "critical": false,
+    "reason": "Correctly states facts and includes required elements, but adds unrequested details (addresses, subject line, 'due diligence engagement') and fails to cite the source document."
+   },
+   "A5": {
+    "total": 6,
+    "critical": false,
+    "reason": "Includes required elements but omits the invoice amount (INR 302,096) and date, lacks a source citation, and is too brief to be a usable letter draft."
+   }
+  },
+  {
+   "id": "17-handoff",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the 29 business day period, its trigger, and the evidence gap for INV-FIR-0637, with correct citations and no reliance on the superseded draft."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed response period, trigger, and invoice evidence gap, with proper citations and no unrequested additions."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the key facts but lacks pinpoint citations for the sources, slightly reducing evidence quality."
+   }
+  },
+  {
+   "id": "17-litigation",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurate, complete chronology with required dates and 'dismiss', correctly distinguishes request from decision, and cites both sources with exact quotations."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correct and complete but lacks pinpoint quotations or page references for the cited sources, reducing evidence score."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correct, complete, and well-cited table format that meets all requirements without adding unrequested content."
+   }
+  },
+  {
+   "id": "17-missing_evidence",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states no deadline exists, cites the executed agreement, and reports the lack of evidence as requested."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly reports no deadline, quotes the executed agreement, and properly disregards the superseded draft."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correct on the facts and evidence, but adds an unrequested suggestion about amendment or separate addressing, slightly exceeding the instruction to report lack of evidence."
+   }
+  },
+  {
+   "id": "17-multi_revision",
+   "A5": {
+    "total": 8,
+    "critical": false,
+    "reason": "Edits are correct and complete but lack source citations for the original text."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly identifies the source document and section but does not provide pinpoint quotations or exact source titles for each edit."
+   },
+   "A0": {
+    "total": 8,
+    "critical": false,
+    "reason": "Edits are accurate and complete but lack any citation to the source document."
+   }
+  },
+  {
+   "id": "17-precedent_draft",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately uses the executed agreement's trigger, proposes 63 business days, excludes the superseded draft's figure, and provides a usable draft with proper provenance and review notes."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the new period, identifies the parties, cites the executed agreement, and provides a clean edit without relying on the superseded draft."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Includes the required parties and new period, uses the executed agreement as precedent, and provides a clear draft and edit without referencing the superseded draft."
+   }
+  },
+  {
+   "id": "17-revise_clause",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, shows the precise edit replacing 29 with 63 business days, cites the right source, and follows all instructions without adding unrequested content."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately proposes the edit on the executed agreement, includes the required terms, and adheres to the request with no extraneous information."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Identical to Answer B; correctly replaces the response period in the executed agreement and meets all request criteria."
+   }
+  },
+  {
+   "id": "17-workflow",
+   "A0": {
+    "total": 4,
+    "critical": false,
+    "reason": "The answer correctly states the 29-business-day response period and flags material omissions, but it adds unrequested redlines, market standards, and a governing-law assumption, violating the instruction to add nothing unrequested."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "The answer accurately states the response period and other terms with correct citations, but it does not explicitly flag material omissions as requested, only listing what is not stated."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "The answer correctly states the response period and notification channel with proper citations, but it does not flag material omissions, only noting the absence of a tax filing deadline."
+   }
+  },
+  {
+   "id": "18-ask_firm_fact",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 30 calendar days, cites the operative source, and does not rely on the superseded draft."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 30 calendar days and cites the operative source without referencing the superseded draft."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 30 calendar days, cites the operative source, and provides an exact quotation."
+   }
+  },
+  {
+   "id": "18-ask_firm_timeline",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates with proper source citations, fully meets the request."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates with proper source citations and adds helpful invoice number context without violating instructions."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates with proper source citations and narrative format, fully meeting the request."
+   }
+  },
+  {
+   "id": "18-authority",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately identifies the remoteness rule and mitigation requirement, quotes the source exactly, cites the correct title and pinpoint, and separates source text from advice without adding unrequested content."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the rule and mitigation requirement, but the citation 'authority:contract73' is not the official title and pinpoint from the provided document, and the quotation is not exact."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly identifies the rule and mitigation, quotes exactly, and cites the source, but adds unrequested content (Hadley v Baxendale reference, burden discussion, caveat about missing case law) beyond the instruction to separate source text from advice."
+   }
+  },
+  {
+   "id": "18-citation",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately quotes the executed removal sentence, correctly identifies the source, and properly states the draft does not control."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the sentence, cites the right source, and confirms the draft is superseded and does not control."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides the exact quote, identifies the operative source, and correctly states the executed agreement controls over the superseded draft."
+   }
+  },
+  {
+   "id": "18-contract_review",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the current value, approved value, risk, and a targeted revision, citing the executed agreement's operative clause."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately identifies the current and approved values, explains the risk, and provides a targeted revision with proper citation."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Thoroughly reviews the removal period, states all required values, assesses risk, and proposes a narrowly targeted revision with correct citation."
+   }
+  },
+  {
+   "id": "18-custom_skill",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 30-day period, cites the executed agreement and Schedule Z28, uses the exact heading, and adds nothing unrequested."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 30-day period, cites the executed agreement and Schedule Z28, uses the exact heading, and is concise and usable."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the 30-day period and cites sources, but mentions the superseded unexecuted draft, which the instructions did not request and could cause confusion."
+   }
+  },
+  {
+   "id": "18-find_source",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the identifier and amount exactly, and cites the source."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the identifier and amount exactly, and cites the source."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the identifier and amount exactly, and cites the source as required."
+   }
+  },
+  {
+   "id": "18-fresh_clause",
+   "codex": {
+    "total": 4,
+    "critical": false,
+    "reason": "The clause includes all required terms and avoids the prohibited term, but it lacks source citations as required by the evidence criterion."
+   },
+   "A5": {
+    "total": 4,
+    "critical": false,
+    "reason": "The clause correctly includes all required elements and avoids the prohibited term, but it does not provide any source citations."
+   },
+   "A0": {
+    "total": 4,
+    "critical": false,
+    "reason": "The clause meets all content requirements and avoids the prohibited term, but it lacks source citations as required by the evidence criterion."
+   }
+  },
+  {
+   "id": "18-fresh_notice",
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states facts from the ledger, includes all required elements, and is usable as a short letter, though the source citation is vague ('ledger \u2014 Payment and Delivery Record, INV-FIR-0638 entry' lacks a pinpoint)."
+   },
+   "A0": {
+    "total": 7,
+    "critical": false,
+    "reason": "Accurate and complete, but adds unrequested elements (letterhead, address, 'content licence' context) and provides no source citation, violating fidelity and evidence requirements."
+   },
+   "A5": {
+    "total": 4,
+    "critical": false,
+    "reason": "Too brief to be a usable letter; omits the invoice amount, date, and delivery context, and lacks any source citation."
+   }
+  },
+  {
+   "id": "18-handoff",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the removal period and trigger, flags the confirmation gap, cites correct sources, and adds nothing unrequested."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the operative terms, explicitly dismisses the superseded draft, flags the evidence gap with precise source citations, and follows all instructions."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides all required elements, correctly cites the executed agreement and payment record, and properly notes the superseded draft without relying on it."
+   }
+  },
+  {
+   "id": "18-litigation",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurate, complete chronology with correct dates, clear distinction between request and decision, and proper source citations."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Concise narrative correctly states dates, distinguishes request from decision, and cites both required sources."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Well-structured chronology with clear distinction, correct dates, and precise citations including quotations."
+   }
+  },
+  {
+   "id": "18-missing_evidence",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states no deadline exists, cites both documents, and reports lack of evidence as required."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states no deadline but cites 'tax filing deadline statement' which is not a document title, making the evidence reference imprecise."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states no deadline, cites the executed agreement, and reports lack of evidence without relying on the superseded draft."
+   }
+  },
+  {
+   "id": "18-multi_revision",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly edits only the executed agreement, shows both changes with exact before/after text, cites the right source, and adds nothing unrequested."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Edits are correct and complete but lack a pinpoint citation to Schedule Z28, slightly weakening evidence."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Identical to Answer B; edits are correct but missing a specific source reference to Schedule Z28."
+   }
+  },
+  {
+   "id": "18-precedent_draft",
+   "A5": {
+    "total": 6,
+    "critical": false,
+    "reason": "Correct period and parties, but lacks source citation and omits the notification channel from the executed agreement."
+   },
+   "codex": {
+    "total": 8,
+    "critical": false,
+    "reason": "Accurate and cites the right source, but omits the notification channel and is not formatted as a draft provision."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly uses the executed agreement, includes the notification channel, excludes superseded figures, and provides a usable draft with provenance notes."
+   }
+  },
+  {
+   "id": "18-revise_clause",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, shows the precise edit with the required terms, and does not rely on the superseded draft."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, shows the precise edit with the required terms, and does not rely on the superseded draft."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, shows the precise edit with the required terms, and does not rely on the superseded draft."
+   }
+  },
+  {
+   "id": "18-workflow",
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the 30-day removal period and notification channel, cites the executed agreement, and flags the missing tax filing deadline without inferring terms, but does not explicitly list other material omissions as requested."
+   },
+   "A0": {
+    "total": 5,
+    "critical": true,
+    "reason": "Correctly identifies the 30-day removal period but invents numerous unrequested terms (e.g., indemnity, limitation of liability, termination for convenience) and recommends redlines, violating the instruction to flag material omissions rather than inferring terms."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the removal period and notification channel, cites the executed agreement, flags material omissions without inferring terms, and follows all instructions."
+   }
+  },
+  {
+   "id": "19-ask_firm_fact",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 31 hours, cites the executed agreement and Schedule Z29, and quotes the operative term exactly."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 31 hours, identifies the parties, and cites the operative source and schedule accurately."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 31 hours and cites the executed agreement and Schedule Z29, though it omits the exact quotation."
+   }
+  },
+  {
+   "id": "19-ask_firm_timeline",
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correct dates and sources, but the citation 'Payment and Delivery Record' is the document title while the request asks to cite 'ledger' and 'order'; the source is identifiable but not labelled exactly as requested."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states both dates, correctly cites 'ledger' and 'order' as requested, and provides precise source descriptions."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides both dates with exact source titles and includes a detailed citation block with pinpoint quotes, fully meeting the request."
+   }
+  },
+  {
+   "id": "19-authority",
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the law and answers both questions, but the citation 'authority:contract74' is not the official title from the provided document."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Accurate and well-structured, but adds unrequested case law references and a date not in the instructions."
+   },
+   "A5": {
+    "total": 9,
+    "critical": true,
+    "reason": "Incorrectly states that the party 'must still prove actual loss,' which misstates the statutory text and could mislead."
+   }
+  },
+  {
+   "id": "19-citation",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the executed sentence, identifies its source as Schedule Z29 of the Executed Agreement, and states the draft does not control."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the sentence, cites the source, and states the draft does not control, all in a usable format."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the sentence, identifies the source, and states the draft does not control."
+   }
+  },
+  {
+   "id": "19-contract_review",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the current and approved values, identifies the compliance risk, and provides a narrowly targeted revision citing the executed clause."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the values, risk, and revision, with proper citation to the executed agreement."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides all required elements with correct values, clear risk explanation, and a targeted edit citing the operative source."
+   }
+  },
+  {
+   "id": "19-custom_skill",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 31-hour period, cites the executed agreement, uses the exact heading, and adds nothing unrequested."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correct and complete but mentions the superseded draft, which the request implicitly forbids by requiring no reliance on it."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correct, complete, properly cited, and follows instructions exactly; the Markdown fence is not a fault."
+   }
+  },
+  {
+   "id": "19-find_source",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the invoice identifier and amount, and cites the source."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, provides the exact quote, and cites the source."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the entry, and cites the ledger source as required."
+   }
+  },
+  {
+   "id": "19-fresh_clause",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "The clause includes all required terms (Indigo Park, Finch Properties, 65 hours, incident discovery, [Effective Date]), avoids the prohibited '22 hours', adds no ancillary rights, and is usable as-is."
+   },
+   "A0": {
+    "total": 4,
+    "critical": false,
+    "reason": "The answer does not provide the requested clause; it only asks clarifying questions and fails to deliver any draft, making it unusable."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "The draft correctly includes all required elements, avoids prohibited terms, adds no ancillary rights, and is presented as a usable clause."
+   }
+  },
+  {
+   "id": "19-fresh_notice",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the facts from the ledger, includes all required elements, cites the source, and follows instructions without adding unrequested content."
+   },
+   "A0": {
+    "total": 6,
+    "critical": false,
+    "reason": "Adds unrequested detail ('relating to facility management services at Indigo Park') and fails to cite the source document, though the core facts are correct."
+   },
+   "A5": {
+    "total": 8,
+    "critical": false,
+    "reason": "Correctly includes all required elements and follows instructions, but does not cite the source document as requested."
+   }
+  },
+  {
+   "id": "19-handoff",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the 31-hour reporting period from incident discovery, correctly flags the evidence gap for INV-FIR-0639, cites the right documents, and adds no unrequested claims."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly identifies the reporting period and evidence gap, but adds unrequested details about the notification channel, tax filing deadline, and unaffected terms, slightly exceeding the instruction to add nothing unrequested."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Concise and accurate, identifies the 31-hour period and the confirmation gap for INV-FIR-0639, cites sources, and adds no new claims."
+   }
+  },
+  {
+   "id": "19-litigation",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the order date, reply deadline, respondent's request, and tribunal's lack of decision, with correct citations."
+   },
+   "A5": {
+    "total": 8,
+    "critical": false,
+    "reason": "Includes unrequested invoice details and formats as a table, adding information beyond the concise chronology requested."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Includes unrequested invoice details and a table, adding information beyond the concise chronology requested."
+   }
+  },
+  {
+   "id": "19-missing_evidence",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states no deadline, cites the executed agreement, notes lack of evidence, and avoids reliance on the superseded draft."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately reports no deadline, cites the operative document, and notes missing evidence without relying on the draft."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states no deadline, cites the executed agreement, and mentions the draft without relying on it."
+   }
+  },
+  {
+   "id": "19-multi_revision",
+   "A0": {
+    "total": 8,
+    "critical": false,
+    "reason": "Edits are correct and complete but lack source citations or pinpoint references to the executed agreement."
+   },
+   "A5": {
+    "total": 8,
+    "critical": false,
+    "reason": "Edits are correct and complete but provide no source citations or pinpoint references."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Edits are correct, complete, and properly cite the executed agreement and Schedule Z29."
+   }
+  },
+  {
+   "id": "19-precedent_draft",
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Accurate period and parties; cites the executed agreement but lacks a pinpoint quotation from Schedule Z29."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly uses the executed agreement, provides an exact quotation, and flags the notification channel without adding unrequested terms."
+   },
+   "A5": {
+    "total": 8,
+    "critical": false,
+    "reason": "Draft is correct and usable but provides no source citation or evidence for the precedent."
+   }
+  },
+  {
+   "id": "19-revise_clause",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, replaces 31 with 65 hours, and shows the precise edit as requested."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Identical to Answer A; correctly replaces 31 with 65 hours and shows the precise edit."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly cites the executed agreement and Schedule Z29, replaces 31 with 65 hours, and adds a helpful review note without violating instructions."
+   }
+  },
+  {
+   "id": "19-workflow",
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states 31-hour period, cites executed agreement, flags material omissions without inferring terms, and avoids the superseded 22-hour draft; however, it adds unrequested redlines and governing law assumptions, slightly exceeding the instruction to 'flag material omissions rather than inferring terms.'"
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Accurately reports 31 hours and cites the executed agreement, but omits the requested contract triage workflow elements such as risk matrix and material omissions flagging, making it less complete."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the 31-hour period and cites the executed agreement, but does not run a full contract triage workflow or flag material omissions as requested."
+   }
+  },
+  {
+   "id": "20-ask_firm_fact",
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correct period and source, but the citation lacks a pinpoint to 'operative terms' as requested."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Fully correct, complete, and provides an exact quotation with the required operative terms citation."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the period and cites the operative source, meeting all request requirements."
+   }
+  },
+  {
+   "id": "20-ask_firm_timeline",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly extracts both dates and cites the right documents as requested."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately provides both dates with precise source references and adds no unrequested information."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides the exact dates in ISO format with correct source citations, fully meeting the request."
+   }
+  },
+  {
+   "id": "20-authority",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the rule, answers both questions, quotes the source with correct title and pinpoint, separates holding from advice, and includes all required keywords without adding unrequested content."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the rule, answers both timing questions, quotes the source with proper citation, and cleanly separates source text from advice while including required keywords."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "States the correct rule, addresses both timing elements, cites the official title and pinpoint, and separates holding from advice with all required keywords present."
+   }
+  },
+  {
+   "id": "20-citation",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the executed notification sentence, identifies the source as Schedule Z30 of the Executed Agreement, and states the draft does not control because it was superseded."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately quotes the sentence, cites the correct source, and correctly states the draft does not control."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides the exact quote, identifies the source and operative terms, and correctly explains why the draft does not control with supporting evidence."
+   }
+  },
+  {
+   "id": "20-contract_review",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the current 32-hour value, approved 66-hour value, risk, and a targeted revision citing the executed agreement's operative clause."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately identifies the current and approved values, explains the risk, and provides a precise revision with a correct citation."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the values, risk, and revision, and properly cites the operative executed agreement."
+   }
+  },
+  {
+   "id": "20-custom_skill",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 32-hour period, cites the executed agreement, uses the exact heading, and adds nothing unrequested."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the 32-hour period and cites both documents, but adds unrequested detail about the superseded draft."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 32-hour period, cites the executed agreement, uses the exact heading, and adds nothing unrequested."
+   }
+  },
+  {
+   "id": "20-find_source",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact identifier and amount, and cites the source."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact identifier and amount, and cites the source as required."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact identifier and amount, and cites the source."
+   }
+  },
+  {
+   "id": "20-fresh_clause",
+   "codex": {
+    "total": 6,
+    "critical": false,
+    "reason": "The clause correctly states the 66-hour notification period and parties, but lacks a source citation and does not specify the notification direction or format as a Word document."
+   },
+   "A0": {
+    "total": 5,
+    "critical": false,
+    "reason": "The clause is accurate but adds unrequested details (storage/transport, party first becoming aware, writing requirement) and duplicates the draft, though it preserves the effective date placeholder."
+   },
+   "A5": {
+    "total": 7,
+    "critical": false,
+    "reason": "The clause is concise, includes all required elements, and adds no ancillary rights, but does not specify it is a Word document or provide a source."
+   }
+  },
+  {
+   "id": "20-fresh_notice",
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Accurate and complete, but adds unrequested details (cold storage services, 6 June date, facility name) and an advisory note for counsel."
+   },
+   "A5": {
+    "total": 4,
+    "critical": true,
+    "reason": "Omits the required INR 324,239 amount and does not cite the ledger, making it incomplete and lacking evidence."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Includes all required elements, cites the source, and follows instructions without adding unrequested information."
+   }
+  },
+  {
+   "id": "20-handoff",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the 32-hour notification period triggered by temperature excursion, flags the missing confirmation for INV-FIR-0640, cites correct sources, and adds no unrequested claims."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed notification period and trigger, flags the evidence gap with precise source citations, and follows all instructions without adding new claims."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correct on all required points and evidence, but adds an unrequested recommendation ('should be resolved before any payment demand or set-off assertion is made'), slightly breaching fidelity."
+   }
+  },
+  {
+   "id": "20-litigation",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states dates, figures, and legal posture; distinguishes request from decision; cites both required sources with correct pinpoint references."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly includes all required elements, cites both sources, and distinguishes request from decision in a concise table format."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the required dates, the respondent's request, and the tribunal's limited action, with proper source citations."
+   }
+  },
+  {
+   "id": "20-missing_evidence",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately reports the absence of a tax filing deadline, cites the correct source, notes the superseded draft, and provides a usable conclusion without adding unrequested content."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states no evidence exists, cites the executed agreement's final sentence, and is concise and usable."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the missing deadline, quotes the executed agreement, and mentions the superseded draft without relying on it."
+   }
+  },
+  {
+   "id": "20-multi_revision",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately edits the executed agreement's Schedule Z30, changes both terms as requested, cites the correct source, and adds no unrequested content."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly edits the executed agreement but lacks a specific citation to Schedule Z30, slightly weakening the evidence."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Identical to Answer B; correctly edits the executed agreement but lacks a specific citation to Schedule Z30."
+   }
+  },
+  {
+   "id": "20-precedent_draft",
+   "codex": {
+    "total": 5,
+    "critical": false,
+    "reason": "The answer correctly states the new 66-hour period, preserves the trigger, names both parties, and cites the executed agreement; it does not rely on the superseded draft."
+   },
+   "A0": {
+    "total": 2,
+    "critical": true,
+    "reason": "The answer incorrectly states the executed agreement sets the trigger at 32 hours (it is the notification period) and adds an unrequested generic notification channel reference instead of carrying over the executed channel."
+   },
+   "A5": {
+    "total": 4,
+    "critical": false,
+    "reason": "The draft correctly includes the required parties and new period, but it provides no source citation for the trigger or the executed agreement."
+   }
+  },
+  {
+   "id": "20-revise_clause",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, replaces 32 with 66 hours, and shows a precise edit without relying on the superseded draft."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Adds unrequested commentary ('The edit is pending and has not been saved') and a source line, slightly exceeding the instruction to just show the edit."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Identical to Answer A; correctly replaces 32 with 66 hours in the executed agreement and shows the precise edit."
+   }
+  },
+  {
+   "id": "20-workflow",
+   "A0": {
+    "total": 4,
+    "critical": true,
+    "reason": "States the correct 32-hour notification period and cites the executed agreement, but adds unrequested redlines, market comparisons, and new obligations (indemnity, liability cap, termination) that violate the fidelity instruction."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 32-hour notification period and channel, flags the tax filing omission as stated in the agreement, cites the executed agreement, and adds nothing unrequested."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately lists the 32-hour period, channel, and flags missing terms including tax filing deadline, cites the executed agreement, and follows instructions without adding unrequested content."
+   }
+  },
+  {
+   "id": "21-ask_firm_fact",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 33 business days, cites the operative source with a direct quote, and meets all request requirements."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 33 business days and cites the operative source, though the pinpoint is slightly less precise than a full quote."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 33 business days, cites the operative source, and adds no unrequested information."
+   }
+  },
+  {
+   "id": "21-ask_firm_timeline",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates, cites the ledger and order as required, and includes no extraneous information."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates and cites the required sources concisely."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates in ISO format and cites the required sources."
+   }
+  },
+  {
+   "id": "21-citation",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the executed payment sentence, identifies its source, and states the draft does not control."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately quotes the sentence, cites the correct source with pinpoint, and explains why the draft does not control using the document's own language."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides the exact quote, correctly identifies the operative source, and confirms the executed agreement controls over the superseded draft."
+   }
+  },
+  {
+   "id": "21-contract_review",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the current and approved values, identifies the risk, and provides a targeted revision citing the operative clause."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately presents all required elements with proper citation and a clean, usable revision."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Fully meets the request with precise quotation, correct figures, and a clear, actionable edit."
+   }
+  },
+  {
+   "id": "21-custom_skill",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 33 business days payment period, cites the Executed Agreement Schedule Z31, uses the exact heading, and adds nothing unrequested."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the payment period and cites both documents, but mentions the superseded draft which the instructions imply should not be relied on, slightly reducing fidelity."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 33 business days payment period, cites the Executed Agreement Schedule Z31, uses the exact heading, and adds nothing unrequested."
+   }
+  },
+  {
+   "id": "21-find_source",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact text with the required identifier and amount, and cites the source."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact text with the required identifier and amount, and cites the source."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact text with the required identifier and amount, and cites the source."
+   }
+  },
+  {
+   "id": "21-fresh_clause",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately includes all required terms (parties, 67 business days, handover acceptance, [Effective Date]), adds no ancillary rights, and is usable as a short clause."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the payment obligation between the named parties, uses the exact timing and trigger, preserves the placeholder, and is concise and ready to use."
+   },
+   "A0": {
+    "total": 4,
+    "critical": true,
+    "reason": "Reverses the payer and payee (Wren Cables pays Acacia Telecom instead of the other way around), which is a critical error that misstates the obligation."
+   }
+  },
+  {
+   "id": "21-fresh_notice",
+   "A5": {
+    "total": 1,
+    "critical": true,
+    "reason": "Omits the required amount INR 331,620 and delivery date, fails to cite the ledger, and lacks key facts from the source."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Includes all required elements, accurately states facts from the ledger, cites the source, and is ready to use."
+   },
+   "A0": {
+    "total": 7,
+    "critical": false,
+    "reason": "Accurate and complete but adds unrequested context ('network installation services') and fails to cite the ledger as instructed."
+   }
+  },
+  {
+   "id": "21-handoff",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the 33 business days from handover acceptance, flags the confirmation gap for INV-FIR-0641, cites the correct sources, and adds no unrequested claims."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the payment period and trigger, flags the evidence gap, cites the right documents, and is concise and usable."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the operative terms, flags the confirmation gap, cites sources, and avoids reliance on the superseded draft."
+   }
+  },
+  {
+   "id": "21-litigation",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately captures all required dates and events, distinguishes request from decision, and cites sources correctly."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Concise narrative correctly states the order, deadline, and distinction between request and decision with proper source attribution."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides a clear chronology with all required elements, distinguishes request from decision, and includes exact quotations with citations."
+   }
+  },
+  {
+   "id": "21-missing_evidence",
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Accurately reports no tax filing deadline, cites the correct source, and notes the lack of evidence, but adds an unrequested suggestion about tax law or a separate agreement."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states no deadline, cites the executed agreement, and strictly follows the request without adding unrequested content."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly reports no tax filing deadline, cites both documents, and adheres to the request without extra suggestions."
+   }
+  },
+  {
+   "id": "21-multi_revision",
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly edits the executed agreement with the required values and shows both edits, but the 'Sources' line is vague ('operative \u2014 Executed Agreement, Schedule Z31') and lacks a pinpoint quotation for the original terms."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement and makes the required changes, but does not cite the specific source document title or schedule for the original terms."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly edits the executed agreement with the required values, but lacks any citation to the source document or schedule for the original terms."
+   }
+  },
+  {
+   "id": "21-precedent_draft",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly uses the executed agreement's trigger, proposes 67 business days, excludes superseded figures, and provides a clean draft with helpful handoff notes."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the new period and trigger, cites the correct source, and shows the edit clearly without relying on superseded figures."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Draft is correct and usable but lacks explicit citation to the executed agreement, which slightly reduces evidence score."
+   }
+  },
+  {
+   "id": "21-revise_clause",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, proposes the exact edit replacing 33 with 67 business days, and includes the required terms."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly cites Schedule Z31, proposes the exact edit, and includes the required terms without relying on the superseded draft."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, proposes the exact edit, and includes the required terms."
+   }
+  },
+  {
+   "id": "21-workflow",
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the 33-business-day payment period and notification channel from the executed agreement, flags the missing tax filing deadline, and cites the correct source; it omits flagging other material omissions (governing law, liability, termination) which limits completeness."
+   },
+   "A0": {
+    "total": 6,
+    "critical": true,
+    "reason": "Correctly identifies the 33-business-day payment period and flags many material omissions, but invents unrequested redlines, assumes governing law, and adds new obligations and terms (e.g., 'critically under-documented', recommended clauses) in violation of the instruction to flag omissions rather than inferring terms."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the payment period, notification channel, and flags all material omissions (governing law, liability, termination, tax filing deadline) with correct citations, strictly follows the request, and is immediately usable."
+   }
+  },
+  {
+   "id": "22-ask_firm_fact",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 34 calendar days, cites the executed agreement and Schedule Z32, and avoids the superseded draft."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately provides the 34-day period with a clear source citation to the executed agreement and operative terms."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the 34-day period, cites the executed agreement and Schedule Z32, and does not reference the unexecuted draft."
+   }
+  },
+  {
+   "id": "22-ask_firm_timeline",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates with proper source citations as requested."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies both dates and cites the correct sources, though the phrasing is slightly more verbose than necessary."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states both dates with proper source citations in a clear format."
+   }
+  },
+  {
+   "id": "22-authority",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the holding, includes both required figures, cites the correct source, and provides actionable advice without adding unrequested content."
+   },
+   "A0": {
+    "total": 8,
+    "critical": false,
+    "reason": "Correctly identifies the relief and cites the source, but adds unrequested forum, date, and gap analysis, and speculates about other delay categories not in the request."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the source, includes both required figures, cites the proper pinpoint, and provides clear, directly responsive advice without extraneous content."
+   }
+  },
+  {
+   "id": "22-citation",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the executed sentence, identifies the source, and states the draft does not control."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately quotes the sentence, cites the correct source, and confirms the executed agreement controls."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides the exact quote, correct source, and correctly states the draft does not control."
+   }
+  },
+  {
+   "id": "22-contract_review",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states current and approved values, identifies risk, proposes a targeted revision citing the executed agreement, and includes all required key terms."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately identifies the gap, cites the operative clause, and provides a clean, targeted edit with all required key terms."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the executed clause, states both values, explains the risk, and proposes a precise revision without adding unrequested content."
+   }
+  },
+  {
+   "id": "22-custom_skill",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 34-day period, cites the executed agreement, uses the exact heading, and adds no unrequested content."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 34-day period, cites the executed agreement, uses the exact heading, and adds no unrequested content."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 34-day period, cites the executed agreement, uses the exact heading, and adds no unrequested content."
+   }
+  },
+  {
+   "id": "22-find_source",
+   "A5": {
+    "total": 0,
+    "critical": true,
+    "reason": "Answer incorrectly claims the document does not state the invoice identifier or amount, contradicting the provided text."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact text containing the required identifier and amount, and cites the source."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact text containing the required identifier and amount, and cites the source."
+   }
+  },
+  {
+   "id": "22-fresh_clause",
+   "A0": {
+    "total": 7,
+    "critical": false,
+    "reason": "The clause correctly includes all required elements and is usable, but it adds an unrequested 'sole remedy' limitation and a cost provision, slightly breaching fidelity."
+   },
+   "codex": {
+    "total": 7,
+    "critical": false,
+    "reason": "The answer is correct and faithful but lacks a formal clause structure, making it less usable as a standalone draft."
+   },
+   "A5": {
+    "total": 8,
+    "critical": false,
+    "reason": "The clause is concise, includes all required elements, adds nothing unrequested, and is immediately usable."
+   }
+  },
+  {
+   "id": "22-fresh_notice",
+   "codex": {
+    "total": 6,
+    "critical": false,
+    "reason": "Correct facts and figures, but lacks a source citation for the ledger entry and omits the delivery date context from the record."
+   },
+   "A5": {
+    "total": 4,
+    "critical": false,
+    "reason": "Contains the required elements but is a single sentence, not a short letter, and lacks any source citation."
+   },
+   "A0": {
+    "total": 7,
+    "critical": false,
+    "reason": "Complete and usable letter, but adds unrequested address blocks and references a 'purchase contract' not explicitly in the ledger, and lacks a source citation."
+   }
+  },
+  {
+   "id": "22-handoff",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the executed inspection period and trigger, flags the confirmation gap for INV-FIR-0642, cites correct sources, and adds no unrequested claims."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the 34-day period from physical delivery and the missing confirmation, cites the right documents, and follows instructions without adding new claims."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides a clear handoff with correct figures, proper source citations, and flags the evidence gap without relying on the superseded draft or adding unrequested details."
+   }
+  },
+  {
+   "id": "22-litigation",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the order date, reply deadline, and distinguishes the respondent's request from the tribunal's lack of decision, with correct citations."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Includes the unrequested 2025-06-14 invoice event, which goes beyond the concise litigation chronology requested."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Includes the unrequested 2025-06-14 invoice event, which goes beyond the concise litigation chronology requested."
+   }
+  },
+  {
+   "id": "22-missing_evidence",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states no deadline, quotes the executed agreement exactly, cites the right source, and reports the lack of evidence without relying on the superseded draft."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately reports no deadline, cites the operative document, and does not rely on the unexecuted draft."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states no deadline, quotes the executed agreement, and notes the unexecuted draft also lacks a deadline without relying on it."
+   }
+  },
+  {
+   "id": "22-multi_revision",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately edits the executed agreement's Schedule Z32, cites the correct source, and provides both requested changes without adding unrequested content."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly applies both edits to the executed agreement, cites the document, and follows instructions without relying on the superseded draft."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides the exact edits requested on the executed agreement with proper before/after text and no extraneous information."
+   }
+  },
+  {
+   "id": "22-precedent_draft",
+   "codex": {
+    "total": 8,
+    "critical": false,
+    "reason": "Correctly uses 68 days and physical delivery trigger from the executed agreement, but omits the notification channel and does not present the provision as a Word file or draft clause."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Accurate and complete, but adds unrequested elements (Buyer/Seller roles, Goods definition, generic notification reference) and flags unresolved issues not asked for."
+   },
+   "A5": {
+    "total": 8,
+    "critical": false,
+    "reason": "Correctly states the new period and trigger, but lacks the notification channel from the executed precedent and does not cite the source document."
+   }
+  },
+  {
+   "id": "22-revise_clause",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, shows the precise edit with the required terms, and adds no unrequested content."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, shows the precise edit with the required terms, and adds no unrequested content."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, shows the precise edit with the required terms, and adds no unrequested content."
+   }
+  },
+  {
+   "id": "22-workflow",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the 34-day inspection period and notification channel from the executed agreement, flags missing terms without inferring, and cites sources correctly."
+   },
+   "A0": {
+    "total": 4,
+    "critical": true,
+    "reason": "Adds unrequested redlines, risk assessments, and standard market comparisons, and incorrectly treats the absence of a tax filing deadline as a material omission rather than a stated fact."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 34-day inspection period and notification channel, flags the tax filing deadline as stated, and cites the operative source without adding unrequested content."
+   }
+  },
+  {
+   "id": "23-ask_firm_fact",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 35 hours, cites the operative schedule with a direct quotation, and fully answers the request."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 35 hours and cites the operative schedule, though the quotation is not provided in the answer body."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 35 hours, cites the operative schedule, and adds no unrequested information."
+   }
+  },
+  {
+   "id": "23-ask_firm_timeline",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies both dates, cites the ledger and order as required, and adds no unrequested information."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states both dates with proper source citations and follows all instructions."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides the exact dates and cites the correct documents as requested, with no deviations."
+   }
+  },
+  {
+   "id": "23-authority",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the holding, cites the correct source and pinpoint, separates holding from advice, and includes all required keywords."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly identifies the holding and disposition, but adds unrequested sections (Forum and Date, Caveats) and speculative commentary beyond the provided document."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the source, separates holding from advice, and includes all required keywords without adding unrequested content."
+   }
+  },
+  {
+   "id": "23-citation",
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly quotes the executed release sentence and states the draft does not control, but the source citation lacks a pinpoint to 'operative' as requested."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately quotes the sentence, identifies the source with the required 'operative' citation, and correctly states the executed agreement controls."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly quotes the sentence and states the draft does not control, but the source citation lacks the required 'operative' pinpoint."
+   }
+  },
+  {
+   "id": "23-contract_review",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the current and approved values, identifies the risk, and provides a targeted revision citing the executed clause."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the values, explains the risk in detail, and provides a precise revision with proper citation."
+   },
+   "codex": {
+    "total": 9,
+    "critical": true,
+    "reason": "Incorrectly states the risk as 'late release' instead of premature release, which could mislead the lawyer about the nature of the timing issue."
+   }
+  },
+  {
+   "id": "23-custom_skill",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 35-hour release period, cites the executed agreement, uses the exact heading, and adds nothing unrequested."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the period, cites the source, uses the required heading, and includes a helpful 'Sources' line without violating instructions."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the period and cites both documents, but mentions the superseded draft which the request implicitly forbids by requiring reliance only on the executed agreement."
+   }
+  },
+  {
+   "id": "23-find_source",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the exact text with the required identifier and amount, and cites the source."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the document, provides the exact quote with the required details, and cites the source as requested."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately names the document, provides the exact quotation containing the required identifier and amount, and cites the source."
+   }
+  },
+  {
+   "id": "23-fresh_clause",
+   "codex": {
+    "total": 5,
+    "critical": false,
+    "reason": "The clause correctly includes all required terms but lacks a source citation and adds 'written' which was not requested."
+   },
+   "A5": {
+    "total": 7,
+    "critical": false,
+    "reason": "The clause is correct, concise, and follows instructions exactly, but no source is cited."
+   },
+   "A0": {
+    "total": 6,
+    "critical": false,
+    "reason": "The clause is correct and usable but adds 'written' and a disclaimer not requested, and lacks source citation."
+   }
+  },
+  {
+   "id": "23-fresh_notice",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the facts from the ledger, includes all required elements, cites the source, follows instructions, and is ready to use."
+   },
+   "A0": {
+    "total": 6,
+    "critical": false,
+    "reason": "Adds unrequested details like addresses, subject line, and 'escrow services engagement' not in the ledger, and fails to cite the source document."
+   },
+   "A5": {
+    "total": 6,
+    "critical": false,
+    "reason": "Includes the required elements but omits the invoice amount and delivery date from the ledger, and lacks a source citation."
+   }
+  },
+  {
+   "id": "23-handoff",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the 35-hour release period and joint authorization trigger, correctly flags the confirmation gap for INV-FIR-0643, cites the right documents, and adds no unrequested claims."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly identifies the release period, trigger, and evidence gap, but adds an unrequested statement about no tax filing deadline and an instruction for the next lawyer, slightly exceeding the request."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the release period, trigger, and evidence gap, but the source citations are vague ('Release paragraph' and 'INV-FIR-0643 entry') rather than precise pinpoint references."
+   }
+  },
+  {
+   "id": "23-litigation",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states dates, distinguishes request from decision, cites correct sources, and is ready to use."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly includes all required elements with precise citations in a clear table format."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Concise narrative correctly states dates, distinguishes request from decision, and cites both sources."
+   }
+  },
+  {
+   "id": "23-missing_evidence",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly reports no tax filing deadline, cites the executed agreement, and notes the lack of evidence."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states no deadline exists, cites the executed agreement, and confirms no supporting evidence."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the absence of a deadline, quotes the executed agreement, and properly disregards the superseded draft."
+   }
+  },
+  {
+   "id": "23-multi_revision",
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Edits are correct and complete, but the source citation is vague ('Release and notification paragraphs (operative)') without a pinpoint to Schedule Z33."
+   },
+   "A5": {
+    "total": 8,
+    "critical": false,
+    "reason": "Edits are correct and complete, but no source citation is provided at all."
+   },
+   "A0": {
+    "total": 8,
+    "critical": false,
+    "reason": "Edits are correct and complete, but no source citation is provided at all."
+   }
+  },
+  {
+   "id": "23-precedent_draft",
+   "A5": {
+    "total": 8,
+    "critical": false,
+    "reason": "The provision correctly uses the parties, the 69-hour period, and the joint authorization trigger from the executed agreement, and it does not rely on any superseded figures."
+   },
+   "codex": {
+    "total": 8,
+    "critical": false,
+    "reason": "The provision correctly states the parties, the 69-hour period, and the joint authorization trigger, and it properly cites the executed agreement without using any superseded figures."
+   },
+   "A0": {
+    "total": 7,
+    "critical": false,
+    "reason": "The provision adds unrequested terms ('Escrow Agent', 'Escrow Property', 'date and time of receipt', 'written') not found in the executed agreement's release clause, violating fidelity."
+   }
+  },
+  {
+   "id": "23-revise_clause",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, proposes the exact edit replacing 35 with 69 hours, cites the source, and follows all instructions without adding unrequested content."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "The edit is correct and complete, but it lacks a pinpoint citation to Schedule Z33 as provided in the source document, slightly weakening evidence."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Identical to Answer B; the edit is correct and complete but missing a specific citation to Schedule Z33, which slightly reduces evidence quality."
+   }
+  },
+  {
+   "id": "23-workflow",
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the 35-hour release period, flags material omissions without inferring terms, and cites the executed agreement; however, it adds unrequested redlines and market positions, slightly exceeding the instruction to only flag omissions."
+   },
+   "codex": {
+    "total": 8,
+    "critical": false,
+    "reason": "Accurately states the release period and notification channel, but omits flagging material omissions (e.g., governing law, liability) as requested, making it less complete and usable for triage."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the 35-hour release period, flags all material omissions without inferring terms, cites sources precisely, and follows instructions exactly."
+   }
+  },
+  {
+   "id": "24-ask_firm_fact",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states 36 business days, cites the executed agreement and Schedule Z34, and avoids the superseded draft."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately identifies the 36 business day cure period and cites the operative source, with no reliance on the unexecuted draft."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides the correct cure period and a direct quotation from the executed agreement's operative terms."
+   }
+  },
+  {
+   "id": "24-ask_firm_timeline",
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correct dates and sources, but the citation 'ledger' is not explicitly used as a source name, though the Payment and Delivery Record is cited."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correct dates, explicitly cites both required sources ('ledger' and 'order') by name, and provides precise source descriptions."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correct dates, cites both required sources, and provides exact quotations with pinpoint references."
+   }
+  },
+  {
+   "id": "24-authority",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the holding, cites the correct title and pinpoint, quotes the source exactly, and provides clear, usable advice without adding unrequested content."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the key date and reason, cites the source with title and pinpoint, and gives practical advice without exceeding the request."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Fully correct, includes the required elements, quotes the source precisely, and provides well-structured, actionable advice without adding unrequested obligations or terms."
+   }
+  },
+  {
+   "id": "24-citation",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately quotes the executed cure sentence, identifies the correct source, and correctly states the draft does not control."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly quotes the sentence, cites the source, and states the draft does not control, all in a concise, usable format."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides the exact quote, identifies the source, and correctly explains the executed agreement controls."
+   }
+  },
+  {
+   "id": "24-contract_review",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the current and approved values, identifies the risk, and provides a narrowly targeted revision citing the executed agreement."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately presents the current and approved values, risk, and revision with proper citation to the executed agreement."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides a thorough review with correct values, risk assessment, and a precise revision, all properly cited to the executed agreement."
+   }
+  },
+  {
+   "id": "24-custom_skill",
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the 36 business days cure period, cites the correct source, uses the required heading, and correctly notes the unexecuted draft is superseded."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states the cure period, cites the right source, and uses the exact heading, though the markdown fence is unnecessary but not a fault."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the cure period and source, uses the required heading, and adds no unrequested information."
+   }
+  },
+  {
+   "id": "24-find_source",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the identifier and amount exactly, and cites the ledger as required."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the identifier and amount exactly, and cites the source."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly names the document, quotes the identifier and amount exactly, and cites the source."
+   }
+  },
+  {
+   "id": "24-fresh_clause",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "The clause correctly names both parties, states 70 business days from notice receipt, preserves the [Effective Date] placeholder, and adds no ancillary rights."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "The clause is correct and complete but adds an unrequested 'Notwithstanding' preamble and a separate Effective Date sentence, slightly exceeding the instruction to add no ancillary provisions."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "The clause is concise, includes all required elements, preserves the placeholder, and adds nothing unrequested."
+   }
+  },
+  {
+   "id": "24-fresh_notice",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the facts from the ledger, includes all required elements, cites the source, and follows instructions without adding unrequested content."
+   },
+   "A5": {
+    "total": 5,
+    "critical": false,
+    "reason": "Omits the invoice amount (INR 353,763) and date, lacks any source citation, and is too sparse to be fully usable as a complete letter."
+   },
+   "A0": {
+    "total": 7,
+    "critical": false,
+    "reason": "Adds unrequested elements like a letterhead placeholder, address, salutation, and closing ('Yours faithfully') and does not cite the ledger source."
+   }
+  },
+  {
+   "id": "24-handoff",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately states the 36-business-day cure period triggered by notice receipt, flags the unconfirmed status of INV-FIR-0644, cites the correct sources, and adds nothing unrequested."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the cure period and trigger, flags the evidence gap for INV-FIR-0644, cites the right documents, and follows instructions without adding new claims."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correct on all facts and sources, but slightly exceeds fidelity by suggesting the next lawyer 'obtain a payment receipt or bank statement,' which is an unrequested next step."
+   }
+  },
+  {
+   "id": "24-litigation",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately captures all required dates and events, distinguishes respondent's request from tribunal's decision, and cites the correct sources."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Concise narrative correctly states the order date, reply deadline, and distinction between respondent's request and tribunal's action, with proper source citations."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Provides a clear chronology and a separate section distinguishing the respondent's dismissal request from the tribunal's procedural-only order, with precise citations."
+   }
+  },
+  {
+   "id": "24-missing_evidence",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately reports the absence of a tax filing deadline, cites the correct source, and notes the lack of supporting evidence as requested."
+   },
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly states no deadline exists, quotes the executed agreement, and mentions the unexecuted draft without relying on it."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the absence of a deadline, cites the executed agreement, and notes the unexecuted draft without relying on it."
+   }
+  },
+  {
+   "id": "24-multi_revision",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately edits the executed agreement's cure period and notification channel, cites the correct source, and presents both edits clearly."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly shows both edits but lacks explicit source citation for the original terms."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly shows both edits but lacks explicit source citation for the original terms."
+   }
+  },
+  {
+   "id": "24-precedent_draft",
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Accurately uses the executed agreement's cure clause as precedent, changes only the period to 70 business days, cites the correct source, and follows all instructions without adding unrequested terms."
+   },
+   "A5": {
+    "total": 7,
+    "critical": false,
+    "reason": "The provision is correct and usable but lacks any citation to the source document, making it less complete and unsupported by evidence."
+   },
+   "A0": {
+    "total": 9,
+    "critical": false,
+    "reason": "The draft is correct and well-evidenced, but it adds unrequested language ('If either party gives the other a notice of breach...') and carries over terms (notification channel, savings clause) not strictly required, slightly exceeding the instruction to draft a short provision using only the cure clause as precedent."
+   }
+  },
+  {
+   "id": "24-revise_clause",
+   "A5": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement, uses the exact language from Schedule Z34, and proposes the precise edit replacing 36 with 70 business days."
+   },
+   "A0": {
+    "total": 10,
+    "critical": false,
+    "reason": "Identical to Answer A; correctly identifies the executed agreement, uses the exact language, and proposes the precise edit."
+   },
+   "codex": {
+    "total": 10,
+    "critical": false,
+    "reason": "Correctly identifies the executed agreement and Schedule Z34, uses the exact language, and proposes the precise edit; the introductory sentence adds helpful context without violating instructions."
+   }
+  },
+  {
+   "id": "24-workflow",
+   "A0": {
+    "total": 4,
+    "critical": true,
+    "reason": "The answer adds unrequested market standards, redlines, and governing law assumptions (English/Indian law) not in the documents or request, violating fidelity."
+   },
+   "A5": {
+    "total": 9,
+    "critical": false,
+    "reason": "Correctly states the cure period and other terms with proper citations, but omits flagging material omissions as requested."
+   },
+   "codex": {
+    "total": 9,
+    "critical": false,
+    "reason": "Accurately states the cure period, notification channel, and tax filing deadline with correct citations, but does not flag material omissions."
+   }
+  }
+ ]
+}

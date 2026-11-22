@@ -436,10 +436,13 @@ def search_firm_records(
 
 
 def _hit_version(hit: dict[str, Any]) -> str | None:
-    for key in ("version_id", "current_version_id", "version"):
+    for key in ("version_id", "current_version_id"):
         value = hit.get(key)
         if value:
             return str(value)
+    version = hit.get("version")
+    if version and str(version).startswith("VER-"):
+        return str(version)
     return None
 
 
@@ -454,7 +457,8 @@ def resolve_document_text(
     Every read re-checks that the member may read the document (matter ACL + document
     privacy), so text cached earlier in the conversation is not served after access ends.
     """
-    if conn is not None and entry.document_id and not _readable(conn, member_id, entry.document_id):
+    pinned = entry.version_id if entry.version_id and entry.version_id.startswith("VER-") else None
+    if conn is not None and entry.document_id and not _readable(conn, member_id, entry.document_id, pinned):
         doc_store.pop(entry.doc_id, None)
         return "Document could not be read."
     if entry.doc_id in doc_store:
@@ -475,14 +479,14 @@ def resolve_document_text(
         return entry.text
 
     if conn:
-        text = _fetch_document_text(conn, entry.document_id)
+        text = _fetch_document_text(conn, entry.document_id, version_id=version if version and version.startswith("VER-") else None)
         _remember(entry, doc_store, text, member_id)
         return text
 
     return "Document could not be read."
 
 
-def _readable(conn: Any, member_id: str | None, document_id: str) -> bool:
+def _readable(conn: Any, member_id: str | None, document_id: str, version_id: str | None = None) -> bool:
     """False when a firm document is outside the member's access. Ids that are not firm
     documents (e.g. generated files) are left to their own owner check."""
     from psycopg.rows import dict_row
@@ -491,9 +495,13 @@ def _readable(conn: Any, member_id: str | None, document_id: str) -> bool:
 
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
-            f"""SELECT ({doc_read('d')}) AS ok FROM documents d
+            f"""SELECT (d.archived_at IS NULL AND {doc_read('d')} AND
+                        (%(version_id)s::text IS NULL OR EXISTS (
+                            SELECT 1 FROM document_versions v WHERE v.document_id = d.document_id
+                              AND v.version_id = %(version_id)s AND v.deleted_at IS NULL
+                        ))) AS ok FROM documents d
                 LEFT JOIN permissions p ON p.matter_id = d.matter_id WHERE d.document_id = %(id)s""",
-            {"id": str(document_id).upper(), "member_id": member_id},
+            {"id": str(document_id).upper(), "member_id": member_id, "version_id": version_id},
         )
         row = cur.fetchone()
     return True if row is None else bool(row["ok"])
@@ -543,8 +551,8 @@ def _lookup_version(conn: Any, document_id: str) -> str | None:
 PAGE_MARKER_RE = re.compile(r"^\[Page (\d+)\]$", re.MULTILINE)
 
 
-def fetch_document_pages(conn, document_id: str) -> list[tuple[int, str]]:
-    """Return [(page_number, text)] for the current version, in reading order.
+def fetch_document_pages(conn, document_id: str, *, version_id: str | None = None) -> list[tuple[int, str]]:
+    """Return page texts in reading order for the requested version, or the current one.
 
     Prefers extraction blocks (exact page per block). Falls back to leaf chunks,
     which carry the page of their first block. Parent chunks are skipped because
@@ -556,27 +564,34 @@ def fetch_document_pages(conn, document_id: str) -> list[tuple[int, str]]:
         FROM document_blocks b
         JOIN documents d ON d.document_id = b.document_id
         WHERE b.document_id = %s
-          AND (d.current_version_id IS NULL OR b.version_id = d.current_version_id)
+          AND (coalesce(%s, d.current_version_id) IS NULL OR b.version_id = coalesce(%s, d.current_version_id))
         ORDER BY b.sequence ASC
         """,
-        (document_id,),
+        (document_id, version_id, version_id),
     ).fetchall()
     if not rows:
         rows = conn.execute(
             """
             SELECT page_number, text FROM chunks
             WHERE document_id = %s AND NOT COALESCE(is_parent, false)
+              AND (%s::text IS NULL OR version_id = %s)
             ORDER BY chunk_index ASC
             """,
-            (document_id,),
+            (document_id, version_id, version_id),
         ).fetchall()
         if not rows or all(row["page_number"] is None for row in rows):
             # Scanned reports often have no page per chunk, but their stored text keeps the PDF's
             # form-feed page breaks: use those so citations name the real (PDF) page.
-            doc = conn.execute("SELECT body FROM documents WHERE document_id = %s", (document_id,)).fetchone()
+            if version_id:
+                doc = conn.execute("SELECT body FROM document_versions WHERE document_id = %s AND version_id = %s "
+                                   "AND deleted_at IS NULL", (document_id, version_id)).fetchone()
+            else:
+                doc = conn.execute("SELECT body FROM documents WHERE document_id = %s", (document_id,)).fetchone()
             text = str((doc or {}).get("body") or "")
             if "\f" in text:
                 return [(i, p.strip()) for i, p in enumerate(text.split("\f"), 1) if p.strip()]
+            if not rows and version_id and text.strip():
+                return [(1, text.strip())]
 
     pages: list[tuple[int, list[str]]] = []
     for row in rows:
@@ -606,9 +621,9 @@ def page_at(text: str, offset: int) -> int | None:
     return page
 
 
-def _fetch_document_text(conn, document_id: str) -> str:
+def _fetch_document_text(conn, document_id: str, *, version_id: str | None = None) -> str:
     """Full extracted text with [Page N] markers, so citations can name a real page."""
-    pages = fetch_document_pages(conn, document_id)
+    pages = fetch_document_pages(conn, document_id, version_id=version_id)
     if not pages:
         return "Document could not be read."
     return paged_text(pages)

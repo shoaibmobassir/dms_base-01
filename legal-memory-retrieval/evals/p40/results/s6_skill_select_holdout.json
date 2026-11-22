@@ -1,0 +1,746 @@
+{
+ "suite": "S6",
+ "tag": "holdout",
+ "table": [
+  {
+   "arm": "K0 today (no auto-selection)",
+   "n": 45,
+   "exact %": "15.6",
+   "single-skill %": "0.0",
+   "no-skill %": "100.0",
+   "multi recall %": "0.0",
+   "wrong skill loaded": 0,
+   "ms p50": 0,
+   "ms p95": 0,
+   "prompt tok/req": 0
+  },
+  {
+   "arm": "K1 BM25@4.0",
+   "n": 45,
+   "exact %": "64.4",
+   "single-skill %": "68.6",
+   "no-skill %": "85.7",
+   "multi recall %": "50.0",
+   "wrong skill loaded": 6,
+   "ms p50": 0,
+   "ms p95": 0,
+   "prompt tok/req": 0
+  },
+  {
+   "arm": "K2 MiniLM@0.35",
+   "n": 45,
+   "exact %": "57.8",
+   "single-skill %": "57.1",
+   "no-skill %": "100.0",
+   "multi recall %": "50.0",
+   "wrong skill loaded": 9,
+   "ms p50": 9,
+   "ms p95": 24,
+   "prompt tok/req": 0
+  },
+  {
+   "arm": "K3 router (Flash, all skills)",
+   "n": 45,
+   "exact %": "93.3",
+   "single-skill %": "94.3",
+   "no-skill %": "85.7",
+   "multi recall %": "100.0",
+   "wrong skill loaded": 3,
+   "ms p50": 1855,
+   "ms p95": 2697,
+   "prompt tok/req": 1131
+  },
+  {
+   "arm": "K3p router (Pro, all skills)",
+   "n": 45,
+   "exact %": "95.6",
+   "single-skill %": "94.3",
+   "no-skill %": "100.0",
+   "multi recall %": "100.0",
+   "wrong skill loaded": 0,
+   "ms p50": 2180,
+   "ms p95": 2870,
+   "prompt tok/req": 1131
+  },
+  {
+   "arm": "K4 hybrid (MiniLM top-8 \u2192 Flash)",
+   "n": 45,
+   "exact %": "86.7",
+   "single-skill %": "85.7",
+   "no-skill %": "85.7",
+   "multi recall %": "100.0",
+   "wrong skill loaded": 3,
+   "ms p50": 1833,
+   "ms p95": 20134,
+   "prompt tok/req": 420
+  }
+ ],
+ "misses": {
+  "K0 today (no auto-selection)": [
+   {
+    "q": "Lay out the key events in date order with the page each comes from",
+    "gold": [
+     "chronology"
+    ],
+    "got": []
+   },
+   {
+    "q": "Draft grounds challenging the tribunal's award on limitation and the interest finding",
+    "gold": [
+     "appeal-grounds"
+    ],
+    "got": []
+   },
+   {
+    "q": "Prepare a letter asking the distributor to stop using our client's confidential price lists, as per clause 12",
+    "gold": [
+     "cease-and-desist"
+    ],
+    "got": []
+   },
+   {
+    "q": "Quick risk read on the attached supply agreement \u2014 flag anything unusual and suggest fixes",
+    "gold": [
+     "contract-triage"
+    ],
+    "got": []
+   },
+   {
+    "q": "We act for the supplier on this master services agreement: review the indemnities, SLA credits and IP",
+    "gold": [
+     "msa-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Give me the key commercial terms of each of these agreements side by side",
+    "gold": [
+     "contract-key-terms.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Review our draft APTEL appeal petition for gaps before we file",
+    "gold": [
+     "electricity-petition-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Make a schedule of the tenancy terms for the warehouse portfolio",
+    "gold": [
+     "lease-review.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "For the bundle of judgments, who was the bench and what was decided?",
+    "gold": [
+     "orders-and-judgments.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Summarise the writ petition: the case, grounds and prayers",
+    "gold": [
+     "pleading-summary"
+    ],
+    "got": []
+   },
+   {
+    "q": "Tabulate the filings in the six connected matters: who filed, when, and what relief",
+    "gold": [
+     "pleadings-at-a-glance.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Across the SERC filings, list the charges in issue and limitation",
+    "gold": [
+     "regulatory-filings.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Prepare the skeleton of our arguments for the final hearing, issue by issue with the record references",
+    "gold": [
+     "written-submissions-outline"
+    ],
+    "got": []
+   },
+   {
+    "q": "Find me a precedent where we acted for a lender on a mezzanine facility",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   },
+   {
+    "q": "Is a liquidated damages clause enforceable in India if no loss is proved? I need a memo with authorities.",
+    "gold": [
+     "research-memo"
+    ],
+    "got": []
+   },
+   {
+    "q": "Use the Orchid engagement letter as a base and prepare one for Sapphire Telecom",
+    "gold": [
+     "draft-from-precedent"
+    ],
+    "got": []
+   },
+   {
+    "q": "Compare the termination clauses in the three supplier agreements",
+    "gold": [
+     "clause-comparison"
+    ],
+    "got": []
+   },
+   {
+    "q": "Go through the data room and list every contract with a red flag for the acquisition",
+    "gold": [
+     "due-diligence-table"
+    ],
+    "got": []
+   },
+   {
+    "q": "Mark up the confidentiality agreement they sent \u2014 mutual, two years, no non-solicit",
+    "gold": [
+     "nda-review"
+    ],
+    "got": []
+   },
+   {
+    "q": "Draft a status update to the GC on the Vantage matter \u2014 next steps and dates",
+    "gold": [
+     "client-update"
+    ],
+    "got": []
+   },
+   {
+    "q": "Draft a legal notice for recovery of unpaid invoices from the Pune distributor",
+    "gold": [
+     "legal-notice-india"
+    ],
+    "got": []
+   },
+   {
+    "q": "Verify the authorities in the opinion \u2014 citations, paragraphs, still good law?",
+    "gold": [
+     "citation-check"
+    ],
+    "got": []
+   },
+   {
+    "q": "Are the capitalised terms in this facility agreement used consistently?",
+    "gold": [
+     "defined-terms-check"
+    ],
+    "got": []
+   },
+   {
+    "q": "Draft the second witness statement of Martin Okafor exhibiting the emails",
+    "gold": [
+     "witness-statement-draft"
+    ],
+    "got": []
+   },
+   {
+    "q": "Draft minutes of the board meeting that approved the acquisition",
+    "gold": [
+     "board-resolution-draft"
+    ],
+    "got": []
+   },
+   {
+    "q": "Review the NDA against our positions and then email the client a short summary of the issues",
+    "gold": [
+     "nda-review",
+     "client-update"
+    ],
+    "got": []
+   },
+   {
+    "q": "Research the law on penalty clauses in Singapore and check the citations in the memo before it goes",
+    "gold": [
+     "research-memo",
+     "citation-check"
+    ],
+    "got": []
+   },
+   {
+    "q": "Summarise the respondent's reply and then outline our written submissions in response",
+    "gold": [
+     "pleading-summary",
+     "written-submissions-outline"
+    ],
+    "got": []
+   },
+   {
+    "q": "I need to know what happened when, with sources, before Monday's conference",
+    "gold": [
+     "chronology"
+    ],
+    "got": []
+   },
+   {
+    "q": "Is this clause penal? Give me the law with authorities",
+    "gold": [
+     "research-memo"
+    ],
+    "got": []
+   },
+   {
+    "q": "Knock up a demand letter on the trademark infringement",
+    "gold": [
+     "cease-and-desist"
+    ],
+    "got": []
+   },
+   {
+    "q": "Spreadsheet of key terms across the client's customer contracts",
+    "gold": [
+     "contract-key-terms.columns"
+    ],
+    "got": []
+   },
+   {
+    "q": "Take the CEO through where we are on the claim in a few lines",
+    "gold": [
+     "client-update"
+    ],
+    "got": []
+   },
+   {
+    "q": "Get our usual board approval paperwork ready for the director appointment",
+    "gold": [
+     "board-resolution-draft"
+    ],
+    "got": []
+   },
+   {
+    "q": "What did we say last time we advised a lender on an Indian share pledge?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   },
+   {
+    "q": "Put the witness's account of the 3 March meeting into a statement",
+    "gold": [
+     "witness-statement-draft"
+    ],
+    "got": []
+   },
+   {
+    "q": "How do the indemnities in the two vendor agreements differ?",
+    "gold": [
+     "clause-comparison"
+    ],
+    "got": []
+   },
+   {
+    "q": "Draft a fresh engagement letter for the new client from our template",
+    "gold": [
+     "draft-from-precedent"
+    ],
+    "got": []
+   }
+  ],
+  "K1 BM25@4.0": [
+   {
+    "q": "Prepare a letter asking the distributor to stop using our client's confidential price lists, as per clause 12",
+    "gold": [
+     "cease-and-desist"
+    ],
+    "got": [
+     "msa-review"
+    ]
+   },
+   {
+    "q": "Quick risk read on the attached supply agreement \u2014 flag anything unusual and suggest fixes",
+    "gold": [
+     "contract-triage"
+    ],
+    "got": []
+   },
+   {
+    "q": "Tabulate the filings in the six connected matters: who filed, when, and what relief",
+    "gold": [
+     "pleadings-at-a-glance.columns"
+    ],
+    "got": [
+     "regulatory-filings.columns"
+    ]
+   },
+   {
+    "q": "Prepare the skeleton of our arguments for the final hearing, issue by issue with the record references",
+    "gold": [
+     "written-submissions-outline"
+    ],
+    "got": [
+     "regulatory-filings.columns"
+    ]
+   },
+   {
+    "q": "Use the Orchid engagement letter as a base and prepare one for Sapphire Telecom",
+    "gold": [
+     "draft-from-precedent"
+    ],
+    "got": []
+   },
+   {
+    "q": "Verify the authorities in the opinion \u2014 citations, paragraphs, still good law?",
+    "gold": [
+     "citation-check"
+    ],
+    "got": []
+   },
+   {
+    "q": "Is the governing law clause in this SPA English or Singapore law?",
+    "gold": [],
+    "got": [
+     "clause-comparison"
+    ]
+   },
+   {
+    "q": "Review the NDA against our positions and then email the client a short summary of the issues",
+    "gold": [
+     "nda-review",
+     "client-update"
+    ],
+    "got": [
+     "nda-review"
+    ]
+   },
+   {
+    "q": "Research the law on penalty clauses in Singapore and check the citations in the memo before it goes",
+    "gold": [
+     "research-memo",
+     "citation-check"
+    ],
+    "got": [
+     "research-memo"
+    ]
+   },
+   {
+    "q": "Summarise the respondent's reply and then outline our written submissions in response",
+    "gold": [
+     "pleading-summary",
+     "written-submissions-outline"
+    ],
+    "got": [
+     "written-submissions-outline"
+    ]
+   },
+   {
+    "q": "I need to know what happened when, with sources, before Monday's conference",
+    "gold": [
+     "chronology"
+    ],
+    "got": [
+     "client-update"
+    ]
+   },
+   {
+    "q": "Is this clause penal? Give me the law with authorities",
+    "gold": [
+     "research-memo"
+    ],
+    "got": []
+   },
+   {
+    "q": "Spreadsheet of key terms across the client's customer contracts",
+    "gold": [
+     "contract-key-terms.columns"
+    ],
+    "got": [
+     "contract-key-terms.columns",
+     "client-update"
+    ]
+   },
+   {
+    "q": "Take the CEO through where we are on the claim in a few lines",
+    "gold": [
+     "client-update"
+    ],
+    "got": []
+   },
+   {
+    "q": "What did we say last time we advised a lender on an Indian share pledge?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   },
+   {
+    "q": "How do the indemnities in the two vendor agreements differ?",
+    "gold": [
+     "clause-comparison"
+    ],
+    "got": []
+   }
+  ],
+  "K2 MiniLM@0.35": [
+   {
+    "q": "Quick risk read on the attached supply agreement \u2014 flag anything unusual and suggest fixes",
+    "gold": [
+     "contract-triage"
+    ],
+    "got": []
+   },
+   {
+    "q": "Review our draft APTEL appeal petition for gaps before we file",
+    "gold": [
+     "electricity-petition-review"
+    ],
+    "got": [
+     "appeal-grounds"
+    ]
+   },
+   {
+    "q": "Tabulate the filings in the six connected matters: who filed, when, and what relief",
+    "gold": [
+     "pleadings-at-a-glance.columns"
+    ],
+    "got": [
+     "regulatory-filings.columns",
+     "pleadings-at-a-glance.columns"
+    ]
+   },
+   {
+    "q": "Prepare the skeleton of our arguments for the final hearing, issue by issue with the record references",
+    "gold": [
+     "written-submissions-outline"
+    ],
+    "got": [
+     "witness-statement-draft",
+     "research-memo"
+    ]
+   },
+   {
+    "q": "Find me a precedent where we acted for a lender on a mezzanine facility",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   },
+   {
+    "q": "Is a liquidated damages clause enforceable in India if no loss is proved? I need a memo with authorities.",
+    "gold": [
+     "research-memo"
+    ],
+    "got": [
+     "legal-notice-india"
+    ]
+   },
+   {
+    "q": "Use the Orchid engagement letter as a base and prepare one for Sapphire Telecom",
+    "gold": [
+     "draft-from-precedent"
+    ],
+    "got": []
+   },
+   {
+    "q": "Go through the data room and list every contract with a red flag for the acquisition",
+    "gold": [
+     "due-diligence-table"
+    ],
+    "got": [
+     "contract-triage",
+     "contract-key-terms.columns"
+    ]
+   },
+   {
+    "q": "Mark up the confidentiality agreement they sent \u2014 mutual, two years, no non-solicit",
+    "gold": [
+     "nda-review"
+    ],
+    "got": [
+     "cease-and-desist",
+     "cease_and_desist_drafter"
+    ]
+   },
+   {
+    "q": "Draft a status update to the GC on the Vantage matter \u2014 next steps and dates",
+    "gold": [
+     "client-update"
+    ],
+    "got": []
+   },
+   {
+    "q": "Verify the authorities in the opinion \u2014 citations, paragraphs, still good law?",
+    "gold": [
+     "citation-check"
+    ],
+    "got": [
+     "citation-check",
+     "research-memo"
+    ]
+   },
+   {
+    "q": "Review the NDA against our positions and then email the client a short summary of the issues",
+    "gold": [
+     "nda-review",
+     "client-update"
+    ],
+    "got": [
+     "nda-review"
+    ]
+   },
+   {
+    "q": "Research the law on penalty clauses in Singapore and check the citations in the memo before it goes",
+    "gold": [
+     "research-memo",
+     "citation-check"
+    ],
+    "got": [
+     "research-memo"
+    ]
+   },
+   {
+    "q": "Summarise the respondent's reply and then outline our written submissions in response",
+    "gold": [
+     "pleading-summary",
+     "written-submissions-outline"
+    ],
+    "got": [
+     "written-submissions-outline"
+    ]
+   },
+   {
+    "q": "I need to know what happened when, with sources, before Monday's conference",
+    "gold": [
+     "chronology"
+    ],
+    "got": []
+   },
+   {
+    "q": "Is this clause penal? Give me the law with authorities",
+    "gold": [
+     "research-memo"
+    ],
+    "got": []
+   },
+   {
+    "q": "Take the CEO through where we are on the claim in a few lines",
+    "gold": [
+     "client-update"
+    ],
+    "got": [
+     "cease-and-desist"
+    ]
+   },
+   {
+    "q": "What did we say last time we advised a lender on an Indian share pledge?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   },
+   {
+    "q": "How do the indemnities in the two vendor agreements differ?",
+    "gold": [
+     "clause-comparison"
+    ],
+    "got": [
+     "contract-key-terms.columns",
+     "clause-comparison"
+    ]
+   }
+  ],
+  "K3 router (Flash, all skills)": [
+   {
+    "q": "Review our draft APTEL appeal petition for gaps before we file",
+    "gold": [
+     "electricity-petition-review"
+    ],
+    "got": [
+     "appeal-grounds",
+     "pleading-summary",
+     "citation-check"
+    ]
+   },
+   {
+    "q": "Tabulate the filings in the six connected matters: who filed, when, and what relief",
+    "gold": [
+     "pleadings-at-a-glance.columns"
+    ],
+    "got": [
+     "regulatory-filings.columns"
+    ]
+   },
+   {
+    "q": "Is the governing law clause in this SPA English or Singapore law?",
+    "gold": [],
+    "got": [
+     "clause-comparison"
+    ]
+   }
+  ],
+  "K3p router (Pro, all skills)": [
+   {
+    "q": "Is this clause penal? Give me the law with authorities",
+    "gold": [
+     "research-memo"
+    ],
+    "got": []
+   },
+   {
+    "q": "Take the CEO through where we are on the claim in a few lines",
+    "gold": [
+     "client-update"
+    ],
+    "got": []
+   }
+  ],
+  "K4 hybrid (MiniLM top-8 \u2192 Flash)": [
+   {
+    "q": "Quick risk read on the attached supply agreement \u2014 flag anything unusual and suggest fixes",
+    "gold": [
+     "contract-triage"
+    ],
+    "got": [
+     "msa-review"
+    ]
+   },
+   {
+    "q": "Tabulate the filings in the six connected matters: who filed, when, and what relief",
+    "gold": [
+     "pleadings-at-a-glance.columns"
+    ],
+    "got": [
+     "regulatory-filings.columns"
+    ]
+   },
+   {
+    "q": "Is the governing law clause in this SPA English or Singapore law?",
+    "gold": [],
+    "got": [
+     "clause-comparison"
+    ]
+   },
+   {
+    "q": "Is this clause penal? Give me the law with authorities",
+    "gold": [
+     "research-memo"
+    ],
+    "got": []
+   },
+   {
+    "q": "Take the CEO through where we are on the claim in a few lines",
+    "gold": [
+     "client-update"
+    ],
+    "got": []
+   },
+   {
+    "q": "What did we say last time we advised a lender on an Indian share pledge?",
+    "gold": [
+     "find-previous-work"
+    ],
+    "got": []
+   }
+  ]
+ }
+}

@@ -12,6 +12,7 @@ import re
 
 import json
 import logging
+from contextlib import contextmanager
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -47,6 +48,8 @@ from app.chat.store import (
     set_resume_state,
     update_assistant_message,
 )
+from app.chat.skills import select_skill
+from app.chat.timing import TurnTiming
 from app.chat.title_generator import generate_chat_title
 from app.chat.turn_plan import TurnPlan, plan_turn, previous_plan, turn_note
 from app.api.acl import ACL_CLAUSE, doc_acl, doc_read
@@ -434,7 +437,8 @@ def delete_chat_session(session_id: str, member_id: str | None = Depends(resolve
 # SSE streaming message endpoint
 # ---------------------------------------------------------------------------
 
-def _page_note(conn, files, member_id: str | None, history: list[ChatMessage] | None = None) -> str | None:
+def _page_note(conn, files, member_id: str | None, history: list[ChatMessage] | None = None,
+               *, attachments_only: bool = False) -> str | None:
     """For the system prompt: the text of any page the lawyer dragged in, and the current headings of the documents
     in play (attached in this conversation or worked on in recent turns). None when there is neither."""
     from app.chat.context import carried_documents
@@ -449,14 +453,16 @@ def _page_note(conn, files, member_id: str | None, history: list[ChatMessage] | 
         ids = [f.document_id for f in files or [] if f.document_id]
         for msg in reversed(history or []):
             ids += [f.document_id for f in msg.files or [] if f.document_id]
-        ids += [d["document_id"] for d in carried_documents(history or [])]
+        if not attachments_only:
+            ids += [d["document_id"] for d in carried_documents(history or [])]
         note += outline_note(conn, ids, member_id)
     except Exception as exc:
         logger.warning("[chat] document outline failed: %s", exc)
     return note or None
 
 
-def _with_attachments(conn, index: DocIndex, history: list[ChatMessage], member_id: str | None) -> DocIndex:
+def _with_attachments(conn, index: DocIndex, history: list[ChatMessage], member_id: str | None,
+                      *, attachments_only: bool = False) -> DocIndex:
     """Documents attached anywhere in this conversation, and documents the Assistant worked on in
     recent turns, stay in scope ahead of search hits (a follow-up need not find them again)."""
     from app.chat.context import carried_documents
@@ -466,7 +472,8 @@ def _with_attachments(conn, index: DocIndex, history: list[ChatMessage], member_
         for f in msg.files or []:
             if f.document_id and f.document_id not in ids:
                 ids.append(f.document_id)
-    carried = [d["document_id"] for d in carried_documents(history) if d["document_id"] not in ids]
+    carried = ([] if attachments_only else
+               [d["document_id"] for d in carried_documents(history) if d["document_id"] not in ids])
     ids += carried
     if not ids:
         return index
@@ -475,7 +482,7 @@ def _with_attachments(conn, index: DocIndex, history: list[ChatMessage], member_
         SELECT d.document_id, d.title
         FROM documents d
         LEFT JOIN permissions p ON p.matter_id = d.matter_id
-        WHERE d.document_id = ANY(%(ids)s) AND {doc_read('d')}
+        WHERE d.document_id = ANY(%(ids)s) AND d.archived_at IS NULL AND {doc_read('d')}
         """,
         {"ids": ids, "member_id": member_id},
     ).fetchall()
@@ -494,6 +501,7 @@ def send_message(
     Send a user message and receive an SSE-streamed assistant response.
     The response includes text deltas, tool events, citations, and [DONE].
     """
+    timing = TurnTiming("stream")
     check_rate_limit(
         f"chat:{member_id or 'anon'}",
         limit=settings.rate_limit_chat_per_minute,
@@ -502,6 +510,16 @@ def send_message(
     with connect() as conn:
         session = _apply_choices(conn, _owned_session(conn, session_id, member_id), req.plan)
         chosen_playbook = _readable_playbook(conn, session.member_id, req)
+        # Plan 40 S6: no playbook chosen → the router picks one (or none) while the turn is planned.
+        auto_pick = None
+        if chosen_playbook is None and req.auto_playbook and settings.skill_router_enabled and req.content.strip():
+            from app.db.firm_context import ContextThreadPoolExecutor
+            from app.playbooks.router import choose
+
+            def _pick():
+                with connect() as c2:
+                    return choose(c2, session.member_id, req.content)
+            auto_pick = ContextThreadPoolExecutor(max_workers=1).submit(_pick)
 
         audit.record("chat.prompt", member_id=member_id, object_type="chat_session", object_id=session_id,
                      matter_id=session.matter_id, detail={"prompt": req.content})
@@ -516,24 +534,31 @@ def send_message(
 
         # Load conversation history
         history = get_messages(conn, session_id)
-        plan = _plan(conn, session, req, history)
+        with timing.stage("planning"):
+            plan = _plan(conn, session, req, history)
+            skill = select_skill(plan.mode.value, plan.deliverable.value) if plan else None
+        if auto_pick is not None:
+            try:
+                chosen_playbook = auto_pick.result(timeout=settings.skill_router_timeout + 1)
+            except Exception:  # noqa: BLE001 - answer without a procedure
+                chosen_playbook = None
 
-        # Retrieve relevant documents for the query
-        try:
-            hits = [] if plan and plan.ask else _search_planned(conn, session, plan, req.content)
-        except Exception as exc:
-            logger.warning(
-                "[chat] retrieval failed: %s, request_id=%s",
-                exc,
-                current_request_id() or "-",
-            )
-            hits = []
+        hits = []
+        if not (plan and plan.ask):
+            with timing.stage("retrieval"):
+                try:
+                    hits = _search_planned(conn, session, plan, req.content)
+                except Exception as exc:
+                    logger.warning("[chat] retrieval failed: %s, request_id=%s", exc, timing.request_id)
 
         # Build document index from retrieval hits
-        doc_index = _with_attachments(conn, build_doc_index_from_hits(hits), history, session.member_id)
+        attachments_only = bool(plan and plan.scope.kind == "attachments")
+        doc_index = _with_attachments(conn, build_doc_index_from_hits(hits), history, session.member_id,
+                                      attachments_only=attachments_only)
         matter = _planned_matter(conn, session, plan)
         workspace = _workspace_scope(conn, session)
-        page_note = ((_page_note(conn, req.files, session.member_id, history) or "") + (turn_note(plan) if plan else "")
+        page_note = ((_page_note(conn, req.files, session.member_id, history, attachments_only=attachments_only) or "")
+                     + (turn_note(plan) if plan else "")
                      or None)
 
         # Reserve assistant message ID
@@ -562,6 +587,8 @@ def send_message(
         all_events: list[dict[str, Any]] = []
         all_citations: list[dict[str, Any]] = []
         completed = False
+        failed = False
+        agent_timing = None
         # First: what the Assistant decided this turn is about. The composer chips show it; it is saved with the
         # answer so a reopened conversation shows what was used.
         plan_events = [plan.to_event()] if plan else []
@@ -582,11 +609,13 @@ def send_message(
                 yield sse_done()
                 update_assistant_message(stream_conn, assistant_msg.id, content="",
                                          events=[*all_events, {"type": "error", "message": model_problem,
-                                                               "code": "model_not_approved"}])
+                                                               "code": "model_not_approved"}, timing.finish("model_unavailable")])
                 return
             if plan and plan.ask:
                 # Several matters fit and none is clearly meant: ask rather than answer from the wrong one.
                 full_text = plan.ask["question"]
+                timing.answer()
+                all_events.append(timing.finish("clarify_scope"))
                 yield sse_event("text_delta", {"text": full_text})
                 yield sse_done()
                 update_assistant_message(stream_conn, assistant_msg.id, content=full_text, events=all_events)
@@ -611,6 +640,8 @@ def send_message(
                     playbook=chosen_playbook,
                     open_document=req.open_document.model_dump() if req.open_document else None,
                     forum=_forum_for(plan),
+                    skill=skill,
+                    attachments_only=attachments_only,
                 )
                 try:
                     while True:
@@ -621,6 +652,10 @@ def send_message(
                             if data_str and data_str != "[DONE]":
                                 try:
                                     data = json.loads(data_str)
+                                    if data.get("type") in ("text_delta", "text_final") and data.get("text"):
+                                        timing.answer()
+                                    if data.get("type") == "error":
+                                        failed = True
                                     if data.get("type") == "text_delta":
                                         full_text += data.get("text", "")
                                     elif data.get("type") == "citation_data":
@@ -636,7 +671,10 @@ def send_message(
                     all_events = plan_events + list(result.get("events", all_events[len(plan_events):]))
                     all_citations = result.get("citations", all_citations)
                     resume_state = result.get("resume_state")
+                    agent_timing = result.get("timings")
                     completed = True
+                    outcome = "error" if failed else "needs_input" if resume_state else "completed"
+                    all_events.append(timing.finish(outcome, agent_timing))
 
                 # Auto-generate title if this is the first user message
                 if not session.title:
@@ -651,10 +689,11 @@ def send_message(
                         logger.warning("[chat] title generation failed: %s", exc)
             finally:
                 if not completed:
-                    all_events.append({"type": "stopped"})
+                    all_events.extend([{"type": "stopped"}, timing.finish("interrupted", agent_timing)])
                 audit.record("chat.answer", member_id=member_id, object_type="chat_session", object_id=session_id,
                              matter_id=session.matter_id, detail={
-                                 "completed": completed,
+                                 "completed": completed and not failed,
+                                 "timing": all_events[-1] if all_events[-1]["type"] == "turn_timing" else None,
                                  "cited_documents": sorted({str(c.get("document_id")) for c in all_citations if c.get("document_id")}),
                                  "chars": len(full_text),
                              })
@@ -740,6 +779,7 @@ def answer_inputs(
     from app.chat.agent import index_from_state, resume_messages
     from app.chat.tools.document_tools import DocEntry
 
+    timing = TurnTiming("resume")
     check_rate_limit(f"chat:{member_id or 'anon'}", limit=settings.rate_limit_chat_per_minute, window_seconds=60.0)
     with connect() as conn:
         session = _owned_session(conn, session_id, member_id)
@@ -785,6 +825,7 @@ def answer_inputs(
         yield sse_event("session_id", {"session_id": session_id, "assistant_message_id": message_id})
         yield sse_event("inputs_answered", {k: v for k, v in shown.items() if k != "type"})
         text, events, citations, completed, again = prior_text, [], [], False, None
+        failed = False
         with connect() as stream_conn:
             try:
                 gen = run_chat_agent(stream_conn, "", [], index, model, member_id=session.member_id,
@@ -798,6 +839,10 @@ def answer_inputs(
                                 data = json.loads(chunk[6:])
                             except json.JSONDecodeError:
                                 data = {}
+                            if data.get("type") in ("text_delta", "text_final") and data.get("text"):
+                                timing.answer()
+                            if data.get("type") == "error":
+                                failed = True
                             if data.get("type") == "text_delta":
                                 text += data.get("text", "")
                             elif data.get("type") not in ("session_id", "done", "citation_data", "text_final"):
@@ -810,11 +855,14 @@ def answer_inputs(
                     citations = list(result.get("citations") or [])
                     again = result.get("resume_state")
                     completed = True
+                    outcome = "error" if failed else "needs_input" if again else "completed"
+                    events.append(timing.finish(outcome, result.get("timings")))
             finally:
                 if not completed:
-                    events.append({"type": "stopped"})
+                    events.extend([{"type": "stopped"}, timing.finish("interrupted")])
                 audit.record("chat.answer", member_id=member_id, object_type="chat_session", object_id=session_id,
-                             matter_id=session.matter_id, detail={"completed": completed, "resumed": True,
+                             matter_id=session.matter_id, detail={"completed": completed and not failed, "resumed": True,
+                                                                  "timing": events[-1],
                                                                   "chars": len(text)})
                 try:
                     update_assistant_message(stream_conn, message_id, content=text, events=prior_events + events,
@@ -844,6 +892,7 @@ def ask_sync(
     """
     from app.chat.agent import run_chat_agent_sync
 
+    timing = TurnTiming("sync")
     with connect() as conn:
         session = _apply_choices(conn, _owned_session(conn, session_id, member_id), req.plan)
         chosen_playbook = _readable_playbook(conn, session.member_id, req)
@@ -854,21 +903,28 @@ def ask_sync(
         sync_model, model_problem = _turn_model(conn, session)
         if model_problem:
             raise HTTPException(status_code=409, detail=model_problem)
-        plan = _plan(conn, session, req, history)
+        with timing.stage("planning"):
+            plan = _plan(conn, session, req, history)
+            skill = select_skill(plan.mode.value, plan.deliverable.value) if plan else None
         if plan and plan.ask:
+            timing.answer()
+            measured = timing.finish("clarify_scope")
+            events = [plan.to_event(), measured]
             assistant_msg = append_message(conn, session_id, role=MessageRole.assistant, content=plan.ask["question"],
-                                           events=[plan.to_event()], model=session.model)
-            return {"message": assistant_msg.model_dump(), "events": [plan.to_event()], "citations": [],
-                    "timings": None}
+                                           events=events, model=session.model)
+            return {"message": assistant_msg.model_dump(), "events": events, "citations": [], "timings": measured}
 
-        # Retrieve documents
-        try:
-            hits = _search_planned(conn, session, plan, req.content)
-        except Exception:
-            hits = []
+        with timing.stage("retrieval"):
+            try:
+                hits = _search_planned(conn, session, plan, req.content)
+            except Exception:
+                hits = []
 
-        doc_index = _with_attachments(conn, build_doc_index_from_hits(hits), history, session.member_id)
-        note = ((_page_note(conn, req.files, session.member_id, history) or "") + (turn_note(plan) if plan else "")
+        attachments_only = bool(plan and plan.scope.kind == "attachments")
+        doc_index = _with_attachments(conn, build_doc_index_from_hits(hits), history, session.member_id,
+                                      attachments_only=attachments_only)
+        note = ((_page_note(conn, req.files, session.member_id, history, attachments_only=attachments_only) or "")
+                + (turn_note(plan) if plan else "")
                 or None)
 
         # Run agent synchronously
@@ -887,9 +943,17 @@ def ask_sync(
             playbook=chosen_playbook,
             open_document=req.open_document.model_dump() if req.open_document else None,
             forum=_forum_for(plan),
+            skill=skill,
+            attachments_only=attachments_only,
         )
         if plan:
             result["events"] = [plan.to_event(), *(result.get("events") or [])]
+
+        if result.get("full_text"):
+            timing.answer()
+        outcome = "needs_input" if result.get("resume_state") else "completed" if result.get("full_text") else "no_text"
+        measured = timing.finish(outcome, result.get("timings"))
+        result["events"] = [*(result.get("events") or []), measured]
 
         # Save assistant response
         assistant_msg = append_message(
@@ -916,7 +980,7 @@ def ask_sync(
         "message": assistant_msg.model_dump(),
         "events": result.get("events", []),
         "citations": result.get("citations", []),
-        "timings": result.get("timings"),
+        "timings": {**(result.get("timings") or {}), "request": measured},
     }
 
 
@@ -932,6 +996,20 @@ def _edit_groups(events: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     return [e for e in (events or []) if e.get("type") == "edit_proposals"]
 
 
+@contextmanager
+def _lock_edit_decisions(conn, message_id: str):
+    # A version save commits independently. Keep the per-message lock across that commit so
+    # concurrent accept/reject requests cannot overwrite the other request's decision list.
+    key = f"chat-edit-decision:{message_id}"
+    if not conn.execute("SELECT pg_try_advisory_lock(hashtextextended(%s, 0)) AS locked", (key,)).fetchone()["locked"]:
+        raise HTTPException(status_code=409, detail="Another edit decision is being saved. Try again shortly.")
+    try:
+        yield
+    finally:
+        conn.rollback()
+        conn.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
+
+
 def _apply_to_document(conn, group: dict[str, Any], edits: list[dict[str, Any]], member_id: str | None,
                        turn_id: str | None = None) -> dict | None:
     """Accepting writes the edits into the document as one clean version; each edit records the version it went into
@@ -940,7 +1018,8 @@ def _apply_to_document(conn, group: dict[str, Any], edits: list[dict[str, Any]],
     from app.documents.editing import EditError
 
     try:
-        out = apply_accepted(conn, group["document_id"], member_id, edits, group.get("instruction") or "", turn_id=turn_id)
+        out = apply_accepted(conn, group["document_id"], member_id, edits, group.get("instruction") or "",
+                             turn_id=turn_id, proposed_version_id=group.get("version_id"))
     except EditError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.detail)
     for edit in edits:
@@ -965,7 +1044,7 @@ def decide_edit(
     """Record the lawyer's decision on one suggested edit."""
     if body.status not in EDIT_STATUSES:
         raise HTTPException(status_code=422, detail=f"status must be one of {', '.join(EDIT_STATUSES)}")
-    with connect() as conn:
+    with connect() as conn, _lock_edit_decisions(conn, message_id):
         _owned_session(conn, session_id, member_id)
         msg = get_message(conn, session_id, message_id)
         if msg is None:
@@ -1016,7 +1095,7 @@ def decide_edits_bulk(
     can number in the thousands)."""
     if body.status not in EDIT_STATUSES:
         raise HTTPException(status_code=422, detail=f"status must be one of {', '.join(EDIT_STATUSES)}")
-    with connect() as conn:
+    with connect() as conn, _lock_edit_decisions(conn, message_id):
         _owned_session(conn, session_id, member_id)
         msg = get_message(conn, session_id, message_id)
         if msg is None:
