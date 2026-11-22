@@ -29,7 +29,14 @@ def run_cli(tool, corpus, prompt, out):
     completed = subprocess.run(command, cwd=corpus, input=prompt, text=True,
                                capture_output=True, timeout=240, check=False)
     if completed.returncode:
-        raise RuntimeError(f"{tool} exited {completed.returncode}: {completed.stderr[-500:].strip()}")
+        reason = completed.stderr[-500:].strip()
+        if tool == "claude" and not reason:
+            try:
+                status = json.loads(completed.stdout)
+                reason = str(status.get("result") or "")[:500] if status.get("is_error") else ""
+            except (json.JSONDecodeError, AttributeError):
+                pass
+        raise RuntimeError(f"{tool} exited {completed.returncode}: {reason}")
     out.with_suffix(".stdout").write_text(completed.stdout)
     if tool == "codex":
         answer = out.with_suffix(".answer").read_text()

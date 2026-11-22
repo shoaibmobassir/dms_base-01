@@ -112,12 +112,18 @@ _SCC_SEPARATE = re.compile(
     rf"^[ \t]*(dissenting|concurring)\s+(?:reasons\s*:\s*)?({_NAME})\s+(?:C\s*\.\s*)?J\.",
     re.I | re.M,
 )
+_SCC_AUTHOR_NAME = rf"{_NAME}(?: and {_NAME})*"
+_SCC_COVER_SPLIT = re.compile(
+    rf"^[ \t]*(?:joint )?reasons[ \t]{{2,}}({_SCC_AUTHOR_NAME})[ \t]+(?:C\s*\.\s*)?JJ?\.[^\n]*"
+    r"\n[ \t]*(dissenting|concurring)\b",
+    re.I | re.M,
+)
 _SCC_DELIVERY = re.compile(
-    rf"^[ \t]*(?P<lead>The (?:judgment of .{{1,240}}? was delivered by|"
-    r"reasons of the Court were delivered by|following are the (?:[a-z]+ )?reasons delivered by))[ \t]*$",
+    r"^[ \t]*The (?P<lead>judgment of .{1,240}?|reasons of .{1,200}?|following are the (?:[a-z]+ )?reasons)"
+    r"(?:\s+(?:was|were))?\s+delivered\s+by[ \t]*$",
     re.I | re.M | re.S,
 )
-_SCC_AUTHOR = re.compile(rf"\s*({_NAME}(?: and {_NAME})*)[ \t]+(?:C\s*\.\s*)?JJ?\.[ \t]*[—–-]", re.I)
+_SCC_AUTHOR = re.compile(rf"\s*({_SCC_AUTHOR_NAME})[ \t]+(?:C\s*\.\s*)?JJ?\.[ \t]*[—–-]", re.I)
 _UK_CITATION = re.compile(r"^[ \t]*\[20\d{2}\]\s+(?:UKSC|UKPC)\s+\d+", re.I | re.M)
 _UK_PANEL = re.compile(r"^[ \t]*before:?\s*(.+?)^[ \t]*judgment given on\b", re.I | re.M | re.S)
 _UK_TITLE = rf"(?:Lord|Lady|Sir)\s+{_NAME}"
@@ -135,6 +141,8 @@ def _scc_boundaries(text: str) -> list[tuple[int, Opinion]]:
     cover = text[:3200]
     declared = {author.casefold(): "dissent" if role.casefold() == "dissenting" else "concurrence"
                 for role, author in _SCC_SEPARATE.findall(cover)}
+    declared.update({author.casefold(): "dissent" if role.casefold() == "dissenting" else "concurrence"
+                     for author, role in _SCC_COVER_SPLIT.findall(cover)})
     results = [(0, Opinion("summary"))]
     for match in _SCC_DELIVERY.finditer(text):
         name = _SCC_AUTHOR.match(text[match.end():match.end() + 160])
@@ -147,7 +155,8 @@ def _scc_boundaries(text: str) -> list[tuple[int, Opinion]]:
             elif "concurring reasons" in lead:
                 role = "concurrence"
             else:
-                role = "separate" if not author or "following" in lead else "court"
+                court = lead.startswith("judgment of ") or lead == "reasons of the court"
+                role = "court" if author and court else "separate"
         results.append((match.start(), Opinion(role, author)))
     return results
 
@@ -155,12 +164,14 @@ def _scc_boundaries(text: str) -> list[tuple[int, Opinion]]:
 def _uk_boundaries(text: str) -> list[tuple[int, Opinion]]:
     cover = text[:4200]
     panel = _UK_PANEL.search(cover)
-    judges = {name[-1].casefold() for name in (m[1].split() for m in _UK_AUTHOR.finditer(panel[1]))} if panel else set()
+    line_break = r"(?<=\w)-[ \t]*\r?\n[ \t]*(?=\w)"
+    judges = {m[1].split()[-1].casefold() for m in _UK_AUTHOR.finditer(
+        re.sub(line_break, "-", panel[1]))} if panel else set()
     headings = list(_UK_HEADING.finditer(text))
     results = [(0, Opinion("summary"))]
     for match in headings:
         author = " ".join(match["lead"].casefold().split())
-        note = (match["note"] or "").casefold()
+        note = re.sub(line_break, "-", match["note"] or "").casefold()
         if re.search(r"\bdissent", note):
             role = "dissent"
         elif re.search(r"\bconcurr", note):

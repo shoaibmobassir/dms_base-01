@@ -195,3 +195,26 @@ def test_scc_role_boundary_excludes_headnote_and_unknown_separate_voice():
     assert indexed[2][-1][1] == Opinion("court", "martin")
     assert [part[1] for part in indexed[3]] == [Opinion("court", "martin"), Opinion("dissent", "côté")]
     assert indexed[4][-1][1] == Opinion("separate")
+
+
+def test_role_labels_survive_wrapped_joint_authors_and_dissent_delivery():
+    from app.documents.opinions import Opinion, opinion_regions
+
+    uk = opinion_regions([
+        "[2024] UKSC 8\nBefore\nLord Hale\nLady Rose\nLord Lloyd-Jones\nLord Sales\nLord Reed\nJUDGMENT GIVEN ON",
+        "LORD HALE AND LADY ROSE (with whom Lord Lloyd-\nJones agrees):\nThe appeal is allowed.",
+        "LORD SALES (dissenting):\nI would dismiss the appeal.",
+    ])
+    assert uk[1][-1][1] == Opinion("court", "lord hale and lady rose")
+    assert uk[2][-1][1] == Opinion("dissent", "lord sales")
+    ca = opinion_regions([
+        "SUPREME COURT OF CANADA\n"
+        "REASONS        Rowe J.\nDISSENTING IN\nPART:\n"
+        "DISSENTING         Jamal J. (Brown J. concurring)\nREASONS:",
+        "The judgment of the panel was delivered\n\nby\n\nKASIRER AND MARTIN JJ. —\nThe appeal is allowed.",
+        "The reasons of Jamal and Brown JJ. were delivered by\n\nJAMAL J. —\nWe would dismiss the appeal.",
+        "The following are the reasons delivered by\n\nROWE J. —\nI would vary the order.",
+    ])
+    assert ca[1][-1][1] == Opinion("court", "kasirer and martin")
+    assert ca[2][-1][1] == Opinion("dissent", "jamal")
+    assert ca[3][-1][1] == Opinion("dissent", "rowe")

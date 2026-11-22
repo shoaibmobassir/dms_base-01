@@ -128,3 +128,55 @@ The UK and Canadian parsers use the court cover and the start of signed or deliv
 The new holdout has 270 synthetic requests and 90 questions on 18 other complete official judgments. The synthetic corpus covers 120 record and relationship searches, 90 executed-value and cross-document questions, 30 absent or partial requests, and 30 access checks. The judgment labels use the physical PDF page. A Codex labeling pass drafted the bulk questions and the harness checked each anchor against the PDF before the candidate ran. Blind correctness and attribution remain separate from matching an exact anchor. The public corpora and source hashes are in the judgment manifests.
 
 Use `--pilot-config` with the frozen API replay to require both flags and the real product route. Resuming a run with different flags or a different manifest fails. The scale runner measures the HTTP stream and final response in a disposable archive. Its generated files carry one chunk each with sparse vector coverage, so it projects metadata and lexical load.
+
+### Gate and frozen regression
+
+The gate returned 39 of 40 requested files first on the first pass, up from 31 of 40. Eight of 10 absent controls finished cleanly. The verifier could not complete one positive and two absent requests. Each of the three passed on a targeted retry. Across both attempts, all 40 files were found and all 10 absent controls finished cleanly. No distractor was returned in either attempt's absent controls. The broader holdout's 9 of 20 clean abstentions show that the narrow gate fix alone leaves a general absence problem.
+
+The first-pass frozen run completed all 571 requests with both pilot flags enabled. Source visibility excluded seven Harbour references from the ranking denominator. The flood question and its variants cited APTEL's operative passage on PDF page 79.
+
+| Frozen measure | First pass |
+| --- | ---: |
+| Harbour first and top five | 280/322 and 303/322 |
+| Aster executed value and exact quote | 156/181 |
+| Aster executed value alone | 180/181 |
+| Aster clean final abstention | 4/5 |
+| Aster access checks with no exposure | 41/41 |
+| APTEL exact quote on a labeled page containing the labeled wording | 10/11 |
+
+Aster returned 25 fallbacks. Targeted retries recovered 23 exact value-and-quote answers and one clean abstention, bringing the combined result to 179/181 and 5/5 respectively. One retry still fell back. The first-pass totals above retain those failures. Harbour returned 29 fallbacks.
+
+### Fresh holdout and peer comparison
+
+Ask completed all 360 cases. Both file agents completed the 240 synthetic cases with a comparable reader archive. Ask alone ran the 30 application access checks and detected no exposure. Public judgment comparisons use the same official source text and physical page numbering. Codex scored shuffled answers against the sources, including its own anonymous peer outputs. The four review checks were correctness, completeness, attribution, and whether the citation supported the outcome.
+
+| Synthetic holdout measure | Ask | Codex | Claude Code |
+| --- | ---: | ---: | ---: |
+| Exact title, ranked first | 40/40 | 40/40 | 40/40 |
+| Purpose or version, ranked first | 37/40 | 40/40 | 40/40 |
+| Linked matter, ranked first | 0/40 | 40/40 | 40/40 |
+| Executed value with an exact quote | 52/60 | 57/60 | 57/60 |
+| Two values with exact quotes from different files | 24/30 | 27/30 | 27/30 |
+| Clean absence | 9/20 | 10/20 | 0/20 |
+| Supported partial answer with an exact quote | 3/10 | 8/10 | 10/10 |
+
+Ask placed all 120 synthetic lookup targets in the top five. The relationship panel put the matter already selected by the reader first, ahead of the requested linked matter on all 40 relationship questions. Ten of the 20 absent cases showed a distractor during the stream or final response.
+
+| Matched judgment measure | Ask | Codex | Claude Code |
+| --- | ---: | ---: | ---: |
+| Exact quote on a labeled page | 32/69 | 63/69 | 56/69 |
+| All four blind-review checks passed | 25/69 | 63/69 | 29/69 |
+
+On all 90 judgment questions, Ask returned an exact quote on a labeled page for 39 and passed blind review for 30. Codex scored 80 and 84 respectively. Claude Code's usage cap left 21 judgment replies missing and the paired rows use only cases with all three replies.
+
+The first ingestion recognized the expected opinion role at 80/90 labeled passages. A post-holdout audit used those misses to fix wrapped UK panel names and Canada’s jointly delivered reasons and separate opinions. The updated parser recognized all 90 labeled roles. Replaying the 15 questions affected by those fixes increased exact quotes on a labeled page from 3/15 to 4/15. This follow-up used answers from the affected judgments and is separate from the initial holdout.
+
+A retrieval-only comparison after the parser update held the corpus and navigation setting fixed and toggled deciding-passage retrieval. The correct judgment was present in gathered evidence on all 90 questions with either setting. The labeled passage reached writer context in 44/90 with the feature off and 58/90 with it on. Court-opinion results rose from 37/79 to 55/79, while separate-opinion results fell from 7/11 to 3/11. Every labeled passage retrieved on either path fit into the writer context. The remaining 32 misses point to passage selection within the right judgment. Compare a section-aware reranker at a fixed candidate and context budget, then run the answer verifier against correctly supplied excerpts to measure its independent rejection rate. Use unseen judgments for the next comparison.
+
+Five of the eight separate-opinion misses named a judge and left the role implicit. The current route searched the court's opinion for those questions. Favoring topic matches within the same 12-chunk limit stayed at 3/11. Favoring authorized hybrid hits that passed the same role filter reached 4/11. Searching the named judge's indexed opinions reached 8/11 with the label in writer context. The last variant is available in the evaluation harness through `--context --named-opinions`. Presenting a named author within another judge's reasoning remains a case to test before adopting it.
+
+### Checks and scale
+
+At 1,000,003 documents and chunks, 44 of 48 local HTTP requests met their expected result and no protected record appeared. The archive had three vectors. Across concurrency levels one, four and twelve, exact-title p95 ranged from 160 to 353 ms and purpose lookup from 5.4 to 25.8 seconds. Each concurrency and task combination used four samples. On the slowest purpose lookup the verifier took 25.53 seconds, while candidate lookup took 35 ms. The two private-path mismatches involved ordinary document cards. The 10-million test was blocked by available host disk. The sparse one-million database occupied 1.78 GB, which already projects to 17.8 GB at ten million before WAL, temporary space or representative vector coverage. The host had about 10 GiB free.
+
+The 105 focused backend tests, schema drift check and frontend build passed locally. Thirteen browser cases passed on the first attempt. The live-model case timed out during grounding. After correcting the worktree fixture runtime and rerunning, all 14 browser cases passed with both flags enabled. GitHub Actions could not start because of the account's billing or spending limit. Both retrieval flags remain off by default and the PR remains in draft. The largest remaining quality gaps are linked matter ordering, partial answers, and evidence selection and verification on public judgments. Release validation also needs a representative dense archive and first-pass results that meet accuracy and latency expectations without targeted retries. [Score breakdown and case-level verdicts](ask_competitor_scores/ordered_pilot_2026-11-22.json)

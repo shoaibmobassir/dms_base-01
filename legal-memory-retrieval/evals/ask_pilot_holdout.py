@@ -153,6 +153,56 @@ def fixtures() -> dict:
     return manifest
 
 
+def peer(root: Path, tool: str, workers: int) -> None:
+    """Give each file agent the same readable archive as the normal fixture reader."""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+    from subprocess import TimeoutExpired
+    from tempfile import TemporaryDirectory
+
+    from ask_competitor_cli import prompt_for, run_cli
+
+    manifest = read(root / "manifest.json")
+    visible = {m["id"] for m in manifest["matters"] if not m["screened"]}
+    cases = [c for c in manifest["cases"] if c["target"] != "access"]
+    batches = root / f"{tool}-batches"
+    batches.mkdir(exist_ok=True)
+    instruction = (" The relationships file holds explicit links. A request for links from the selected "
+                   "matter can return a visible target in another matter. For a partly supported request, "
+                   "answer the supported part with citations and use status insufficient.")
+    with TemporaryDirectory(prefix="ask-ops-peer-") as scratch:
+        directory = Path(scratch)
+        write(directory / "matters.json", [m for m in manifest["matters"] if m["id"] in visible])
+        write(directory / "relationships.json", [r for r in manifest["links"] if r[0] in visible and r[2] in visible])
+        for doc in manifest["documents"]:
+            if doc["restricted"] or doc["matter"] not in visible:
+                continue
+            metadata = {k: v for k, v in doc.items() if k != "text"}
+            (directory / f"{doc['id']}.txt").write_text(json.dumps(metadata) + "\n\n" + doc["text"])
+
+        def replay(item):
+            index, batch = item
+            output = batches / f"{index:02d}.json"
+            stored = read(output) if output.exists() else {}
+            expected = {case["id"] for case in batch}
+            if set(stored) == expected:
+                return stored
+            try:
+                responses, _ = run_cli(tool, directory, prompt_for(batch) + instruction, output)
+            except (OSError, RuntimeError, ValueError, TimeoutExpired) as exc:
+                print(tool, index, type(exc).__name__, str(exc), flush=True)
+                return stored
+            picked = {**stored, **{key: response for key, response in responses.items() if key in expected}}
+            write(output, picked)
+            return picked
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            scores = {}
+            for result in pool.map(replay, enumerate(cases[i:i+12] for i in range(0, len(cases), 12))):
+                scores.update(result)
+    write(root / f"{tool}.json", scores)
+
+
 def score(root: Path) -> dict:
     groups = {}
     manifest = read(root / "manifest.json")
@@ -205,11 +255,14 @@ def score(root: Path) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("freeze", "prepare", "run", "score"))
+    parser.add_argument("mode", choices=("freeze", "prepare", "run", "score", "peer"))
     parser.add_argument("root", type=Path)
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--tool", choices=("codex", "claude"), default="claude")
     args = parser.parse_args()
-    if args.mode == "score":
+    if args.mode == "peer":
+        peer(args.root, args.tool, args.workers)
+    elif args.mode == "score":
         write(args.root / "scores.json", score(args.root))
     elif args.mode == "run":
         from ask_phase2 import FIRMS, run

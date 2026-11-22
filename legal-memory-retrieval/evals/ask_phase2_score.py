@@ -2,15 +2,26 @@
 from __future__ import annotations
 
 import argparse
+import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from subprocess import TimeoutExpired
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
+from app.config import settings
+from app.db.connection import connect
+from app.db.firm_context import use_firm
+from app.km import decisions
+from app.km.answer import gather_evidence
+from app.km.evidence import passage_block
 from ask_competitor_benchmark import normalize_ask_public, read, score_public, write
 from ask_competitor_cli import prompt_for, run_cli
 from ask_competitor_public import write_blind_packet
-from ask_phase2 import public_documents
+from ask_phase2 import FIRMS, public_documents, verify_fixture_database
+from ask_public_rulings import flat
 import ask_pilot_judgments
 
 MODES = {"purpose": ("current", "purpose-union", "purpose-rerank", "purpose-verified", "purpose-selector", "lookup-rerank", "lookup-verified"),
@@ -26,6 +37,71 @@ def judgment_documents(suite, root):
     if suite in {"fresh-judgment", "independent-judgment", "bulk-judgment"}:
         return ask_pilot_judgments.public_documents(root, cohort=suite)
     return public_documents(root)
+
+
+def context_score(suite, cases, *, named_opinions=False):
+    """Check whether the labeled PDF passage survives retrieval and context packing."""
+    verify_fixture_database()
+    firm, member = FIRMS[suite]
+
+    def check(case):
+        with use_firm(firm), connect() as conn:
+            gathered = gather_evidence(conn, case["question"], member, case.get("scope"))
+        context = gathered.context()[0] if not gathered.done else ""
+        candidates = [hit for hit in gathered.passages if hit["document_id"] in case["gold_ids"]]
+        matched = packed = False
+        for hit in candidates:
+            block = passage_block(hit)
+            for page, pattern in case["page_patterns"]:
+                if hit.get("page_number") != page:
+                    continue
+                matched |= bool(re.search(pattern, flat(hit["text"])))
+                packed |= block in context and bool(re.search(pattern, flat(block.split("\n", 1)[1])))
+        return {
+            "id": case["id"], "gold_document": bool(candidates), "gold_passage": matched,
+            "gold_in_writer_context": packed, "holding_path": gathered.check_holding,
+        }
+
+    result = {}
+    for mode, enabled in (("baseline", False), ("deciding_passages", True)):
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(settings, "ask_deciding_passages_enabled", enabled))
+            if enabled and named_opinions:
+                stack.enter_context(named_opinion_probe())
+            pool = stack.enter_context(ThreadPoolExecutor(max_workers=2))
+            rows = list(pool.map(check, cases))
+        summary = {key: sum(row[key] for row in rows)
+                   for key in ("gold_document", "gold_passage", "gold_in_writer_context", "holding_path")}
+        result[mode] = {"requested": len(cases), "summary": summary, "per_case": rows}
+    return result
+
+
+@contextmanager
+def named_opinion_probe():
+    """Probe author-scoped retrieval when a named judge's opinion role is implicit."""
+    requested_opinions = decisions.requested_opinions
+    original_fetch = decisions._fetch
+    speaker_roles = ["court", "dissent", "concurrence", "separate"]
+    court_exception = "(requested.role = 'court' OR %(author)s::text IS NULL"
+
+    def request(question):
+        roles, author = requested_opinions(question)
+        if roles == ["court"] and not decisions._OPINION_QUERY.search(question):
+            match = decisions._JUSTICE.search(question)
+            if match:
+                name = re.sub(r"[’']s$", "", (match[1] or match[2]).casefold())
+                return speaker_roles, name
+        return roles, author
+
+    def fetch(conn, query, params):
+        if params.get("roles") == speaker_roles:
+            if query.count(court_exception) != 1:
+                raise ValueError("The opinion query changed. Adapt the named-opinion probe.")
+            query = query.replace(court_exception, "(%(author)s::text IS NULL")
+        return original_fetch(conn, query, params)
+
+    with patch.object(decisions, "requested_opinions", request), patch.object(decisions, "_fetch", fetch):
+        yield
 
 
 def peer_run(suite, root, system, manifest):
@@ -55,9 +131,14 @@ def peer_run(suite, root, system, manifest):
             required = {case["id"] for case in cases}
             if out.exists():
                 return read(out)
-            results, _ = run_cli(system, corpus, prompt_for(cases), out)
+            try:
+                results, _ = run_cli(system, corpus, prompt_for(cases), out)
+            except (OSError, RuntimeError, ValueError, TimeoutExpired) as exc:
+                print(system, suite, index, type(exc).__name__, str(exc), flush=True)
+                return {}
             if required - results.keys():
-                raise ValueError(f"{system} batch {index} omitted {sorted(required - results.keys())}")
+                print(system, suite, index, "missing requested IDs", flush=True)
+                return {}
             picked = {k: results[k] for k in required}
             write(out, picked)
             print(system, suite, index, len(picked), flush=True)
@@ -169,9 +250,24 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--peer", choices=PEERS)
     parser.add_argument("--blind", action="store_true")
+    parser.add_argument("--context", action="store_true", help="Measure passage recall before answer generation")
+    parser.add_argument("--named-opinions", action="store_true",
+                        help="Compare author-scoped retrieval on separate-opinion questions")
     args = parser.parse_args()
     manifest = read(args.root / "manifest.json")
-    if args.peer:
+    if args.named_opinions and not args.context:
+        parser.error("--named-opinions requires --context")
+    if args.context:
+        if args.suite in {"purpose", "absent"}:
+            parser.error("--context is available for judgment suites")
+        cases = manifest["cases"]
+        if args.named_opinions:
+            cases = [case for case in cases if case["role"] != "court"]
+        result = context_score(args.suite, cases, named_opinions=args.named_opinions)
+        filename = "named-opinion-context.json" if args.named_opinions else "writer-context.json"
+        write(args.root / "scores" / filename, result)
+        print({mode: row["summary"] for mode, row in result.items()})
+    elif args.peer:
         peer_run(args.suite, args.root, args.peer, manifest)
     elif args.suite in ("purpose", "absent"):
         report = (purpose_score(args.root, manifest["cases"], manifest) if args.suite == "purpose"
