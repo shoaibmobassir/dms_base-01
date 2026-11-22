@@ -67,8 +67,8 @@ def live_case(case: dict) -> dict:
     n = int(case["id"].split("-")[0]) - 1
     b = suite.bundle(n)
     known = " ".join(list(b["docs"].values()) + [a["url"] for a in suite.AUTHORITIES] +
-                     [f"DOC-E400{n + 1 + 24 * k:02d}{j:02d}" for k in range(3) for j in range(1, 12)] +
-                     [f"MTR-2025-76{n + 1 + 24 * k:03d}" for k in range(3)])
+                     [f"DOC-E400{n + 1 + 24 * k:02d}{j:02d}" for k in range(10) for j in range(1, 12)] +
+                     [f"MTR-2025-76{n + 1 + 24 * k:03d}" for k in range(10)])
     return {**case, "evidence": case["evidence"] + [{"label": "matter", "title": "", "text": known}]}
 
 

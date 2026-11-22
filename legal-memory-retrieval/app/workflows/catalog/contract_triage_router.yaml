@@ -28,6 +28,8 @@ steps:
       Termination; Auto-renewal; Governing law; Jurisdiction; Liability cap; Consequential loss; Indemnities;
       Restrictive covenants; IP assignment.{% if inputs.get('governing_law') %}
       The lawyer expects the governing law to be {{inputs.governing_law}}: say whether the agreement states it, states something else, or is silent.{% endif %}
+      Where the agreement says other terms remain in force, write "Not stated in the text reviewed" rather than
+      that the agreement has no such term.
       Then list, under "Points for the lawyer", only differences or gaps the quoted text shows. Never infer a term,
       a governing law, a jurisdiction or a party role, and do not propose new clauses.
 

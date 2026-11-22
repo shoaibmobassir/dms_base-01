@@ -510,6 +510,16 @@ def send_message(
     with connect() as conn:
         session = _apply_choices(conn, _owned_session(conn, session_id, member_id), req.plan)
         chosen_playbook = _readable_playbook(conn, session.member_id, req)
+        # Plan 40 S6: no playbook chosen → the router picks one (or none) while the turn is planned.
+        auto_pick = None
+        if chosen_playbook is None and req.auto_playbook and settings.skill_router_enabled and req.content.strip():
+            from app.db.firm_context import ContextThreadPoolExecutor
+            from app.playbooks.router import choose
+
+            def _pick():
+                with connect() as c2:
+                    return choose(c2, session.member_id, req.content)
+            auto_pick = ContextThreadPoolExecutor(max_workers=1).submit(_pick)
 
         audit.record("chat.prompt", member_id=member_id, object_type="chat_session", object_id=session_id,
                      matter_id=session.matter_id, detail={"prompt": req.content})
@@ -527,6 +537,11 @@ def send_message(
         with timing.stage("planning"):
             plan = _plan(conn, session, req, history)
             skill = select_skill(plan.mode.value, plan.deliverable.value) if plan else None
+        if auto_pick is not None:
+            try:
+                chosen_playbook = auto_pick.result(timeout=settings.skill_router_timeout + 1)
+            except Exception:  # noqa: BLE001 - answer without a procedure
+                chosen_playbook = None
 
         hits = []
         if not (plan and plan.ask):

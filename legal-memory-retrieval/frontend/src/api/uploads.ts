@@ -7,6 +7,19 @@ export type BatchFile = {
   status: string
   document_id: string | null
   error?: string | null
+  /** Plan 40 V6: the stored document this file was recognised as a version of (or is likely one of). */
+  version_match?: VersionMatch | null
+}
+
+/** What the returning-file check decided: added as the next version, the same text as one, or a suggestion. */
+export type VersionMatch = {
+  action: 'added_as_version' | 'same_text' | 'suggested'
+  document_id: string
+  version_id: string | null
+  title: string
+  reason: string
+  own_kept: number
+  why_not_added?: string
 }
 
 /** One per stored file. `path` is the name it was filed under; a zip gives one outcome per file inside it. */
@@ -16,6 +29,16 @@ export type UploadOutcome = {
   archived?: boolean
   /** Taken back out after filing (the undo). */
   withdrawn?: boolean
+  versionMatch?: VersionMatch | null
+  batchId?: string
+}
+
+/** Accept "this looks like a new version of …": the file becomes that document's next version and the separate copy
+ * filed from it is taken back out. */
+export function confirmVersionOf(batchId: string, relativePath: string) {
+  return apiFetch<{ document_id: string; version_id: string; version_number: number | null; separate_copy: string | null }>(
+    `/api/uploads/batches/${encodeURIComponent(batchId)}/files/version-of`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ relative_path: relativePath }) })
 }
 
 /** Accepted file types (the server also checks the file's signature). */
@@ -268,8 +291,9 @@ async function settle(batch: Batch, files: File[], opts: { signal?: AbortSignal;
   const outcome = (file: File, path: string, row: BatchFile | undefined): UploadOutcome => {
     if (!row) return { file, path, status: 'failed', documentId: null, error: 'No result was reported for this file.' }
     if (WAITING.has(row.status)) return { file, path, status: 'failed', documentId: row.document_id, error: 'Still being read; it will appear when it is ready.' }
-    if (row.status === 'indexed') return { file, path, status: 'indexed', documentId: row.document_id }
-    if (row.status === 'skipped') return { file, path, status: 'duplicate', documentId: row.document_id, archived: /archived/.test(row.error ?? '') }
+    const vm = { versionMatch: row.version_match ?? null, batchId: batch.batch_id }
+    if (row.status === 'indexed') return { file, path, status: 'indexed', documentId: row.document_id, ...vm }
+    if (row.status === 'skipped') return { file, path, status: 'duplicate', documentId: row.document_id, archived: /archived/.test(row.error ?? ''), ...vm }
     return { file, path, status: 'failed', documentId: row.document_id, error: row.error || 'The file could not be indexed.' }
   }
   const anyZip = files.some(isZip)

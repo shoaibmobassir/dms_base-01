@@ -405,9 +405,10 @@ def _attach_playbook(messages: list[dict[str, Any]], choice: dict[str, Any], mem
         "id": call_id, "type": "function",
         "function": {"name": "read_workflow", "arguments": json.dumps({"workflow_id": choice["playbook_id"]})}}]})
     messages.append({"role": "tool", "tool_call_id": call_id, "name": "read_workflow",
-                     "content": json.dumps({**read, "chosen_by_user": True}, default=str)})
+                     "content": json.dumps({**read, "chosen_by_user": not choice.get("auto"),
+                                            "chosen_automatically": bool(choice.get("auto"))}, default=str)})
     return {"type": "playbook_used", "playbook_id": read["id"], "title": read["title"], "version": read.get("version"),
-            "lawyer_approved": str(read.get("lawyer_review", "")).startswith("Approved")}
+            "lawyer_approved": str(read.get("lawyer_review", "")).startswith("Approved"), "auto": bool(choice.get("auto"))}
 
 
 REVIEW_CITE_DOCUMENTS = 20
@@ -1231,7 +1232,7 @@ def _chosen_playbook_text(messages: list[dict[str, Any]]) -> str:
                 read = json.loads(msg.get("content") or "{}")
             except json.JSONDecodeError:
                 return ""
-            if read.get("chosen_by_user"):
+            if read.get("chosen_by_user") or read.get("chosen_automatically"):
                 return str(read.get("body_md") or read.get("instructions") or "")
     return ""
 
@@ -1279,6 +1280,9 @@ def _composer_turn(user_message, doc_index, doc_store, messages, member_id, mode
     if sum(len(t) for t in texts) > settings.chat_composer_max_chars:
         timings["composer"] = "documents_too_long"
         return None
+    # A single-page document's "[Page 1]" marker is not a pinpoint a lawyer can use; longer documents keep theirs.
+    texts = [re.sub(r"^\[Page 1\]\s*\n?", "", t, flags=re.M) if len(re.findall(r"^\[Page \d+\]", t, re.M)) <= 1 else t
+             for t in texts]
     sources = [composer.Source(title=composer.display_title(e.filename), text=t) for e, t in zip(entries, texts)]
     try:
         intent, route_call = composer.route(user_message)
@@ -1315,7 +1319,7 @@ def _composer_turn(user_message, doc_index, doc_store, messages, member_id, mode
     shown_edits = False
     by_title = {s.title.lower(): (e, s) for e, s in zip(entries, sources)}
     grouped: dict[str, list[dict[str, Any]]] = {}
-    for ed in composer.edits(text):
+    for ed in (composer.edits(text) if out.intent in ("edit", "review") else []):
         target = by_title.get(composer.display_title(ed.get("document", "")).lower())
         if target is None:
             target = next(((e, s) for e, s in zip(entries, sources)
@@ -1360,7 +1364,7 @@ def _composer_turn(user_message, doc_index, doc_store, messages, member_id, mode
         all_events.append(finished)
         yield sse_event("tool_finished", finished)
 
-    shown = composer.for_display(text) if shown_edits else composer.for_display(text.replace("```edit", "```text"))
+    shown = composer.for_display(text, out.intent)
     citations = _composer_citations(text, sources, entries)
     trace = {**out.trace(), "documents": [{"document_id": e.document_id, "version_id": e.version_id} for e in entries],
              "ms": round((time.perf_counter() - t0) * 1000, 1)}

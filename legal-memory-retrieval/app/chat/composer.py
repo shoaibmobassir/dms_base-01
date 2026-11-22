@@ -36,22 +36,38 @@ INTENTS: dict[str, str] = {
               "only from the difference, and a narrowly targeted revision as an edit block that changes only the value.",
     "draft_new": "Draft only what the lawyer asked for, as one short clause or letter. Add no rights, obligations, "
                  "procedures, remedies, deemed acceptance, definitions, party roles, dates or amounts the lawyer did not "
-                 "give. Keep every square-bracket placeholder exactly as written. A letter about a record (an invoice, "
-                 "a notice) identifies it with the details the records give, such as its number, date and amount.",
-    "draft_precedent": "Start from the precedent sentence in the documents and change only what the lawyer asked. Keep "
-                       "the trigger wording. Never carry a figure over from a superseded or unexecuted draft, or the "
-                       "old figure being replaced.",
-    "edit": "Give one edit block per requested change. Before is the exact current sentence copied from the document; "
-            "After is the same sentence with only the requested words changed. Say nothing about cards, screens or "
-            "saving.",
+                 "give. Keep each period together with its trigger as the lawyer wrote them (\"47 calendar days from "
+                 "system delivery\" stays one phrase). Keep every square-bracket placeholder exactly as written. A letter about a record (an invoice, "
+                 "a notice) identifies it with the details the records give, such as its number, date and amount. "
+                 "Name the parties neutrally (\"between X and Y\"); never say which party pays, notifies, delivers, "
+                 "buys or sells unless a document or the request says so. Give only the draft: do not propose edits "
+                 "to the documents.",
+    "draft_precedent": "Start from the precedent sentence in the documents and change only what the lawyer asked. Write "
+                       "it as a complete provision between the parties the lawyer names, by name. Keep the trigger "
+                       "wording exactly, and add no conditions, notice mechanics or validity requirements. Name the "
+                       "parties neutrally; never say which party notifies or pays unless a document says so. Do not "
+                       "copy a document's heading or title line into the provision. Never carry a "
+                       "figure over from a superseded or unexecuted draft, or the old figure being replaced. Give only "
+                       "the new provision: do not propose edits to the documents.",
+    "edit": "Begin with one sentence naming the document and the schedule or clause being changed, with its pinpoint. "
+            "Then give one edit block per requested change. Before is the exact current sentence copied from the "
+            "document; After is the same sentence with only the requested words changed. Do not repeat the revised "
+            "text outside the edit blocks. Say nothing about cards, screens or saving.",
     "chronology": "Give a short dated table from the records, one source per row. Keep what a party asked for separate "
-                  "from what the tribunal or court decided.",
-    "handoff": "Give short bullets: what the records establish (with sources) and the evidence gaps. Make no new claims.",
+                  "from what the tribunal or court decided. A record with no date is listed as undated; never infer a "
+                  "date, a sender or who did something that the record does not state. Pinpoint by schedule or "
+                  "paragraph when the record gives one.",
+    "handoff": "Give short bullets: what the records establish (with sources) and the evidence gaps. State periods and "
+               "triggers in the document's own words. Make no new claims.",
     "triage": "For each standard term (parties, operative periods and triggers, notice channel, governing law, liability, "
               "termination, any deadline the lawyer names), quote the agreement or write 'Not stated in the agreement'. "
               "Never infer a term, jurisdiction or party role.",
-    "research": "Separate 'What the source says' (with the official title and pinpoint) from 'Advice'. Do not go beyond "
-                "the source text.",
+    "research": "Separate 'What the source says' (with the official title and the pinpoint exactly as the source gives "
+                "it — never a page or paragraph number the source does not state) from 'Advice'. Do not go beyond the "
+                "source text. Use quotation marks only for words copied from the document; when the document summarises "
+                "a provision, say that it summarises it rather than quoting the provision. If the request refers to a "
+                "position, submission or fact that is not in the documents, say that it is not in them instead of "
+                "describing it.",
 }
 DRAFTS = ("draft_new", "draft_precedent")
 
@@ -165,9 +181,10 @@ def brief_slots(request: str) -> list[str]:
     figs = re.findall(r"\b\d+ (?:calendar days|business days|hours|days)\b", request)
     dropped = set(re.findall(r"replace (\d+ \w+(?: days)?) with", request, re.I)) | \
         set(re.findall(r"from (\d+ \w+ days) to", request, re.I))
-    slots += [f for f in figs if f not in dropped]
-    slots += [m.group(1).strip() for m in
-              re.finditer(r"\d+ (?:calendar days|business days|hours|days) from ([a-z][a-z ]{2,40}?)[.,;]", request)]
+    joined = {m.group(1): m.group(0).rstrip(".,;").strip() for m in
+              re.finditer(r"(\d+ (?:calendar days|business days|hours|days)) from ([a-z][a-z ]{2,40}?)[.,;]", request)}
+    # A period and its trigger are one element ("69 hours from joint authorization"), so a draft cannot split them.
+    slots += [joined.get(f, f) for f in figs if f not in dropped]
     inside = " ".join(re.findall(r"\[([^\]]+)\]", request))
     return [x for x in dict.fromkeys(slots) if x.startswith("[") or x not in inside]
 
@@ -236,10 +253,14 @@ def quote_problems(text: str, request: str, sources: list[Source]) -> list[str]:
             for b in bad[:3]]
 
 
-def check(text: str, request: str, sources: list[Source], need: list[str], skill: str = "") -> list[str]:
+def check(text: str, request: str, sources: list[Source], need: list[str], skill: str = "",
+          intent: str = "") -> list[str]:
     """Problems a reviewing lawyer would flag, found by code. Each is phrased as an instruction for the repair."""
     p: list[str] = []
     b = blocks(text)
+    if intent in DRAFTS and b["edit"]:
+        p.append("The lawyer asked for a draft, not changes to the documents: remove the edit blocks and give only "
+                 "the draft.")
     if need:
         body = " ".join(b["draft"]) or text
         gone = [x for x in need if norm(x).lower() not in norm(body).lower()]
@@ -324,7 +345,7 @@ def compose(request: str, sources: list[Source], intent: str, *, skill: str = ""
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     text, rec = _call(msgs, model, settings.chat_composer_max_tokens)
     out = Composed(intent=intent, text=text, need=need, calls=[c for c in (route_call, {**rec, "step": "write"}) if c])
-    out.problems_first = check(text, given, sources, need, skill)
+    out.problems_first = check(text, given, sources, need, skill, intent)
     if out.problems_first:
         fixed, rec2 = _call(msgs + [{"role": "assistant", "content": text},
                                     {"role": "user", "content": REPAIR + "\n- ".join(out.problems_first)}],
@@ -332,7 +353,7 @@ def compose(request: str, sources: list[Source], intent: str, *, skill: str = ""
         out.calls.append({**rec2, "step": "repair"})
         if fixed.strip():
             out.text = fixed
-        out.problems_after = check(out.text, given, sources, need, skill)
+        out.problems_after = check(out.text, given, sources, need, skill, intent)
     return out
 
 
@@ -373,13 +394,18 @@ def cited_sources(text: str, sources: list[Source]) -> list[tuple[int, str]]:
     return out
 
 
-def for_display(text: str) -> str:
-    """The chat panel shows drafts and edits as their own cards; keep the fenced draft visible as a quote block and
-    drop edit fences (the edit cards carry them)."""
+def for_display(text: str, intent: str = "") -> str:
+    """What the lawyer reads: a draft as a quote block, and each proposed edit as a short labelled block naming its
+    document (the edit cards beside the answer carry the same change to accept or reject)."""
     def sub(m: re.Match) -> str:
         kind = (m.group(1) or "").lower()
         if kind == "edit":
-            return ""
+            d = parse_edit(m.group(2))
+            if not d.get("before") or intent in DRAFTS:
+                return ""
+            doc = f" to {d['document']}" if d.get("document") else ""
+            return (f"**Proposed edit{doc}** (shown for your review; nothing is saved until you decide)\n"
+                    f"> Before: {d['before']}\n>\n> After: {d.get('after', '')}\n")
         if kind == "draft":
             return "\n".join("> " + ln if ln.strip() else ">" for ln in m.group(2).strip().splitlines()) + "\n"
         return m.group(0)

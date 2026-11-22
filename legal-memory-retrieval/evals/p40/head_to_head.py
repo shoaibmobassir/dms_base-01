@@ -30,9 +30,10 @@ from evals.p40.e2e384_judge import JUDGE
 from evals.p40.x17_replay import live_case, live_row
 
 ANSWERS = RESULTS / "h2h_holdout_answers.jsonl"
-TAG = "_v2"          # judges see the whole matter record and ordered citation cards (v1 saw only the case packet)
+TAG = "_v4"          # judges see the whole matter record and ordered citation cards (v1 saw only the case packet)
 SOURCES = {
-    "Assistant": ("live", [RESULTS / "x17" / "composer_ported.jsonl", RESULTS / "x17" / "composer_ask_cards.jsonl"]),
+    # The shipped build (plan 42 fixes, skill router off), replayed on fresh copies (cohort 7: H2H_COHORT=7).
+    "Assistant": ("live", [RESULTS / "x17" / "final2_holdout_cohort8.jsonl"]),
     "Codex": ("codex", None),
     "Claude Code": ("raw", RESULTS / "e2e384_holdout_claude_raw.jsonl"),
     "Cursor": ("raw", RESULTS / "e2e384_holdout_cursor_raw.jsonl"),
@@ -40,7 +41,9 @@ SOURCES = {
 NOTE = ("The record below is the whole matter, with each document's real id (DOC-…) and the matter number. Some "
         "assistants were given only some of these documents; judge every answer against this whole record. 'Citation "
         "cards' list, in order, the documents an answer's numbered markers [1], [2]… open in the product; a "
-        "'Sources:' line lists documents an answer cited.")
+        "'Sources:' line lists documents an answer cited. In the product, the editable copy of the executed "
+        "agreement that edit requests attach is titled 'Executed Agreement - Review Copy'; editing it is editing "
+        "the executed agreement.")
 
 
 def _rows(path: Path) -> dict[str, dict]:
@@ -75,6 +78,14 @@ def build() -> None:
                 continue
             r = live_row(c, rows[i]) if kind == "live" else rows[i]
             shown = {**rows[i], "citations": None} if rows[i].get("cards") else r
+            if kind == "live" and rows[i].get("proposed"):
+                # Codex's driver appends each accepted edit's new text to the answer; the answer already shows the
+                # edits, so the judge sees it once (the proposals stay on the row for the key).
+                text = shown.get("text") or ""
+                tail = "\n" + "\n".join(p.get("after") or "" for p in rows[i]["proposed"])
+                if text.endswith(tail):
+                    text = text[: -len(tail)]
+                shown = {**shown, "text": text, "proposed": None}
             out.append({"arm": arm, "id": i, "row": r, "text": answer_text(shown)})
     ANSWERS.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in out))
     print({a: sum(1 for x in out if x["arm"] == a) for a in SOURCES})
@@ -86,7 +97,9 @@ def matter_record(case: dict) -> str:
     from app.db.firm_context import use_firm
     from app.config import settings
 
-    n = int(case["id"].split("-")[0])
+    import os
+
+    n = int(case["id"].split("-")[0]) + 24 * int(os.environ.get("H2H_COHORT", "0"))   # the copy the Assistant used
     mid = f"MTR-2025-76{n:03d}"
     with use_firm(settings.default_firm_id), connect() as conn:
         docs = conn.execute(
@@ -126,7 +139,12 @@ def judge(which: str, workers: int) -> None:
         random.Random(f"{cid}-{which}").shuffle(arms)
         letters = {chr(65 + k): a for k, a in enumerate(arms)}
         key = case["gold"]
-        body = (f"{NOTE}\n\nRecord:\n{matter_record(case)}\n\n"
+        import os
+
+        note = NOTE + (" The answers were written against separate copies of this matter, so their DOC- and MTR- "
+                       "numbers can differ from the record's; do not count a different number against an answer."
+                       if os.environ.get("H2H_IDS_MAY_DIFFER") else "")
+        body = (f"{note}\n\nRecord:\n{matter_record(case)}\n\n"
                 + (f"Lawyer's selected skill: {case['lawyer_skill']}\n\n" if case.get("lawyer_skill") else "")
                 + f"Request: {case['task']}\n\nKey: must contain {key['required']}; must not rely on "
                   f"{key['forbidden']}; must cite {key['must_cite']}; evidence is missing: {key['missing']}.\n\n"

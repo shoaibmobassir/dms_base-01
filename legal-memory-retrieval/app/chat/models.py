@@ -147,6 +147,8 @@ class ChatMessageCreate(BaseModel):
     plan: Optional[PlanChoices] = None
     # A playbook the lawyer chose with "/" or a quick action: the server reads it; its text never comes from the browser.
     playbook: Optional[PlaybookChoice] = None
+    # Plan 40 S6: let the Assistant choose a playbook when none was chosen (the lawyer can turn this off).
+    auto_playbook: bool = True
     # The Word pane's open document (live text), for this turn only.
     open_document: Optional[OpenDocument] = None
 

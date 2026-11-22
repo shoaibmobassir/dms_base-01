@@ -293,6 +293,13 @@ class Settings(BaseSettings):
     # Plan 40 (S4, E3b): a mechanical edit instruction is classified by one small call and carried out by code;
     # judgement edits use the plan/verify engine.
     edit_structured_first: bool = True
+    # Plan 40 (S1, V6): an uploaded file that is a version of a stored document in the same matter is added as its
+    # next version (certain) or filed with a suggestion the lawyer can accept (likely).
+    upload_version_match: bool = True
+    # Plan 40 (S6): when the lawyer chose no playbook, one call picks the firm's playbook for the request (or none).
+    skill_router_enabled: bool = False   # plan 42: on, e2e384 holdout 96.9% → 94.5% (procedures add content)
+    skill_router_model: str = "DeepSeek-V4-Pro"
+    skill_router_timeout: float = 8.0
     # Largest reply an agent round may ask for (the provider reserves it against the per-minute token quota).
     chat_agent_max_tokens: int = 4096
     # Plan 41 (X14): one token-and-request budget per deployment in this process; calls wait for room instead of

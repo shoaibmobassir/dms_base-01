@@ -264,6 +264,27 @@ def my_batches(limit: int = 15, member_id: str | None = Depends(resolve_member))
     return {"service": SERVICE, "batches": out}
 
 
+class VersionOf(BaseModel):
+    relative_path: str = Field(min_length=1, max_length=1024)
+
+
+@router.post("/batches/{batch_id}/files/version-of")
+def confirm_version_of(batch_id: str, body: VersionOf, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Plan 40 V6: the uploader accepts "this looks like a new version of …" for one file of their batch."""
+    from app.ingest.upload_batch import accept_suggested_version
+
+    _owned_batch(batch_id, member_id)
+    try:
+        out = accept_suggested_version(batch_id, body.relative_path, member_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    audit.record("upload.version_of", member_id=member_id, object_type="document", object_id=out["document_id"],
+                 detail={"batch": batch_id, "version_id": out["version_id"], "separate_copy": out["separate_copy"]})
+    return out
+
+
 @router.get("/batches/{batch_id}")
 def get_batch(batch_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
     return {"service": SERVICE, "batch": _owned_batch(batch_id, member_id)}

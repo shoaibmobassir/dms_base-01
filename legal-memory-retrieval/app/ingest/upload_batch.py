@@ -242,7 +242,7 @@ def get_upload_batch(batch_id: str) -> dict | None:
             cur.execute(
                 """
                 SELECT relative_path, storage_uri, content_sha256, size_bytes,
-                       mime_type, status, document_id, version_id, error, processed_at
+                       mime_type, status, document_id, version_id, error, processed_at, version_match
                 FROM upload_batch_files
                 WHERE batch_id = %(bid)s
                 ORDER BY relative_path
@@ -253,6 +253,102 @@ def get_upload_batch(batch_id: str) -> dict | None:
             out = dict(batch)
             out["files"] = files
             return out
+
+
+def _match_returning_file(conn, home_kind, home_id, f, rel, data, text, created_by, batch_id, job_id, uri):
+    """Plan 40 V6 on one uploaded file. Returns "handled" when the file was added to (or is the same text as) a stored
+    document, a suggestion dict when a stored document is likely but not certain, else None."""
+    from app.documents import version_match as VM
+
+    if not settings.upload_version_match:
+        return None
+    try:
+        lib = VM.library(conn, home_kind, home_id)
+        m = VM.match(lib, data, text)
+    except Exception:  # noqa: BLE001 - matching is advice; the file is still filed
+        log.exception("version match failed: %s", rel)
+        return None
+    if m.document_id is None:
+        return None
+    info = {**m.as_dict(), "action": "suggested"}
+    if m.band == "auto" and m.relation in ("same_as_current", "older_version"):
+        info["action"] = "same_text"
+        conn.execute(
+            """UPDATE upload_batch_files SET status = 'skipped', document_id = %s, version_id = %s, error = %s,
+                      version_match = %s::jsonb, processed_at = %s WHERE batch_id = %s AND relative_path = %s""",
+            (m.document_id, m.version_id, f"same text as a stored version of {m.title or m.document_id}",
+             json.dumps(info), _now(), batch_id, rel))
+        conn.commit()
+        mark_item(conn, job_id, uri, "skipped", document_id=m.document_id, sha=f["content_sha256"])
+        return "handled"
+    if m.band == "auto":
+        added = add_as_version(conn, m.document_id, created_by, f.get("filename") or Path(rel).name, data,
+                               f"Returned file {Path(rel).name} recognised as a version ({m.reason})")
+        if isinstance(added, dict):
+            info["action"] = "added_as_version"
+            conn.execute(
+                """UPDATE upload_batch_files SET status = 'indexed', document_id = %s, version_id = %s, error = NULL,
+                          version_match = %s::jsonb, processed_at = %s WHERE batch_id = %s AND relative_path = %s""",
+                (m.document_id, added["version_id"], json.dumps(info), _now(), batch_id, rel))
+            conn.commit()
+            mark_item(conn, job_id, uri, "indexed", document_id=m.document_id, sha=f["content_sha256"])
+            return "handled"
+        info["why_not_added"] = added       # e.g. checked out, newer version saved, no edit right: the lawyer decides
+    return info
+
+
+def add_as_version(conn, document_id: str, member_id: str | None, filename: str, data: bytes, note: str):
+    """The file as the document's next version, through the same checks as a manual upload (edit right, check-out,
+    stale copy, tracked changes imported). Returns the new version, or the reason it could not be added."""
+    from app.documents.editing import EditError, upload_version
+
+    row = conn.execute("SELECT current_version_id FROM documents WHERE document_id = %s", (document_id,)).fetchone()
+    try:
+        return upload_version(conn, document_id, member_id, filename, data, row["current_version_id"] if row else None,
+                              note=note)
+    except EditError as exc:
+        conn.rollback()
+        return exc.detail
+    except Exception as exc:  # noqa: BLE001 - never lose the upload: it is filed as a new document instead
+        conn.rollback()
+        log.exception("adding a returned file as a version failed: %s", document_id)
+        return f"could not be added automatically ({type(exc).__name__})"
+
+
+def accept_suggested_version(batch_id: str, relative_path: str, member_id: str | None) -> dict:
+    """The lawyer confirms a suggested match: the file becomes the matched document's next version and the separate
+    copy filed from it is taken back out (withdrawn, or archived with the reason)."""
+    from app.documents.archive import ArchiveError, archive_document, withdraw_addition
+
+    with connect() as conn:
+        row = conn.execute(
+            """SELECT storage_uri, document_id, version_match, relative_path FROM upload_batch_files
+               WHERE batch_id = %s AND relative_path = %s""", (batch_id, relative_path)).fetchone()
+        vm = (row or {}).get("version_match") or {}
+        if not row or vm.get("action") != "suggested" or not vm.get("document_id"):
+            raise ValueError("No suggested version for this file")
+        data = get_object_store().get(row["storage_uri"])
+        added = add_as_version(conn, vm["document_id"], member_id, Path(relative_path).name, data,
+                               f"Returned file {Path(relative_path).name}, confirmed as a version by the uploader")
+        if not isinstance(added, dict):
+            raise PermissionError(str(added))
+        separate = row["document_id"]
+        if separate and separate != vm["document_id"]:
+            try:
+                withdraw_addition(conn, member_id, separate)
+            except ArchiveError:
+                try:
+                    archive_document(conn, member_id, separate, f"Added as a version of {vm['document_id']}")
+                except ArchiveError:
+                    log.warning("separate copy %s left in place after confirming a version", separate)
+        vm = {**vm, "action": "added_as_version", "confirmed_by": member_id, "separate_copy": separate}
+        conn.execute(
+            """UPDATE upload_batch_files SET document_id = %s, version_id = %s, version_match = %s::jsonb
+               WHERE batch_id = %s AND relative_path = %s""",
+            (vm["document_id"], added["version_id"], json.dumps(vm), batch_id, relative_path))
+        conn.commit()
+    return {"document_id": vm["document_id"], "version_id": added["version_id"],
+            "version_number": added.get("version_number"), "separate_copy": separate}
 
 
 def _extract_document(filename: str, data: bytes):
@@ -367,6 +463,15 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                         mark_item(conn, job_id, uri, "skipped", document_id=existing["document_id"], sha=f["content_sha256"])
                         skipped += 1
                         continue
+
+                    # A returning file (re-saved, emailed, marked up, renamed, printed to PDF): which stored document is it
+                    # a version of? Certain → the next version of that document; likely → filed, with a suggestion.
+                    returned = _match_returning_file(conn, home_kind, home_id, f, rel, data, text, created_by,
+                                                     batch_id, job_id, uri)
+                    if returned == "handled":
+                        skipped += 1
+                        continue
+                    suggestion = returned
 
                     folder_id = None
                     doc_id = f.get("provisional_document_id") or f"DOC-{uuid.uuid4().hex[:10].upper()}"
@@ -486,10 +591,12 @@ def process_upload_batch(batch_id: str, *, created_by: str | None = None) -> dic
                         """
                         UPDATE upload_batch_files
                         SET status = 'indexed', document_id = %(did)s,
-                            version_id = %(vid)s, processed_at = %(ts)s, error = NULL
+                            version_id = %(vid)s, processed_at = %(ts)s, error = NULL,
+                            version_match = %(vm)s::jsonb
                         WHERE batch_id = %(bid)s AND relative_path = %(rel)s
                         """,
                         {
+                            "vm": json.dumps(suggestion) if suggestion else None,
                             "did": doc_id,
                             "vid": version["version_id"],
                             "ts": _now(),

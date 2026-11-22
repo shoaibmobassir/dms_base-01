@@ -50,6 +50,7 @@ Rules:
 6. If the question is about a specific matter, party, event or document and none of the evidence concerns it, use status "not_found": say plainly that no matter in the records available to the user matches, and mention the closest candidate matters (cited) if any seem related.
 7. If the evidence concerns the right matter but does not contain the requested fact, use status "insufficient" and say exactly what is missing, citing what you did find.
 8. Documents can disagree: a draft, an execution version, a filed or issued copy. Give the figure from the executed, signed, filed or issued document and cite that document; if a draft differs, say so in one sentence, naming it as the draft.
+9. When you refer to a document, name it by its title in words (for example "the Payment and Delivery Record"); the id belongs only in the citation. Cite a document for anything a document states; cite the matter record only for what no document in the evidence states.
 
 Return JSON only (no markdown fences):
 {"status": "answered" | "not_found" | "insufficient", "key_finding": "<one or two sentences with citations>", "answer": "<full answer with inline citations>", "citations": ["<every id cited>"]}"""

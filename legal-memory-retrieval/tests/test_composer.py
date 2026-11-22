@@ -16,7 +16,7 @@ REQ = ("Draft a short agreement clause. For Orchid Mobility and Ibis Systems, se
 def test_brief_slots_reads_names_figures_trigger_and_placeholders():
     slots = composer.brief_slots(REQ)
     assert "Orchid Mobility" in slots and "Ibis Systems" in slots
-    assert "47 calendar days" in slots and "system delivery" in slots and "[Effective Date]" in slots
+    assert "47 calendar days from system delivery" in slots and "[Effective Date]" in slots   # period + trigger: one
 
 
 def test_brief_slots_skip_the_figure_being_replaced():
@@ -99,6 +99,17 @@ def test_events_helpers():
     assert composer.cited_sources(text, [AGREEMENT, DRAFT]) == [(0, "Clause 4.1")]
     assert composer.edits(text) == [{"document": "x", "before": "a b", "after": "a c"}]
     shown = composer.for_display(text)
-    assert "```" not in shown and "> Line one." in shown and "Before:" not in shown
+    assert "```" not in shown and "> Line one." in shown
+    assert "**Proposed edit to x**" in shown and "> Before: a b" in shown and "> After: a c" in shown
     assert composer.wants_word_file("Draft a clause as a Word document.")
     assert not composer.wants_word_file("Draft a clause.")
+
+
+def test_a_draft_with_an_edit_block_is_sent_back_and_the_edit_is_not_shown():
+    text = ("```draft\nOrchid Mobility and Ibis Systems: Acceptance occurs 47 calendar days from system delivery, "
+            "from [Effective Date].\n```\n```edit\nDocument: x\nBefore: Acceptance occurs 30 calendar days from system delivery.\n"
+            "After: Acceptance occurs 47 calendar days from system delivery.\n```")
+    problems = composer.check(text, REQ, [AGREEMENT, DRAFT], composer.brief_slots(REQ), intent="draft_new")
+    assert any("not changes to the documents" in p for p in problems)
+    assert "Before:" not in composer.for_display(text, "draft_new")
+
