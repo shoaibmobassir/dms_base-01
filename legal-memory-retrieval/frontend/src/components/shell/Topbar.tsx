@@ -40,6 +40,7 @@ const LABELS: Record<string, string> = {
   write: "Word editor",
   projects: "Projects",
   library: "My library",
+  skills: "Prompts & skills",
   templates: "Firm templates",
 };
 

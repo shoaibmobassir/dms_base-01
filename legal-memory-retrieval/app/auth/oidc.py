@@ -83,6 +83,16 @@ def _deployment_idp(firm_id: str | None) -> IdpConfig | None:
                      client_secret=settings.oidc_client_secret, scopes=settings.oidc_scopes)
 
 
+def has_config(firm_id: str | None) -> bool:
+    """Whether the firm signs in with a provider, without reading its secret (the sign-in page only needs to know;
+    an unreadable secret must not stop the page from loading)."""
+    if firm_id:
+        with connect("auth") as conn:
+            if conn.execute("SELECT 1 FROM firm_idp WHERE firm_id = %s", (firm_id,)).fetchone():
+                return True
+    return firm_id in (None, settings.default_firm_id) and _deployment_idp(firm_id) is not None
+
+
 def config_for(firm_id: str | None) -> IdpConfig | None:
     """The provider a firm signs in with: its own if it has one, else (for the default firm only) the
     deployment's. Another firm never falls through to someone else's provider."""

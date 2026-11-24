@@ -23,7 +23,7 @@ from app.llm.chat_gateway import achat_complete
 from app.observability.metrics import WORKFLOW_STEP_LATENCY
 from app.retrieval.engine import retrieve
 
-STEP_TYPES = frozenset({"retrieve", "ask", "extract_entities", "compose"})
+STEP_TYPES = frozenset({"retrieve", "ask", "extract_entities", "compose", "review"})
 MAX_EVIDENCE_CHARS = 72_000
 
 
@@ -43,6 +43,10 @@ class WorkflowStep:
     template: str | None = None
     k: int = 5
     document_input: str | None = None
+    # Library workflows (plan 43): a skill's instructions the step follows, and whether the step reads what earlier
+    # steps wrote (the shipped catalog's steps read only what retrieve steps found).
+    skill: str | None = None
+    use_previous: bool = False
 
 
 @dataclass
@@ -102,12 +106,18 @@ def _target(conn, reference: str, member_id: str) -> dict:
     return row[0]
 
 
-def _composed_step(workflow: WorkflowDefinition, instruction: str, outputs: dict, values: dict) -> dict:
+def _composed_step(workflow: WorkflowDefinition, instruction: str, outputs: dict, values: dict,
+                   step: "WorkflowStep | None" = None) -> dict:
     """Write one workflow step with the Assistant's composer over the records the retrieve steps found."""
     from app.chat import composer
 
-    sources = [composer.Source(title="Retrieved records", text=v["hits_summary"])
+    named = step is not None and step.use_previous      # Library workflows cite the document by its title
+    sources = [composer.Source(title=(v.get("source_title") if named else None) or "Retrieved records",
+                               text=v["hits_summary"])
                for v in outputs.values() if v.get("hits_summary")]
+    if step is not None and step.use_previous:
+        sources += [composer.Source(title=f"Earlier step: {v.get('title') or sid}", text=v["answer"])
+                    for sid, v in outputs.items() if isinstance(v.get("answer"), str) and v["answer"].strip()]
     if workflow.category == "review" and "triage" in workflow.id:
         intent, route_call = "triage", None
     else:
@@ -115,7 +125,8 @@ def _composed_step(workflow: WorkflowDefinition, instruction: str, outputs: dict
         if intent == "research":
             intent = "answer"
     given = " ".join(str(v) for v in values.values())
-    out = composer.compose(instruction, sources, intent, route_call=route_call, facts_given=given)
+    out = composer.compose(instruction, sources, intent, route_call=route_call, facts_given=given,
+                           skill=(step.skill or "") if step is not None else "")
     return {"content": out.text, "model": settings.chat_composer_writer_model, "composer": out.trace()}
 
 
@@ -137,6 +148,7 @@ class WorkflowEngine:
                     "version_ids": [exact["version_id"]],
                     "hits_summary": f"[{exact['document_id']} / {exact['version_id']}] {exact['title']}\n{text[:MAX_EVIDENCE_CHARS]}",
                     "truncated": len(text) > MAX_EVIDENCE_CHARS,
+                    "source_title": exact["title"],
                 }
             hits, _ = retrieve(conn, query=query, member_id=member_id, k=step.k)
         return {
@@ -160,7 +172,10 @@ class WorkflowEngine:
         *,
         run_id: str | None = None,
         checkpoint: Callable[[dict], None] | None = None,
+        prior_outputs: dict[str, Any] | None = None,
     ) -> WorkflowRunResult:
+        """Run the steps in order. ``prior_outputs`` are steps already done (a resumed or retried run): they are kept
+        and not run again. A review step stops the run ("waiting") until a lawyer continues it."""
         if not member_id:
             raise WorkflowError("identity_required", "Sign in to run a workflow.")
         if provider and provider.lower() not in {"azure", "azure_openai", "azure-openai"}:
@@ -168,12 +183,20 @@ class WorkflowEngine:
         run_id = run_id or f"RUN-{uuid4().hex.upper()}"
         created = datetime.now(UTC).isoformat()
         values = validate_inputs(workflow, inputs)
-        outputs: dict[str, Any] = {}
+        outputs: dict[str, Any] = dict(prior_outputs or {})
         context = {"inputs": values, "steps": outputs}
         nonce = generate_nonce()
         mode = "review" if workflow.category == "review" else None
         skill = select_skill(mode, "document" if workflow.category == "drafting" else None)
         for order, step in enumerate(workflow.steps):
+            if step.id in outputs and outputs[step.id].get("status", "completed") == "completed":
+                continue
+            if step.type == "review":
+                # A lawyer's checkpoint: stop here with everything so far saved; continuing records the approval.
+                outputs[step.id] = {"status": "waiting", "order": order, "title": step.title or "Lawyer review"}
+                if checkpoint:
+                    checkpoint(outputs)
+                return WorkflowRunResult(run_id, workflow.id, "waiting", values, outputs, "", created)
             started = perf_counter()
             outcome = "error"
             try:
@@ -197,7 +220,7 @@ class WorkflowEngine:
                         # Plan 41: a workflow's writing step uses the Assistant's task contract and code checks
                         # (no inferred terms, quotations word for word, one repair) instead of the general review
                         # procedure, which asked for severities and "smallest defensible revisions".
-                        response = await asyncio.to_thread(_composed_step, workflow, instruction, outputs, values)
+                        response = await asyncio.to_thread(_composed_step, workflow, instruction, outputs, values, step)
                     else:
                         response = await achat_complete(
                             [{"role": "system", "content": system},
@@ -222,7 +245,8 @@ class WorkflowEngine:
             finally:
                 elapsed = perf_counter() - started
                 WORKFLOW_STEP_LATENCY.labels(type=step.type, outcome=outcome).observe(elapsed)
-            outputs[step.id] = {**result, "order": order, "elapsed_ms": round(elapsed * 1000, 2)}
+            outputs[step.id] = {**result, "order": order, "elapsed_ms": round(elapsed * 1000, 2),
+                                **({"title": step.title} if step.title else {})}
             if checkpoint:
                 checkpoint(outputs)
 

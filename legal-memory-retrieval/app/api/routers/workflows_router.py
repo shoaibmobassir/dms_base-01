@@ -110,14 +110,65 @@ def _mark_interrupted(conn, member_id: str | None) -> None:
     )
 
 
-def _save_progress(run_id: str, member_id: str, outputs: dict, final_output: str | None = None) -> None:
+def _save_progress(run_id: str, member_id: str, outputs: dict, final_output: str | None = None,
+                   status: str | None = None) -> None:
     with connect() as conn:
         conn.execute(
             f"""UPDATE workflow_runs SET step_outputs = %s, updated_at = now(),
                     status = %s, final_output = %s WHERE run_id = %s AND member_id = %s
                       AND status = 'running' AND {firm_scope()}""",
-            (Jsonb(outputs), "running" if final_output is None else "completed", final_output or "", run_id, member_id),
+            (Jsonb(outputs), status or ("running" if final_output is None else "completed"), final_output or "",
+             run_id, member_id),
         )
+
+
+def _definition(conn, member_id: str, workflow_id: str):
+    """A shipped catalog workflow, or one built in the Library (PBK-…) that the member may read."""
+    if workflow_id.upper().startswith("PBK-"):
+        from app.workflows.library_runner import definition
+
+        try:
+            wf, pb = definition(conn, member_id, workflow_id)
+        except WorkflowError as exc:
+            if exc.code == "not_found":
+                raise HTTPException(status_code=404, detail="Workflow not found") from exc
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return wf, pb["version"]
+    wf = get_catalog_loader().get_workflow(workflow_id.removeprefix("WF:"))
+    if not wf:
+        raise HTTPException(status_code=404, detail="Workflow not found")
+    return wf, None
+
+
+def _execute(wf, inputs: dict, run_id: str, member_id: str, model: str | None, request_id: str,
+             prior_outputs: dict | None = None) -> None:
+    try:
+        engine = get_workflow_engine()
+        result = asyncio.run(asyncio.wait_for(
+            engine.run_workflow(wf, inputs, member_id, model=model, run_id=run_id, prior_outputs=prior_outputs,
+                                checkpoint=lambda outputs: _save_progress(run_id, member_id, outputs)),
+            timeout=300,
+        ))
+        _save_progress(run_id, member_id, result.step_outputs, result.final_output,
+                       status="waiting" if result.status == "waiting" else None)
+    except Exception as exc:
+        code = exc.code if isinstance(exc, WorkflowError) else "timeout" if isinstance(exc, TimeoutError) else "step_failed"
+        with connect() as conn:
+            conn.execute(
+                f"""UPDATE workflow_runs SET status = 'error', error_code = %s, updated_at = now()
+                    WHERE run_id = %s AND member_id = %s AND {firm_scope()}""",
+                (code, run_id, member_id),
+            )
+        audit.record("workflow.finish", member_id=member_id, object_type="workflow_run", object_id=run_id,
+                     detail={"workflow_id": wf.id, "request_id": request_id, "status": "error", "error_code": code})
+        logger.warning("Workflow %s failed: %s (%s)", run_id, code, type(exc).__name__)
+        document_error = code in ("document_unresolved", "document_unreadable", "skill_unavailable")
+        raise HTTPException(status_code=422 if document_error else 502, detail={
+            "run_id": run_id, "code": code,
+            "message": str(exc) if document_error else "A workflow step failed. Open the run to see completed steps.",
+        }) from exc
+    audit.record("workflow.finish", member_id=member_id, object_type="workflow_run", object_id=run_id,
+                 detail={"workflow_id": wf.id, "request_id": request_id, "status": result.status})
 
 
 @router.post("/run")
@@ -125,9 +176,8 @@ def run_workflow(req: RunWorkflowRequest, member_id: str | None = Depends(resolv
     """Run an approved workflow and persist its progress and outcome."""
     if not member_id:
         raise HTTPException(status_code=401, detail="Sign in to run a workflow.")
-    wf = get_catalog_loader().get_workflow(req.workflow_id)
-    if not wf:
-        raise HTTPException(status_code=404, detail="Workflow not found")
+    with connect() as conn:
+        wf, pb_version = _definition(conn, member_id, req.workflow_id)
     try:
         inputs = validate_inputs(wf, req.inputs)
     except WorkflowError as exc:
@@ -144,39 +194,17 @@ def run_workflow(req: RunWorkflowRequest, member_id: str | None = Depends(resolv
         if model and any(m["model_id"] == model and m["provider"] != "azure" for m in models_for(conn, "writer")):
             raise HTTPException(status_code=422, detail="Workflows require an approved Azure writer model.")
         conn.execute(
-            """INSERT INTO workflow_runs (run_id, member_id, workflow_id, workflow_digest, request_id, status, inputs)
-               VALUES (%s, %s, %s, %s, %s, 'running', %s)""",
-            (run_id, member_id, wf.id, wf.digest, request_id, Jsonb(inputs)),
+            """INSERT INTO workflow_runs (run_id, member_id, workflow_id, workflow_digest, request_id, status, inputs,
+                                          playbook_version)
+               VALUES (%s, %s, %s, %s, %s, 'running', %s, %s)""",
+            (run_id, member_id, wf.id, wf.digest, request_id, Jsonb(inputs), pb_version),
         )
+        if pb_version is not None:
+            conn.execute("INSERT INTO playbook_uses (playbook_id, version, member_id, surface) VALUES (%s, %s, %s, 'workflow')",
+                         (wf.id, pb_version, member_id))
     audit.record("workflow.start", member_id=member_id, object_type="workflow_run", object_id=run_id,
                  detail={"workflow_id": wf.id, "request_id": request_id, "workflow_digest": wf.digest})
-    try:
-        engine = get_workflow_engine()
-        result = asyncio.run(asyncio.wait_for(
-            engine.run_workflow(wf, inputs, member_id, model=model, run_id=run_id,
-                                checkpoint=lambda outputs: _save_progress(run_id, member_id, outputs)),
-            timeout=300,
-        ))
-        _save_progress(run_id, member_id, result.step_outputs, result.final_output)
-    except Exception as exc:
-        code = exc.code if isinstance(exc, WorkflowError) else "timeout" if isinstance(exc, TimeoutError) else "step_failed"
-        with connect() as conn:
-            conn.execute(
-                f"""UPDATE workflow_runs SET status = 'error', error_code = %s, updated_at = now()
-                    WHERE run_id = %s AND member_id = %s AND {firm_scope()}""",
-                (code, run_id, member_id),
-            )
-        audit.record("workflow.finish", member_id=member_id, object_type="workflow_run", object_id=run_id,
-                     detail={"workflow_id": wf.id, "request_id": request_id, "status": "error", "error_code": code})
-        logger.warning("Workflow %s failed: %s (%s)", run_id, code, type(exc).__name__)
-        document_error = code in ("document_unresolved", "document_unreadable")
-        raise HTTPException(status_code=422 if document_error else 502, detail={
-            "run_id": run_id, "code": code,
-            "message": str(exc) if document_error else "A workflow step failed. Open the run to see completed steps.",
-        }) from exc
-
-    audit.record("workflow.finish", member_id=member_id, object_type="workflow_run", object_id=run_id,
-                 detail={"workflow_id": wf.id, "request_id": request_id, "status": "completed"})
+    _execute(wf, inputs, run_id, member_id, model, request_id)
     return get_workflow_run(run_id, member_id)
 
 
@@ -206,6 +234,54 @@ def get_workflow_run(run_id: str, member_id: str | None = Depends(resolve_member
                 if found != len(set(versions)):
                     raise HTTPException(status_code=404, detail="Run not found")
     run.pop("firm_id")
-    wf = get_catalog_loader().get_workflow(run["workflow_id"])
-    run["title"] = wf.title if wf else run["workflow_id"]
+    if run["workflow_id"].startswith("PBK-"):
+        with connect() as conn:
+            row = conn.execute("SELECT title FROM playbooks WHERE playbook_id = %s", (run["workflow_id"],)).fetchone()
+        run["title"] = row["title"] if row else run["workflow_id"]
+    else:
+        wf = get_catalog_loader().get_workflow(run["workflow_id"])
+        run["title"] = wf.title if wf else run["workflow_id"]
     return run
+
+
+class ContinueRequest(BaseModel):
+    decision: str = Field(default="approve", pattern="^(approve|retry)$")
+    note: str = Field(default="", max_length=2000)
+
+
+@router.post("/runs/{run_id}/continue")
+def continue_run(run_id: str, req: ContinueRequest, member_id: str | None = Depends(resolve_member)):
+    """Continue a run: past a lawyer review checkpoint (approve, with an optional note), or from the step that failed
+    or was interrupted (retry). Finished steps are kept and not run again. A Library workflow that changed since the
+    run started is not silently switched: the run keeps the version it started with or stops."""
+    if not member_id:
+        raise HTTPException(status_code=401, detail="Sign in to run a workflow.")
+    with connect() as conn:
+        _mark_interrupted(conn, member_id)
+        run = conn.execute(f"SELECT * FROM workflow_runs WHERE run_id = %s AND member_id = %s AND {firm_scope()}",
+                           (run_id, member_id)).fetchone()
+        if run is None:
+            raise HTTPException(status_code=404, detail="Run not found")
+        wf, pb_version = _definition(conn, member_id, run["workflow_id"])
+        if wf.digest != run["workflow_digest"]:
+            raise HTTPException(status_code=409, detail="The workflow changed since this run started; start a new run "
+                                                        "to use the new version.")
+        outputs = dict(run["step_outputs"] or {})
+        if req.decision == "approve":
+            if run["status"] != "waiting":
+                raise HTTPException(status_code=409, detail="This run is not waiting for a review.")
+            waiting = [k for k, v in outputs.items() if v.get("status") == "waiting"]
+            for k in waiting:
+                outputs[k] = {**outputs[k], "status": "completed", "approved_by": member_id, "note": req.note.strip()}
+        else:
+            if run["status"] != "error":
+                raise HTTPException(status_code=409, detail="Only a failed or interrupted run can be retried.")
+            outputs = {k: v for k, v in outputs.items() if v.get("status", "completed") == "completed"}
+        model, _ = check_writer(conn, None)
+        conn.execute(f"""UPDATE workflow_runs SET status = 'running', error_code = NULL, updated_at = now(),
+                             step_outputs = %s WHERE run_id = %s AND member_id = %s AND {firm_scope()}""",
+                     (Jsonb(outputs), run_id, member_id))
+    audit.record("workflow.continue", member_id=member_id, object_type="workflow_run", object_id=run_id,
+                 detail={"decision": req.decision, "workflow_id": wf.id})
+    _execute(wf, run["inputs"], run_id, member_id, model, run["request_id"], prior_outputs=outputs)
+    return get_workflow_run(run_id, member_id)

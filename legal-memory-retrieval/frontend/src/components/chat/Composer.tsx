@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PlaybookChoice } from "@/api/chat";
-import { usePlaybooks } from "@/api/playbooks";
+import { usePlaybooks, type PlaybookSummary } from "@/api/playbooks";
 import type { Attachment } from "@/api/types";
 import { Icon } from "@/components/common/primitives";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ export function Composer({
   onDraftChange,
   playbook,
   onPlaybook,
+  onPrompt,
   leading,
   context,
   placeholder,
@@ -41,6 +42,8 @@ export function Composer({
   /** The playbook chosen for the next message ("/" or a quick action). */
   playbook?: PlaybookChoice | null;
   onPlaybook?: (p: PlaybookChoice | null) => void;
+  /** Saved prompts appear in the "/" list too; choosing one hands it here (to fill in its questions). */
+  onPrompt?: (p: PlaybookSummary) => void;
   /** Chips beside the add button: what the Assistant will use (scope, mode, forum) and the model. */
   leading?: ReactNode;
   /** The text being typed, for a preview of the plan. */
@@ -92,14 +95,20 @@ export function Composer({
 
   // "/" lists the playbooks the member may use; choosing one attaches it (the server reads it, plan 38).
   const slash = onPlaybook && text.startsWith("/") && !text.includes("\n") ? text.slice(1).trim().toLowerCase() : null;
-  const playbooks = usePlaybooks({ kind: "instructions", enabled: slash !== null });
+  const playbooks = usePlaybooks({ kind: onPrompt ? undefined : "instructions", enabled: slash !== null });
   const matches = slash === null ? [] : (playbooks.data ?? [])
+    .filter((p) => p.kind === "instructions" || (onPrompt && (p.kind as string) === "prompt"))
     .filter((p) => p.title.toLowerCase().includes(slash))
     .sort((a, b) => Number(!a.title.toLowerCase().startsWith(slash)) - Number(!b.title.toLowerCase().startsWith(slash)))
     .slice(0, 8);
   const [highlight, setHighlight] = useState(0);
   useEffect(() => setHighlight(0), [slash]);
-  const choosePlaybook = (p: { playbook_id: string; version: number; title: string }) => {
+  const choosePlaybook = (p: PlaybookSummary) => {
+    if ((p.kind as string) === "prompt" && onPrompt) {
+      onPrompt(p);
+      setText("");
+      return;
+    }
     onPlaybook?.({ playbook_id: p.playbook_id, version: p.version, title: p.title });
     setText("");
     ref.current?.focus();
@@ -155,7 +164,7 @@ export function Composer({
             <ul role="listbox" aria-label="Playbooks" data-testid="composer-slash"
               className="mx-3 mt-3 max-h-60 overflow-y-auto rounded-xl border border-border bg-popover p-1 text-[13px] shadow-md">
               {matches.length === 0 && (
-                <li className="px-3 py-2 text-muted-foreground">{playbooks.isPending ? "Loading playbooks…" : "No playbook matches"}</li>
+                <li className="px-3 py-2 text-muted-foreground">{playbooks.isPending ? "Loading skills…" : onPrompt ? "No skill or prompt matches" : "No skill matches"}</li>
               )}
               {matches.map((p, i) => (
                 <li key={p.playbook_id} role="option" aria-selected={i === highlight} id={`slash-${p.playbook_id}`}>
@@ -163,6 +172,7 @@ export function Composer({
                     data-testid="composer-slash-option"
                     className={cn("w-full rounded-lg px-3 py-1.5 text-left", i === highlight ? "bg-secondary" : "hover:bg-secondary/60")}>
                     <span className="font-medium text-foreground">{p.title}</span>
+                    {(p.kind as string) === "prompt" && <span className="ml-2 rounded-full bg-secondary px-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">Prompt</span>}
                     {p.summary && <span className="block truncate text-xs text-muted-foreground">{p.summary}</span>}
                   </button>
                 </li>

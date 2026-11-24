@@ -24,6 +24,7 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
       { to: "/", icon: "home", label: "Home", end: true },
       { to: "/updates", icon: "notifications", label: "Updates", hint: "Waiting on you, and what you follow" },
       { to: "/chat", icon: "edit_note", label: "Assistant", hint: "Draft and review documents", feature: "assistant" },
+      { to: "/skills", icon: "auto_stories", label: "Prompts & skills", hint: "Reusable prompts, skills and workflows", feature: "assistant" },
       { to: "/ask", icon: "manage_search", label: "Ask the Firm", hint: "Find what the firm already knows", feature: "ask" },
       { to: "/approvals", icon: "fact_check", label: "Approvals", hint: "What AI agents propose on your matters, for you to decide", feature: "agent_protocol" },
       { to: "/matters", icon: "gavel", label: "Matters", caption: "matters" },
