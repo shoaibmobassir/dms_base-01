@@ -28,6 +28,7 @@ const FullEditorPage = lazy(() => import("@/pages/FullEditorPage").then((m) => (
 const ProjectsPage = lazy(() => import("@/pages/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
 const ProjectPage = lazy(() => import("@/pages/ProjectPage").then((m) => ({ default: m.ProjectPage })));
 const LibraryPage = lazy(() => import("@/pages/LibraryPage").then((m) => ({ default: m.LibraryPage })));
+const SkillsLibraryPage = lazy(() => import("@/pages/SkillsLibraryPage").then((m) => ({ default: m.SkillsLibraryPage })));
 const TemplatesPage = lazy(() => import("@/pages/TemplatesPage").then((m) => ({ default: m.TemplatesPage })));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const WorkbenchPage = lazy(() => import("@/pages/WorkbenchPage").then((m) => ({ default: m.WorkbenchPage })));
@@ -56,6 +57,7 @@ function App() {
         {/* One route so opening a new conversation's URL mid-answer doesn't remount the page. */}
         {surface.assistant && <Route path="/chat/:sessionId?" element={<ChatPage />} />}
         {surface.assistant && <Route path="/assistant" element={<Navigate to="/chat" replace />} />}
+        {surface.assistant && <Route path="/skills" element={<SkillsLibraryPage />} />}
         <Route path="/matters" element={<MattersPage />} />
         <Route path="/matters/:id" element={<MatterDetailPage />} />
         {surface.projects && <Route path="/projects" element={<ProjectsPage />} />}

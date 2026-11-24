@@ -71,6 +71,21 @@ INTENTS: dict[str, str] = {
 }
 DRAFTS = ("draft_new", "draft_precedent")
 
+# Plan 43 (2): extra contract sentences per intent, used when ``chat_composer_contracts_v2`` is on.
+CONTRACT_V2: dict[str, str] = {
+    "draft_new": "Identify a record by every detail the records give for it, including its number and amount, and "
+                 "describe it with the records' own words: an invoice the ledger records as sent on a date was sent then; "
+                 "never call that its date or its issue date. Put no citation inside the draft; cite the records in "
+                 "one line after it. End a letter with a sign-off and the sending party's name.",
+    "draft_precedent": "Give a short heading, then the provision as one sentence that names both parties and carries "
+                       "the period and its trigger. After the draft, add one line saying which executed clause it "
+                       "follows, cited with its pinpoint; never cite the superseded or unexecuted draft as a source.",
+    "chronology": "What an order or decision did not decide belongs in that order's own row, not a separate undated "
+                  "row. When the lawyer asks to separate or compare what a party asked for with what was decided, end "
+                  "with one or two sentences setting the request against the decision. Describe each record with its "
+                  "own verb (sent, recorded, directed); never call a sent date a document's date.",
+}
+
 COMMON = ("You are the firm's drafting assistant. Use only the documents supplied. Never state a fact, date, figure, "
           "name, party role, jurisdiction or document detail that is not in them or in the lawyer's request. When a "
           "document is an unexecuted, negotiation or superseded draft, rely on the executed one and do not repeat the "
@@ -293,6 +308,57 @@ def check(text: str, request: str, sources: list[Source], need: list[str], skill
     return p + quote_problems(text, request, sources)
 
 
+# ── precedent anchor (plan 43) ────────────────────────────────────────────────────────────────────────────────
+
+_CLAUSE_NAME = re.compile(r"\b(?:executed|existing|signed|current|agreed)\s+([A-Z][\w-]*(?:\s+[A-Z][\w-]*)?)\s+"
+                          r"(?:clause|provision|term)\b")
+_SENT = re.compile(r"(?<=[.;])\s+|\n+")
+_WORD = re.compile(r"[a-z][a-z'-]+")
+# Words any clause needs to join the lawyer's elements into a sentence; they add no right, duty or condition.
+GLUE = set("""a an the and of to for in on by with from within at as is are be shall will this that these those its
+their each both between agreement provision clause period periods parties party under effect effective apply applies
+applying date days day business calendar hours hour after following counted count runs run starting start
+commence commences commencing ending end set term terms herein hereof hereunder which who said such any being
+than not other made""".split())
+
+
+def precedent_sentences(request: str, sources: list[Source]) -> list[str]:
+    """The executed sentence(s) a precedent draft starts from: sentences of a non-superseded document that name the
+    clause the lawyer pointed at ("the executed Cure clause") and carry a period or a trigger."""
+    m = _CLAUSE_NAME.search(request)
+    if not m:
+        return []
+    name = m.group(1).lower()
+    out: list[str] = []
+    for s in sources:
+        if _SUPERSEDED.search(f"{s.title} {s.text}"):
+            continue
+        for sent in _SENT.split(s.text or ""):
+            t = norm(sent)
+            if name in t.lower() and (_FIGURE.search(t) or " from " in t.lower()) and 10 < len(t) < 400:
+                out.append(t)
+    return list(dict.fromkeys(out))[:3]
+
+
+def _stem(w: str) -> str:
+    for suf in ("ing", "ed", "es", "s"):
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            return w[: -len(suf)]
+    return w
+
+
+def added_wording(draft: str, request: str, anchor: list[str]) -> list[str]:
+    """Words of a clause draft that come from neither the lawyer's request nor the precedent sentence (nor the words
+    that join elements into a sentence): each is content the lawyer did not ask for."""
+    allowed = {_stem(w) for w in _WORD.findall(" ".join([request, *anchor]).lower())} | {_stem(w) for w in GLUE}
+    new = [w for w in _WORD.findall(norm(draft).lower()) if len(w) > 2 and _stem(w) not in allowed]
+    return list(dict.fromkeys(new))
+
+
+def is_clause_request(request: str) -> bool:
+    return bool(re.search(r"\b(clause|provision)\b", request, re.I)) and not re.search(r"\bletter\b", request, re.I)
+
+
 # ── model calls ──────────────────────────────────────────────────────────────────────────────────────────────
 
 def _call(messages: list[dict[str, Any]], model: str, max_tokens: int, json_mode: bool = False,
@@ -334,7 +400,9 @@ def compose(request: str, sources: list[Source], intent: str, *, skill: str = ""
     model = model or settings.chat_composer_writer_model
     given = request if facts_given is None else facts_given
     need = brief_slots(request) if intent in DRAFTS else []
-    system = f"{COMMON}\n\nTask type: {intent}. {INTENTS[intent]}\n\n{RENDER}"
+    contract = INTENTS[intent] + (" " + CONTRACT_V2[intent] if settings.chat_composer_contracts_v2
+                                   and intent in CONTRACT_V2 else "")
+    system = f"{COMMON}\n\nTask type: {intent}. {contract}\n\n{RENDER}"
     user = f"Documents in this matter:\n\n{documents_block(sources)}"
     if skill:
         user += f"\n\nSelected skill (chosen by the lawyer):\n{skill}"
@@ -342,10 +410,20 @@ def compose(request: str, sources: list[Source], intent: str, *, skill: str = ""
     if need:
         user += ("\n\nThe draft must contain each of these exactly as the lawyer wrote them: " + "; ".join(need)
                  + ". Add nothing else.")
+    anchor = precedent_sentences(request, sources) if (settings.chat_composer_precedent_anchor
+                                                       and intent == "draft_precedent") else []
+    if anchor:
+        parties = [x for x in need if not x.startswith("[") and not _FIGURE.search(x) and not re.search(r"\d", x)]
+        named = f" Name {' and '.join(parties)} in the provision itself." if parties else ""
+        user += ("\n\nThe precedent (executed wording): " + " ".join(f'"{a}"' for a in anchor)
+                 + "\nWrite the provision as this wording with only the requested change, between the parties the "
+                   f"lawyer names.{named} Keep its trigger words. Add no sentence, duty, condition, notice step or "
+                   "party role the precedent does not have.")
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     text, rec = _call(msgs, model, settings.chat_composer_max_tokens)
     out = Composed(intent=intent, text=text, need=need, calls=[c for c in (route_call, {**rec, "step": "write"}) if c])
-    out.problems_first = check(text, given, sources, need, skill, intent)
+    out.problems_first = (check(text, given, sources, need, skill, intent) + _anchor_problems(text, given, intent, anchor, need)
+                          + _superseded_cited(text, sources, intent))
     if out.problems_first:
         fixed, rec2 = _call(msgs + [{"role": "assistant", "content": text},
                                     {"role": "user", "content": REPAIR + "\n- ".join(out.problems_first)}],
@@ -353,8 +431,47 @@ def compose(request: str, sources: list[Source], intent: str, *, skill: str = ""
         out.calls.append({**rec2, "step": "repair"})
         if fixed.strip():
             out.text = fixed
-        out.problems_after = check(out.text, given, sources, need, skill, intent)
+        out.problems_after = (check(out.text, given, sources, need, skill, intent)
+                              + _anchor_problems(out.text, given, intent, anchor, need)
+                              + _superseded_cited(out.text, sources, intent))
     return out
+
+
+def _superseded_cited(text: str, sources: list[Source], intent: str) -> list[str]:
+    """A draft that names a superseded or unexecuted document as its source (plan 43: the judges' critical reason)."""
+    if not (settings.chat_composer_contracts_v2 and intent in DRAFTS):
+        return []
+    return [f"Do not cite '{s.title}' as a source: it is superseded or unexecuted; cite the executed document."
+            for s in sources if s.title and _SUPERSEDED.search(f"{s.title} {s.text}") and s.title in (text or "")]
+
+
+def _anchor_problems(text: str, request: str, intent: str, anchor: list[str], need: list[str] | None = None) -> list[str]:
+    p: list[str] = []
+    drafts = blocks(text)["draft"]
+    if settings.chat_composer_contracts_v2 and intent in DRAFTS and drafts:
+        placeholders = set(re.findall(r"\[[^\]]+\]", request))
+        if any(m.group(0) not in placeholders and re.search(r"Agreement|Record|Schedule|Order|Ledger|Draft|Clause|—", m.group(1))
+               for d in drafts for m in _CITE.finditer(d)):
+            p.append("Move the citations out of the draft: the draft must read cleanly; cite the records in one "
+                     "line after it.")
+        if intent == "draft_precedent" and need:
+            parties = [x for x in need if not x.startswith("[") and not re.search(r"\d", x)]
+            figures = [x for x in need if _FIGURE.search(x)]
+            lines = [ln for d in drafts for ln in d.splitlines() if ln.strip()]
+            operative = [ln for ln in lines if any(f.split(" from ")[0] in ln for f in figures)] or lines[-1:]
+            missing = [x for x in parties if not any(x in ln for ln in operative)]
+            if missing:
+                p.append(f"Name {' and '.join(missing)} in the provision sentence itself, not only in a heading.")
+    if not (settings.chat_composer_precedent_anchor and intent in DRAFTS and is_clause_request(request)):
+        return p
+    body = " ".join(drafts)
+    extra = added_wording(body, request, anchor) if body else []
+    if len(extra) < 2:
+        return p
+    base = "the precedent wording and the request" if anchor else "the request"
+    return p + [f"The provision adds wording that neither {base} gives ({', '.join(extra[:10])}). Write only "
+            f"{'the precedent sentence with the requested change' if anchor else 'what the request gives'}, between "
+            "the named parties; remove the duties, conditions, steps or roles those words add."]
 
 
 # ── turning the written answer into the product's events ──────────────────────────────────────────────────────

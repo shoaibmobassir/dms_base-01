@@ -110,7 +110,7 @@ def auth_config(firm: str | None = Query(default=None, max_length=41), email: st
     return {
         **base,
         "known": True,
-        "oidc_enabled": oidc.config_for(firm_id) is not None,
+        "oidc_enabled": oidc.has_config(firm_id),
         "password_enabled": password,
         "mfa_required": mfa,
         "firm": {"name": name["name"], "slug": name["slug"]} if name else None,

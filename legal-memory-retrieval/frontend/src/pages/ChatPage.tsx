@@ -32,6 +32,9 @@ import { EmptyThread } from "@/components/chat/EmptyThread";
 import { JumpToLatest, ThreadMessages, useThreadScroll } from "@/components/chat/AssistantThread";
 import { useAssistantTurns } from "@/components/chat/useAssistantTurns";
 import { Composer } from "@/components/chat/Composer";
+import { RunPromptDialog, type RunnablePrompt } from "@/components/library/RunDialogs";
+import { apiFetch } from "@/api/client";
+import type { Playbook } from "@/api/playbooks";
 import { MatterForUpload } from "@/components/chat/MatterForUpload";
 
 export function ChatPage() {
@@ -319,6 +322,24 @@ export function ChatPage() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handedKey]);
+
+  // The Library hands over a skill to use (?skill=&skillTitle=&skillVersion=): it arrives chosen for the next message.
+  useEffect(() => {
+    const id = searchParams.get("skill");
+    if (!id) return;
+    setChosenPlaybook({ playbook_id: id, title: searchParams.get("skillTitle") || id,
+      version: Number(searchParams.get("skillVersion")) || undefined } as PlaybookChoice);
+    const next = new URLSearchParams(searchParams);
+    ["skill", "skillTitle", "skillVersion"].forEach((k) => next.delete(k));
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+  // A saved prompt chosen with "/": its questions are filled in, then the request goes into the box.
+  const [runPrompt, setRunPrompt] = useState<RunnablePrompt | null>(null);
+  const openPrompt = (id: string) =>
+    void apiFetch<Playbook>(`/api/playbooks/${encodeURIComponent(id)}`)
+      .then((p) => setRunPrompt({ playbook_id: p.playbook_id, title: p.title, summary: p.summary, body_md: p.body_md, asks: p.asks }))
+      .catch((err) => appToast(err instanceof Error ? err.message : "The prompt could not be opened"));
 
   const openSource = (next: Omit<PanelSource, "nonce"> | null) => {
     if (!next) return;
@@ -611,6 +632,7 @@ export function ChatPage() {
           onDraftChange={setTyped}
           playbook={chosenPlaybook}
           onPlaybook={setChosenPlaybook}
+          onPrompt={(p) => openPrompt(p.playbook_id)}
           uploading={uploading}
           attachments={attachments}
           draft={draft}
@@ -673,6 +695,15 @@ export function ChatPage() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {sessionId && messages.length > 0 && surface.assistant && (
+            <button type="button" data-testid="chat-save-prompt"
+              title="Turn this conversation into a reusable prompt, skill or workflow"
+              onClick={() => navigate(`/skills?create=1&session=${encodeURIComponent(sessionId)}`)}
+              className="flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium hover:bg-secondary">
+              <Icon name="bookmark_add" style={{ fontSize: 16 }} />
+              <span className="hidden md:inline">Save as prompt</span>
+            </button>
+          )}
           {sessionId && messages.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -850,6 +881,11 @@ export function ChatPage() {
       </div>
 
       {matterPrompt && <MatterForUpload onChoose={matterPrompt.resolve} />}
+      <RunPromptDialog prompt={runPrompt} open={!!runPrompt} onOpenChange={(o) => !o && setRunPrompt(null)} surface="slash"
+        onFilled={(text, docs) => {
+          docs.forEach((d) => attach({ document_id: d.document_id, filename: d.title }));
+          setDraft({ text, nonce: Date.now() });
+        }} />
 
       <ContextPicker
         open={pickerOpen}

@@ -286,6 +286,12 @@ class Settings(BaseSettings):
     chat_composer_router_model: str = "DeepSeek-V4-Flash"
     chat_composer_writer_model: str = "DeepSeek-V4-Pro"
     chat_composer_max_tokens: int = 2000
+    # Plan 43: a precedent draft is written from the precedent sentence code finds, and a clause draft may add no
+    # wording beyond the request and that sentence (repair otherwise).
+    chat_composer_precedent_anchor: bool = True
+    # Plan 43 (2): letters, chronologies and precedent drafts written the way the judges' remaining reasons asked
+    # (records' own verbs, no citations inside a draft, the executed clause cited, request set against decision).
+    chat_composer_contracts_v2: bool = True
     # Attached text above this goes to the agent loop, which reads long documents by section.
     chat_composer_max_chars: int = 120000
     # Model verification of the composer's unquoted claims (quotations are always checked by code).

@@ -30,10 +30,11 @@ from evals.p40.e2e384_judge import JUDGE
 from evals.p40.x17_replay import live_case, live_row
 
 ANSWERS = RESULTS / "h2h_holdout_answers.jsonl"
-TAG = "_v4"          # judges see the whole matter record and ordered citation cards (v1 saw only the case packet)
+TAG = "_v6"          # plan 43 build; judges see the whole matter record and ordered citation cards (v1 saw only the case packet)
 SOURCES = {
-    # The shipped build (plan 42 fixes, skill router off), replayed on fresh copies (cohort 7: H2H_COHORT=7).
-    "Assistant": ("live", [RESULTS / "x17" / "final2_holdout_cohort8.jsonl"]),
+    # The shipped build (plan 43: precedent anchor, writing contracts v2, dropped-connection retry; skill router off), replayed on fresh
+    # copies of the documents (cohort 20: H2H_COHORT=20).
+    "Assistant": ("live", [RESULTS / "x17" / "final44b_holdout_cohort20.jsonl"]),
     "Codex": ("codex", None),
     "Claude Code": ("raw", RESULTS / "e2e384_holdout_claude_raw.jsonl"),
     "Cursor": ("raw", RESULTS / "e2e384_holdout_cursor_raw.jsonl"),

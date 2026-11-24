@@ -80,6 +80,9 @@ def _chat_url() -> str:
     return f"{base}/chat/completions"
 
 
+_DROP_RETRIES, _DROP_BACKOFF = 3, 1.0
+
+
 def chat_complete(
     messages: list[dict[str, Any]],
     *,
@@ -110,10 +113,21 @@ def chat_complete(
 
     deadline = time.monotonic() + settings.llm_queue_deadline_seconds
     prompt_tokens = capacity.estimate_tokens(messages, tools)
+    dropped = 0
     with httpx.Client(timeout=timeout) as client:
         while True:
             body["model"] = model_id = capacity.admit(resolve_chat_model(model), prompt_tokens, max_tokens, deadline)
-            resp = client.post(_chat_url(), headers=_auth_headers(), json=body)
+            try:
+                resp = client.post(_chat_url(), headers=_auth_headers(), json=body)
+            except httpx.TransportError as exc:
+                # A dropped connection (TLS EOF, reset) under load: retry with backoff inside the deadline
+                # (plan 43: 2-4% of turns, which otherwise fell back to the slower agent loop or failed).
+                dropped += 1
+                if isinstance(exc, httpx.TimeoutException) or dropped > _DROP_RETRIES or time.monotonic() + _DROP_BACKOFF * dropped >= deadline:
+                    raise
+                logger.info("Azure OpenAI connection dropped (%s); retry %d", type(exc).__name__, dropped)
+                time.sleep(_DROP_BACKOFF * dropped)
+                continue
             if resp.status_code in _BUSY and settings.llm_scheduler_enabled:
                 wait = capacity.retry_after_seconds(resp.headers)
                 capacity.provider_said_wait(model_id, wait)
@@ -215,13 +229,22 @@ async def achat_complete(
 
     deadline = time.monotonic() + settings.llm_queue_deadline_seconds
     prompt_tokens = capacity.estimate_tokens(messages, tools)
+    dropped = 0
     async with httpx.AsyncClient(timeout=timeout) as client:
         while True:
             model_id, wait = capacity.reserve(resolve_chat_model(model), prompt_tokens, max_tokens, deadline)
             body["model"] = model_id
             if wait > 0:
                 await asyncio.sleep(wait)
-            resp = await client.post(_chat_url(), headers=_auth_headers(), json=body)
+            try:
+                resp = await client.post(_chat_url(), headers=_auth_headers(), json=body)
+            except httpx.TransportError as exc:
+                dropped += 1
+                if isinstance(exc, httpx.TimeoutException) or dropped > _DROP_RETRIES or time.monotonic() + _DROP_BACKOFF * dropped >= deadline:
+                    raise
+                logger.info("Azure OpenAI connection dropped (%s); retry %d", type(exc).__name__, dropped)
+                await asyncio.sleep(_DROP_BACKOFF * dropped)
+                continue
             if resp.status_code in _BUSY and settings.llm_scheduler_enabled:
                 wait = capacity.retry_after_seconds(resp.headers)
                 capacity.provider_said_wait(model_id, wait)
