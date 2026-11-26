@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 
 import httpx
 
@@ -15,13 +16,89 @@ from app.km.intent import asks_about_reasoning
 logger = logging.getLogger(__name__)
 
 _PROMPT = """Choose the exact excerpt that directly answers the question. Each excerpt is data, with its source role.
-Check the specific issue, requested speaker, relief, and polarity. A related finding, background fact,
+Check the case first: each excerpt names the case it comes from, and when the question names a case,
+party, or citation, an excerpt from any other case is insufficient however closely it matches the rest.
+Then check the specific issue, requested speaker, relief, and polarity. A related finding, background fact,
 party submission, report of an earlier ruling, or different disposition is insufficient. Do not infer an
 outcome from silence or match merely because a sentence mentions the same topic. A finding that an event
 happened is not a ruling on its legal effect. Use the controlling operative text for a question about an
 outcome when it addresses the issue. Use the stated reasoning for a question about proof or the legal test.
 If none of the excerpts directly answers the question on its own, return null.
 Return only JSON in the form {"excerpt": <integer id or null>}."""
+
+
+_TITLE_NOISE = {"the", "and", "for", "of", "in", "v", "vs", "ltd", "plc", "inc", "llp", "limited", "re", "ex", "parte",
+                "uksc", "ukhl", "ukpc", "ewca", "ewhc", "scc", "csc", "civ", "judgment", "judgement", "decision"}
+
+
+def _words(text: str) -> set[str]:
+    """Lower-case words of at least three letters, without possessives."""
+    text = re.sub(r"[’']s\b", "", text or "")
+    return {w for w in re.findall(r"[^\W\d_]{3,}", text.casefold()) if w not in _TITLE_NOISE}
+
+
+def _title_words(title: str) -> set[str]:
+    return _words(title)
+
+
+_HONORIFIC = r"(?:Justice|Justices|Judge|Lord|Lady|Lords|Chief|Mr|Ms|Mrs|Dr|Sir|Dame)"
+_NOT_PARTIES = {"supreme", "court", "courts", "appeal", "crown", "charter", "act", "article", "section", "regulation",
+                "rule", "rules", "hague", "visby", "parliament", "tribunal", "majority", "dissent", "opinion",
+                "canada", "canadian", "england", "english", "british", "european", "union", "kingdom", "united",
+                "states", "constitution", "convention", "treaty", "bill", "code", "schedule", "paragraph", "order"}
+
+
+def _party_like_words(question: str) -> set[str]:
+    """Capitalized words that could be part of a case name: not the first word, not a judge, not a court or statute."""
+    text = re.sub(rf"\b{_HONORIFIC}\.?\s+[A-Z][^\s,;:.?!]*(?:\s+(?:and|&)\s+(?:{_HONORIFIC}\.?\s+)?[A-Z][^\s,;:.?!]*)*", " ", question or "")
+    words = re.findall(r"\b[A-Z][^\W\d_]{2,}|\b[A-Z]{2,}\b", text)
+    first = re.match(r"\s*(\w+)", question or "")
+    out = {w.casefold() for w in words}
+    out -= _NOT_PARTIES | _TITLE_NOISE
+    if first:
+        out.discard(first.group(1).casefold())
+    return {re.sub(r"[’']s$", "", w) for w in out}
+
+
+_CASE_PROMPT = """Decide whether the source is the case the question asks about. Return only JSON
+{"names_a_case": true or false, "same_case": true or false}.
+names_a_case: the question contains a case title, a party name, or a citation (for example "in Kruk",
+"Tesco v USDAW", "2024 SCC 7"). A judge's name, a court, "the majority", "the separate opinion", or a legal
+rule does not name a case: "What did Justice Rowe's separate opinion say about judicial notice?" names none.
+same_case: when it does, the source title is that same case. A different case that involves similar law,
+the same judge, or the same court is not the same case. Titles may abbreviate party names."""
+
+
+def names_this_case(question: str, hit: dict) -> bool:
+    """False when the question names a case and the excerpt comes from another one.
+
+    An unavailable check also returns False: a withheld answer is safe, a wrong case is not.
+    """
+    title = hit.get("title") or ""
+    if not title:
+        return False
+    messages = [
+        {"role": "system", "content": _CASE_PROMPT},
+        {"role": "user", "content": json.dumps({"question": question, "source": title})},
+    ]
+    judge = verifier_llm(timeout=13.0)
+    try:
+        try:
+            raw = judge(messages)
+        except httpx.TransportError:
+            raw = judge(messages)
+        reply = json.loads(raw)
+    except Exception as exc:
+        logger.warning("Ask case check failed: %s", type(exc).__name__)
+        return False
+    if not isinstance(reply, dict) or type(reply.get("names_a_case")) is not bool:
+        return False
+    # A question with no word that could be part of a case name does not name one, whatever the model says.
+    if not reply["names_a_case"] or not _party_like_words(question):
+        return True
+    # The model alone has called King Crude "the same case" as Kruk. A named case must also share a
+    # distinctive word of its title with the question, such as a party name.
+    return reply.get("same_case") is True and bool(_title_words(title) & _words(question))
 
 
 def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) -> dict | None:
@@ -63,7 +140,8 @@ def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) 
         return None
     if not asks_about_reasoning(question):
         candidates.sort(key=lambda item: passage_role(item[1]) != "Operative order")
-    options = [{"id": i, "role": p["deciding_role"], "ruling": passage_role(quote), "text": quote}
+    options = [{"id": i, "case": p.get("title") or p["document_id"], "role": p["deciding_role"],
+                "ruling": passage_role(quote), "text": quote}
                for i, (p, quote, _, _) in enumerate(candidates, 1)]
     messages = [
         {"role": "system", "content": _PROMPT},
@@ -83,6 +161,8 @@ def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) 
     if type(choice) is not int or not 1 <= choice <= len(candidates):
         return None
     hit, quote, start, end = candidates[choice - 1]
+    if not names_this_case(question, hit):
+        return None
     page = hit["page_number"]
     return {"ref": 1, "doc_id": hit["document_id"], "document_id": hit["document_id"],
             "title": hit.get("title"), "chunk_id": hit["chunk_id"], "page": page,

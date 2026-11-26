@@ -219,7 +219,7 @@ def test_guarded_excerpt_requires_the_requested_disposition_even_on_the_right_pa
     unrelated = "The Tribunal finds the evidence credible."
     query = "What did the court decide about the appeal?"
     base = answer._new_base(query, {})
-    source = {"document_id": "DOC-001", "chunk_id": "order", "page_number": 9,
+    source = {"document_id": "DOC-001", "chunk_id": "order", "page_number": 9, "title": "Case A",
               "text": f"{unrelated} {order}", "version_id": "VER-123", "deciding_role": "Operative order"}
     gathered = answer._Gathered(base, {}, time.perf_counter(), query, ScopeResolution(question=query),
                                 classify(query), passages=[source], check_holding=True)
@@ -233,6 +233,8 @@ def test_guarded_excerpt_requires_the_requested_disposition_even_on_the_right_pa
         ]
 
     def verifier(messages):
+        if "names_a_case" in messages[0]["content"]:
+            return '{"names_a_case": false, "same_case": false}'
         offered = json.loads(messages[1]["content"])["options"]
         assert any(item["text"] == unrelated for item in offered)
         choice = next(item["id"] for item in offered if item["text"] == order)
@@ -249,6 +251,57 @@ def test_guarded_excerpt_requires_the_requested_disposition_even_on_the_right_pa
     monkeypatch.setattr(decision_quotes, "verifier_llm", lambda **_: lambda _: '{"excerpt": null}')
     assert not answer._show_deciding_excerpt(gathered, {"span_citations": result["span_citations"]})
     assert asks_about_reasoning("Did the court rule that this needs a 100-year rainfall record?")
+
+
+def test_excerpt_check_names_the_case_of_every_option_and_refuses_another_case(monkeypatch):
+    query = "What result did Justice Rowe's separate opinion in Kruk favour?"
+    passage = {"document_id": "DOC-DICKSON", "chunk_id": "c1", "page_number": 4, "version_id": "V1",
+               "title": "2024 SCC 10 — Dickson v Vuntut Gwitchin First Nation", "deciding_role": "Dissent (Rowe)",
+               "text": "I would dismiss Ms. Dickson's appeal and allow the cross-appeal."}
+    cited = [{"chunk_id": "c1", "page": 4, "document_id": "DOC-DICKSON", "quote": passage["text"]}]
+    seen = {}
+
+    def run(case_reply):
+        def verifier(messages):
+            if "names_a_case" in messages[0]["content"]:
+                seen["case_check"] = json.loads(messages[1]["content"])
+                if isinstance(case_reply, Exception):
+                    raise case_reply
+                return case_reply
+            seen["system"] = messages[0]["content"]
+            seen["options"] = json.loads(messages[1]["content"])["options"]
+            return '{"excerpt": 1}'
+
+        monkeypatch.setattr(decision_quotes, "verifier_llm", lambda **_: verifier)
+        return decision_quotes.closest_excerpt(query, [passage], cited)
+
+    # The question names Kruk; the excerpt is from Dickson: withheld, never shown as verified.
+    assert run('{"names_a_case": true, "same_case": false}') is None
+    assert {option["case"] for option in seen["options"]} == {passage["title"]}
+    assert "an excerpt from any other case is insufficient" in seen["system"]
+    assert seen["case_check"] == {"question": query, "source": passage["title"]}
+    # The model calling a different case "the same" is not enough: no party word of the title is in the question.
+    assert run('{"names_a_case": true, "same_case": true}') is None
+    # The same case, or a question that names no case, passes.
+    query = "What did Justice Rowe's dissent in Dickson decide?"
+    assert run('{"names_a_case": true, "same_case": true}')["document_id"] == "DOC-DICKSON"
+    assert run('{"names_a_case": false, "same_case": false}')["document_id"] == "DOC-DICKSON"
+    # A question that names no case passes even when the model wrongly says it does.
+    query = "What did Justice Rowe's separate opinion say about judicial notice?"
+    assert run('{"names_a_case": true, "same_case": false}')["document_id"] == "DOC-DICKSON"
+    # An unreadable or unavailable check withholds.
+    assert run("not json") is None
+    assert run('{"same_case": true}') is None
+    assert run(TimeoutError()) is None
+
+
+def test_party_like_words_ignore_judges_courts_and_the_first_word():
+    words = decision_quotes._party_like_words
+    assert words("What did Justice Rowe's separate opinion say a judge is doing with a generalized expectation?") == set()
+    assert words("What did Lord Burrows and Lady Simler decide about the Supreme Court's costs order?") == set()
+    assert words("Did the majority in Kruk adopt the proposed rule?") == {"kruk"}
+    assert words("How did the court dispose of Augusta’s appeal in Abbey Healthcare v Augusta?") == {"augusta", "abbey", "healthcare"}
+    assert words("In SkyKick, who infringed?") == {"skykick"}
 
 
 def test_document_lookup_keeps_rank_and_requires_an_offered_excerpt(monkeypatch):
