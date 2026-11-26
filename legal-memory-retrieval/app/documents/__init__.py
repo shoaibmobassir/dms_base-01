@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import re
 import uuid
 from datetime import datetime, timezone
 
@@ -16,6 +17,7 @@ from app.audit.events import record_in
 from app.db.connection import connect
 
 
+from app.documents.opinions import DECISION_TYPE
 from app.documents.canonical import (
     DocumentBlock,
     compute_block_hash,
@@ -131,7 +133,7 @@ def create_version(
             # Verify document exists
             cur.execute(
                 """
-                SELECT document_id, title, matter_id, current_version_id, folder_path
+                SELECT document_id, title, matter_id, current_version_id, folder_path, document_type
                 FROM documents WHERE document_id = %(doc_id)s
                 """,
                 {"doc_id": document_id},
@@ -241,6 +243,7 @@ def create_version(
             version_id=version_id,
             matter_id=doc["matter_id"],
             folder_path=fpath or "",
+            index_opinions=bool(re.search(DECISION_TYPE, (doc.get("document_type") or "").lower())),
         )
         chunk_count = save_version_chunks(hchunks)
     except Exception as exc:  # noqa: BLE001 — version row must remain even if parser fails
@@ -286,7 +289,7 @@ def reindex_current_version(document_id: str) -> dict:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
-                SELECT d.matter_id, d.folder_path, v.version_id, v.body, v.storage_uri
+                SELECT d.matter_id, d.folder_path, d.document_type, v.version_id, v.body, v.storage_uri
                 FROM documents d JOIN document_versions v ON v.version_id = d.current_version_id
                 WHERE d.document_id = %(doc_id)s
                 """,
@@ -295,8 +298,16 @@ def reindex_current_version(document_id: str) -> dict:
             row = cur.fetchone()
     if not row:
         raise ValueError(f"Document {document_id} has no current version")
-    blocks = parse_canonical_blocks(row["body"], document_id, row["version_id"], headings=stored_headings(row["storage_uri"]))
-    block_count = save_canonical_blocks(blocks)
+    index_opinions = bool(re.search(DECISION_TYPE, (row["document_type"] or "").lower()))
+    # Reuse page-resolved blocks for a judgment backfill. Re-parsing the body
+    # without the original PDF spans would turn real pinpoint pages into guesses.
+    blocks = get_version_blocks(row["version_id"]) if index_opinions else []
+    if blocks and all((block.get("metadata") or {}).get("page_source") == "span" for block in blocks):
+        block_count = len(blocks)
+    else:
+        blocks = parse_canonical_blocks(row["body"], document_id, row["version_id"],
+                                        headings=stored_headings(row["storage_uri"]))
+        block_count = save_canonical_blocks(blocks)
     sync_page_count(row["version_id"])
     chunks = build_hierarchical_chunks(
         blocks,
@@ -304,6 +315,7 @@ def reindex_current_version(document_id: str) -> dict:
         version_id=row["version_id"],
         matter_id=row["matter_id"],
         folder_path=row["folder_path"] or "",
+        index_opinions=index_opinions,
     )
     return {"version_id": row["version_id"], "block_count": block_count, "chunk_count": save_version_chunks(chunks)}
 

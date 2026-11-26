@@ -1,0 +1,138 @@
+{
+  "questions_sha256": "6cf60308c392ef813700bb0d5ee50f8a727873fe16eee1c44afce80db99a95b3",
+  "questions": [
+    {
+      "id": "loper-deference",
+      "question": "In Loper Bright, can judges defer to an agency's interpretation simply because the statute is ambiguous?",
+      "source_id": "DOC-95101",
+      "page_patterns": [
+        [
+          43,
+          "may not defer to an agency interpretation .*? simply because a statute is ambiguous"
+        ]
+      ]
+    },
+    {
+      "id": "loper-stare-decisis",
+      "question": "Did Loper Bright reopen prior holdings that had relied on the old deference framework?",
+      "source_id": "DOC-95101",
+      "page_patterns": [
+        [
+          42,
+          "we do not call into question prior cases that relied on the chevron framework"
+        ]
+      ]
+    },
+    {
+      "id": "loper-disposition",
+      "question": "What did the U.S. Supreme Court do with the two circuit judgments in Loper Bright?",
+      "source_id": "DOC-95101",
+      "page_patterns": [
+        [
+          43,
+          "their judgments are vacated, and the cases are remanded"
+        ]
+      ]
+    },
+    {
+      "id": "corner-accrual",
+      "question": "What starts the six-year clock on an APA challenge under the Supreme Court's holding in Corner Post?",
+      "source_id": "DOC-95102",
+      "page_patterns": [
+        [
+          6,
+          "when the plaintiff is injured by final agency action"
+        ],
+        [
+          28,
+          "until the plaintiff is injured by final agency action"
+        ]
+      ]
+    },
+    {
+      "id": "corner-vacatur",
+      "question": "Did the Court's majority in Corner Post decide that vacatur was an available APA remedy?",
+      "source_id": "DOC-95102",
+      "page_patterns": [
+        [
+          11,
+          "assume without deciding that vacatur is available"
+        ]
+      ]
+    },
+    {
+      "id": "corner-remand",
+      "question": "Did the Supreme Court affirm the Eighth Circuit in Corner Post, and what happened to the case next?",
+      "source_id": "DOC-95102",
+      "page_patterns": [
+        [
+          28,
+          "reverse the eighth circuit’s judgment .*? remand the case"
+        ]
+      ]
+    },
+    {
+      "id": "jarkesy-jury",
+      "question": "Which tribunal and form of trial did the Court say Jarkesy and Patriot28 were entitled to?",
+      "source_id": "DOC-95103",
+      "page_patterns": [
+        [
+          32,
+          "entitled to a jury trial in an article iii court"
+        ]
+      ]
+    },
+    {
+      "id": "jarkesy-nondelegation",
+      "question": "Did the Supreme Court decide the nondelegation and removal issues in SEC v. Jarkesy?",
+      "source_id": "DOC-95103",
+      "page_patterns": [
+        [
+          12,
+          "we do not reach the nondelegation or removal is-\\s*sues"
+        ],
+        [
+          32,
+          "we do not reach the remaining consti-\\s*tutional issues"
+        ]
+      ]
+    },
+    {
+      "id": "jarkesy-disposition",
+      "question": "What disposition did the Supreme Court enter in SEC v. Jarkesy?",
+      "source_id": "DOC-95103",
+      "page_patterns": [
+        [
+          32,
+          "fifth circuit is affirmed, and the case is remanded"
+        ]
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "DOC-95101",
+      "docket": "No. 22-451",
+      "title": "Loper Bright Enterprises v. Raimondo",
+      "url": "https://www.supremecourt.gov/opinions/23pdf/22-451_7m58.pdf",
+      "pdf_sha256": "12f5ea075004886774c25e7831ea1608fd0f831f0113e83bb0e85811c0a4bb6e",
+      "text_sha256": "44568ee66645c786e9de11c7c5490e644389f7f1a408e83dab352f2edd985ef9"
+    },
+    {
+      "id": "DOC-95102",
+      "docket": "No. 22-1008",
+      "title": "Corner Post v. Board of Governors",
+      "url": "https://www.supremecourt.gov/opinions/23pdf/22-1008_1b82.pdf",
+      "pdf_sha256": "d0cbaa5c031ae482ad50436b1fe45f649039164ccf21d063c33c08bb3e46c048",
+      "text_sha256": "86f949cf433c46742504a9fadd827a4286ef3dccc33c5fe3ebefce219b2bca3f"
+    },
+    {
+      "id": "DOC-95103",
+      "docket": "No. 22-859",
+      "title": "SEC v. Jarkesy",
+      "url": "https://www.supremecourt.gov/opinions/23pdf/22-859_1924.pdf",
+      "pdf_sha256": "1d2f0998e014cdf7f65d297f322b0ee7b7089692cc7a76c6eeed4b746ddf9865",
+      "text_sha256": "4c9588a4659b0101edc7d0113f28702ff6c83f97518e550c99ff6dc5600672c4"
+    }
+  ]
+}

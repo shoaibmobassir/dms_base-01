@@ -144,3 +144,77 @@ class TestUploadCreatesVersionChunks:
         assert any(c.get("section_id") for c in chunks)
         children = get_version_chunks(vid, children_only=True)
         assert children
+
+
+def test_indexed_judgment_children_preserve_opinion_boundaries_and_pdf_pages():
+    excerpt = join_pages([
+        "Syllabus\n\nThis is the reporter's summary.",
+        "Opinion of the Court\n\nThe appeal is allowed on the statutory question.",
+        "The court explains its conclusion under the statutory text.",
+        "BARRETT, J., dissenting\n\nThe appeal should be dismissed instead.",
+        "This paragraph continues the separate opinion.",
+        "Appendix A\n\nThe earlier judgment called for a trial.",
+    ])
+    blocks = parse_from_extracted(excerpt, "DOC-O", "VER-O")
+    chunks = build_hierarchical_chunks(blocks, document_id="DOC-O", version_id="VER-O", matter_id="MTR-O",
+                                       index_opinions=True)
+    children = [chunk for chunk in chunks if not chunk.is_parent]
+    assert [(chunk.page_number, chunk.opinion_role, chunk.opinion_author) for chunk in children] == [
+        (1, "summary", None), (2, "court", None), (3, "court", None),
+        (4, "dissent", "barrett"), (5, "dissent", "barrett"), (6, "annex", None),
+    ]
+
+
+def test_uksc_role_uses_bench_votes_and_preserves_separate_reasons():
+    from app.documents.opinions import Opinion, opinion_regions
+
+    pages = [
+        "[2025] UKSC 13\nJUDGMENT\nbefore\nLord Reed\nLord Briggs\nLady Rose\nLord Sales\nLady Simler\nJUDGMENT GIVEN ON",
+        "LORD REED (with whom Lady Rose and Lord Briggs\nagree):\nThe appeal is allowed.",
+        "LORD SALES (dissenting):\nI would dismiss the appeal.",
+        "Appendix\nThe lower court dismissed the appeal.",
+    ]
+    indexed = opinion_regions(pages)
+    assert [page[-1][1] for page in indexed] == [
+        Opinion("summary"), Opinion("court", "lord reed"), Opinion("dissent", "lord sales"), Opinion("annex"),
+    ]
+
+
+def test_scc_role_boundary_excludes_headnote_and_unknown_separate_voice():
+    from app.documents.opinions import Opinion, opinion_regions
+
+    parts = [
+        "SUPREME COURT OF CANADA\nDISSENTING       Côté J.\nREASONS:",
+        "Held: this is the reporter’s summary.",
+        "The judgment of the panel was delivered by\n\nMARTIN J. —\nThe appeal is allowed.",
+        "End of the reasons.\nThe following are the reasons delivered by\nCÔTÉ J. —\nI would dismiss the appeal.",
+        "The following are the reasons delivered by\n[Illegible name]\nI would modify the remedy.",
+    ]
+    indexed = opinion_regions(parts)
+    assert indexed[1][-1][1] == Opinion("summary")
+    assert indexed[2][-1][1] == Opinion("court", "martin")
+    assert [part[1] for part in indexed[3]] == [Opinion("court", "martin"), Opinion("dissent", "côté")]
+    assert indexed[4][-1][1] == Opinion("separate")
+
+
+def test_role_labels_survive_wrapped_joint_authors_and_dissent_delivery():
+    from app.documents.opinions import Opinion, opinion_regions
+
+    uk = opinion_regions([
+        "[2024] UKSC 8\nBefore\nLord Hale\nLady Rose\nLord Lloyd-Jones\nLord Sales\nLord Reed\nJUDGMENT GIVEN ON",
+        "LORD HALE AND LADY ROSE (with whom Lord Lloyd-\nJones agrees):\nThe appeal is allowed.",
+        "LORD SALES (dissenting):\nI would dismiss the appeal.",
+    ])
+    assert uk[1][-1][1] == Opinion("court", "lord hale and lady rose")
+    assert uk[2][-1][1] == Opinion("dissent", "lord sales")
+    ca = opinion_regions([
+        "SUPREME COURT OF CANADA\n"
+        "REASONS        Rowe J.\nDISSENTING IN\nPART:\n"
+        "DISSENTING         Jamal J. (Brown J. concurring)\nREASONS:",
+        "The judgment of the panel was delivered\n\nby\n\nKASIRER AND MARTIN JJ. —\nThe appeal is allowed.",
+        "The reasons of Jamal and Brown JJ. were delivered by\n\nJAMAL J. —\nWe would dismiss the appeal.",
+        "The following are the reasons delivered by\n\nROWE J. —\nI would vary the order.",
+    ])
+    assert ca[1][-1][1] == Opinion("court", "kasirer and martin")
+    assert ca[2][-1][1] == Opinion("dissent", "jamal")
+    assert ca[3][-1][1] == Opinion("dissent", "rowe")

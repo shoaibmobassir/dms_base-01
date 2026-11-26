@@ -74,7 +74,7 @@ class PgSearchStore:
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    ts_rank_cd({match_vec}, to_tsquery('english', %(tsquery)s)) AS score
             FROM chunks c
             JOIN documents d ON d.document_id = c.document_id
@@ -128,7 +128,7 @@ class PgVectorStore:
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 - ({vec} <=> %(qvec)s::vector) AS score
             FROM chunks c
             JOIN documents d ON d.document_id = c.document_id
@@ -240,7 +240,7 @@ class PgGraphStore:
                    d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM documents d
             JOIN chunks c ON c.document_id = d.document_id AND c.chunk_index = 0
@@ -318,7 +318,7 @@ class PgGraphStore:
                    d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    0.5 AS score
             FROM documents d
             JOIN chunks c ON c.document_id = d.document_id AND c.chunk_index = 0
@@ -438,7 +438,7 @@ class PgMetadataStore:
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area, m.title AS matter_title,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    (
                      CASE
                        WHEN lower(m.title) = lower(%(needle)s) THEN 100.0
@@ -486,7 +486,7 @@ class PgMetadataStore:
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    ts_rank_cd(c.tsv, plainto_tsquery('english', %(rank_q)s)) AS score
             FROM chunks c
             JOIN documents d ON d.document_id = c.document_id
@@ -522,7 +522,7 @@ class PgMetadataStore:
             SELECT {distinct} d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM documents d
             JOIN chunks c ON c.document_id = d.document_id AND c.chunk_index = 0
@@ -587,7 +587,7 @@ class PgMatterStore:
                    cl.name AS client_name,
                    d.document_id, d.title AS doc_title, d.document_type,
                    d.author_name, d.doc_date,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM matters m
             JOIN clients cl ON cl.client_id = m.client_id
@@ -621,7 +621,7 @@ class PgMatterStore:
                    cl.name AS client_name,
                    d.document_id, d.title AS doc_title, d.document_type,
                    d.author_name, d.doc_date,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM matters m
             JOIN clients cl ON cl.client_id = m.client_id
@@ -656,7 +656,7 @@ class PgMatterStore:
                    cl.name AS client_name,
                    d.document_id, d.title AS doc_title, d.document_type,
                    d.author_name, d.doc_date,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM matters m
             JOIN clients cl ON cl.client_id = m.client_id
@@ -696,7 +696,7 @@ class PgMatterStore:
                    cl.name AS client_name,
                    d.document_id, d.title AS doc_title, d.document_type,
                    d.author_name, d.doc_date,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM matters m
             JOIN clients cl ON cl.client_id = m.client_id
@@ -1023,7 +1023,7 @@ class PgMatterStore:
                    d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM documents d
             JOIN matters m ON m.matter_id = d.matter_id
@@ -1061,7 +1061,7 @@ class PgMatterStore:
                    d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM arguments a
             JOIN documents d ON d.document_id = ANY(a.supporting_documents)
@@ -1101,7 +1101,7 @@ class PgMatterStore:
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM documents d
             JOIN matters m ON m.matter_id = d.matter_id

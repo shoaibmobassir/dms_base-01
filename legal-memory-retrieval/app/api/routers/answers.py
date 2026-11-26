@@ -243,7 +243,11 @@ def _outdated(saved: dict | None) -> bool:
     """Stored before the current answer format: asking again re-runs it (the new answer replaces the row)."""
     from app.km.answer import ANSWER_VERSION
 
-    return bool(saved) and int(saved.get("answer_version") or 0) < ANSWER_VERSION
+    return bool(saved) and (
+        int(saved.get("answer_version") or 0) < ANSWER_VERSION
+        or bool(saved.get("deciding_passages_enabled")) != settings.ask_deciding_passages_enabled
+        or bool(saved.get("document_navigation_enabled")) != settings.ask_document_navigation_enabled
+    )
 
 
 def _withheld(result: dict | None) -> bool:
@@ -254,7 +258,7 @@ def _withheld(result: dict | None) -> bool:
     """
     if not result:
         return False
-    if result.get("reason") == "verifier_unavailable" or result.get("status") == "unverified":
+    if result.get("reason") in {"verifier_unavailable", "ruling_unverified", "grounding_failed", "source_access_changed"} or result.get("status") == "unverified":
         return True
     # The model's reply could not be used and passages stood in for it: asking again asks the model again.
     if result.get("status") == "fallback":

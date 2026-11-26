@@ -140,7 +140,7 @@ def _ground_with(monkeypatch, key, body) -> dict:
     monkeypatch.setattr("app.grounding.verifier_llms", lambda: [lambda _m: ""])
     results = iter([key, body])  # _ground runs the key finding first, then the body
     monkeypatch.setattr("app.grounding.ground_answer", lambda *_a, **_k: next(results))
-    g = SimpleNamespace(passages=[], cards=[], people=[], panel_people=lambda: [], timings={})
+    g = SimpleNamespace(passages=[], cards=[], people=[], panel_people=lambda: [], timings={}, check_holding=False)
     base = {"answer": "body", "key_finding": "key", "status": "answered", "abstained": False}
     km_answer._ground(g, base, None)
     return base

@@ -1,0 +1,782 @@
+[
+  {
+    "slug": "tesco",
+    "title": "Tesco v USDAW",
+    "url": "https://supremecourt.uk/uploads/uksc_2022_0133_judgment_1c3393923c.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2022/0133",
+    "document_id": "DOC-HOLDOUT-COURT-01",
+    "matter": "MTR-2097-90201",
+    "sha256": "1bf30432ba99735c2df2732302f603b1c0a28113de5668bb7269b97de5ad0378",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court dispose of USDAW’s appeal in Tesco v USDAW, and what happened to the High Court’s injunction?",
+        "page": 30,
+        "quote": "We would therefore allow the appeal and reinstate the injunction granted by",
+        "role": "court",
+        "answer": "The Supreme Court allowed the appeal and reinstated Ellenbogen J’s injunction."
+      },
+      {
+        "id": "2",
+        "question": "How did the Supreme Court interpret the promise that retained pay was “permanent” in Tesco v USDAW?",
+        "page": 17,
+        "quote": "their employment in the same role continues",
+        "role": "court",
+        "answer": "Retained pay had no fixed expiry and continued while the employee remained employed in the same role, subject to the clause’s express qualifications."
+      },
+      {
+        "id": "3",
+        "question": "Why did the Supreme Court in Tesco v USDAW consider an implied restriction on Tesco’s power to dismiss on notice necessary for business efficacy?",
+        "page": 19,
+        "quote": "The proposed implied term is necessary to ensure that the employment",
+        "role": "court",
+        "answer": "Without the restriction, Tesco could immediately defeat its promise of permanent retained pay by dismissing employees to strip them of that benefit, undermining the relocation incentive."
+      },
+      {
+        "id": "4",
+        "question": "What dismissals remained open to Tesco as a matter of contract law under the implied term in Tesco v USDAW?",
+        "page": 19,
+        "quote": "contracts for a purpose unconnected with retained pay",
+        "role": "court",
+        "answer": "Tesco could still dismiss for reasons such as capability, misconduct or redundancy if the purpose was unrelated to removing retained pay, even if dismissal ended the entitlement."
+      },
+      {
+        "id": "5",
+        "question": "In Tesco v USDAW, what inference did Lord Reed draw about the meaning of a collective agreement term when it is incorporated into multiple individual employment contracts?",
+        "page": 50,
+        "quote": "same meaning in each of those contracts",
+        "role": "concurrence:Reed",
+        "answer": "Absent an indication to the contrary, the parties intended the term to have the same meaning across the individual contracts as it had in the collective agreement."
+      }
+    ]
+  },
+  {
+    "slug": "paul",
+    "title": "Paul v Royal Wolverhampton NHS Trust",
+    "url": "https://supremecourt.uk/uploads/uksc_2022_0038_0044_0049_judgment_128806ffb7.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2022/0038",
+    "document_id": "DOC-HOLDOUT-COURT-02",
+    "matter": "MTR-2097-90202",
+    "sha256": "f95b261c1e5f8e24972a8263484243aac9072cda496b1b901f68f432c76be6a2",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court dispose of the daughters’ appeal in Paul v Royal Wolverhampton NHS Trust?",
+        "page": 44,
+        "quote": "The appeals must therefore be dismissed.",
+        "role": "court",
+        "answer": "It dismissed the appeal, leaving the daughters’ psychiatric injury claims struck out."
+      },
+      {
+        "id": "2",
+        "question": "In Paul v Royal Wolverhampton NHS Trust, what did the majority decide about whether a secondary victim must independently establish that the event witnessed was objectively horrifying?",
+        "page": 24,
+        "quote": "separate requirement that the event witnessed by the claimant was “horrifying”.",
+        "role": "court",
+        "answer": "There is no separate requirement that the event be objectively horrifying. The claimant must still establish reasonable foreseeability of psychiatric injury."
+      },
+      {
+        "id": "3",
+        "question": "Why did the majority in Paul v Royal Wolverhampton NHS Trust conclude that the duty to provide medical care did not extend to protecting the patient’s close relatives from psychiatric injury caused by witnessing the effects of his disease?",
+        "page": 43,
+        "quote": "Hence there does not exist the proximity in the relationship between the parties",
+        "role": "court",
+        "answer": "The relatives lacked the necessary proximity to the medical professionals. In providing care to the patient, doctors need not reasonably have in contemplation relatives who might suffer psychiatric injury from witnessing the effects of the disease."
+      },
+      {
+        "id": "4",
+        "question": "What did the majority in Paul v Royal Wolverhampton NHS Trust leave open about secondary-victim claims arising from an accident during medical treatment?",
+        "page": 37,
+        "quote": "the issues raised by such examples are best left to be addressed",
+        "role": "court",
+        "answer": "It reserved whether the accident-based rules could apply to a medical accident, such as a close relative witnessing an acute reaction caused by a doctor administering the wrong drug or dose."
+      },
+      {
+        "id": "5",
+        "question": "In his dissent in Paul v Royal Wolverhampton NHS Trust, what event did Lord Burrows treat as the focus of the secondary-victim proximity inquiry?",
+        "page": 73,
+        "quote": "the relevant event in these three cases is the death of the primary victim.",
+        "role": "dissent:Burrows",
+        "answer": "He treated the primary victim’s death as the relevant event, which in Paul was the death of the claimants’ father."
+      }
+    ]
+  },
+  {
+    "slug": "finch",
+    "title": "Finch v Surrey County Council",
+    "url": "https://supremecourt.uk/uploads/uksc_2022_0064_judgment_c3d44bb244.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2022/0064",
+    "document_id": "DOC-HOLDOUT-COURT-03",
+    "matter": "MTR-2097-90203",
+    "sha256": "ea0337cc91e4bb9cc9ea633f1f54a354b10cfaad3b7eb8ed2aa404dba3437262",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court dispose of the appeal in Finch v Surrey County Council?",
+        "page": 50,
+        "quote": "I would therefore allow the appeal.",
+        "role": "court",
+        "answer": "It allowed the appeal and held that Surrey County Council’s grant of planning permission was unlawful."
+      },
+      {
+        "id": "2",
+        "question": "How did the majority in Finch v Surrey County Council treat the need to refine the crude oil when deciding whether to include combustion emissions in the extraction project’s environmental impact assessment?",
+        "page": 36,
+        "quote": "need to be refined before it is used as fuel is not a valid ground",
+        "role": "court",
+        "answer": "The intervening refining step did not justify excluding combustion emissions from the extraction project’s assessment."
+      },
+      {
+        "id": "3",
+        "question": "Why did the majority in Finch v Surrey County Council find that the causal connection between extraction and eventual combustion went beyond ordinary but-for causation?",
+        "page": 24,
+        "quote": "ground guarantees that it will be refined and burnt as fuel",
+        "role": "court",
+        "answer": "On the agreed facts, extraction was both necessary and sufficient for combustion. The oil would stay underground without extraction, and extracting it guaranteed it would be refined and burned as fuel."
+      },
+      {
+        "id": "4",
+        "question": "When does the majority’s evidentiary standard in Finch v Surrey County Council permit a possible environmental effect to be left out of an environmental impact assessment?",
+        "page": 24,
+        "quote": "insufficient evidence available to found a reasoned conclusion that a possible",
+        "role": "court",
+        "answer": "An effect may be omitted if the available evidence cannot support a reasoned conclusion that it is likely."
+      },
+      {
+        "id": "5",
+        "question": "In Finch v Surrey County Council, how did Lord Sales’s dissent characterize the decision whether downstream combustion emissions were indirect effects of the oil extraction project?",
+        "page": 100,
+        "quote": "by a proper interpretation of the Directive as a matter of law",
+        "role": "dissent:Sales",
+        "answer": "He treated it as a question of law under the EIA Directive and concluded that the emissions fell outside the project’s indirect effects."
+      }
+    ]
+  },
+  {
+    "slug": "a1",
+    "title": "A1 Properties v Tudor Studios",
+    "url": "https://supremecourt.uk/uploads/uksc_2023_0047_judgment_000f38a34e.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2023/0047",
+    "document_id": "DOC-HOLDOUT-COURT-04",
+    "matter": "MTR-2097-90204",
+    "sha256": "f97117f2880911338d65e7d0972e5c67a9cfbfd65196f50a440bb4d5c9529f65",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court dispose of A1 Properties’ appeal against Tudor Studios?",
+        "page": 38,
+        "quote": "For the reasons we have given, we would dismiss the appeal.",
+        "role": "court",
+        "answer": "The Supreme Court dismissed the appeal."
+      },
+      {
+        "id": "2",
+        "question": "In A1 Properties v Tudor Studios, what legal effect did the court give to a failure to serve a right-to-manage claim notice on a landlord who could be found and identified?",
+        "page": 34,
+        "quote": "the failure renders the transfer of the right to manage voidable",
+        "role": "court",
+        "answer": "The transfer is voidable at the instance of the omitted landlord unless or until the tribunal approves the scheme through the statutory procedure."
+      },
+      {
+        "id": "3",
+        "question": "What test did the court apply in A1 Properties v Tudor Studios to decide whether a procedural failure invalidates the right-to-manage process?",
+        "page": 35,
+        "quote": "deprived of a significant opportunity to have their opposition",
+        "role": "court",
+        "answer": "The court asks whether the affected party lost a significant opportunity to have its opposition considered, taking account of what objections it could and would have raised and whether it actually had an opportunity to have them considered."
+      },
+      {
+        "id": "4",
+        "question": "Under what circumstances did the court in A1 Properties v Tudor Studios say an omitted stakeholder’s own conduct could defeat its right to set aside the transfer?",
+        "page": 34,
+        "quote": "the right to avoid being lost, or refused as a matter of discretion.",
+        "role": "court",
+        "answer": "Delay or other unconscionable conduct may cause the stakeholder to lose the right to avoid the transfer or lead the court to refuse relief in its discretion."
+      },
+      {
+        "id": "5",
+        "question": "How did A1 Properties v Tudor Studios interpret the relationship between service of a claim notice and a landlord’s statutory entitlement to join the right-to-manage company?",
+        "page": 33,
+        "quote": "It is a free-standing right. So a landlord is entitled",
+        "role": "court",
+        "answer": "Under section 74(1)(b), the landlord may insist on membership once the scheme takes effect, regardless of whether it received a claim notice."
+      }
+    ]
+  },
+  {
+    "slug": "abbey",
+    "title": "Abbey Healthcare v Augusta",
+    "url": "https://supremecourt.uk/uploads/uksc_2022_0124_judgment_ee8d81c237.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2022/0124",
+    "document_id": "DOC-HOLDOUT-COURT-05",
+    "matter": "MTR-2097-90205",
+    "sha256": "6a7f401e249ffb32c8aae92e77fcd1aa66a27a33b6a2351a9608772e72142d81",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court dispose of Augusta’s appeal in Abbey Healthcare v Augusta?",
+        "page": 26,
+        "quote": "I would therefore allow the appeal.",
+        "role": "court",
+        "answer": "The Supreme Court unanimously allowed Augusta’s appeal."
+      },
+      {
+        "id": "2",
+        "question": "How did the Supreme Court construe Augusta’s promise of continued performance in clause 4.1(a) of the Abbey collateral warranty when deciding whether it was a construction contract?",
+        "page": 23,
+        "quote": "It does not in itself give rise to any construction operation.",
+        "role": "court",
+        "answer": "The promise mirrored Augusta’s existing obligations to the employer and gave rise to no construction operations of its own. The warranty therefore did not qualify as a construction contract."
+      },
+      {
+        "id": "3",
+        "question": "What test did Abbey Healthcare v Augusta establish for when a collateral warranty qualifies as an agreement for carrying out construction operations under section 104(1)(a)?",
+        "page": 22,
+        "quote": "There needs to be a separate or distinct obligation to carry out construction operations",
+        "role": "court",
+        "answer": "The warranty must impose an obligation to carry out construction operations for the beneficiary that is separate and distinct from the contractor’s obligation under the building contract."
+      },
+      {
+        "id": "4",
+        "question": "In Abbey Healthcare v Augusta, when can a collateral warranty beneficiary require the contractor to continue the works after the employer terminates the building contract?",
+        "page": 21,
+        "quote": "require the contractor to continue the works unless step-in rights are exercised.",
+        "role": "court",
+        "answer": "Only if the beneficiary exercises step-in rights."
+      },
+      {
+        "id": "5",
+        "question": "How did the Supreme Court treat the Parkwood precedent in Abbey Healthcare v Augusta?",
+        "page": 25,
+        "quote": "compelled to conclude that the decision should be overruled.",
+        "role": "court",
+        "answer": "It overruled Parkwood because the relevant promise was substantively the same as Abbey’s and the same reasoning applied."
+      }
+    ]
+  },
+  {
+    "slug": "ruschem",
+    "title": "UniCredit v RusChemAlliance",
+    "url": "https://supremecourt.uk/uploads/uksc_2024_0015_judgment_117c893794.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2024/0015",
+    "document_id": "DOC-HOLDOUT-COURT-06",
+    "matter": "MTR-2097-90206",
+    "sha256": "0263cac5554811683262d7c388cc08deaa5c3cd9acd7db0a58a510840137381b",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court dispose of RusChemAlliance’s appeal in UniCredit v RusChemAlliance, and what happened to the Court of Appeal’s injunction?",
+        "page": 36,
+        "quote": "the appeal has been dismissed. The Court of Appeal was entitled",
+        "role": "court",
+        "answer": "The Supreme Court dismissed the appeal, leaving in place the mandatory injunction requiring RusChemAlliance to discontinue its Russian proceedings."
+      },
+      {
+        "id": "2",
+        "question": "Which law did the Supreme Court hold governed the arbitration agreements in the bonds in UniCredit v RusChemAlliance, and what did that mean for the contract gateway for service out?",
+        "page": 20,
+        "quote": "bonds are governed by English law. It follows that the Court of Appeal",
+        "role": "court",
+        "answer": "English law governed the arbitration agreements, so UniCredit’s claim fell within the contract gateway for service out of the jurisdiction."
+      },
+      {
+        "id": "3",
+        "question": "What test did the Supreme Court apply in UniCredit v RusChemAlliance to decide whether England and Wales was the proper place to bring an anti-suit claim concerning a foreign-seated arbitration?",
+        "page": 30,
+        "quote": "makes it inappropriate on the facts of the case to exercise",
+        "role": "court",
+        "answer": "Service out should in principle be permitted unless the foreign seat makes it inappropriate on the facts to exercise jurisdiction. A strong reason is needed to decline to enforce the arbitration bargain."
+      },
+      {
+        "id": "4",
+        "question": "In UniCredit v RusChemAlliance, what weight did the Supreme Court say the existence or risk of parallel proceedings carries by itself when deciding whether to enforce an agreement to arbitrate by injunction?",
+        "page": 22,
+        "quote": "the existence or risk of parallel proceedings is not a factor",
+        "role": "court",
+        "answer": "It carries no weight by itself as a reason to withhold an injunction enforcing the arbitration agreement."
+      },
+      {
+        "id": "5",
+        "question": "Why did the Supreme Court conclude in UniCredit v RusChemAlliance that an arbitral order directing RusChemAlliance to discontinue the Russian proceedings would be ineffective?",
+        "page": 35,
+        "quote": "any award or order made by an arbitrator has no coercive force",
+        "role": "court",
+        "answer": "An arbitral order would add only a contractual obligation of the kind RusChemAlliance had already disregarded. The order could not be enforced by the French or Russian courts."
+      }
+    ]
+  },
+  {
+    "slug": "mercer",
+    "title": "Secretary of State for Business and Trade v Mercer",
+    "url": "https://supremecourt.uk/uploads/uksc_2022_0080_judgment_afb6472910.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2022/0080",
+    "document_id": "DOC-HOLDOUT-COURT-07",
+    "matter": "MTR-2097-90207",
+    "sha256": "37892996de1f32ea9c434303f85c4437d9f226675ad6d8f558cd76cff015c968",
+    "questions": [
+      {
+        "id": "1",
+        "question": "What relief did the Supreme Court grant in Secretary of State for Business and Trade v Mercer?",
+        "page": 44,
+        "quote": "I would make a declaration under section 4 of the HRA",
+        "role": "court",
+        "answer": "The Court allowed the appeal to the extent of declaring section 146 of TULRCA incompatible with Article 11 because it provided no protection against sanctions short of dismissal intended to deter or penalise union members for taking part in lawful strike action organised by their union."
+      },
+      {
+        "id": "2",
+        "question": "How did the Supreme Court in Secretary of State for Business and Trade v Mercer interpret section 146 of TULRCA as a matter of ordinary domestic statutory construction?",
+        "page": 18,
+        "quote": "section 146 does not provide protection against detriment short of dismissal",
+        "role": "court",
+        "answer": "Section 146 does not protect workers from detriment short of dismissal for taking part in industrial action."
+      },
+      {
+        "id": "3",
+        "question": "Why did the Supreme Court in Secretary of State for Business and Trade v Mercer reject the proposed interpretation of section 146 under section 3 of the Human Rights Act?",
+        "page": 39,
+        "quote": "would contradict a fundamental feature of the legislative scheme in TULRCA",
+        "role": "court",
+        "answer": "The proposed reading would override the statutory distinction between union activities at an appropriate time and industrial action. It would also require policy choices about the scope of protection and the balance between workers’ and employers’ rights."
+      },
+      {
+        "id": "4",
+        "question": "How did the Supreme Court in Secretary of State for Business and Trade v Mercer treat pay withheld for time a worker spent on strike?",
+        "page": 22,
+        "quote": "Such deductions are not sanctions and nor are they “detriments”",
+        "role": "court",
+        "answer": "Article 11 permits withholding pay for work the striker did not perform. The worker has no common-law entitlement to that pay, so the deduction is neither a sanction nor a domestic-law detriment."
+      },
+      {
+        "id": "5",
+        "question": "What did the Supreme Court in Secretary of State for Business and Trade v Mercer decide about the United Kingdom’s positive obligation under Article 11 in relation to sanctions short of dismissal imposed by private employers?",
+        "page": 33,
+        "quote": "does put the United Kingdom in breach of its positive obligation",
+        "role": "court",
+        "answer": "The complete absence of legislative protection against sanctions short of dismissal for taking part in lawful strike action breached the UK’s positive obligation to secure effective enjoyment of the right to strike, including in the private sector."
+      }
+    ]
+  },
+  {
+    "slug": "qx",
+    "title": "QX v Secretary of State for the Home Department",
+    "url": "https://supremecourt.uk/uploads/uksc_2022_0181_judgment_ad5bc87722.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2022/0181",
+    "document_id": "DOC-HOLDOUT-COURT-08",
+    "matter": "MTR-2097-90208",
+    "sha256": "7ab583d7197d9d7acb7f32cff818543e4579571bb69b028757e1322bd236f43c",
+    "questions": [
+      {
+        "id": "1",
+        "question": "What was the Supreme Court’s disposition of the Secretary of State’s appeal in QX v Secretary of State for the Home Department?",
+        "page": 43,
+        "quote": "I would dismiss the Secretary of State’s appeal.",
+        "role": "court",
+        "answer": "The Supreme Court dismissed the Secretary of State’s appeal."
+      },
+      {
+        "id": "2",
+        "question": "How did the Supreme Court classify the right of abode in the United Kingdom for Article 6(1) purposes in QX v Secretary of State for the Home Department?",
+        "page": 31,
+        "quote": "United Kingdom as a civil right within the meaning of article 6(1).",
+        "role": "court",
+        "answer": "The right of abode falls outside the meaning of a civil right under Article 6(1)."
+      },
+      {
+        "id": "3",
+        "question": "Why did the Supreme Court conclude in QX v Secretary of State for the Home Department that a fair hearing in the obligations review alone would be insufficient?",
+        "page": 42,
+        "quote": "findings which were made in the imposition review.",
+        "role": "court",
+        "answer": "Findings from the imposition review would carry over into the obligations review, where QX could not challenge those findings even if they rested on evidence he had had no fair opportunity to contest."
+      },
+      {
+        "id": "4",
+        "question": "How did the Supreme Court limit the scope of its Article 6(1) ruling for temporary exclusion order reviews in QX v Secretary of State for the Home Department?",
+        "page": 32,
+        "quote": "section 9 which interfere with an individual’s “civil rights”.",
+        "role": "court",
+        "answer": "The Court addressed imposition reviews where section 9 obligations interfere with civil rights. It left open whether Article 6(1) applies to other imposition reviews."
+      },
+      {
+        "id": "5",
+        "question": "What did the Supreme Court conclude in QX v Secretary of State for the Home Department about whether the lower courts had already settled the AF (No 3) disclosure standard for the imposition review?",
+        "page": 21,
+        "quote": "Farbey J herself made no decision that the AF (No 3) standard",
+        "role": "court",
+        "answer": "Neither Farbey J nor the Court of Appeal had held that the AF (No 3) standard applied to the imposition review. The question remained open."
+      }
+    ]
+  },
+  {
+    "slug": "pcs",
+    "title": "Secretary of State for the Home Department v Public and Commercial Services Union",
+    "url": "https://supremecourt.uk/uploads/uksc_2023_0075_0076_0077_judgment_78b5359c30.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2023/0077",
+    "document_id": "DOC-HOLDOUT-COURT-09",
+    "matter": "MTR-2097-90209",
+    "sha256": "7547c5c3016aa08379e596dcb8e55aa4e302621331d108bc9ca70c44a484ab2f",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court dispose of the Public and Commercial Services Union’s appeal in Secretary of State for the Home Department v Public and Commercial Services Union?",
+        "page": 42,
+        "quote": "For all the above reasons, we would allow the appeal.",
+        "role": "court",
+        "answer": "The Supreme Court allowed the Union’s appeal."
+      },
+      {
+        "id": "2",
+        "question": "In Secretary of State for the Home Department v Public and Commercial Services Union, how did the majority assess the argument that payroll check-off was merely a convenience for employees?",
+        "page": 42,
+        "quote": "clear benefit was intended to be conferred on the Union",
+        "role": "court",
+        "answer": "The majority rejected the argument. The drop in subscription income after withdrawal and the departments’ earlier encouragement of union membership showed that check-off was intended to benefit the Union."
+      },
+      {
+        "id": "3",
+        "question": "In Secretary of State for the Home Department v Public and Commercial Services Union, what did the majority require to rebut the presumption of third-party enforcement under section 1(2) of the Contracts (Rights of Third Parties) Act 1999?",
+        "page": 33,
+        "quote": "the parties had a positive common intention that the obligation should not be enforceable",
+        "role": "court",
+        "answer": "On an objective construction of the contract, the parties must have positively shared an intention to exclude enforcement by the third party."
+      },
+      {
+        "id": "4",
+        "question": "How far did the majority’s ruling in Secretary of State for the Home Department v Public and Commercial Services Union extend to enforcement rights of other organisations that could receive payments through payroll deductions?",
+        "page": 41,
+        "quote": "We do not need to decide which if any of the other organisations",
+        "role": "court",
+        "answer": "The majority left those organisations’ rights open. Whether the presumption was rebutted would depend on the circumstances of each organisation."
+      },
+      {
+        "id": "5",
+        "question": "In his concurrence in Secretary of State for the Home Department v Public and Commercial Services Union, what relevance did Lord Burrows give the collective bargaining background and the union negotiators’ intentions when construing the employment contracts?",
+        "page": 46,
+        "quote": "the collective bargaining context is relevant, as are the objective intentions of trade union representatives.",
+        "role": "concurrence:Burrows",
+        "answer": "He treated both the collective bargaining background and the representatives’ objective intentions as relevant to construing the incorporated check-off term."
+      }
+    ]
+  },
+  {
+    "slug": "celestial",
+    "title": "Celestial Aviation Services v UniCredit",
+    "url": "https://supremecourt.uk/uploads/uksc_2024_0102_0103_judgment_41f8f8bc67.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2024/0103",
+    "document_id": "DOC-HOLDOUT-COURT-10",
+    "matter": "MTR-2097-90210",
+    "sha256": "94abd63d3ebbbbe83de8f5ba24128934966e59429f3d1f3c1b3fc9677ba03173",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the UK Supreme Court dispose of Celestial Aviation Services’ appeal against UniCredit?",
+        "page": 27,
+        "quote": "I would dismiss the appellants’ appeals.",
+        "role": "court",
+        "answer": "It dismissed Celestial’s appeal."
+      },
+      {
+        "id": "2",
+        "question": "In Celestial Aviation Services v UniCredit, what effect did termination for default have on whether the aircraft leases qualified as arrangements under regulation 28(3)(c)?",
+        "page": 24,
+        "quote": "the leases for default does not alter the object of those leases.",
+        "role": "court",
+        "answer": "The leases remained qualifying arrangements because termination did not change their original object of making aircraft available to Russian airlines for use in Russia."
+      },
+      {
+        "id": "3",
+        "question": "What connection did the Supreme Court require between UniCredit’s provision of funds and the aircraft leases under regulation 28(3)(c) in Celestial Aviation Services v UniCredit?",
+        "page": 23,
+        "quote": "connects the provision of the funds to the arrangement.",
+        "role": "court",
+        "answer": "A factual connection between the funds and the qualifying arrangement sufficed. The funds did not have to cause the aircraft to be made available."
+      },
+      {
+        "id": "4",
+        "question": "What exception to the regulation 28(3)(c) prohibition applied to UniCredit’s payments under the letters of credit in Celestial Aviation Services v UniCredit?",
+        "page": 18,
+        "quote": "the prohibition does not apply to anything done under the authority of a licence",
+        "role": "court",
+        "answer": "Payments authorised by the requisite UK licences fell outside the prohibition."
+      },
+      {
+        "id": "5",
+        "question": "In Celestial Aviation Services v UniCredit, which claims or awards did the Supreme Court conclude section 44(2) of the Sanctions and Anti-Money Laundering Act 2018 would protect UniCredit against?",
+        "page": 26,
+        "quote": "protection to the Bank against an action to recover a debt",
+        "role": "court",
+        "answer": "Section 44(2) would provide a defence against recovery of the debt, interest on it, and associated costs while UniCredit reasonably believed withholding payment complied with sanctions."
+      }
+    ]
+  },
+  {
+    "slug": "wathen",
+    "title": "Wathen-Fayed v Secretary of State",
+    "url": "https://supremecourt.uk/uploads/uksc_2024_0081_judgment_e0926fe53f.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2024/0081",
+    "document_id": "DOC-HOLDOUT-COURT-11",
+    "matter": "MTR-2097-90211",
+    "sha256": "6aa178c46798b29cadd9705e5945f30dfe157dd3bbe5f9178d9016eba8c1024f",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court dispose of the appeal in Wathen-Fayed v Secretary of State?",
+        "page": 26,
+        "quote": "The appeal must accordingly be dismissed",
+        "role": "court",
+        "answer": "The Supreme Court dismissed the appeal."
+      },
+      {
+        "id": "2",
+        "question": "In Wathen-Fayed v Secretary of State, from what part of the proposed development did the Court hold that the section 5 separation distances must be measured?",
+        "page": 25,
+        "quote": "measured from the building which houses the crematory",
+        "role": "court",
+        "answer": "From the building that houses the crematory."
+      },
+      {
+        "id": "3",
+        "question": "In Wathen-Fayed v Secretary of State, what practical consequence for road access led the Court to invoke the presumption against absurdity?",
+        "page": 19,
+        "quote": "would never be able to connect its proposed crematorium site to a highway",
+        "role": "court",
+        "answer": "If the radius clause covered access roads, a new access road would have to stay 50 yards from the public highway it needed to join."
+      },
+      {
+        "id": "4",
+        "question": "In Wathen-Fayed v Secretary of State, how did the Court apply the presumption that a word has the same meaning throughout an Act?",
+        "page": 24,
+        "quote": "relatively rare cases where the presumption has been rebutted",
+        "role": "court",
+        "answer": "The Court held that the presumption was rebutted by the statutory context, the purpose of the radius clause and the presumption against absurdity."
+      },
+      {
+        "id": "5",
+        "question": "In Wathen-Fayed v Secretary of State, what interpretive weight did the Court give the Cremation (England and Wales) Regulations 2008 when construing the Cremation Act 1902, and why?",
+        "page": 25,
+        "quote": "these can be of no possible relevance to the interpretation",
+        "role": "court",
+        "answer": "None. The regulations postdated the Act by more than a century and were far from broadly contemporaneous."
+      }
+    ]
+  },
+  {
+    "slug": "crude",
+    "title": "King Crude Carriers v Ridgebury November",
+    "url": "https://supremecourt.uk/uploads/uksc_2024_0106_judgment_updated_7ceea2730b.pdf",
+    "court": "UKSC",
+    "docket": "UKSC/2024/0106",
+    "document_id": "DOC-HOLDOUT-COURT-12",
+    "matter": "MTR-2097-90212",
+    "sha256": "eee724c5ce143fd6f6b89812db9bcb9f9e19a55950955470e1e169af40edf2e9",
+    "questions": [
+      {
+        "id": "1",
+        "question": "In King Crude Carriers v Ridgebury November, how did the Supreme Court dispose of the appeal, and what order did it restore?",
+        "page": 39,
+        "quote": "We would allow the appeal and restore paras 1 to 6",
+        "role": "court",
+        "answer": "It allowed the appeal and restored paragraphs 1 to 6 of Dias J’s order."
+      },
+      {
+        "id": "2",
+        "question": "In King Crude Carriers v Ridgebury November, did the Supreme Court recognise a general rule of English law deeming a condition precedent to a debt fulfilled when the debtor’s breach prevents its fulfilment?",
+        "page": 33,
+        "quote": "There is no Mackay v Dick principle of law in English law.",
+        "role": "court",
+        "answer": "No. English law does not recognise that general rule. The sellers’ remedy was damages for breach of contract."
+      },
+      {
+        "id": "3",
+        "question": "Why did the Supreme Court in King Crude Carriers v Ridgebury November reject the sellers’ first two proposed implied terms for triggering the deposit obligation?",
+        "page": 30,
+        "quote": "there is no account into which the deposit can be lodged.",
+        "role": "court",
+        "answer": "Both terms would make clause 2 unworkable. They would require the buyers to lodge the deposit even though the required account could not be opened without their documentation."
+      },
+      {
+        "id": "4",
+        "question": "What contractual provision did the Supreme Court in King Crude Carriers v Ridgebury November say parties could use to address a debtor’s breach that prevents fulfilment of a condition precedent to payment?",
+        "page": 27,
+        "quote": "it is always open to the parties to include a term in the contract",
+        "role": "court",
+        "answer": "The parties may expressly provide that the condition precedent does not apply when the debtor’s breach causes its non-fulfilment."
+      },
+      {
+        "id": "5",
+        "question": "In King Crude Carriers v Ridgebury November, did the sellers’ right to the deposits accrue on conclusion of the sale agreements, and what effect did the court give to the clause 2 preconditions?",
+        "page": 39,
+        "quote": "the terms of clause 2 are conditions precedent to the accrual of the debt.",
+        "role": "court",
+        "answer": "No. The deposit debt could accrue only once the clause 2 preconditions were met."
+      }
+    ]
+  },
+  {
+    "slug": "dickson",
+    "title": "Dickson v Vuntut Gwitchin First Nation",
+    "url": "https://decisions.scc-csc.ca/scc-csc/scc-csc/en/20353/1/document.do",
+    "court": "SCC",
+    "docket": "2024 SCC 10",
+    "document_id": "DOC-HOLDOUT-COURT-13",
+    "matter": "MTR-2097-90213",
+    "sha256": "545c3bc2a0d781e9dfd4ef5d809b5dd5ae45a366d1231703d49d8a41282149cd",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court dispose of Dickson’s appeal and the Vuntut Gwitchin First Nation’s cross-appeal, and what order did it make as to costs?",
+        "page": 166,
+        "quote": "dismiss the VGFN’s cross-appeal in light of our conclusion that the Charter applies.",
+        "role": "court",
+        "answer": "The Court dismissed both the appeal and the cross-appeal, confirmed the Court of Appeal’s order dismissing Dickson’s petition, and made no order as to costs."
+      },
+      {
+        "id": "2",
+        "question": "What analogous ground under section 15(1) did the majority recognize in Dickson v Vuntut Gwitchin First Nation?",
+        "page": 162,
+        "quote": "ground of non-resident status in a self-governing Indigenous community.",
+        "role": "court",
+        "answer": "Non-resident status in a self-governing Indigenous community."
+      },
+      {
+        "id": "3",
+        "question": "What degree of conflict between an individual Charter right and a collective Indigenous right did the majority require for section 25 to operate as a shield in Dickson v Vuntut Gwitchin First Nation?",
+        "page": 136,
+        "quote": "conflict between the rights must be real and irreconcilable",
+        "role": "court",
+        "answer": "The conflict must be real and irreconcilable. Giving effect to the individual Charter right must necessarily abrogate or derogate from the right protected by section 25."
+      },
+      {
+        "id": "4",
+        "question": "Which constitutional provisions did the majority in Dickson v Vuntut Gwitchin First Nation identify as possible limits on a collective right protected by section 25?",
+        "page": 144,
+        "quote": "limits imposed by s. 28 of the Charter or s. 35(4) of the Constitution",
+        "role": "court",
+        "answer": "Section 28 of the Charter and section 35(4) of the Constitution Act, 1982."
+      },
+      {
+        "id": "5",
+        "question": "On what basis would Justice Rowe have allowed the Vuntut Gwitchin First Nation’s cross-appeal in Dickson?",
+        "page": 314,
+        "quote": "the Charter does not apply to the VGFN’s enactment of the residency",
+        "role": "dissent:Rowe",
+        "answer": "Justice Rowe concluded that the Charter did not apply to the First Nation’s enactment of the residency requirement."
+      }
+    ]
+  },
+  {
+    "slug": "ontario",
+    "title": "Ontario v Information and Privacy Commissioner",
+    "url": "https://decisions.scc-csc.ca/scc-csc/scc-csc/en/20256/1/document.do",
+    "court": "SCC",
+    "docket": "2024 SCC 4",
+    "document_id": "DOC-HOLDOUT-COURT-14",
+    "matter": "MTR-2097-90214",
+    "sha256": "224b2aa676ad940f0701c5815542fc64156850526f2f0920b350495ff0c55e4c",
+    "questions": [
+      {
+        "id": "1",
+        "question": "In Ontario v. Information and Privacy Commissioner, how did the Supreme Court dispose of the appeal and the Commissioner’s disclosure order?",
+        "page": 44,
+        "quote": "I would allow the appeal and set aside the order of the IPC",
+        "role": "court",
+        "answer": "The Court allowed the appeal and set aside the Commissioner’s disclosure order, with costs to Ontario payable by the CBC."
+      },
+      {
+        "id": "2",
+        "question": "In Ontario v. Information and Privacy Commissioner, where did the majority place the Premier’s mandate letters in Cabinet’s policy-making process?",
+        "page": 38,
+        "quote": "are the initiation of Cabinet’s deliberative process, and are subject to change",
+        "role": "court",
+        "answer": "The letters began Cabinet’s deliberative process by communicating the Premier’s initial policy priorities, which could change as deliberations continued."
+      },
+      {
+        "id": "3",
+        "question": "In Ontario v. Information and Privacy Commissioner, what test did the majority prescribe for applying the opening words of section 12(1) of FIPPA?",
+        "page": 44,
+        "quote": "disclosure of the record would shed light on Cabinet deliberations",
+        "role": "court",
+        "answer": "Examine the requested record and its substance in context to determine whether disclosure would shed light on Cabinet deliberations."
+      },
+      {
+        "id": "4",
+        "question": "In Ontario v. Information and Privacy Commissioner, how did the majority describe the relationship between the protection for records listed in section 12(1)(a)–(f) of FIPPA and the test in the opening words?",
+        "page": 22,
+        "quote": "which need not meet the standard set out in s. 12(1)’s opening words",
+        "role": "court",
+        "answer": "Records covered by the listed categories qualify for protection without separately satisfying the opening-words test."
+      },
+      {
+        "id": "5",
+        "question": "In Ontario v. Information and Privacy Commissioner, what standard of review did Justice Côté select for the Commissioner’s decision, and why?",
+        "page": 45,
+        "quote": "Information and Privacy Commissioner’s decision on a standard of correctness",
+        "role": "concurrence:Côté",
+        "answer": "Correctness, because the scope of Cabinet privilege is a general question of law of central importance to the legal system as a whole."
+      }
+    ]
+  },
+  {
+    "slug": "lozada",
+    "title": "R v Lozada",
+    "court": "SCC",
+    "url": "https://decisions.scc-csc.ca/scc-csc/scc-csc/en/20461/1/document.do",
+    "docket": "2024 SCC 18",
+    "document_id": "DOC-HOLDOUT-COURT-15",
+    "matter": "MTR-2097-90215",
+    "sha256": "567fb3459393046a7974fcf1c703cc1886f9dd7d3e959d2ac1b30a1104a25f14",
+    "questions": [
+      {
+        "id": "1",
+        "question": "How did the Supreme Court of Canada dispose of Lozada’s and Ramos’s appeals from their manslaughter convictions in R. v. Lozada?",
+        "page": 13,
+        "quote": "Therefore, I would dismiss the appeals.",
+        "role": "court",
+        "answer": "The Court dismissed both appeals, leaving the manslaughter convictions in place."
+      },
+      {
+        "id": "2",
+        "question": "How did the majority in R. v. Lozada assess the trial judge’s statements that foreseeability of continued assaults “may be enough” to establish legal causation?",
+        "page": 22,
+        "quote": "should be understood in the context of the full instructions",
+        "role": "court",
+        "answer": "The majority found the statements accurate in context. The charge as a whole conveyed that the jury also had to accept that the continued assaults were of the same general nature as the stabbing or that the stabbing flowed reasonably from the appellants’ conduct."
+      },
+      {
+        "id": "3",
+        "question": "What test did the majority in R. v. Lozada identify as the governing standard for legal causation in manslaughter when an intervening act is alleged?",
+        "page": 17,
+        "quote": "the overall significant contributing cause test is the legal standard",
+        "role": "court",
+        "answer": "The accused’s unlawful acts must have been a significant contributing cause of death. Reasonable foreseeability and independence of the intervening act are analytical aids."
+      },
+      {
+        "id": "4",
+        "question": "Does co-participation in a group assault categorically bar an intervening-act instruction under the majority’s reasoning in R. v. Lozada?",
+        "page": 24,
+        "quote": "I reject the Crown’s argument before this Court that in no",
+        "role": "court",
+        "answer": "No. An act by a co-participant can trigger the intervening-act doctrine, depending on the facts."
+      },
+      {
+        "id": "5",
+        "question": "Why did Justice Jamal in R. v. Lozada reject the Crown’s argument that the evidence was overwhelming enough to apply the curative proviso?",
+        "page": 31,
+        "quote": "The evidence did not conclusively establish whether the appellants could have reasonably foreseen",
+        "role": "dissent:jamal",
+        "answer": "A properly instructed jury could have characterized the stabbing as an assault with a weapon and found that its general nature and accompanying risk of harm were not reasonably foreseeable to the appellants."
+      }
+    ]
+  }
+]

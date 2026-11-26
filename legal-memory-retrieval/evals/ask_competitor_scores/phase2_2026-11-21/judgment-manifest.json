@@ -1,0 +1,290 @@
+{
+  "cases": [
+    {
+      "id": "OH-stay",
+      "question": "What did the Supreme Court order about enforcement of EPA’s rule in Ohio v. EPA?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96201"
+      ],
+      "role": "court",
+      "gold_pages": [
+        22
+      ],
+      "page_patterns": [
+        [
+          22,
+          "rule against the applicants shall be stayed pending"
+        ]
+      ]
+    },
+    {
+      "id": "OH-duration",
+      "question": "When does the stay terminate if certiorari is denied in Ohio v. EPA?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96201"
+      ],
+      "role": "court",
+      "gold_pages": [
+        22
+      ],
+      "page_patterns": [
+        [
+          22,
+          "certiorari be denied, this order will terminate automatically"
+        ]
+      ]
+    },
+    {
+      "id": "OH-grounds",
+      "question": "Why did the majority think the EPA had probably failed to explain its rule in Ohio v. EPA?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96201"
+      ],
+      "role": "court",
+      "gold_pages": [
+        15,
+        16
+      ],
+      "page_patterns": [
+        [
+          15,
+          "epa offered no reasoned response"
+        ],
+        [
+          16,
+          "applicants are likely to pre-\\s*vail"
+        ]
+      ]
+    },
+    {
+      "id": "OH-other",
+      "question": "Did the majority in Ohio v. EPA reach the other grounds on which the rule was challenged?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96201"
+      ],
+      "role": "court",
+      "gold_pages": [
+        16
+      ],
+      "page_patterns": [
+        [
+          16,
+          "we have no occasion to address those other arguments"
+        ]
+      ]
+    },
+    {
+      "id": "OH-dissent",
+      "question": "What did Justice Barrett's dissent say about whether the applicants met the conditions for emergency relief?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96201"
+      ],
+      "role": "dissent:barrett",
+      "gold_pages": [
+        24
+      ],
+      "page_patterns": [
+        [
+          24,
+          "applicants therefore cannot satisfy the stringent conditions for relief"
+        ]
+      ]
+    },
+    {
+      "id": "CF-funding",
+      "question": "Did the Supreme Court hold the CFPB funding statute violated the Appropriations Clause?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96202"
+      ],
+      "role": "court",
+      "gold_pages": [
+        26
+      ],
+      "page_patterns": [
+        [
+          26,
+          "carry out its duties satisfies the appropriations clause"
+        ]
+      ]
+    },
+    {
+      "id": "CF-disposition",
+      "question": "What happened to the court of appeals' judgment after the Supreme Court reviewed the CFPB funding case?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96202"
+      ],
+      "role": "court",
+      "gold_pages": [
+        26
+      ],
+      "page_patterns": [
+        [
+          26,
+          "reverse the judgment of the court of ap-\\s*peals and remand"
+        ]
+      ]
+    },
+    {
+      "id": "CF-standard",
+      "question": "What two things did the majority say Congress's law must specify for an appropriation?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96202"
+      ],
+      "role": "court",
+      "gold_pages": [
+        9
+      ],
+      "page_patterns": [
+        [
+          9,
+          "specified source of public money for designated purposes"
+        ]
+      ]
+    },
+    {
+      "id": "CF-source",
+      "question": "What source of money did the CFPB's statute authorize it to draw on?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96202"
+      ],
+      "role": "court",
+      "gold_pages": [
+        5,
+        26
+      ],
+      "page_patterns": [
+        [
+          5,
+          "draw from the federal reserve system"
+        ],
+        [
+          26,
+          "draw money from the combined earnings of the federal reserve system"
+        ]
+      ]
+    },
+    {
+      "id": "CF-concurrence",
+      "question": "In her CFPB concurrence, which justice said the funding scheme would have fit into any other time in the nation's history?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96202"
+      ],
+      "role": "concurrence:kagan",
+      "gold_pages": [
+        27
+      ],
+      "page_patterns": [
+        [
+          27,
+          "the same would have been true at any other time"
+        ]
+      ]
+    },
+    {
+      "id": "HA-deadline",
+      "question": "In Harrow, did the Supreme Court treat the 60-day filing time as jurisdictional?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96203"
+      ],
+      "role": "court",
+      "gold_pages": [
+        3
+      ],
+      "page_patterns": [
+        [
+          3,
+          "we hold that the limit, like most fil-\\s*ing deadlines, is not jurisdictional"
+        ]
+      ]
+    },
+    {
+      "id": "HA-tolling",
+      "question": "Did the Supreme Court itself award equitable tolling to Harrow?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96203"
+      ],
+      "role": "court",
+      "gold_pages": [
+        11
+      ],
+      "page_patterns": [
+        [
+          11,
+          "if that court finds equitable tolling available, it should decide whether"
+        ]
+      ]
+    },
+    {
+      "id": "HA-disposition",
+      "question": "How did the Supreme Court dispose of the Federal Circuit judgment in Harrow?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96203"
+      ],
+      "role": "court",
+      "gold_pages": [
+        11
+      ],
+      "page_patterns": [
+        [
+          11,
+          "we vacate the judgment of the court of appeals and remand"
+        ]
+      ]
+    },
+    {
+      "id": "HA-standard",
+      "question": "How clear must Congress be before a filing requirement counts as jurisdictional under Harrow?",
+      "target": "judgment",
+      "gold_ids": [
+        "DOC-96203"
+      ],
+      "role": "court",
+      "gold_pages": [
+        5
+      ],
+      "page_patterns": [
+        [
+          5,
+          "treat a procedural requirement as jurisdictional only if congress .clearly states."
+        ]
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "DOC-96201",
+      "url": "https://www.supremecourt.gov/opinions/23pdf/23a349_0813.pdf",
+      "title": "Ohio v. EPA",
+      "docket": "No. 23A349",
+      "sha256": "a8c094edeb376bcf1289d533371dfa7fc73d2d27e56f55124ff8ccde05c48d4f"
+    },
+    {
+      "id": "DOC-96202",
+      "url": "https://www.supremecourt.gov/opinions/23pdf/22-448_o7jp.pdf",
+      "title": "CFPB v. Community Financial Services Association",
+      "docket": "No. 22-448",
+      "sha256": "d583c404f4aa2cb108858c3073d6d531153f3f6f82ffd492d3c897cdcf69b9ff"
+    },
+    {
+      "id": "DOC-96203",
+      "url": "https://www.supremecourt.gov/opinions/23pdf/23-21_3e04.pdf",
+      "title": "Harrow v. Department of Defense",
+      "docket": "No. 23-21",
+      "sha256": "83cb3437763297fb38128aed630c0c8dd5a1551fbda8e34b5ff8acdfa4d3839b"
+    }
+  ],
+  "sha256": "779553f4c35ca710cb76ef375918ca97383ccd88218cf9c55fcc6e51ec341cbf"
+}

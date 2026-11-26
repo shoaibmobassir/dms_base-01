@@ -1,0 +1,44 @@
+{
+  "current": {
+    "available": 9,
+    "correct_document": 9,
+    "gold_page": 5,
+    "gold_page_exact_quote": 5,
+    "gold_pattern_in_quote": 5
+  },
+  "bounded": {
+    "available": 9,
+    "correct_document": 9,
+    "gold_page": 4,
+    "gold_page_exact_quote": 4,
+    "gold_pattern_in_quote": 4
+  },
+  "judicial": {
+    "available": 9,
+    "correct_document": 9,
+    "gold_page": 5,
+    "gold_page_exact_quote": 5,
+    "gold_pattern_in_quote": 5
+  },
+  "opinion-tail": {
+    "available": 9,
+    "correct_document": 9,
+    "gold_page": 8,
+    "gold_page_exact_quote": 8,
+    "gold_pattern_in_quote": 8
+  },
+  "codex": {
+    "available": 9,
+    "correct_document": 9,
+    "gold_page": 9,
+    "gold_page_exact_quote": 9,
+    "gold_pattern_in_quote": 7
+  },
+  "claude": {
+    "available": 9,
+    "correct_document": 9,
+    "gold_page": 9,
+    "gold_page_exact_quote": 5,
+    "gold_pattern_in_quote": 5
+  }
+}

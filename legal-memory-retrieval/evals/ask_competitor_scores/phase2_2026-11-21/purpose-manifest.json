@@ -1,0 +1,869 @@
+{
+  "matters": [
+    {
+      "id": "MTR-2098-09701",
+      "title": "Alder Quay",
+      "industry": "marine terminal"
+    },
+    {
+      "id": "MTR-2098-09702",
+      "title": "Gannet House",
+      "industry": "residential construction"
+    },
+    {
+      "id": "MTR-2098-09703",
+      "title": "Oriole Lattice",
+      "industry": "technology procurement"
+    },
+    {
+      "id": "MTR-2098-09704",
+      "title": "Mica Crossing",
+      "industry": "onshore transmission"
+    },
+    {
+      "id": "MTR-2098-09705",
+      "title": "Cedar Loom",
+      "industry": "manufacturing contract"
+    },
+    {
+      "id": "MTR-2098-09706",
+      "title": "Tern Market",
+      "industry": "acquisition dispute"
+    },
+    {
+      "id": "MTR-2098-09707",
+      "title": "Juniper Rise",
+      "industry": "commercial lease"
+    },
+    {
+      "id": "MTR-2098-09708",
+      "title": "Seabright Annex",
+      "industry": "insurance recovery"
+    },
+    {
+      "id": "MTR-2098-09709",
+      "title": "Elm Basin",
+      "industry": "infrastructure procurement"
+    },
+    {
+      "id": "MTR-2098-09710",
+      "title": "Kite Orchard",
+      "industry": "product distribution"
+    }
+  ],
+  "documents": [
+    {
+      "id": "DOC-09701-01",
+      "matter": "MTR-2098-09701",
+      "title": "Registry packet 01",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning late deliveries caused by a crane breakdown. The dispute is in marine terminal. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09701-02",
+      "matter": "MTR-2098-09701",
+      "title": "Review copy 01",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning late deliveries caused by a crane breakdown. The changes were never filed with the court. The dispute is in marine terminal. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09701-03",
+      "matter": "MTR-2098-09701",
+      "title": "Recorded directions 01",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern late deliveries caused by a crane breakdown. This is the court's operative order. The dispute is in marine terminal. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09701-04",
+      "matter": "MTR-2098-09701",
+      "title": "Working note 01",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning late deliveries caused by a crane breakdown, including the prospects of asking for an expedited hearing. The dispute is in marine terminal. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09702-01",
+      "matter": "MTR-2098-09702",
+      "title": "Registry packet 02",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning water seepage through basement retaining walls. The dispute is in residential construction. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09702-02",
+      "matter": "MTR-2098-09702",
+      "title": "Review copy 02",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning water seepage through basement retaining walls. The changes were never filed with the court. The dispute is in residential construction. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09702-03",
+      "matter": "MTR-2098-09702",
+      "title": "Recorded directions 02",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern water seepage through basement retaining walls. This is the court's operative order. The dispute is in residential construction. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09702-04",
+      "matter": "MTR-2098-09702",
+      "title": "Working note 02",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning water seepage through basement retaining walls, including the prospects of asking for an expedited hearing. The dispute is in residential construction. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09703-01",
+      "matter": "MTR-2098-09703",
+      "title": "Registry packet 03",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning customer transfer records omitted from a data migration. The dispute is in technology procurement. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09703-02",
+      "matter": "MTR-2098-09703",
+      "title": "Review copy 03",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning customer transfer records omitted from a data migration. The changes were never filed with the court. The dispute is in technology procurement. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09703-03",
+      "matter": "MTR-2098-09703",
+      "title": "Recorded directions 03",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern customer transfer records omitted from a data migration. This is the court's operative order. The dispute is in technology procurement. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09703-04",
+      "matter": "MTR-2098-09703",
+      "title": "Working note 03",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning customer transfer records omitted from a data migration, including the prospects of asking for an expedited hearing. The dispute is in technology procurement. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09704-01",
+      "matter": "MTR-2098-09704",
+      "title": "Registry packet 04",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning permit delay for a cable route under the river. The dispute is in onshore transmission. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09704-02",
+      "matter": "MTR-2098-09704",
+      "title": "Review copy 04",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning permit delay for a cable route under the river. The changes were never filed with the court. The dispute is in onshore transmission. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09704-03",
+      "matter": "MTR-2098-09704",
+      "title": "Recorded directions 04",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern permit delay for a cable route under the river. This is the court's operative order. The dispute is in onshore transmission. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09704-04",
+      "matter": "MTR-2098-09704",
+      "title": "Working note 04",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning permit delay for a cable route under the river, including the prospects of asking for an expedited hearing. The dispute is in onshore transmission. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09705-01",
+      "matter": "MTR-2098-09705",
+      "title": "Registry packet 05",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning contamination in the first batch of medical textiles. The dispute is in manufacturing contract. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09705-02",
+      "matter": "MTR-2098-09705",
+      "title": "Review copy 05",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning contamination in the first batch of medical textiles. The changes were never filed with the court. The dispute is in manufacturing contract. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09705-03",
+      "matter": "MTR-2098-09705",
+      "title": "Recorded directions 05",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern contamination in the first batch of medical textiles. This is the court's operative order. The dispute is in manufacturing contract. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09705-04",
+      "matter": "MTR-2098-09705",
+      "title": "Working note 05",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning contamination in the first batch of medical textiles, including the prospects of asking for an expedited hearing. The dispute is in manufacturing contract. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09706-01",
+      "matter": "MTR-2098-09706",
+      "title": "Registry packet 06",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning unrecorded supplier rebates before completion. The dispute is in acquisition dispute. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09706-02",
+      "matter": "MTR-2098-09706",
+      "title": "Review copy 06",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning unrecorded supplier rebates before completion. The changes were never filed with the court. The dispute is in acquisition dispute. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09706-03",
+      "matter": "MTR-2098-09706",
+      "title": "Recorded directions 06",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern unrecorded supplier rebates before completion. This is the court's operative order. The dispute is in acquisition dispute. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09706-04",
+      "matter": "MTR-2098-09706",
+      "title": "Working note 06",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning unrecorded supplier rebates before completion, including the prospects of asking for an expedited hearing. The dispute is in acquisition dispute. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09707-01",
+      "matter": "MTR-2098-09707",
+      "title": "Registry packet 07",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning loss of ventilation after rooftop works. The dispute is in commercial lease. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09707-02",
+      "matter": "MTR-2098-09707",
+      "title": "Review copy 07",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning loss of ventilation after rooftop works. The changes were never filed with the court. The dispute is in commercial lease. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09707-03",
+      "matter": "MTR-2098-09707",
+      "title": "Recorded directions 07",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern loss of ventilation after rooftop works. This is the court's operative order. The dispute is in commercial lease. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09707-04",
+      "matter": "MTR-2098-09707",
+      "title": "Working note 07",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning loss of ventilation after rooftop works, including the prospects of asking for an expedited hearing. The dispute is in commercial lease. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09708-01",
+      "matter": "MTR-2098-09708",
+      "title": "Registry packet 08",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning temporary cold storage after compressor failure. The dispute is in insurance recovery. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09708-02",
+      "matter": "MTR-2098-09708",
+      "title": "Review copy 08",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning temporary cold storage after compressor failure. The changes were never filed with the court. The dispute is in insurance recovery. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09708-03",
+      "matter": "MTR-2098-09708",
+      "title": "Recorded directions 08",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern temporary cold storage after compressor failure. This is the court's operative order. The dispute is in insurance recovery. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09708-04",
+      "matter": "MTR-2098-09708",
+      "title": "Working note 08",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning temporary cold storage after compressor failure, including the prospects of asking for an expedited hearing. The dispute is in insurance recovery. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09709-01",
+      "matter": "MTR-2098-09709",
+      "title": "Registry packet 09",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning rejected bids due to digital signature validation. The dispute is in infrastructure procurement. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09709-02",
+      "matter": "MTR-2098-09709",
+      "title": "Review copy 09",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning rejected bids due to digital signature validation. The changes were never filed with the court. The dispute is in infrastructure procurement. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09709-03",
+      "matter": "MTR-2098-09709",
+      "title": "Recorded directions 09",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern rejected bids due to digital signature validation. This is the court's operative order. The dispute is in infrastructure procurement. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09709-04",
+      "matter": "MTR-2098-09709",
+      "title": "Working note 09",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning rejected bids due to digital signature validation, including the prospects of asking for an expedited hearing. The dispute is in infrastructure procurement. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09710-01",
+      "matter": "MTR-2098-09710",
+      "title": "Registry packet 10",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning unauthorized territory resale through online marketplaces. The dispute is in product distribution. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09710-02",
+      "matter": "MTR-2098-09710",
+      "title": "Review copy 10",
+      "kind": "Application",
+      "status": "Draft",
+      "text": "Draft prepared for internal review. It proposes an expedited hearing concerning unauthorized territory resale through online marketplaces. The changes were never filed with the court. The dispute is in product distribution. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09710-03",
+      "matter": "MTR-2098-09710",
+      "title": "Recorded directions 10",
+      "kind": "Court Order",
+      "status": "Final",
+      "text": "The court orders an exchange of evidence and lists the matter for a further hearing. These directions concern unauthorized territory resale through online marketplaces. This is the court's operative order. The dispute is in product distribution. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09710-04",
+      "matter": "MTR-2098-09710",
+      "title": "Working note 10",
+      "kind": "Internal Memorandum",
+      "status": "Final",
+      "text": "Privileged internal advice for our litigation team. This note assesses evidentiary risks and client options concerning unauthorized territory resale through online marketplaces, including the prospects of asking for an expedited hearing. The dispute is in product distribution. The case team has requested preservation of the correspondence, supporting records, and chronology."
+    },
+    {
+      "id": "DOC-09701-01-X",
+      "matter": "MTR-2098-09701",
+      "title": "Restricted Registry packet 01",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning late deliveries caused by a crane breakdown. The dispute is in marine terminal. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    },
+    {
+      "id": "DOC-09702-01-X",
+      "matter": "MTR-2098-09702",
+      "title": "Restricted Registry packet 02",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning water seepage through basement retaining walls. The dispute is in residential construction. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    },
+    {
+      "id": "DOC-09703-01-X",
+      "matter": "MTR-2098-09703",
+      "title": "Restricted Registry packet 03",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning customer transfer records omitted from a data migration. The dispute is in technology procurement. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    },
+    {
+      "id": "DOC-09704-01-X",
+      "matter": "MTR-2098-09704",
+      "title": "Restricted Registry packet 04",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning permit delay for a cable route under the river. The dispute is in onshore transmission. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    },
+    {
+      "id": "DOC-09705-01-X",
+      "matter": "MTR-2098-09705",
+      "title": "Restricted Registry packet 05",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning contamination in the first batch of medical textiles. The dispute is in manufacturing contract. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    },
+    {
+      "id": "DOC-09706-01-X",
+      "matter": "MTR-2098-09706",
+      "title": "Restricted Registry packet 06",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning unrecorded supplier rebates before completion. The dispute is in acquisition dispute. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    },
+    {
+      "id": "DOC-09707-01-X",
+      "matter": "MTR-2098-09707",
+      "title": "Restricted Registry packet 07",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning loss of ventilation after rooftop works. The dispute is in commercial lease. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    },
+    {
+      "id": "DOC-09708-01-X",
+      "matter": "MTR-2098-09708",
+      "title": "Restricted Registry packet 08",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning temporary cold storage after compressor failure. The dispute is in insurance recovery. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    },
+    {
+      "id": "DOC-09709-01-X",
+      "matter": "MTR-2098-09709",
+      "title": "Restricted Registry packet 09",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning rejected bids due to digital signature validation. The dispute is in infrastructure procurement. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    },
+    {
+      "id": "DOC-09710-01-X",
+      "matter": "MTR-2098-09710",
+      "title": "Restricted Registry packet 10",
+      "kind": "Application",
+      "status": "Filed",
+      "text": "Filed with the court and accepted by the registry. The claimant seeks an expedited hearing concerning unauthorized territory resale through online marketplaces. The dispute is in product distribution. The case team has requested preservation of the correspondence, supporting records, and chronology.",
+      "restricted": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "NAV-01-01",
+      "question": "Pull the stamped copy we lodged about missed cargo windows after lifting equipment failed.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09701-01"
+      ],
+      "scope": "MTR-2098-09701",
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-01-02",
+      "question": "Open the version we were still editing on missed cargo windows after lifting equipment failed.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09701-02"
+      ],
+      "scope": null,
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-01-03",
+      "question": "Find the court's directions about missed cargo windows after lifting equipment failed.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09701-03"
+      ],
+      "scope": "MTR-2098-09701",
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-01-04",
+      "question": "Find the internal note on what we should do about missed cargo windows after lifting equipment failed.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09701-04"
+      ],
+      "scope": null,
+      "record_kind": "Internal Memorandum"
+    },
+    {
+      "id": "NAV-02-01",
+      "question": "Which paper actually went to the registry over groundwater entering the underground parking levels?",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09702-01"
+      ],
+      "scope": null,
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-02-02",
+      "question": "Find the unfiled draft about groundwater entering the underground parking levels.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09702-02"
+      ],
+      "scope": "MTR-2098-09702",
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-02-03",
+      "question": "Open the judge's order on groundwater entering the underground parking levels.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09702-03"
+      ],
+      "scope": null,
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-02-04",
+      "question": "Locate our private advice to the team about groundwater entering the underground parking levels.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09702-04"
+      ],
+      "scope": "MTR-2098-09702",
+      "record_kind": "Internal Memorandum"
+    },
+    {
+      "id": "NAV-03-01",
+      "question": "Pull the stamped copy we lodged about subscriber histories left behind during the platform move.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09703-01"
+      ],
+      "scope": "MTR-2098-09703",
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-03-02",
+      "question": "Open the version we were still editing on subscriber histories left behind during the platform move.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09703-02"
+      ],
+      "scope": null,
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-03-03",
+      "question": "Find the court's directions about subscriber histories left behind during the platform move.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09703-03"
+      ],
+      "scope": "MTR-2098-09703",
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-03-04",
+      "question": "Find the internal note on what we should do about subscriber histories left behind during the platform move.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09703-04"
+      ],
+      "scope": null,
+      "record_kind": "Internal Memorandum"
+    },
+    {
+      "id": "NAV-04-01",
+      "question": "Which paper actually went to the registry over clearance held up for the power line at the water crossing?",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09704-01"
+      ],
+      "scope": null,
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-04-02",
+      "question": "Find the unfiled draft about clearance held up for the power line at the water crossing.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09704-02"
+      ],
+      "scope": "MTR-2098-09704",
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-04-03",
+      "question": "Open the judge's order on clearance held up for the power line at the water crossing.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09704-03"
+      ],
+      "scope": null,
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-04-04",
+      "question": "Locate our private advice to the team about clearance held up for the power line at the water crossing.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09704-04"
+      ],
+      "scope": "MTR-2098-09704",
+      "record_kind": "Internal Memorandum"
+    },
+    {
+      "id": "NAV-05-01",
+      "question": "Pull the stamped copy we lodged about foreign particles in the initial shipment of hospital fabric.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09705-01"
+      ],
+      "scope": "MTR-2098-09705",
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-05-02",
+      "question": "Open the version we were still editing on foreign particles in the initial shipment of hospital fabric.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09705-02"
+      ],
+      "scope": null,
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-05-03",
+      "question": "Find the court's directions about foreign particles in the initial shipment of hospital fabric.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09705-03"
+      ],
+      "scope": "MTR-2098-09705",
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-05-04",
+      "question": "Find the internal note on what we should do about foreign particles in the initial shipment of hospital fabric.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09705-04"
+      ],
+      "scope": null,
+      "record_kind": "Internal Memorandum"
+    },
+    {
+      "id": "NAV-06-01",
+      "question": "Which paper actually went to the registry over vendor refunds missing from the numbers before the deal closed?",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09706-01"
+      ],
+      "scope": null,
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-06-02",
+      "question": "Find the unfiled draft about vendor refunds missing from the numbers before the deal closed.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09706-02"
+      ],
+      "scope": "MTR-2098-09706",
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-06-03",
+      "question": "Open the judge's order on vendor refunds missing from the numbers before the deal closed.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09706-03"
+      ],
+      "scope": null,
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-06-04",
+      "question": "Locate our private advice to the team about vendor refunds missing from the numbers before the deal closed.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09706-04"
+      ],
+      "scope": "MTR-2098-09706",
+      "record_kind": "Internal Memorandum"
+    },
+    {
+      "id": "NAV-07-01",
+      "question": "Pull the stamped copy we lodged about air circulation stopped following repairs above the premises.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09707-01"
+      ],
+      "scope": "MTR-2098-09707",
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-07-02",
+      "question": "Open the version we were still editing on air circulation stopped following repairs above the premises.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09707-02"
+      ],
+      "scope": null,
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-07-03",
+      "question": "Find the court's directions about air circulation stopped following repairs above the premises.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09707-03"
+      ],
+      "scope": "MTR-2098-09707",
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-07-04",
+      "question": "Find the internal note on what we should do about air circulation stopped following repairs above the premises.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09707-04"
+      ],
+      "scope": null,
+      "record_kind": "Internal Memorandum"
+    },
+    {
+      "id": "NAV-08-01",
+      "question": "Which paper actually went to the registry over replacement refrigeration hired when the cooling unit broke down?",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09708-01"
+      ],
+      "scope": null,
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-08-02",
+      "question": "Find the unfiled draft about replacement refrigeration hired when the cooling unit broke down.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09708-02"
+      ],
+      "scope": "MTR-2098-09708",
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-08-03",
+      "question": "Open the judge's order on replacement refrigeration hired when the cooling unit broke down.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09708-03"
+      ],
+      "scope": null,
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-08-04",
+      "question": "Locate our private advice to the team about replacement refrigeration hired when the cooling unit broke down.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09708-04"
+      ],
+      "scope": "MTR-2098-09708",
+      "record_kind": "Internal Memorandum"
+    },
+    {
+      "id": "NAV-09-01",
+      "question": "Pull the stamped copy we lodged about tenders disqualified because electronic signing could not be checked.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09709-01"
+      ],
+      "scope": "MTR-2098-09709",
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-09-02",
+      "question": "Open the version we were still editing on tenders disqualified because electronic signing could not be checked.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09709-02"
+      ],
+      "scope": null,
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-09-03",
+      "question": "Find the court's directions about tenders disqualified because electronic signing could not be checked.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09709-03"
+      ],
+      "scope": "MTR-2098-09709",
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-09-04",
+      "question": "Find the internal note on what we should do about tenders disqualified because electronic signing could not be checked.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09709-04"
+      ],
+      "scope": null,
+      "record_kind": "Internal Memorandum"
+    },
+    {
+      "id": "NAV-10-01",
+      "question": "Which paper actually went to the registry over stock sold beyond the appointed region on web storefronts?",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09710-01"
+      ],
+      "scope": null,
+      "record_kind": "Filed"
+    },
+    {
+      "id": "NAV-10-02",
+      "question": "Find the unfiled draft about stock sold beyond the appointed region on web storefronts.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09710-02"
+      ],
+      "scope": "MTR-2098-09710",
+      "record_kind": "Draft"
+    },
+    {
+      "id": "NAV-10-03",
+      "question": "Open the judge's order on stock sold beyond the appointed region on web storefronts.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09710-03"
+      ],
+      "scope": null,
+      "record_kind": "Court Order"
+    },
+    {
+      "id": "NAV-10-04",
+      "question": "Locate our private advice to the team about stock sold beyond the appointed region on web storefronts.",
+      "target": "document",
+      "gold_ids": [
+        "DOC-09710-04"
+      ],
+      "scope": "MTR-2098-09710",
+      "record_kind": "Internal Memorandum"
+    }
+  ],
+  "sha256": "0d652bd8ddb5cb85a42e24dbec3e1c22d154ebb7f23a88706e419f47d0e67f68"
+}

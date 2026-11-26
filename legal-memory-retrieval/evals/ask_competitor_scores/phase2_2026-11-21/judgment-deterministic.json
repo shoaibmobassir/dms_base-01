@@ -1,0 +1,1665 @@
+{
+  "summary": {
+    "current": {
+      "available": 14,
+      "correct_document": 13,
+      "gold_page": 7,
+      "gold_page_exact_quote": 7,
+      "gold_pattern_in_quote": 5
+    },
+    "opinion-tail": {
+      "available": 14,
+      "correct_document": 14,
+      "gold_page": 10,
+      "gold_page_exact_quote": 10,
+      "gold_pattern_in_quote": 7
+    },
+    "role-gate": {
+      "available": 14,
+      "correct_document": 14,
+      "gold_page": 12,
+      "gold_page_exact_quote": 12,
+      "gold_pattern_in_quote": 12
+    },
+    "codex": {
+      "available": 14,
+      "correct_document": 14,
+      "gold_page": 13,
+      "gold_page_exact_quote": 9,
+      "gold_pattern_in_quote": 7
+    }
+  },
+  "per_case": {
+    "current": {
+      "OH-stay": {
+        "id": "OH-stay",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 2,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 2,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 2,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": false
+      },
+      "OH-duration": {
+        "id": "OH-duration",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": false
+      },
+      "OH-grounds": {
+        "id": "OH-grounds",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 44,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 44,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 20,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 44,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "OH-other": {
+        "id": "OH-other",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 16,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96201",
+            "page": 16,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "OH-dissent": {
+        "id": "OH-dissent",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 24,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96201",
+            "page": 24,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96201",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 45,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 45,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-funding": {
+        "id": "CF-funding",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 9,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 9,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 9,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "CF-disposition": {
+        "id": "CF-disposition",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 8,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "CF-standard": {
+        "id": "CF-standard",
+        "available": true,
+        "status": "insufficient",
+        "citations": [],
+        "correct_document": false,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "CF-source": {
+        "id": "CF-source",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 19,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 19,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 10,
+            "quote_matches_source": false,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "CF-concurrence": {
+        "id": "CF-concurrence",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "HA-deadline": {
+        "id": "HA-deadline",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 4,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "HA-tolling": {
+        "id": "HA-tolling",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "HA-disposition": {
+        "id": "HA-disposition",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "HA-standard": {
+        "id": "HA-standard",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 5,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96203",
+            "page": 5,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 5,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      }
+    },
+    "opinion-tail": {
+      "OH-stay": {
+        "id": "OH-stay",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 2,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 2,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": false
+      },
+      "OH-duration": {
+        "id": "OH-duration",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": false
+      },
+      "OH-grounds": {
+        "id": "OH-grounds",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 28,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 20,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 44,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 44,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "OH-other": {
+        "id": "OH-other",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 16,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "OH-dissent": {
+        "id": "OH-dissent",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 24,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96201",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 45,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 45,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-funding": {
+        "id": "CF-funding",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 9,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-disposition": {
+        "id": "CF-disposition",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 8,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-standard": {
+        "id": "CF-standard",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 25,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 23,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "CF-source": {
+        "id": "CF-source",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96202",
+            "page": 19,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-concurrence": {
+        "id": "CF-concurrence",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "HA-deadline": {
+        "id": "HA-deadline",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "HA-tolling": {
+        "id": "HA-tolling",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": false
+      },
+      "HA-disposition": {
+        "id": "HA-disposition",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "HA-standard": {
+        "id": "HA-standard",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 1,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      }
+    },
+    "role-gate": {
+      "OH-stay": {
+        "id": "OH-stay",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "OH-duration": {
+        "id": "OH-duration",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "OH-grounds": {
+        "id": "OH-grounds",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 17,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 17,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 16,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "OH-other": {
+        "id": "OH-other",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 16,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 16,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "OH-dissent": {
+        "id": "OH-dissent",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 45,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 23,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96201",
+            "page": 44,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "CF-funding": {
+        "id": "CF-funding",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 9,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96202",
+            "page": 10,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-disposition": {
+        "id": "CF-disposition",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 8,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 9,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-standard": {
+        "id": "CF-standard",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 9,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96202",
+            "page": 9,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-source": {
+        "id": "CF-source",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 19,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-concurrence": {
+        "id": "CF-concurrence",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "HA-deadline": {
+        "id": "HA-deadline",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 7,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 4,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "HA-tolling": {
+        "id": "HA-tolling",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "HA-disposition": {
+        "id": "HA-disposition",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96203",
+            "page": 3,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "HA-standard": {
+        "id": "HA-standard",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 5,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96203",
+            "page": 5,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96203",
+            "page": 5,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      }
+    },
+    "codex": {
+      "OH-stay": {
+        "id": "OH-stay",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": false,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "OH-duration": {
+        "id": "OH-duration",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 22,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "OH-grounds": {
+        "id": "OH-grounds",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 15,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          },
+          {
+            "source": "DOC-96201",
+            "page": 16,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "OH-other": {
+        "id": "OH-other",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 16,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "OH-dissent": {
+        "id": "OH-dissent",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96201",
+            "page": 27,
+            "quote_matches_source": false,
+            "gold_page": false,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": false,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "CF-funding": {
+        "id": "CF-funding",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-disposition": {
+        "id": "CF-disposition",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": false,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "CF-standard": {
+        "id": "CF-standard",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 9,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "CF-source": {
+        "id": "CF-source",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 26,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": false
+      },
+      "CF-concurrence": {
+        "id": "CF-concurrence",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": false,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96202",
+            "page": 27,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "HA-deadline": {
+        "id": "HA-deadline",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 3,
+            "quote_matches_source": false,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "HA-tolling": {
+        "id": "HA-tolling",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": true
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": true
+      },
+      "HA-disposition": {
+        "id": "HA-disposition",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 11,
+            "quote_matches_source": false,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": false,
+        "gold_pattern_in_quote": false
+      },
+      "HA-standard": {
+        "id": "HA-standard",
+        "available": true,
+        "status": "answered",
+        "citations": [
+          {
+            "source": "DOC-96203",
+            "page": 5,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 5,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          },
+          {
+            "source": "DOC-96203",
+            "page": 5,
+            "quote_matches_source": true,
+            "gold_page": true,
+            "gold_pattern_in_quote": false
+          }
+        ],
+        "correct_document": true,
+        "gold_page": true,
+        "gold_page_exact_quote": true,
+        "gold_pattern_in_quote": false
+      }
+    }
+  }
+}

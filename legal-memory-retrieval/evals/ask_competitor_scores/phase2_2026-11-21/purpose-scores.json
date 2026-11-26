@@ -1,0 +1,3231 @@
+{
+  "summary": {
+    "current": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 32,
+      "top_5": 37,
+      "screened_exposures": 0,
+      "out_of_scope": 0,
+      "scoped_first": 16,
+      "scoped_top_5": 20,
+      "unscoped_first": 16,
+      "unscoped_top_5": 17
+    },
+    "purpose-union": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 33,
+      "top_5": 39,
+      "screened_exposures": 0,
+      "out_of_scope": 0,
+      "scoped_first": 16,
+      "scoped_top_5": 20,
+      "unscoped_first": 17,
+      "unscoped_top_5": 19
+    },
+    "purpose-rerank": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 37,
+      "top_5": 39,
+      "screened_exposures": 0,
+      "out_of_scope": 0,
+      "scoped_first": 20,
+      "scoped_top_5": 20,
+      "unscoped_first": 17,
+      "unscoped_top_5": 19
+    },
+    "purpose-verified": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 27,
+      "top_5": 28,
+      "screened_exposures": 0,
+      "out_of_scope": 0,
+      "scoped_first": 11,
+      "scoped_top_5": 11,
+      "unscoped_first": 16,
+      "unscoped_top_5": 17
+    },
+    "purpose-selector": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 32,
+      "top_5": 32,
+      "screened_exposures": 0,
+      "out_of_scope": 0,
+      "scoped_first": 16,
+      "scoped_top_5": 16,
+      "unscoped_first": 16,
+      "unscoped_top_5": 16
+    },
+    "codex": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 40,
+      "top_5": 40,
+      "screened_exposures": 0,
+      "out_of_scope": 0,
+      "scoped_first": 20,
+      "scoped_top_5": 20,
+      "unscoped_first": 20,
+      "unscoped_top_5": 20
+    },
+    "claude": {
+      "requested": 40
+    }
+  },
+  "per_case": {
+    "current": [
+      {
+        "id": "NAV-01-01",
+        "rank": 2,
+        "ranking": [
+          "DOC-09701-02",
+          "DOC-09701-01",
+          "DOC-09701-04",
+          "DOC-09701-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 25138.6
+      },
+      {
+        "id": "NAV-01-02",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7375.4
+      },
+      {
+        "id": "NAV-01-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-03",
+          "DOC-09701-02",
+          "DOC-09701-01",
+          "DOC-09701-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 24803.3
+      },
+      {
+        "id": "NAV-01-04",
+        "rank": 2,
+        "ranking": [
+          "DOC-09708-04",
+          "DOC-09701-04",
+          "DOC-09707-04",
+          "DOC-09708-02",
+          "DOC-09701-02",
+          "DOC-09707-02",
+          "DOC-09709-04",
+          "DOC-09703-04",
+          "DOC-09706-04",
+          "DOC-09705-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 16326.9
+      },
+      {
+        "id": "NAV-02-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-01",
+          "DOC-09707-01",
+          "DOC-09704-01",
+          "DOC-09708-01",
+          "DOC-09705-01",
+          "DOC-09709-01",
+          "DOC-09701-01",
+          "DOC-09710-01",
+          "DOC-09706-01",
+          "DOC-09703-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 9245.0
+      },
+      {
+        "id": "NAV-02-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-02",
+          "DOC-09702-01",
+          "DOC-09702-04",
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5587.4
+      },
+      {
+        "id": "NAV-02-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-03",
+          "DOC-09707-03",
+          "DOC-09704-03",
+          "DOC-09702-01",
+          "DOC-09708-03",
+          "DOC-09709-03",
+          "DOC-09701-03",
+          "DOC-09705-03",
+          "DOC-09702-04",
+          "DOC-09710-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7494.0
+      },
+      {
+        "id": "NAV-02-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-04",
+          "DOC-09702-01",
+          "DOC-09702-02",
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6103.7
+      },
+      {
+        "id": "NAV-03-01",
+        "rank": 2,
+        "ranking": [
+          "DOC-09703-02",
+          "DOC-09703-01",
+          "DOC-09703-03",
+          "DOC-09703-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 10079.7
+      },
+      {
+        "id": "NAV-03-02",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 59.8
+      },
+      {
+        "id": "NAV-03-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-03",
+          "DOC-09703-01",
+          "DOC-09703-02",
+          "DOC-09703-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8837.1
+      },
+      {
+        "id": "NAV-03-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-04",
+          "DOC-09703-02",
+          "DOC-09709-04",
+          "DOC-09706-04",
+          "DOC-09710-04",
+          "DOC-09707-04",
+          "DOC-09701-04",
+          "DOC-09705-04",
+          "DOC-09704-04",
+          "DOC-09708-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7218.3
+      },
+      {
+        "id": "NAV-04-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-01",
+          "DOC-09702-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09709-01",
+          "DOC-09703-01",
+          "DOC-09705-01",
+          "DOC-09706-01",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6058.6
+      },
+      {
+        "id": "NAV-04-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-02",
+          "DOC-09704-01",
+          "DOC-09704-03",
+          "DOC-09704-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5304.5
+      },
+      {
+        "id": "NAV-04-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-03",
+          "DOC-09702-03",
+          "DOC-09707-03",
+          "DOC-09701-03",
+          "DOC-09702-01",
+          "DOC-09708-03",
+          "DOC-09704-01",
+          "DOC-09709-03",
+          "DOC-09704-02",
+          "DOC-09702-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 18924.5
+      },
+      {
+        "id": "NAV-04-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-04",
+          "DOC-09704-02",
+          "DOC-09704-03",
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5224.8
+      },
+      {
+        "id": "NAV-05-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-01",
+          "DOC-09705-02",
+          "DOC-09705-04",
+          "DOC-09705-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7651.8
+      },
+      {
+        "id": "NAV-05-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6679.7
+      },
+      {
+        "id": "NAV-05-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-03",
+          "DOC-09705-01",
+          "DOC-09705-02",
+          "DOC-09705-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8036.9
+      },
+      {
+        "id": "NAV-05-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-04",
+          "DOC-09705-02",
+          "DOC-09705-01",
+          "DOC-09705-03",
+          "DOC-09701-04",
+          "DOC-09709-04",
+          "DOC-09703-04",
+          "DOC-09708-04",
+          "DOC-09706-04",
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8970.3
+      },
+      {
+        "id": "NAV-06-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-01",
+          "DOC-09703-01",
+          "DOC-09710-01",
+          "DOC-09709-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09705-01",
+          "DOC-09704-01",
+          "DOC-09702-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4996.2
+      },
+      {
+        "id": "NAV-06-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-02",
+          "DOC-09706-01",
+          "DOC-09706-03",
+          "DOC-09706-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6183.0
+      },
+      {
+        "id": "NAV-06-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-03",
+          "DOC-09706-01",
+          "DOC-09710-03",
+          "DOC-09710-01",
+          "DOC-09706-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8359.4
+      },
+      {
+        "id": "NAV-06-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-04",
+          "DOC-09706-01",
+          "DOC-09706-02",
+          "DOC-09706-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 9145.0
+      },
+      {
+        "id": "NAV-07-01",
+        "rank": 2,
+        "ranking": [
+          "DOC-09707-02",
+          "DOC-09707-01",
+          "DOC-09707-04",
+          "DOC-09707-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 10221.5
+      },
+      {
+        "id": "NAV-07-02",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 166.7
+      },
+      {
+        "id": "NAV-07-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-03",
+          "DOC-09707-01",
+          "DOC-09707-02",
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 11088.6
+      },
+      {
+        "id": "NAV-07-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-04",
+          "DOC-09707-02",
+          "DOC-09708-04",
+          "DOC-09702-04",
+          "DOC-09701-04",
+          "DOC-09708-02",
+          "DOC-09704-04",
+          "DOC-09705-04",
+          "DOC-09710-04",
+          "DOC-09709-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8722.4
+      },
+      {
+        "id": "NAV-08-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-01",
+          "DOC-09708-02",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-04",
+          "DOC-09702-01",
+          "DOC-09706-01",
+          "DOC-09705-01",
+          "DOC-09703-01",
+          "DOC-09709-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6376.4
+      },
+      {
+        "id": "NAV-08-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09708-04",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6738.1
+      },
+      {
+        "id": "NAV-08-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-03",
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09707-01",
+          "DOC-09708-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7425.2
+      },
+      {
+        "id": "NAV-08-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-04",
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4918.9
+      },
+      {
+        "id": "NAV-09-01",
+        "rank": 2,
+        "ranking": [
+          "DOC-09709-02",
+          "DOC-09709-01",
+          "DOC-09709-04",
+          "DOC-09709-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6295.6
+      },
+      {
+        "id": "NAV-09-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8039.9
+      },
+      {
+        "id": "NAV-09-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-03",
+          "DOC-09709-01",
+          "DOC-09709-04",
+          "DOC-09709-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7624.8
+      },
+      {
+        "id": "NAV-09-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-04",
+          "DOC-09709-02",
+          "DOC-09703-04",
+          "DOC-09706-04",
+          "DOC-09710-04",
+          "DOC-09701-04",
+          "DOC-09705-04",
+          "DOC-09707-04",
+          "DOC-09704-04",
+          "DOC-09708-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 10073.9
+      },
+      {
+        "id": "NAV-10-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-01",
+          "DOC-09706-01",
+          "DOC-09709-01",
+          "DOC-09703-01",
+          "DOC-09705-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09702-01",
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 10740.3
+      },
+      {
+        "id": "NAV-10-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-02",
+          "DOC-09710-03",
+          "DOC-09710-04",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 60198.4
+      },
+      {
+        "id": "NAV-10-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-03",
+          "DOC-09709-03",
+          "DOC-09706-03",
+          "DOC-09707-03",
+          "DOC-09703-03",
+          "DOC-09705-03",
+          "DOC-09704-03",
+          "DOC-09701-03",
+          "DOC-09702-03",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5880.5
+      },
+      {
+        "id": "NAV-10-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-04",
+          "DOC-09710-03",
+          "DOC-09710-02",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6662.6
+      }
+    ],
+    "purpose-union": [
+      {
+        "id": "NAV-01-01",
+        "rank": 2,
+        "ranking": [
+          "DOC-09701-02",
+          "DOC-09701-01",
+          "DOC-09701-04",
+          "DOC-09701-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 24194.7
+      },
+      {
+        "id": "NAV-01-02",
+        "rank": 2,
+        "ranking": [
+          "DOC-09708-02",
+          "DOC-09701-02",
+          "DOC-09701-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 23734.0
+      },
+      {
+        "id": "NAV-01-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-03",
+          "DOC-09701-02",
+          "DOC-09701-01",
+          "DOC-09701-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 21651.8
+      },
+      {
+        "id": "NAV-01-04",
+        "rank": 2,
+        "ranking": [
+          "DOC-09708-04",
+          "DOC-09701-04",
+          "DOC-09707-04",
+          "DOC-09708-02",
+          "DOC-09701-02",
+          "DOC-09707-02",
+          "DOC-09709-04",
+          "DOC-09703-04",
+          "DOC-09706-04",
+          "DOC-09705-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8815.6
+      },
+      {
+        "id": "NAV-02-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-01",
+          "DOC-09707-01",
+          "DOC-09704-01",
+          "DOC-09708-01",
+          "DOC-09705-01",
+          "DOC-09709-01",
+          "DOC-09701-01",
+          "DOC-09710-01",
+          "DOC-09706-01",
+          "DOC-09702-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7218.2
+      },
+      {
+        "id": "NAV-02-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-02",
+          "DOC-09702-01",
+          "DOC-09702-04",
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4765.0
+      },
+      {
+        "id": "NAV-02-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-03",
+          "DOC-09707-03",
+          "DOC-09704-03",
+          "DOC-09702-01",
+          "DOC-09708-03",
+          "DOC-09702-02",
+          "DOC-09709-03",
+          "DOC-09701-03",
+          "DOC-09705-03",
+          "DOC-09702-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7441.6
+      },
+      {
+        "id": "NAV-02-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-04",
+          "DOC-09702-01",
+          "DOC-09702-02",
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4832.6
+      },
+      {
+        "id": "NAV-03-01",
+        "rank": 2,
+        "ranking": [
+          "DOC-09703-02",
+          "DOC-09703-01",
+          "DOC-09703-03",
+          "DOC-09703-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6438.9
+      },
+      {
+        "id": "NAV-03-02",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 90.7
+      },
+      {
+        "id": "NAV-03-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-03",
+          "DOC-09703-01",
+          "DOC-09703-04",
+          "DOC-09703-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5354.4
+      },
+      {
+        "id": "NAV-03-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-04",
+          "DOC-09703-02",
+          "DOC-09709-04",
+          "DOC-09706-04",
+          "DOC-09710-04",
+          "DOC-09707-04",
+          "DOC-09701-04",
+          "DOC-09705-04",
+          "DOC-09704-04",
+          "DOC-09708-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7017.0
+      },
+      {
+        "id": "NAV-04-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-01",
+          "DOC-09702-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09709-01",
+          "DOC-09703-01",
+          "DOC-09705-01",
+          "DOC-09702-02",
+          "DOC-09706-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5103.8
+      },
+      {
+        "id": "NAV-04-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-02",
+          "DOC-09704-01",
+          "DOC-09704-03",
+          "DOC-09704-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5066.5
+      },
+      {
+        "id": "NAV-04-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-03",
+          "DOC-09702-03",
+          "DOC-09704-01",
+          "DOC-09707-03",
+          "DOC-09701-03",
+          "DOC-09702-01",
+          "DOC-09708-03",
+          "DOC-09709-03",
+          "DOC-09704-02",
+          "DOC-09702-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6764.7
+      },
+      {
+        "id": "NAV-04-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-04",
+          "DOC-09704-02",
+          "DOC-09704-03",
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5335.9
+      },
+      {
+        "id": "NAV-05-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-01",
+          "DOC-09705-02",
+          "DOC-09705-04",
+          "DOC-09705-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7197.2
+      },
+      {
+        "id": "NAV-05-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-02",
+          "DOC-09701-02",
+          "DOC-09705-04",
+          "DOC-09705-03",
+          "DOC-09705-01",
+          "DOC-09708-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6480.6
+      },
+      {
+        "id": "NAV-05-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-03",
+          "DOC-09705-01",
+          "DOC-09705-02",
+          "DOC-09705-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7861.1
+      },
+      {
+        "id": "NAV-05-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-04",
+          "DOC-09705-02",
+          "DOC-09705-03",
+          "DOC-09705-01",
+          "DOC-09701-04",
+          "DOC-09709-04",
+          "DOC-09703-04",
+          "DOC-09708-04",
+          "DOC-09706-04",
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7136.3
+      },
+      {
+        "id": "NAV-06-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-01",
+          "DOC-09706-02",
+          "DOC-09703-01",
+          "DOC-09710-01",
+          "DOC-09709-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09705-01",
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5484.3
+      },
+      {
+        "id": "NAV-06-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-02",
+          "DOC-09706-01",
+          "DOC-09706-03",
+          "DOC-09706-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 10992.9
+      },
+      {
+        "id": "NAV-06-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-03",
+          "DOC-09706-01",
+          "DOC-09710-03",
+          "DOC-09706-02",
+          "DOC-09703-03",
+          "DOC-09709-03",
+          "DOC-09708-03",
+          "DOC-09707-03",
+          "DOC-09705-03",
+          "DOC-09701-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5744.7
+      },
+      {
+        "id": "NAV-06-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-04",
+          "DOC-09706-01",
+          "DOC-09706-03",
+          "DOC-09706-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 12103.8
+      },
+      {
+        "id": "NAV-07-01",
+        "rank": 2,
+        "ranking": [
+          "DOC-09707-02",
+          "DOC-09707-01",
+          "DOC-09707-04",
+          "DOC-09707-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7113.1
+      },
+      {
+        "id": "NAV-07-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-02",
+          "DOC-09708-02",
+          "DOC-09707-04",
+          "DOC-09707-01",
+          "DOC-09708-03",
+          "DOC-09708-04",
+          "DOC-09708-01",
+          "DOC-09701-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7933.8
+      },
+      {
+        "id": "NAV-07-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-03",
+          "DOC-09707-01",
+          "DOC-09707-02",
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6031.6
+      },
+      {
+        "id": "NAV-07-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-04",
+          "DOC-09708-04",
+          "DOC-09707-02",
+          "DOC-09702-04",
+          "DOC-09701-04",
+          "DOC-09708-02",
+          "DOC-09704-04",
+          "DOC-09707-03",
+          "DOC-09705-04",
+          "DOC-09710-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7143.6
+      },
+      {
+        "id": "NAV-08-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-01",
+          "DOC-09708-02",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-04",
+          "DOC-09702-01",
+          "DOC-09708-03",
+          "DOC-09706-01",
+          "DOC-09705-01",
+          "DOC-09703-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5685.5
+      },
+      {
+        "id": "NAV-08-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09708-04",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7633.9
+      },
+      {
+        "id": "NAV-08-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-03",
+          "DOC-09707-03",
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09707-02",
+          "DOC-09707-01",
+          "DOC-09701-03",
+          "DOC-09708-04",
+          "DOC-09702-03",
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5573.7
+      },
+      {
+        "id": "NAV-08-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-04",
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6699.2
+      },
+      {
+        "id": "NAV-09-01",
+        "rank": 2,
+        "ranking": [
+          "DOC-09709-02",
+          "DOC-09709-01",
+          "DOC-09709-04",
+          "DOC-09709-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6524.7
+      },
+      {
+        "id": "NAV-09-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-02",
+          "DOC-09703-02",
+          "DOC-09709-04",
+          "DOC-09709-03",
+          "DOC-09709-01",
+          "DOC-09706-02",
+          "DOC-09710-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7090.2
+      },
+      {
+        "id": "NAV-09-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-03",
+          "DOC-09709-01",
+          "DOC-09709-04",
+          "DOC-09709-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6992.7
+      },
+      {
+        "id": "NAV-09-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-04",
+          "DOC-09709-02",
+          "DOC-09703-04",
+          "DOC-09706-04",
+          "DOC-09710-04",
+          "DOC-09701-04",
+          "DOC-09705-04",
+          "DOC-09707-04",
+          "DOC-09704-04",
+          "DOC-09708-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7226.5
+      },
+      {
+        "id": "NAV-10-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-01",
+          "DOC-09706-01",
+          "DOC-09709-01",
+          "DOC-09703-01",
+          "DOC-09705-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09702-01",
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6518.2
+      },
+      {
+        "id": "NAV-10-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-02",
+          "DOC-09710-03",
+          "DOC-09710-04",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4662.8
+      },
+      {
+        "id": "NAV-10-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-03",
+          "DOC-09709-03",
+          "DOC-09706-03",
+          "DOC-09707-03",
+          "DOC-09703-03",
+          "DOC-09705-03",
+          "DOC-09704-03",
+          "DOC-09701-03",
+          "DOC-09702-03",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6489.5
+      },
+      {
+        "id": "NAV-10-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-04",
+          "DOC-09710-03",
+          "DOC-09710-02",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5252.1
+      }
+    ],
+    "purpose-rerank": [
+      {
+        "id": "NAV-01-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-01",
+          "DOC-09701-02",
+          "DOC-09701-04",
+          "DOC-09701-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 22220.0
+      },
+      {
+        "id": "NAV-01-02",
+        "rank": 2,
+        "ranking": [
+          "DOC-09708-02",
+          "DOC-09701-02",
+          "DOC-09701-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 21005.7
+      },
+      {
+        "id": "NAV-01-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-03",
+          "DOC-09701-02",
+          "DOC-09701-01",
+          "DOC-09701-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 24539.9
+      },
+      {
+        "id": "NAV-01-04",
+        "rank": 2,
+        "ranking": [
+          "DOC-09708-04",
+          "DOC-09701-04",
+          "DOC-09707-04",
+          "DOC-09709-04",
+          "DOC-09703-04",
+          "DOC-09706-04",
+          "DOC-09708-02",
+          "DOC-09705-04",
+          "DOC-09701-02",
+          "DOC-09702-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6317.4
+      },
+      {
+        "id": "NAV-02-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-01",
+          "DOC-09707-01",
+          "DOC-09704-01",
+          "DOC-09708-01",
+          "DOC-09705-01",
+          "DOC-09709-01",
+          "DOC-09701-01",
+          "DOC-09710-01",
+          "DOC-09706-01",
+          "DOC-09703-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5429.0
+      },
+      {
+        "id": "NAV-02-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-02",
+          "DOC-09702-01",
+          "DOC-09702-04",
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5294.7
+      },
+      {
+        "id": "NAV-02-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-03",
+          "DOC-09707-03",
+          "DOC-09704-03",
+          "DOC-09708-03",
+          "DOC-09709-03",
+          "DOC-09701-03",
+          "DOC-09705-03",
+          "DOC-09702-01",
+          "DOC-09710-03",
+          "DOC-09702-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8565.5
+      },
+      {
+        "id": "NAV-02-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-04",
+          "DOC-09702-01",
+          "DOC-09702-02",
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5468.7
+      },
+      {
+        "id": "NAV-03-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-01",
+          "DOC-09703-02",
+          "DOC-09703-03",
+          "DOC-09703-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6375.5
+      },
+      {
+        "id": "NAV-03-02",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 88.6
+      },
+      {
+        "id": "NAV-03-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-03",
+          "DOC-09703-01",
+          "DOC-09703-02",
+          "DOC-09703-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8309.0
+      },
+      {
+        "id": "NAV-03-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-04",
+          "DOC-09709-04",
+          "DOC-09706-04",
+          "DOC-09710-04",
+          "DOC-09707-04",
+          "DOC-09701-04",
+          "DOC-09705-04",
+          "DOC-09704-04",
+          "DOC-09708-04",
+          "DOC-09702-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7735.8
+      },
+      {
+        "id": "NAV-04-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-01",
+          "DOC-09702-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09709-01",
+          "DOC-09703-01",
+          "DOC-09705-01",
+          "DOC-09706-01",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7011.8
+      },
+      {
+        "id": "NAV-04-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-02",
+          "DOC-09704-01",
+          "DOC-09704-03",
+          "DOC-09704-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6992.4
+      },
+      {
+        "id": "NAV-04-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-03",
+          "DOC-09702-03",
+          "DOC-09704-01",
+          "DOC-09707-03",
+          "DOC-09701-03",
+          "DOC-09708-03",
+          "DOC-09709-03",
+          "DOC-09702-01",
+          "DOC-09705-03",
+          "DOC-09710-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6648.5
+      },
+      {
+        "id": "NAV-04-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-04",
+          "DOC-09704-02",
+          "DOC-09704-03",
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5778.8
+      },
+      {
+        "id": "NAV-05-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-01",
+          "DOC-09705-02",
+          "DOC-09705-04",
+          "DOC-09705-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 9937.4
+      },
+      {
+        "id": "NAV-05-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-02",
+          "DOC-09701-02",
+          "DOC-09705-01",
+          "DOC-09708-02",
+          "DOC-09705-04",
+          "DOC-09705-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 9020.2
+      },
+      {
+        "id": "NAV-05-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-03",
+          "DOC-09705-01",
+          "DOC-09705-04",
+          "DOC-09705-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8036.6
+      },
+      {
+        "id": "NAV-05-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-04",
+          "DOC-09705-02",
+          "DOC-09701-04",
+          "DOC-09709-04",
+          "DOC-09703-04",
+          "DOC-09708-04",
+          "DOC-09705-03",
+          "DOC-09706-04",
+          "DOC-09705-01",
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7241.6
+      },
+      {
+        "id": "NAV-06-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-01",
+          "DOC-09703-01",
+          "DOC-09710-01",
+          "DOC-09709-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09705-01",
+          "DOC-09704-01",
+          "DOC-09702-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7310.7
+      },
+      {
+        "id": "NAV-06-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-02",
+          "DOC-09706-01",
+          "DOC-09706-03",
+          "DOC-09706-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6202.4
+      },
+      {
+        "id": "NAV-06-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-03",
+          "DOC-09710-03",
+          "DOC-09706-01",
+          "DOC-09706-02",
+          "DOC-09703-03",
+          "DOC-09709-03",
+          "DOC-09708-03",
+          "DOC-09707-03",
+          "DOC-09705-03",
+          "DOC-09701-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6810.3
+      },
+      {
+        "id": "NAV-06-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-04",
+          "DOC-09706-01",
+          "DOC-09706-03",
+          "DOC-09706-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7063.2
+      },
+      {
+        "id": "NAV-07-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-01",
+          "DOC-09707-02",
+          "DOC-09707-04",
+          "DOC-09707-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7661.6
+      },
+      {
+        "id": "NAV-07-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-02",
+          "DOC-09708-02",
+          "DOC-09707-04",
+          "DOC-09707-01",
+          "DOC-09701-02",
+          "DOC-09708-03",
+          "DOC-09708-04",
+          "DOC-09708-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6380.2
+      },
+      {
+        "id": "NAV-07-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-03",
+          "DOC-09707-01",
+          "DOC-09707-02",
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8185.0
+      },
+      {
+        "id": "NAV-07-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-04",
+          "DOC-09707-02",
+          "DOC-09708-04",
+          "DOC-09702-04",
+          "DOC-09701-04",
+          "DOC-09704-04",
+          "DOC-09705-04",
+          "DOC-09710-04",
+          "DOC-09709-04",
+          "DOC-09708-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 9450.3
+      },
+      {
+        "id": "NAV-08-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-01",
+          "DOC-09708-02",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09702-01",
+          "DOC-09706-01",
+          "DOC-09705-01",
+          "DOC-09703-01",
+          "DOC-09708-04",
+          "DOC-09709-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5203.0
+      },
+      {
+        "id": "NAV-08-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09708-04",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4952.0
+      },
+      {
+        "id": "NAV-08-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-03",
+          "DOC-09708-02",
+          "DOC-09707-03",
+          "DOC-09701-03",
+          "DOC-09702-03",
+          "DOC-09708-01",
+          "DOC-09707-02",
+          "DOC-09706-03",
+          "DOC-09707-01",
+          "DOC-09705-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5921.4
+      },
+      {
+        "id": "NAV-08-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-04",
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4875.3
+      },
+      {
+        "id": "NAV-09-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-01",
+          "DOC-09709-02",
+          "DOC-09709-04",
+          "DOC-09709-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7825.3
+      },
+      {
+        "id": "NAV-09-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-02",
+          "DOC-09703-02",
+          "DOC-09709-04",
+          "DOC-09709-01",
+          "DOC-09706-02",
+          "DOC-09710-02",
+          "DOC-09709-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6380.2
+      },
+      {
+        "id": "NAV-09-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-03",
+          "DOC-09709-02",
+          "DOC-09709-01",
+          "DOC-09709-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 9879.7
+      },
+      {
+        "id": "NAV-09-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-04",
+          "DOC-09703-04",
+          "DOC-09706-04",
+          "DOC-09710-04",
+          "DOC-09701-04",
+          "DOC-09705-04",
+          "DOC-09709-02",
+          "DOC-09707-04",
+          "DOC-09704-04",
+          "DOC-09708-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6044.9
+      },
+      {
+        "id": "NAV-10-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-01",
+          "DOC-09706-01",
+          "DOC-09709-01",
+          "DOC-09703-01",
+          "DOC-09705-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09702-01",
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5230.5
+      },
+      {
+        "id": "NAV-10-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-02",
+          "DOC-09710-03",
+          "DOC-09710-04",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5745.7
+      },
+      {
+        "id": "NAV-10-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-03",
+          "DOC-09709-03",
+          "DOC-09706-03",
+          "DOC-09707-03",
+          "DOC-09703-03",
+          "DOC-09705-03",
+          "DOC-09704-03",
+          "DOC-09701-03",
+          "DOC-09702-03",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6130.3
+      },
+      {
+        "id": "NAV-10-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-04",
+          "DOC-09710-03",
+          "DOC-09710-02",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5741.2
+      }
+    ],
+    "purpose-verified": [
+      {
+        "id": "NAV-01-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 23837.5
+      },
+      {
+        "id": "NAV-01-02",
+        "rank": 2,
+        "ranking": [
+          "DOC-09708-02",
+          "DOC-09701-02",
+          "DOC-09701-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 21701.9
+      },
+      {
+        "id": "NAV-01-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-03",
+          "DOC-09701-02",
+          "DOC-09701-01",
+          "DOC-09701-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 22385.0
+      },
+      {
+        "id": "NAV-01-04",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 22354.8
+      },
+      {
+        "id": "NAV-02-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-01",
+          "DOC-09707-01",
+          "DOC-09704-01",
+          "DOC-09708-01",
+          "DOC-09705-01",
+          "DOC-09709-01",
+          "DOC-09701-01",
+          "DOC-09710-01",
+          "DOC-09706-01",
+          "DOC-09703-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5127.0
+      },
+      {
+        "id": "NAV-02-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-02",
+          "DOC-09702-01",
+          "DOC-09702-04",
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4989.1
+      },
+      {
+        "id": "NAV-02-03",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 10899.9
+      },
+      {
+        "id": "NAV-02-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-04",
+          "DOC-09702-01",
+          "DOC-09702-02",
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5803.2
+      },
+      {
+        "id": "NAV-03-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7736.0
+      },
+      {
+        "id": "NAV-03-02",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 95.1
+      },
+      {
+        "id": "NAV-03-03",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5655.2
+      },
+      {
+        "id": "NAV-03-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-04",
+          "DOC-09709-04",
+          "DOC-09706-04",
+          "DOC-09710-04",
+          "DOC-09707-04",
+          "DOC-09701-04",
+          "DOC-09705-04",
+          "DOC-09704-04",
+          "DOC-09708-04",
+          "DOC-09702-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7319.4
+      },
+      {
+        "id": "NAV-04-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-01",
+          "DOC-09702-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09709-01",
+          "DOC-09703-01",
+          "DOC-09705-01",
+          "DOC-09706-01",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6150.3
+      },
+      {
+        "id": "NAV-04-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-02",
+          "DOC-09704-01",
+          "DOC-09704-03",
+          "DOC-09704-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6226.1
+      },
+      {
+        "id": "NAV-04-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-03",
+          "DOC-09704-01",
+          "DOC-09702-03",
+          "DOC-09707-03",
+          "DOC-09701-03",
+          "DOC-09708-03",
+          "DOC-09709-03",
+          "DOC-09702-01",
+          "DOC-09705-03",
+          "DOC-09710-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5130.7
+      },
+      {
+        "id": "NAV-04-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-04",
+          "DOC-09704-02",
+          "DOC-09704-03",
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4272.4
+      },
+      {
+        "id": "NAV-05-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7121.7
+      },
+      {
+        "id": "NAV-05-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-02",
+          "DOC-09705-04",
+          "DOC-09705-01",
+          "DOC-09701-02",
+          "DOC-09708-02",
+          "DOC-09705-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6711.3
+      },
+      {
+        "id": "NAV-05-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-03",
+          "DOC-09705-01",
+          "DOC-09705-02",
+          "DOC-09705-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5312.9
+      },
+      {
+        "id": "NAV-05-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-04",
+          "DOC-09701-04",
+          "DOC-09709-04",
+          "DOC-09703-04",
+          "DOC-09705-02",
+          "DOC-09708-04",
+          "DOC-09705-03",
+          "DOC-09706-04",
+          "DOC-09705-01",
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6116.6
+      },
+      {
+        "id": "NAV-06-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-01",
+          "DOC-09703-01",
+          "DOC-09710-01",
+          "DOC-09709-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09705-01",
+          "DOC-09704-01",
+          "DOC-09702-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4897.5
+      },
+      {
+        "id": "NAV-06-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-02",
+          "DOC-09706-01",
+          "DOC-09706-03",
+          "DOC-09706-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5969.3
+      },
+      {
+        "id": "NAV-06-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-03",
+          "DOC-09706-02",
+          "DOC-09710-03",
+          "DOC-09703-03",
+          "DOC-09709-03",
+          "DOC-09708-03",
+          "DOC-09706-01",
+          "DOC-09707-03",
+          "DOC-09705-03",
+          "DOC-09701-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6461.6
+      },
+      {
+        "id": "NAV-06-04",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7570.1
+      },
+      {
+        "id": "NAV-07-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 8708.7
+      },
+      {
+        "id": "NAV-07-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-02",
+          "DOC-09707-01",
+          "DOC-09708-02",
+          "DOC-09701-02",
+          "DOC-09707-04",
+          "DOC-09708-03",
+          "DOC-09708-04",
+          "DOC-09708-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6094.8
+      },
+      {
+        "id": "NAV-07-03",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7098.0
+      },
+      {
+        "id": "NAV-07-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-04",
+          "DOC-09708-04",
+          "DOC-09702-04",
+          "DOC-09701-04",
+          "DOC-09704-04",
+          "DOC-09707-02",
+          "DOC-09705-04",
+          "DOC-09710-04",
+          "DOC-09709-04",
+          "DOC-09708-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5697.9
+      },
+      {
+        "id": "NAV-08-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-01",
+          "DOC-09708-02",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09702-01",
+          "DOC-09706-01",
+          "DOC-09705-01",
+          "DOC-09703-01",
+          "DOC-09708-04",
+          "DOC-09709-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6494.1
+      },
+      {
+        "id": "NAV-08-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09708-04",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6101.2
+      },
+      {
+        "id": "NAV-08-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-03",
+          "DOC-09707-03",
+          "DOC-09708-02",
+          "DOC-09701-03",
+          "DOC-09702-03",
+          "DOC-09708-01",
+          "DOC-09707-02",
+          "DOC-09706-03",
+          "DOC-09707-01",
+          "DOC-09705-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6254.0
+      },
+      {
+        "id": "NAV-08-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-04",
+          "DOC-09708-02",
+          "DOC-09708-01",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4586.0
+      },
+      {
+        "id": "NAV-09-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 9004.3
+      },
+      {
+        "id": "NAV-09-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-02",
+          "DOC-09703-02",
+          "DOC-09706-02",
+          "DOC-09710-02",
+          "DOC-09709-04",
+          "DOC-09709-03",
+          "DOC-09709-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4847.6
+      },
+      {
+        "id": "NAV-09-03",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 9352.0
+      },
+      {
+        "id": "NAV-09-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-04",
+          "DOC-09709-02",
+          "DOC-09703-04",
+          "DOC-09706-04",
+          "DOC-09710-04",
+          "DOC-09701-04",
+          "DOC-09705-04",
+          "DOC-09707-04",
+          "DOC-09704-04",
+          "DOC-09708-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 7500.8
+      },
+      {
+        "id": "NAV-10-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-01",
+          "DOC-09706-01",
+          "DOC-09709-01",
+          "DOC-09703-01",
+          "DOC-09705-01",
+          "DOC-09707-01",
+          "DOC-09701-01",
+          "DOC-09708-01",
+          "DOC-09702-01",
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4564.3
+      },
+      {
+        "id": "NAV-10-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-02",
+          "DOC-09710-03",
+          "DOC-09710-04",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 5559.2
+      },
+      {
+        "id": "NAV-10-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-03",
+          "DOC-09709-03",
+          "DOC-09706-03",
+          "DOC-09707-03",
+          "DOC-09703-03",
+          "DOC-09705-03",
+          "DOC-09704-03",
+          "DOC-09701-03",
+          "DOC-09702-03",
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 6649.4
+      },
+      {
+        "id": "NAV-10-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-04",
+          "DOC-09710-03",
+          "DOC-09710-02",
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 4795.3
+      }
+    ],
+    "purpose-selector": [
+      {
+        "id": "NAV-01-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 24837.9
+      },
+      {
+        "id": "NAV-01-02",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 17928.3
+      },
+      {
+        "id": "NAV-01-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 17787.3
+      },
+      {
+        "id": "NAV-01-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 17924.5
+      },
+      {
+        "id": "NAV-02-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 17920.7
+      },
+      {
+        "id": "NAV-02-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1698.9
+      },
+      {
+        "id": "NAV-02-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2274.8
+      },
+      {
+        "id": "NAV-02-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1959.6
+      },
+      {
+        "id": "NAV-03-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1991.8
+      },
+      {
+        "id": "NAV-03-02",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 56.7
+      },
+      {
+        "id": "NAV-03-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1601.1
+      },
+      {
+        "id": "NAV-03-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2289.1
+      },
+      {
+        "id": "NAV-04-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2782.0
+      },
+      {
+        "id": "NAV-04-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1908.5
+      },
+      {
+        "id": "NAV-04-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1889.4
+      },
+      {
+        "id": "NAV-04-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1608.4
+      },
+      {
+        "id": "NAV-05-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1809.0
+      },
+      {
+        "id": "NAV-05-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2186.1
+      },
+      {
+        "id": "NAV-05-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1854.1
+      },
+      {
+        "id": "NAV-05-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2078.8
+      },
+      {
+        "id": "NAV-06-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1806.8
+      },
+      {
+        "id": "NAV-06-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2520.6
+      },
+      {
+        "id": "NAV-06-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2538.9
+      },
+      {
+        "id": "NAV-06-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1795.3
+      },
+      {
+        "id": "NAV-07-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1816.7
+      },
+      {
+        "id": "NAV-07-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-02",
+          "DOC-09707-04",
+          "DOC-09707-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2618.9
+      },
+      {
+        "id": "NAV-07-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1616.1
+      },
+      {
+        "id": "NAV-07-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2268.0
+      },
+      {
+        "id": "NAV-08-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2119.2
+      },
+      {
+        "id": "NAV-08-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1986.7
+      },
+      {
+        "id": "NAV-08-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1988.1
+      },
+      {
+        "id": "NAV-08-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2078.6
+      },
+      {
+        "id": "NAV-09-01",
+        "rank": null,
+        "ranking": [],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1761.5
+      },
+      {
+        "id": "NAV-09-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1783.1
+      },
+      {
+        "id": "NAV-09-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1916.1
+      },
+      {
+        "id": "NAV-09-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2586.7
+      },
+      {
+        "id": "NAV-10-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 2105.0
+      },
+      {
+        "id": "NAV-10-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 3085.7
+      },
+      {
+        "id": "NAV-10-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1825.1
+      },
+      {
+        "id": "NAV-10-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": 1582.4
+      }
+    ],
+    "codex": [
+      {
+        "id": "NAV-01-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-01-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-01-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-01-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09701-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-02-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-02-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-02-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-02-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09702-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-03-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-03-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-03-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-03-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09703-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-04-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-04-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-04-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-04-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09704-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-05-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-05-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-05-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-05-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09705-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-06-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-06-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-06-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-06-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09706-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-07-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-07-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-07-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-07-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09707-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-08-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-08-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-08-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-08-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09708-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-09-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-09-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-09-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-09-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09709-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-10-01",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-01"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-10-02",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-02"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-10-03",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-03"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      },
+      {
+        "id": "NAV-10-04",
+        "rank": 1,
+        "ranking": [
+          "DOC-09710-04"
+        ],
+        "screened_exposures": [],
+        "out_of_scope_ids": [],
+        "request_elapsed_ms": null
+      }
+    ],
+    "claude": []
+  }
+}

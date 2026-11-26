@@ -26,7 +26,7 @@ CE_CHARS = 700
 RRF_K = 60
 
 _SELECT = """
-    c.chunk_id, c.chunk_index, c.document_id, c.matter_id, c.text, c.page_number,
+    c.chunk_id, c.chunk_index, c.document_id, c.matter_id, c.text, c.page_number, c.version_id,
     c.section_title, c.parent_chunk_id, c.is_parent,
     d.title, d.document_type, d.doc_date, d.author_name, d.matter_code,
     cl.name AS client_name, m.title AS matter_title, m.court, m.practice_area
@@ -213,8 +213,15 @@ def rank_passages(
 
 def _public(r: dict) -> dict[str, Any]:
     keep = (
-        "chunk_id", "chunk_index", "document_id", "matter_id", "text", "page_number", "section_title",
+        "chunk_id", "chunk_index", "document_id", "matter_id", "text", "page_number", "section_title", "version_id",
         "title", "document_type", "doc_date", "author_name", "matter_code", "client_name",
         "matter_title", "court", "practice_area", "score", "ce_score",
     )
-    return {k: r.get(k) for k in keep}
+    result = {k: r.get(k) for k in keep}
+    # Engine v2 keeps chunk provenance in Candidate.metadata. Preserve it when
+    # converting a hybrid result into the passage contract used by Ask.
+    metadata = r.get("metadata") or {}
+    for key in ("page_number", "section_title", "version_id"):
+        if result[key] is None and isinstance(metadata, dict):
+            result[key] = metadata.get(key)
+    return result

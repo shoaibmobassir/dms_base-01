@@ -275,7 +275,11 @@ function MatterSection({ result, matterId, card }: { result: AskResult; matterId
 
 // ── documents ─────────────────────────────────────────────────────────────────
 
-function DocumentsSection({ result, matterId }: { result: AskResult; matterId: string | null }) {
+function DocumentsSection({ result, matterId, preliminary = false }: {
+  result: AskResult;
+  matterId: string | null;
+  preliminary?: boolean;
+}) {
   const open = useOpenCitedDocument(result);
   const refsByDoc = new Map<string, number[]>();
   for (const c of result.span_citations ?? []) {
@@ -302,9 +306,11 @@ function DocumentsSection({ result, matterId }: { result: AskResult; matterId: s
   const cited = docs.filter((d) => d.cited).length;
   return (
     <Section
-      title="Documents"
+      title={preliminary ? "Candidate documents" : "Documents"}
       subtitle={
-        cited
+        preliminary
+          ? "Retrieved while the answer is being checked"
+          : cited
           ? `${cited} cited in the answer${manyMatters ? ", across several matters" : ""} · opens on the cited words`
           : "Found for this question"
       }
@@ -339,7 +345,8 @@ function DocumentsSection({ result, matterId }: { result: AskResult; matterId: s
                       {" · "}
                     </>
                   )}
-                  {[d.document_type, d.doc_date ? formatDate(d.doc_date) : null, d.author_name].filter(Boolean).join(" · ")}
+                  {[d.doc_number ? `#${d.doc_number}` : null, d.document_type,
+                    d.doc_date ? formatDate(d.doc_date) : null, d.author_name].filter(Boolean).join(" · ")}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -624,10 +631,12 @@ export function AskResults({
   const result = useMemo(() => focusOnCited(given), [given]);
   // A no-match answer: the records found on the way are not evidence, so nothing is listed beside it.
   const nothingMatched = result.status === "not_found" || result.reason === "no_matching_matter" || result.reason === "scope_not_found";
-  const found = nothingMatched ? null : primaryMatter(result);
+  // Retrieved candidates can be useful during the search. Once verification
+  // abstains, don't present those candidates as records the answer draws on.
+  const showRecords = !nothingMatched && !result.abstained;
+  const found = showRecords && !pending ? primaryMatter(result) : null;
   const record = useMatter(found && !found.card ? found.id : "");
   const primary = found && { id: found.id, card: found.card ?? cardFromRecord(record.data) };
-  const showRecords = !nothingMatched && !(result.abstained && result.reason === "verifier_unavailable");
   const answer = (
     <section className="min-w-0 rounded-lg border border-border bg-card p-5" data-testid="ask-answer-section">
       {pending ?? <AIAnswer result={result} onRetry={onRetry} />}
@@ -639,6 +648,12 @@ export function AskResults({
     </section>
   );
   if (!showRecords) return <div data-testid="ask-results">{answer}</div>;
+  if (pending) return (
+    <div className="space-y-5" data-testid="ask-results">
+      {answer}
+      <DocumentsSection result={result} matterId={null} preliminary />
+    </div>
+  );
   // Left: the answer, then what it rests on (documents, people). Right: the matter and what surrounds it. Each
   // column is a stack, so a section with nothing to show leaves no hole.
   return (

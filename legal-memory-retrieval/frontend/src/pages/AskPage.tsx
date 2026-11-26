@@ -163,6 +163,7 @@ function AskView() {
   const askedKey = `${answerId ?? ""}\0${q ?? ""}\0${scope ?? ""}\0${rawType ?? ""}\0${follow ?? ""}`;
   const [runKey, setRunKey] = useState(0);
   const [runFor, setRunFor] = useState(askedKey);
+  const [editKey, setEditKey] = useState<string | null>(null);
   if (runFor !== askedKey) {
     setRunFor(askedKey);
     setRunKey(0);
@@ -247,7 +248,7 @@ function AskView() {
         <div className="mb-8 text-center">
           <h1 className="font-display text-5xl text-ink">What would you like to know?</h1>
           <p className="mt-4 text-muted-foreground">
-            Ask the Firm answers only from the matters and documents you can open, and every statement links to its source.
+            Search the matters and documents you can open. Check the cited passages before relying on an answer.
           </p>
         </div>
         <AskComposer large examples={ideas} scopeLabel={scope ?? undefined} scopeType={scopeType} />
@@ -262,6 +263,10 @@ function AskView() {
   const railRoom = wide && !split;
   const rail = railRoom && historyShown;
   const scopeLabel = scope ?? (typeof ask.result?.scope === "string" ? ask.result.scope : null);
+  const resultScopeType = ask.result?.scope_type;
+  const composerScopeType = scope ? scopeType
+    : resultScopeType === "matter" || resultScopeType === "client" ? resultScopeType : "auto";
+  const editing = editKey === askedKey && !!questionText;
   const rateLimited = /HTTP 429|Rate limit exceeded/i.test(ask.error ?? "");
   const missingAnswer = ask.error === "That Ask answer is not available.";
   const retry = () => setRunKey((k) => k + 1);
@@ -347,6 +352,37 @@ function AskView() {
             </Link>
           </header>
 
+          {questionText && (ask.phase === "done" || ask.phase === "error") && (
+            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <button
+                type="button"
+                className="font-medium text-wine hover:underline"
+                onClick={() => setEditKey(editing ? null : askedKey)}
+                aria-expanded={editing}
+                aria-controls="ask-edit-question"
+              >
+                {editing ? "Cancel edit" : "Edit question"}
+              </button>
+              <Link to="/search?kind=document" className="text-muted-foreground hover:text-wine hover:underline">
+                Search documents
+              </Link>
+            </div>
+          )}
+          <div id="ask-edit-question">
+            {editing && (
+              <div className="mb-5 max-w-3xl">
+                <AskComposer
+                  key={askedKey}
+                  initialQuestion={questionText}
+                  autoFocus
+                  scopeLabel={scopeLabel ?? undefined}
+                  scopeType={composerScopeType}
+                  followUpOf={ask.result?.follow_up_of ?? follow}
+                />
+              </div>
+            )}
+          </div>
+
           {ask.phase === "done" && ask.fromCache && (
             <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span data-testid="ask-from-cache">This is a saved answer: the firm's records were not searched again.</span>
@@ -380,7 +416,7 @@ function AskView() {
           {/* One question, one answer: a new question starts afresh rather than following on from this one. */}
           <div className="mt-8 max-w-3xl">
             <SectionLabel>Ask another question</SectionLabel>
-            <AskComposer scopeLabel={scopeLabel ?? undefined} scopeType={scopeType} placeholder="Ask the firm a new question." />
+            <AskComposer scopeLabel={scopeLabel ?? undefined} scopeType={composerScopeType} placeholder="Ask the firm a new question." />
           </div>
           {!railRoom && (
             <div className="mt-8">

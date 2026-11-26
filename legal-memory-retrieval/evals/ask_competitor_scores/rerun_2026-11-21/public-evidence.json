@@ -1,0 +1,1932 @@
+{
+  "evidence": {
+    "release": [
+      {
+        "id": "reported",
+        "query": "Flood was held to be a Force Majuere event",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": false,
+        "scope": "",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 44,
+            "reported_page": 44,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 17,
+            "reported_page": 17,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 61,
+            "reported_page": 61,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "clean",
+        "query": "Where was flooding held to be force majeure?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": false,
+        "scope": "",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 44,
+            "reported_page": 44,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 61,
+            "reported_page": 61,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 17,
+            "reported_page": 17,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "paraphrase",
+        "query": "Was project delay excused when the construction site was submerged after unusually heavy rain?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "proof",
+        "query": "Did the tribunal rule that flooding needs a 100-year rainfall record in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          63,
+          64
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 44,
+            "reported_page": 44,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 63,
+            "reported_page": 63,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 61,
+            "reported_page": 61,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "days",
+        "query": "How many days of delay did APTEL uphold for rainfall-induced flooding in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "threshold",
+        "query": "What was the monthly average rainfall compared to September 2011 in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          63
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 63,
+            "reported_page": 63,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 61,
+            "reported_page": 61,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 43,
+            "reported_page": 43,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-disposition",
+        "query": "Did the tribunal itself settle the flash-flood force majeure dispute in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 9,
+            "reported_page": 9,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 17,
+            "reported_page": 17,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 32,
+            "reported_page": 32,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-ratification",
+        "query": "Was the result of good faith negotiations binding without Board ratification in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 19,
+            "reported_page": 19,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 38,
+            "reported_page": 38,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 22,
+            "reported_page": 22,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 50,
+            "reported_page": 50,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-costs",
+        "query": "Did APTEL award costs in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 43,
+            "reported_page": 43,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 56,
+            "reported_page": 56,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 46,
+            "reported_page": 46,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 27,
+            "reported_page": 27,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "mining",
+        "query": "Did APTEL uphold the 234-day extension for the Bihar mining-lease ban in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 52,
+            "reported_page": 52,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "land",
+        "query": "How did the tribunal rule on the 648 days for land acquisition in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 21,
+            "reported_page": 21,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      }
+    ],
+    "current": [
+      {
+        "id": "reported",
+        "query": "Flood was held to be a Force Majuere event",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": false,
+        "scope": "",
+        "decision_hits": 2,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 62,
+            "reported_page": 62,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "clean",
+        "query": "Where was flooding held to be force majeure?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": false,
+        "scope": "",
+        "decision_hits": 2,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 62,
+            "reported_page": 62,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "paraphrase",
+        "query": "Was project delay excused when the construction site was submerged after unusually heavy rain?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "proof",
+        "query": "Did the tribunal rule that flooding needs a 100-year rainfall record in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          63,
+          64
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 44,
+            "reported_page": 44,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 63,
+            "reported_page": 63,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 61,
+            "reported_page": 61,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "days",
+        "query": "How many days of delay did APTEL uphold for rainfall-induced flooding in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "threshold",
+        "query": "What was the monthly average rainfall compared to September 2011 in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          63
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 63,
+            "reported_page": 63,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 61,
+            "reported_page": 61,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 43,
+            "reported_page": 43,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-disposition",
+        "query": "Did the tribunal itself settle the flash-flood force majeure dispute in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 9,
+            "reported_page": 9,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 17,
+            "reported_page": 17,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 32,
+            "reported_page": 32,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-ratification",
+        "query": "Was the result of good faith negotiations binding without Board ratification in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 19,
+            "reported_page": 19,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 38,
+            "reported_page": 38,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 22,
+            "reported_page": 22,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 50,
+            "reported_page": 50,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-costs",
+        "query": "Did APTEL award costs in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 43,
+            "reported_page": 43,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 56,
+            "reported_page": 56,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 46,
+            "reported_page": 46,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 27,
+            "reported_page": 27,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "mining",
+        "query": "Did APTEL uphold the 234-day extension for the Bihar mining-lease ban in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 52,
+            "reported_page": 52,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "land",
+        "query": "How did the tribunal rule on the 648 days for land acquisition in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 21,
+            "reported_page": 21,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      }
+    ],
+    "author_first": [
+      {
+        "id": "reported",
+        "query": "Flood was held to be a Force Majuere event",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "",
+        "decision_hits": 2,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "clean",
+        "query": "Where was flooding held to be force majeure?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "",
+        "decision_hits": 2,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "paraphrase",
+        "query": "Was project delay excused when the construction site was submerged after unusually heavy rain?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "proof",
+        "query": "Did the tribunal rule that flooding needs a 100-year rainfall record in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          63,
+          64
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 44,
+            "reported_page": 44,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 63,
+            "reported_page": 63,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 61,
+            "reported_page": 61,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "days",
+        "query": "How many days of delay did APTEL uphold for rainfall-induced flooding in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "threshold",
+        "query": "What was the monthly average rainfall compared to September 2011 in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          63
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 63,
+            "reported_page": 63,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 61,
+            "reported_page": 61,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 43,
+            "reported_page": 43,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-disposition",
+        "query": "Did the tribunal itself settle the flash-flood force majeure dispute in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 9,
+            "reported_page": 9,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 17,
+            "reported_page": 17,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 32,
+            "reported_page": 32,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-ratification",
+        "query": "Was the result of good faith negotiations binding without Board ratification in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 19,
+            "reported_page": 19,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 38,
+            "reported_page": 38,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 22,
+            "reported_page": 22,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 50,
+            "reported_page": 50,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-costs",
+        "query": "Did APTEL award costs in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 43,
+            "reported_page": 43,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 56,
+            "reported_page": 56,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 46,
+            "reported_page": 46,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 27,
+            "reported_page": 27,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "mining",
+        "query": "Did APTEL uphold the 234-day extension for the Bihar mining-lease ban in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 52,
+            "reported_page": 52,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "land",
+        "query": "How did the tribunal rule on the 648 days for land acquisition in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 21,
+            "reported_page": 21,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      }
+    ],
+    "author_first_read_end": [
+      {
+        "id": "reported",
+        "query": "Flood was held to be a Force Majuere event",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "",
+        "decision_hits": 2,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 78,
+            "reported_page": 78,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 59,
+            "reported_page": 59,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 58,
+            "reported_page": 58,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "clean",
+        "query": "Where was flooding held to be force majeure?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "",
+        "decision_hits": 2,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 78,
+            "reported_page": 78,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 59,
+            "reported_page": 59,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 58,
+            "reported_page": 58,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "paraphrase",
+        "query": "Was project delay excused when the construction site was submerged after unusually heavy rain?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          64,
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 78,
+            "reported_page": 78,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 59,
+            "reported_page": 59,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 58,
+            "reported_page": 58,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "proof",
+        "query": "Did the tribunal rule that flooding needs a 100-year rainfall record in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          63,
+          64
+        ],
+        "gold_in_context": false,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 78,
+            "reported_page": 78,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 64,
+            "reported_page": 64,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 44,
+            "reported_page": 44,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 63,
+            "reported_page": 63,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "days",
+        "query": "How many days of delay did APTEL uphold for rainfall-induced flooding in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          65,
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 78,
+            "reported_page": 78,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "threshold",
+        "query": "What was the monthly average rainfall compared to September 2011 in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          63
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 78,
+            "reported_page": 78,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 13,
+            "reported_page": 13,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 63,
+            "reported_page": 63,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 61,
+            "reported_page": 61,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-disposition",
+        "query": "Did the tribunal itself settle the flash-flood force majeure dispute in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 59,
+            "reported_page": 59,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 58,
+            "reported_page": 58,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 39,
+            "reported_page": 39,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 9,
+            "reported_page": 9,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 17,
+            "reported_page": 17,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-ratification",
+        "query": "Was the result of good faith negotiations binding without Board ratification in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 59,
+            "reported_page": 59,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 58,
+            "reported_page": 58,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 19,
+            "reported_page": 19,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 38,
+            "reported_page": 38,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 22,
+            "reported_page": 22,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "other-costs",
+        "query": "Did APTEL award costs in Appeal 254 of 2012?",
+        "gold_doc": "DOC-93254",
+        "gold_pages": [
+          59
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93254",
+            "source_page": 59,
+            "reported_page": 59,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 58,
+            "reported_page": 58,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 43,
+            "reported_page": 43,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 56,
+            "reported_page": 56,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93254",
+            "source_page": 46,
+            "reported_page": 46,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "mining",
+        "query": "Did APTEL uphold the 234-day extension for the Bihar mining-lease ban in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 78,
+            "reported_page": 78,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 24,
+            "reported_page": 24,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 52,
+            "reported_page": 52,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      },
+      {
+        "id": "land",
+        "query": "How did the tribunal rule on the 648 days for land acquisition in Appeal 54 of 2021?",
+        "gold_doc": "DOC-93054",
+        "gold_pages": [
+          79
+        ],
+        "gold_in_context": true,
+        "scope": "docket",
+        "decision_hits": 0,
+        "results": [
+          {
+            "doc": "DOC-93054",
+            "source_page": 79,
+            "reported_page": 79,
+            "gold": true,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 78,
+            "reported_page": 78,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 21,
+            "reported_page": 21,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 65,
+            "reported_page": 65,
+            "gold": false,
+            "in_context": true
+          },
+          {
+            "doc": "DOC-93054",
+            "source_page": 29,
+            "reported_page": 29,
+            "gold": false,
+            "in_context": true
+          }
+        ]
+      }
+    ]
+  }
+}

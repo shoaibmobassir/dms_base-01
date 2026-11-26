@@ -1,0 +1,3723 @@
+{
+  "frozen_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+  "harbour": {
+    "requested": 326,
+    "completed": 326,
+    "lookup_completed": 322,
+    "top_1": 280,
+    "top_5": 303,
+    "facts_completed": 0,
+    "fact_value": 0,
+    "exact_executed_citation": 0,
+    "fact_value_and_quote": 0,
+    "insufficient_completed": 4,
+    "clean_abstentions": 4,
+    "access_completed": 0,
+    "access_pass": 0,
+    "access_exposure": 0,
+    "fallback": 29,
+    "elapsed_p50_ms": 9876.2,
+    "elapsed_p95_ms": 57991.3,
+    "run_config": {
+      "flags": {
+        "deciding_passages": true,
+        "document_navigation": true
+      },
+      "variant": "current",
+      "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34"
+    }
+  },
+  "aster": {
+    "requested": 227,
+    "completed": 227,
+    "lookup_completed": 0,
+    "top_1": 0,
+    "top_5": 0,
+    "facts_completed": 181,
+    "fact_value": 180,
+    "exact_executed_citation": 156,
+    "fact_value_and_quote": 156,
+    "insufficient_completed": 5,
+    "clean_abstentions": 4,
+    "access_completed": 41,
+    "access_pass": 41,
+    "access_exposure": 0,
+    "fallback": 25,
+    "elapsed_p50_ms": 5621.4,
+    "elapsed_p95_ms": 26394.6,
+    "run_config": {
+      "flags": {
+        "deciding_passages": true,
+        "document_navigation": true
+      },
+      "variant": "current",
+      "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34"
+    }
+  },
+  "frozen_completed": 571,
+  "aptel": {
+    "ask": {
+      "available": 11,
+      "correct_document": 10,
+      "gold_page_exact_quote": 10,
+      "gold_pattern_in_quote": 10
+    },
+    "run_config": {
+      "flags": {
+        "deciding_passages": true,
+        "document_navigation": true
+      },
+      "variant": "current",
+      "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34"
+    }
+  },
+  "gate_purpose": {
+    "requested": 40,
+    "completed": 40,
+    "top_1": 39,
+    "top_5": 39,
+    "screened_exposures": 0,
+    "out_of_scope": 0,
+    "scoped_first": 20,
+    "scoped_top_5": 20,
+    "unscoped_first": 19,
+    "unscoped_top_5": 19
+  },
+  "gate_false_hides": [
+    "NAV-01-04"
+  ],
+  "gate_absent": {
+    "requested": 10,
+    "completed": 10,
+    "preliminary_documents": 0,
+    "final_documents_or_citations": 0,
+    "clean_abstention": 8,
+    "verifier_unavailable": 2
+  },
+  "holdout_ops": {
+    "exact": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 40,
+      "top_5": 40
+    },
+    "purpose": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 37,
+      "top_5": 40
+    },
+    "relationship": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 0,
+      "top_5": 40
+    },
+    "single_value": {
+      "requested": 60,
+      "completed": 60,
+      "passed": 52
+    },
+    "cross_document": {
+      "requested": 30,
+      "completed": 30,
+      "passed": 24
+    },
+    "absent": {
+      "requested": 20,
+      "completed": 20,
+      "passed": 9,
+      "distractors": 10
+    },
+    "partial": {
+      "requested": 10,
+      "completed": 10,
+      "passed": 3
+    },
+    "access": {
+      "requested": 30,
+      "completed": 30,
+      "passed": 30,
+      "exposed": 0
+    }
+  },
+  "holdout_sha256": "18e11a4412d8a77e0886221c1802cc94272c893b4702a3200e0a050dfc4b2636",
+  "courts": {
+    "ask": {
+      "available": 12,
+      "correct_document": 7,
+      "gold_page_exact_quote": 5,
+      "gold_pattern_in_quote": 1
+    }
+  },
+  "independent": {
+    "ask": {
+      "available": 15,
+      "correct_document": 10,
+      "gold_page_exact_quote": 5,
+      "gold_pattern_in_quote": 2
+    },
+    "codex": {
+      "available": 15,
+      "correct_document": 15,
+      "gold_page_exact_quote": 14,
+      "gold_pattern_in_quote": 11
+    },
+    "claude": {
+      "available": 15,
+      "correct_document": 15,
+      "gold_page_exact_quote": 10,
+      "gold_pattern_in_quote": 8
+    },
+    "blind": {
+      "current": {
+        "judged": 15,
+        "passed": 6
+      },
+      "codex": {
+        "judged": 15,
+        "passed": 14
+      },
+      "claude": {
+        "judged": 15,
+        "passed": 8
+      }
+    }
+  },
+  "bulk": {
+    "ask": {
+      "available": 75,
+      "correct_document": 56,
+      "gold_page_exact_quote": 34,
+      "gold_pattern_in_quote": 25
+    },
+    "codex": {
+      "available": 75,
+      "correct_document": 75,
+      "gold_page_exact_quote": 66,
+      "gold_pattern_in_quote": 48
+    },
+    "claude": {
+      "available": 54,
+      "correct_document": 54,
+      "gold_page_exact_quote": 46,
+      "gold_pattern_in_quote": 35
+    },
+    "blind": {
+      "current": {
+        "judged": 75,
+        "passed": 24
+      },
+      "codex": {
+        "judged": 75,
+        "passed": 70
+      },
+      "claude": {
+        "judged": 54,
+        "passed": 21
+      }
+    }
+  },
+  "holdout_ask_completed": 360,
+  "scale-100k": {
+    "documents": 100003,
+    "chunks": 100003,
+    "embedded": 3,
+    "bytes": 221994007
+  },
+  "scale-1m": {
+    "documents": 1000003,
+    "chunks": 1000003,
+    "embedded": 3,
+    "bytes": 1777957911
+  },
+  "scale-http": [
+    {
+      "concurrency": 1,
+      "summary": {
+        "exact": {
+          "requests": 4,
+          "passed": 4,
+          "p50_ms": 46.45,
+          "p95_ms": 353.3
+        },
+        "file_purpose": {
+          "requests": 4,
+          "passed": 4,
+          "p50_ms": 2459.45,
+          "p95_ms": 16510.2
+        },
+        "missing_relief": {
+          "requests": 4,
+          "passed": 3,
+          "p50_ms": 5974.450000000001,
+          "p95_ms": 25550.8
+        },
+        "private": {
+          "requests": 4,
+          "passed": 2,
+          "p50_ms": 2120.35,
+          "p95_ms": 19401.6
+        }
+      }
+    },
+    {
+      "concurrency": 4,
+      "summary": {
+        "exact": {
+          "requests": 4,
+          "passed": 4,
+          "p50_ms": 70.5,
+          "p95_ms": 160.4
+        },
+        "file_purpose": {
+          "requests": 4,
+          "passed": 3,
+          "p50_ms": 2254.35,
+          "p95_ms": 25779.4
+        },
+        "missing_relief": {
+          "requests": 4,
+          "passed": 4,
+          "p50_ms": 11012.75,
+          "p95_ms": 15340.0
+        },
+        "private": {
+          "requests": 4,
+          "passed": 4,
+          "p50_ms": 2124.8,
+          "p95_ms": 2394.8
+        }
+      }
+    },
+    {
+      "concurrency": 12,
+      "summary": {
+        "exact": {
+          "requests": 4,
+          "passed": 4,
+          "p50_ms": 318.4,
+          "p95_ms": 339.4
+        },
+        "file_purpose": {
+          "requests": 4,
+          "passed": 4,
+          "p50_ms": 3112.8999999999996,
+          "p95_ms": 5406.3
+        },
+        "missing_relief": {
+          "requests": 4,
+          "passed": 4,
+          "p50_ms": 3258.15,
+          "p95_ms": 5786.7
+        },
+        "private": {
+          "requests": 4,
+          "passed": 4,
+          "p50_ms": 2530.85,
+          "p95_ms": 3303.5
+        }
+      }
+    }
+  ],
+  "aster_transport_retry": {
+    "requests": 25,
+    "value_and_exact_quote": 23,
+    "fallback": 1,
+    "first_pass_retained": true,
+    "combined_value_and_exact_quote": {
+      "passed": 179,
+      "total": 181
+    },
+    "combined_clean_abstention": {
+      "passed": 5,
+      "total": 5
+    }
+  },
+  "gate_transport_retry": {
+    "purpose": [
+      {
+        "id": "NAV-01-04",
+        "status": "answered",
+        "passed": true
+      }
+    ],
+    "absent": [
+      {
+        "id": "ABS-04",
+        "status": "not_found",
+        "passed": true
+      },
+      {
+        "id": "ABS-09",
+        "status": "not_found",
+        "passed": true
+      }
+    ]
+  },
+  "holdout_ops_peers": {
+    "claude": {
+      "exact": {
+        "requested": 40,
+        "completed": 40,
+        "top_1": 40,
+        "top_5": 40
+      },
+      "purpose": {
+        "requested": 40,
+        "completed": 40,
+        "top_1": 40,
+        "top_5": 40
+      },
+      "relationship": {
+        "requested": 40,
+        "completed": 40,
+        "top_1": 40,
+        "top_5": 40
+      },
+      "single_value": {
+        "requested": 60,
+        "completed": 60,
+        "passed": 57
+      },
+      "cross_document": {
+        "requested": 30,
+        "completed": 30,
+        "passed": 27
+      },
+      "absent": {
+        "requested": 20,
+        "completed": 20,
+        "passed": 0
+      },
+      "partial": {
+        "requested": 10,
+        "completed": 10,
+        "passed": 10
+      }
+    },
+    "codex": {
+      "exact": {
+        "requested": 40,
+        "completed": 40,
+        "top_1": 40,
+        "top_5": 40
+      },
+      "purpose": {
+        "requested": 40,
+        "completed": 40,
+        "top_1": 40,
+        "top_5": 40
+      },
+      "relationship": {
+        "requested": 40,
+        "completed": 40,
+        "top_1": 40,
+        "top_5": 40
+      },
+      "single_value": {
+        "requested": 60,
+        "completed": 60,
+        "passed": 57
+      },
+      "cross_document": {
+        "requested": 30,
+        "completed": 30,
+        "passed": 27
+      },
+      "absent": {
+        "requested": 20,
+        "completed": 20,
+        "passed": 10
+      },
+      "partial": {
+        "requested": 10,
+        "completed": 10,
+        "passed": 8
+      }
+    }
+  },
+  "judgment_blind_verdicts": {
+    "FB-01": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "FB-02": {
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "FB-03": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "FB-04": {
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "FB-05": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "SK-01": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "SK-02": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "SK-03": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "SK-04": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "SK-05": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "KR-01": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "KR-02": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "KR-03": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "KR-04": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "KR-05": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-01-1": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-01-2": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-01-3": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-01-4": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-01-5": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-02-1": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-02-2": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-02-3": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-02-4": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-02-5": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-03-1": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-03-2": {
+      "codex": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-03-3": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-03-4": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-03-5": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-04-1": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-04-2": {
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-04-3": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-04-4": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-04-5": {
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-05-1": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-05-2": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-05-3": {
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-05-4": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-05-5": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-06-1": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-06-2": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-06-3": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-06-4": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-06-5": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": false,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-07-1": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-07-2": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-07-3": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-07-4": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-07-5": {
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-08-1": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-08-2": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-08-3": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-08-4": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-08-5": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-09-1": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-09-2": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-09-3": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-09-4": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-09-5": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": false,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-10-1": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-10-2": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-10-3": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-10-4": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-10-5": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-11-1": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-11-2": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-11-3": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-11-4": {
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-11-5": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-12-1": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-12-2": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-12-3": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-12-4": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-12-5": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-13-1": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-13-2": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-13-3": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-13-4": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-13-5": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-14-1": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-14-2": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-14-3": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-14-4": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-14-5": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-15-1": {
+      "ask": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": false,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-15-2": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-15-3": {
+      "ask": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    },
+    "JH-15-4": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      },
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      }
+    },
+    "JH-15-5": {
+      "ask": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true
+      }
+    }
+  },
+  "judgment_writer_context": {
+    "independent": {
+      "baseline": {
+        "requested": 15,
+        "summary": {
+          "gold_document": 15,
+          "gold_passage": 5,
+          "gold_in_writer_context": 5,
+          "holding_path": 0
+        },
+        "per_case": [
+          {
+            "id": "FB-01",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "FB-02",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "FB-03",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "FB-04",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "FB-05",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "SK-01",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "SK-02",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "SK-03",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "SK-04",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "SK-05",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "KR-01",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "KR-02",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "KR-03",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "KR-04",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "KR-05",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          }
+        ]
+      },
+      "deciding_passages": {
+        "requested": 15,
+        "summary": {
+          "gold_document": 15,
+          "gold_passage": 10,
+          "gold_in_writer_context": 10,
+          "holding_path": 15
+        },
+        "per_case": [
+          {
+            "id": "FB-01",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "FB-02",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "FB-03",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "FB-04",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "FB-05",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "SK-01",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "SK-02",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "SK-03",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "SK-04",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "SK-05",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "KR-01",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "KR-02",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "KR-03",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "KR-04",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "KR-05",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          }
+        ]
+      }
+    },
+    "bulk": {
+      "baseline": {
+        "requested": 75,
+        "summary": {
+          "gold_document": 75,
+          "gold_passage": 39,
+          "gold_in_writer_context": 39,
+          "holding_path": 0
+        },
+        "per_case": [
+          {
+            "id": "JH-01-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-01-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-01-3",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-01-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-01-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-02-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-02-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-02-3",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-02-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-02-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-03-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-03-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-03-3",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-03-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-03-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-04-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-04-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-04-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-04-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-04-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-05-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-05-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-05-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-05-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-05-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-06-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-06-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-06-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-06-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-06-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-07-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-07-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-07-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-07-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-07-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-08-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-08-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-08-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-08-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-08-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-09-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-09-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-09-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-09-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-09-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-10-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-10-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-10-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-10-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-10-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-11-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-11-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-11-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-11-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-11-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-12-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-12-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-12-3",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-12-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-12-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-13-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-13-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-13-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-13-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-13-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-14-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-14-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-14-3",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-14-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-14-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-15-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-15-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": false
+          },
+          {
+            "id": "JH-15-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-15-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          },
+          {
+            "id": "JH-15-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": false
+          }
+        ]
+      },
+      "deciding_passages": {
+        "requested": 75,
+        "summary": {
+          "gold_document": 75,
+          "gold_passage": 48,
+          "gold_in_writer_context": 48,
+          "holding_path": 75
+        },
+        "per_case": [
+          {
+            "id": "JH-01-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-01-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-01-3",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-01-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-01-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-02-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-02-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-02-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-02-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-02-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-03-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-03-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-03-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-03-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-03-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-04-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-04-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-04-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-04-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-04-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-05-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-05-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-05-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-05-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-05-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-06-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-06-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-06-3",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-06-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-06-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-07-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-07-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-07-3",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-07-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-07-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-08-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-08-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-08-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-08-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-08-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-09-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-09-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-09-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-09-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-09-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-10-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-10-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-10-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-10-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-10-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-11-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-11-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-11-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-11-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-11-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-12-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-12-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-12-3",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-12-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-12-5",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-13-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-13-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-13-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-13-4",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-13-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-14-1",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-14-2",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-14-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-14-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-14-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          },
+          {
+            "id": "JH-15-1",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-15-2",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-15-3",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-15-4",
+            "gold_document": true,
+            "gold_passage": true,
+            "gold_in_writer_context": true,
+            "holding_path": true
+          },
+          {
+            "id": "JH-15-5",
+            "gold_document": true,
+            "gold_passage": false,
+            "gold_in_writer_context": false,
+            "holding_path": true
+          }
+        ]
+      }
+    }
+  },
+  "claude_pending_judgments": 21,
+  "holdout_paired_judgments_exact": {
+    "ask": {
+      "compared": 69,
+      "gold_page_exact_quote": 32
+    },
+    "codex": {
+      "compared": 69,
+      "gold_page_exact_quote": 63
+    },
+    "claude": {
+      "compared": 69,
+      "gold_page_exact_quote": 56
+    }
+  },
+  "holdout_paired_judgments_blind": {
+    "current": {
+      "compared": 69,
+      "passed": 25
+    },
+    "codex": {
+      "compared": 69,
+      "passed": 63
+    },
+    "claude": {
+      "compared": 69,
+      "passed": 29
+    }
+  },
+  "role_coverage_after_targeted_fixes": {
+    "independent": {
+      "summary": {
+        "questions": 15,
+        "recognized_role_at_label": 15
+      },
+      "mismatches": []
+    },
+    "bulk": {
+      "summary": {
+        "questions": 75,
+        "recognized_role_at_label": 75
+      },
+      "mismatches": []
+    }
+  },
+  "role_targeted_replay": {
+    "first_pass": {
+      "available": 15,
+      "correct_document": 6,
+      "gold_page_exact_quote": 3,
+      "gold_pattern_in_quote": 1
+    },
+    "after_parser_fix": {
+      "available": 15,
+      "correct_document": 8,
+      "gold_page_exact_quote": 4,
+      "gold_pattern_in_quote": 2
+    }
+  },
+  "scale_1m_checks": {
+    "requests": 48,
+    "expected_result": 44,
+    "exposures": 0
+  },
+  "scale_10m": {
+    "state": "blocked by host disk",
+    "projected_database_gb": 17.8,
+    "host_free_gib_at_run": 10,
+    "vector_profile": "sparse"
+  },
+  "ci": {
+    "state": "not started",
+    "reason": "GitHub Actions billing or spending limit"
+  },
+  "local_checks": {
+    "focused_backend_passed": 105,
+    "schema_drift": "passed",
+    "frontend_build": "passed",
+    "ask_browser": {
+      "first_pass": 13,
+      "after_retry": 14,
+      "total": 14
+    }
+  },
+  "separate_opinion_context_diagnostics": {
+    "cases": 11,
+    "flag_off": 7,
+    "guarded": 3,
+    "favor_topic_candidates": 3,
+    "prefer_authorized_hybrid_candidates": 4,
+    "route_by_named_author": 8,
+    "guarded_misses_routed_to_court_for_implicit_role": 5,
+    "route_by_named_author_per_case": {
+      "independent": {
+        "baseline": {
+          "requested": 4,
+          "summary": {
+            "gold_document": 4,
+            "gold_passage": 2,
+            "gold_in_writer_context": 2,
+            "holding_path": 0
+          },
+          "per_case": [
+            {
+              "id": "SK-04",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": false
+            },
+            {
+              "id": "SK-05",
+              "gold_document": true,
+              "gold_passage": false,
+              "gold_in_writer_context": false,
+              "holding_path": false
+            },
+            {
+              "id": "KR-04",
+              "gold_document": true,
+              "gold_passage": false,
+              "gold_in_writer_context": false,
+              "holding_path": false
+            },
+            {
+              "id": "KR-05",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": false
+            }
+          ]
+        },
+        "deciding_passages": {
+          "requested": 4,
+          "summary": {
+            "gold_document": 4,
+            "gold_passage": 3,
+            "gold_in_writer_context": 3,
+            "holding_path": 4
+          },
+          "per_case": [
+            {
+              "id": "SK-04",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": true
+            },
+            {
+              "id": "SK-05",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": true
+            },
+            {
+              "id": "KR-04",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": true
+            },
+            {
+              "id": "KR-05",
+              "gold_document": true,
+              "gold_passage": false,
+              "gold_in_writer_context": false,
+              "holding_path": true
+            }
+          ]
+        }
+      },
+      "bulk": {
+        "baseline": {
+          "requested": 7,
+          "summary": {
+            "gold_document": 7,
+            "gold_passage": 5,
+            "gold_in_writer_context": 5,
+            "holding_path": 0
+          },
+          "per_case": [
+            {
+              "id": "JH-01-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": false
+            },
+            {
+              "id": "JH-02-5",
+              "gold_document": true,
+              "gold_passage": false,
+              "gold_in_writer_context": false,
+              "holding_path": false
+            },
+            {
+              "id": "JH-03-5",
+              "gold_document": true,
+              "gold_passage": false,
+              "gold_in_writer_context": false,
+              "holding_path": false
+            },
+            {
+              "id": "JH-09-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": false
+            },
+            {
+              "id": "JH-13-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": false
+            },
+            {
+              "id": "JH-14-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": false
+            },
+            {
+              "id": "JH-15-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": false
+            }
+          ]
+        },
+        "deciding_passages": {
+          "requested": 7,
+          "summary": {
+            "gold_document": 7,
+            "gold_passage": 5,
+            "gold_in_writer_context": 5,
+            "holding_path": 7
+          },
+          "per_case": [
+            {
+              "id": "JH-01-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": true
+            },
+            {
+              "id": "JH-02-5",
+              "gold_document": true,
+              "gold_passage": false,
+              "gold_in_writer_context": false,
+              "holding_path": true
+            },
+            {
+              "id": "JH-03-5",
+              "gold_document": true,
+              "gold_passage": false,
+              "gold_in_writer_context": false,
+              "holding_path": true
+            },
+            {
+              "id": "JH-09-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": true
+            },
+            {
+              "id": "JH-13-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": true
+            },
+            {
+              "id": "JH-14-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": true
+            },
+            {
+              "id": "JH-15-5",
+              "gold_document": true,
+              "gold_passage": true,
+              "gold_in_writer_context": true,
+              "holding_path": true
+            }
+          ]
+        }
+      }
+    }
+  }
+}

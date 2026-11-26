@@ -23,10 +23,12 @@ from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.km import directory, passages as passage_mod
+from app.citation_ids import EVIDENCE_ID
+from app.documents.exact_search import find_exact_documents
+from app.km import ask_answers, decision_quotes, decisions, directory, document_lookup, passages as passage_mod
 from app.km.panel import build_panel, mark_cited
 from app.km.evidence import evidence_ids, matter_block, pack, person_block
-from app.km.intent import classify
+from app.km.intent import asks_about_reasoning, asks_for_holding, classify, decision_topic, normalize_legal_spelling
 from app.km.docket import docket_scope_note, pin_docket
 from app.km.resolver import resolve_matter
 from app.km.scope import MatterRef, ScopeResolution, client_named_in, resolve_scope
@@ -47,10 +49,11 @@ Rules:
 3. Be direct: answer the question in the first sentence. Then give supporting detail, without restating the key finding. Cite the one document that best states each fact (rule 8 says which); do not add sentences or bullets that only say another document or the matter record repeats the same figure. A question asking for one fact gets a one-sentence key finding and an answer of at most two sentences: where it is stated, and a differing draft if there is one. Use short paragraphs; use "- " bullet lists for lists of people, matters or documents. Keep answers under about 180 words unless the question asks for an overview, a summary or a list.
 4. People questions: name each person with their role and role on the matter, citing their MEM id or the matter record.
 5. Overview/"explain this" questions: cover what the matter is, the parties, key terms or issues, status, key documents and the team.
-6. If the question is about a specific matter, party, event or document and none of the evidence concerns it, use status "not_found": say plainly that no matter in the records available to the user matches, and mention the closest candidate matters (cited) if any seem related.
-7. If the evidence concerns the right matter but does not contain the requested fact, use status "insufficient" and say exactly what is missing, citing what you did find.
+6. If the available evidence does not answer any part of the request, use status "not_found". A related matter or a similar file alone does not answer the request. Do not list unrelated records.
+7. Use status "insufficient" when the evidence supports part of the information requested. Cite the part it supports and say what remains missing.
 8. Documents can disagree: a draft, an execution version, a filed or issued copy. Give the figure from the executed, signed, filed or issued document and cite that document; if a draft differs, say so in one sentence, naming it as the draft.
 9. When you refer to a document, name it by its title in words (for example "the Payment and Delivery Record"); the id belongs only in the citation. Cite a document for anything a document states; cite the matter record only for what no document in the evidence states.
+10. For questions about what a court or tribunal held, attribute the outcome to the deciding body and cite the passage stating or reporting the decision. A party's submission, contractual clause or draft is evidence of its own contents only. If the available records discuss the issue without establishing a ruling, use status "insufficient" and state only what the relevant source establishes. When outcomes differ, explain which matter and facts each outcome concerns.
 
 Return JSON only (no markdown fences):
 {"status": "answered" | "not_found" | "insufficient", "key_finding": "<one or two sentences with citations>", "answer": "<full answer with inline citations>", "citations": ["<every id cited>"]}"""
@@ -145,9 +148,27 @@ def _fallback(intent, cards: list[dict], people: list[dict], passages: list[dict
 def _unscoped_passages(conn, question: str, member_id: str | None) -> tuple[list[dict], dict]:
     from app.retrieval.engine import retrieve
 
+    t = time.perf_counter()
+    preferred = decisions.decision_passages(conn, question, member_id)
+    decision_ms = round((time.perf_counter() - t) * 1000, 1)
+    if preferred:
+        return preferred, {"decision_ms": decision_ms, "decision_hits": len(preferred)}
+
     hits, latency = retrieve(conn, question, member_id, k=20)
     rows = [dict(h) for h in hits]
+    latency["decision_ms"] = decision_ms
     return passage_mod.rank_passages(question, rows, limit=12, per_doc=3), latency
+
+
+def _scoped_passages(
+    conn, question: str, matter_ids: list[str], member_id: str | None,
+    *, limit: int = 14, per_doc: int = 4, overview: bool = False,
+) -> list[dict]:
+    ranked = passage_mod.scoped_passages(
+        conn, question, matter_ids, member_id, limit=limit, per_doc=per_doc, overview=overview,
+    )
+    preferred = decisions.decision_passages(conn, question, member_id, matter_ids=matter_ids)
+    return decisions.merge_decision_passages(preferred, ranked, limit=limit, per_doc=per_doc)
 
 
 def _refs_from_candidates(cands: list[dict]) -> list[MatterRef]:
@@ -176,6 +197,9 @@ class _Gathered:
     done: bool = False  # the base is already the final result (no evidence / unknown scope)
     panel: dict[str, Any] | None = None
     docket_note: str = ""
+    check_holding: bool = False
+    lookup: document_lookup.Purpose | None = None
+    lookup_statuses: dict[str, str] = field(default_factory=dict)
 
     def panel_people(self) -> list[dict]:
         """Panel people not already in the context as a person record or a matter team."""
@@ -183,9 +207,13 @@ class _Gathered:
         return [p for p in (self.panel or {}).get("people") or [] if p["member_id"] not in known]
 
     def context(self) -> tuple[str, set[str], str]:
-        context, allowed = pack(self.cards, self.people, self.passages, self.candidates,
-                                compact_cards=self.compact, budget_chars=16000)
-        extra = self.panel_people()
+        if self.check_holding:
+            context, allowed = pack([], [], [h for h in self.passages if h.get("deciding_role")], [],
+                                    budget_chars=16000)
+        else:
+            context, allowed = pack(self.cards, self.people, self.passages, self.candidates,
+                                    compact_cards=self.compact, budget_chars=16000)
+        extra = [] if self.check_holding else self.panel_people()
         if extra:
             # Lets the answer name who worked on the matters behind the evidence, with a record citation.
             context += "\n\nPEOPLE CONNECTED TO THESE MATTERS AND DOCUMENTS:\n" + "\n".join(
@@ -196,11 +224,27 @@ class _Gathered:
             note = self.docket_note
         elif self.sc.matters:
             note = f"The user scoped this question to: {self.sc.label} ({', '.join(self.sc.matter_ids[:12])}).\n"
+        if self.check_holding:
+            note += (
+                "Use only the labeled source passages and attribute each statement to its speaker. "
+                "For a holding, state what the court actually decided on the requested issue. "
+                "A rule, submission, separate opinion or an account of another court cannot establish the holding. "
+                "When asked about a separate opinion, report that author's view and distinguish it from the holding. "
+                "Cite the exact wording that addresses the question. Abstain if the evidence cannot establish it.\n"
+            )
+            if asks_about_reasoning(self.q):
+                note += "Cite the deciding body's answer to the requested evidence or reasoning. A general disposition is insufficient.\n"
+            else:
+                note += "When the Operative order addresses the question, cite its disposition first and quote its wording.\n"
         return context, allowed, note
 
 
 def _new_base(raw_question: str, timings: dict[str, Any]) -> dict[str, Any]:
+    from app.config import settings
+
     return {
+        "deciding_passages_enabled": settings.ask_deciding_passages_enabled,
+        "document_navigation_enabled": settings.ask_document_navigation_enabled,
         "query": raw_question, "answer": "", "key_finding": "", "citations": [], "abstained": True,
         "reason": "no_evidence", "provider": "none", "hits": [], "people": [], "matter_cards": [],
         "resolved_scope": None, "resolution": None, "km_intent": None, "latency_ms": timings,
@@ -224,7 +268,7 @@ def gather_evidence(
 
     t = time.perf_counter()
     sc: ScopeResolution = resolve_scope(conn, raw_question, scope, member_id)
-    q = sc.question or raw_question
+    q = normalize_legal_spelling(sc.question or raw_question)
     intent = classify(q, scoped=bool(sc.matters))
     timings["scope_ms"] = round((time.perf_counter() - t) * 1000, 1)
     base["km_intent"] = intent.to_dict()
@@ -239,6 +283,30 @@ def gather_evidence(
         timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         return _Gathered(base, timings, t0, q, sc, intent, done=True)
 
+    started = time.perf_counter()
+    exact = find_exact_documents(
+        conn, sc.question or raw_question, member_id,
+        matter_ids=sc.matter_ids if sc.kind in {"matter", "client"} else None,
+        allow_lookup_phrase=True,
+    )
+    timings["exact_document_ms"] = round((time.perf_counter() - started) * 1000, 1)
+    if exact:
+        # A complete title or document number is a lookup. Return the actual
+        # file records even when extracted text is still unavailable.
+        ambiguous = len(exact) > 1
+        panel = {"matters": [], "people": [], "documents": [
+            {**row, "cited": False, "why": "Exact document number" if row["match_kind"] == "number" else "Exact title"}
+            for row in exact
+        ]}
+        timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        base.update(
+            answer="Several documents share this title. Use the document number or matter to choose a file."
+            if ambiguous else "Found the matching document. Open it below.",
+            abstained=False, reason="exact_document", status="answered", provider="records",
+            resolved_scope=sc.to_dict() if sc.matters else None, hits=exact, panel=panel,
+        )
+        return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel)
+
     cards: list[dict] = []
     people: list[dict] = []
     passages: list[dict] = []
@@ -251,12 +319,12 @@ def gather_evidence(
     t = time.perf_counter()
     if sc.kind == "matter":
         cards = directory.matter_cards(conn, sc.matter_ids[:3], member_id)
-        passages = passage_mod.scoped_passages(conn, q, sc.matter_ids[:3], member_id, overview=intent.overview)
+        passages = _scoped_passages(conn, q, sc.matter_ids[:3], member_id, overview=intent.overview)
     elif sc.kind == "client":
         compact = True
         cards = directory.matter_cards(conn, sc.matter_ids[:12], member_id, max_docs=5)
         if not intent.matter_list and not intent.overview:
-            passages = passage_mod.scoped_passages(conn, q, sc.matter_ids[:12], member_id, limit=10, per_doc=2)
+            passages = _scoped_passages(conn, q, sc.matter_ids[:12], member_id, limit=10, per_doc=2)
     if sc.kind == "none" and intent.matter_list:
         # "which matters have we handled for Greece?" → every matter for that client.
         client_matters, client = client_named_in(conn, q, member_id)
@@ -277,7 +345,7 @@ def gather_evidence(
             )
             docket_note = docket_scope_note(docket, pinned, copies)
             cards = directory.matter_cards(conn, [pinned.matter_id], member_id)
-            passages = passage_mod.scoped_passages(
+            passages = _scoped_passages(
                 conn, q, [pinned.matter_id], member_id, overview=intent.overview,
             )
             timings["docket_ms"] = round((time.perf_counter() - t) * 1000, 1)
@@ -296,7 +364,7 @@ def gather_evidence(
                                      matters=_refs_from_candidates(resolution.resolved),
                                      label=", ".join(_matter_label(c) for c in resolution.resolved))
                 cards = directory.matter_cards(conn, ids, member_id)
-                passages = passage_mod.scoped_passages(conn, q, ids, member_id, overview=intent.overview)
+                passages = _scoped_passages(conn, q, ids, member_id, overview=intent.overview)
             else:
                 if intent.matter_list:
                     strong = [c for c in resolution.candidates if c["score"] >= 0.35][:10]
@@ -315,6 +383,36 @@ def gather_evidence(
                     cards = directory.matter_cards(conn, [c["matter_id"] for c in close], member_id, max_docs=3)
                 if not cards:
                     candidates = [c for c in resolution.candidates if c["score"] >= 0.2][:5]
+    from app.config import settings
+
+    purpose = document_lookup.requested_purpose(q) if settings.ask_document_navigation_enabled else None
+    if purpose:
+        started = time.perf_counter()
+        ranked, statuses = document_lookup.candidates(conn, q, member_id, purpose, sc.matter_ids, passages)
+        timings["lookup_candidates_ms"] = round((time.perf_counter() - started) * 1000, 1)
+        panel = build_panel(conn, member_id=member_id, scope_ids=sc.matter_ids[:12], cards=[], passages=ranked,
+                            candidates=[], experts=[], people_first=False)
+        base["resolved_scope"] = sc.to_dict() if sc.matters else None
+        return _Gathered(base, timings, t0, q, sc, intent, passages=ranked, panel=panel,
+                         lookup=purpose, lookup_statuses=statuses)
+
+    check_holding = False
+    if settings.ask_deciding_passages_enabled and not intent.people and not intent.matter_list:
+        started = time.perf_counter()
+        decisive, requested = decisions.opinion_passages(conn, q, member_id, passages)
+        legacy = asks_for_holding(q)
+        if not requested and legacy:
+            decisive = decisions.deciding_passages(conn, q, member_id, passages)
+        check_holding = requested or legacy
+        if check_holding:
+            timings["deciding_passages_ms"] = round((time.perf_counter() - started) * 1000, 1)
+            base["holding_checked"] = True
+            if not decisive:
+                base.update(resolved_scope=sc.to_dict() if sc.matters else None)
+                _withhold_ruling(base)
+                timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+                return _Gathered(base, timings, t0, q, sc, intent, done=True, check_holding=True)
+            passages = decisive
     if intent.people and sc.kind != "matter":
         people = directory.people_search(conn, q, member_id)
     timings["evidence_ms"] = round((time.perf_counter() - t) * 1000, 1)
@@ -330,7 +428,11 @@ def gather_evidence(
         wants_similar=bool(_SIMILAR_RE.search(q)),
     )
     timings["panel_ms"] = panel.pop("ms")
-    timings["engine"] = {k: engine_latency.get(k) for k in ("intent", "matter_scope_ms", "parallel_wall_ms", "scoped", "cache", "channel_timeouts") if k in engine_latency}
+    timings["engine"] = {
+        k: engine_latency[k] for k in ("intent", "matter_scope_ms", "parallel_wall_ms", "scoped", "cache",
+                                      "channel_timeouts", "decision_ms", "decision_hits")
+        if k in engine_latency
+    }
 
     base["resolved_scope"] = sc.to_dict() if sc.matters else None
     base["resolution"] = resolution.to_dict() if resolution else None
@@ -341,7 +443,7 @@ def gather_evidence(
 
     g = _Gathered(
         base, timings, t0, q, sc, intent, cards, people, passages, candidates, compact,
-        panel=panel, docket_note=docket_note,
+        panel=panel, docket_note=docket_note, check_holding=check_holding,
     )
     if not (cards or people or passages or candidates or panel["matters"] or panel["people"]):
         base.update(reason="no_evidence", abstained=True)
@@ -357,9 +459,12 @@ def _grounding_sources(g: "_Gathered"):
     sources = [
         Source(key=str(h["document_id"]).upper(), document_id=str(h["document_id"]).upper(),
                title=str(h.get("title") or h["document_id"]), text=str(h.get("text") or ""),
-               chunk_id=h.get("chunk_id"), page=h.get("page_number"))
-        for h in g.passages if h.get("text")
+               chunk_id=h.get("chunk_id"), page=h.get("page_number"),
+               source_role=h.get("deciding_role"))
+        for h in g.passages if h.get("text") and (not g.check_holding or h.get("deciding_role"))
     ]
+    if g.check_holding:
+        return sources
     sources += [Source(key=c["matter_id"], document_id=None, title=c["title"], text=matter_block(c))
                 for c in g.cards]
     sources += [Source(key=p["member_id"], document_id=None, title=p["name"], text=person_block(p))
@@ -410,7 +515,7 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
 
     t = time.perf_counter()
     sources = _grounding_sources(g)
-    full = _full_documents(g, conn) or sources
+    full = sources if g.check_holding else _full_documents(g, conn) or sources
     llm = verifier_llms()
     # The key finding and the body are independent checks; run them side by side.
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -434,6 +539,12 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
             known[sig] = len(spans) + 1
             spans.append({**c, "ref": known[sig]})
         renum[c["ref"]] = known[sig]
+    versions = {(h["document_id"], h.get("chunk_id")): h["version_id"]
+                for h in g.passages if h.get("chunk_id") and h.get("version_id")}
+    for span in spans:
+        version = versions.get((span.get("document_id"), span.get("chunk_id")))
+        if version:
+            span["version_id"] = version
     answer = re.sub(r"\[(\d{1,3})\]", lambda m: f"[{renum.get(int(m.group(1)), int(m.group(1)))}]", body.text)
     answer = re.sub(r"(\[\d{1,3}\])(?:\s*\1)+", r"\1", answer)  # "[1] [1]" after merging
     report = body.report()
@@ -462,25 +573,24 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
 # Bumped when a stored answer would show something the current pipeline no longer shows (plan 37: whole-table
 # quotes, citations to removed statements, runners-up in the panel; 38: a writer's "STATUS:" label shown as the
 # answer). Asking an older stored answer's question again runs it afresh instead of replaying it.
-ANSWER_VERSION = 38
+ANSWER_VERSION = 43
 _SIMILAR_RE = re.compile(r"\b(?:similar|comparable|analogous|precedents?|like (?:this|that|it)|other matters)\b", re.I)
-_EVIDENCE_ID = re.compile(r"DOC-(?:\d+|[0-9A-F]{8,})|MTR-(?:\d{4}-\d+|[A-Z]+(?:-[A-Z]+)*-\d+)|MEM-\d+", re.I)
 
 
 def shown_citations(base: dict[str, Any]) -> list[str]:
     """Ids the shown answer cites: in its text, then behind its [n] markers, in order of first use."""
-    ids = [m.upper() for t in (base.get("key_finding"), base.get("answer")) for m in _EVIDENCE_ID.findall(str(t or ""))]
+    ids = [ref for text in (base.get("key_finding"), base.get("answer")) for ref in evidence_ids(str(text or ""))]
     ids += [str(c.get("document_id") or "").upper() for c in base.get("span_citations") or [] if c.get("document_id")]
     return list(dict.fromkeys(ids))
 
 
 def _span_key(c: dict[str, Any]) -> tuple:
-    return (c.get("document_id"), tuple(q.get("quote") for q in c.get("quotes") or []) or c.get("quote"))
+    return (c.get("document_id"), c.get("chunk_id"), c.get("page"), tuple(q.get("quote") for q in c.get("quotes") or []) or c.get("quote"))
 
 
 def _claim_core(text: str) -> str:
     """Strip citations and punctuation so two wordings of the same claim compare equal."""
-    t = re.sub(r"\[(\d{1,3}|DOC-[0-9A-F]+|MTR-[^\s)\]]+|MEM-\d+)\]", " ", text or "", flags=re.I)
+    t = re.sub(rf"\[(?:\d{{1,3}}|{EVIDENCE_ID})\]", " ", text or "", flags=re.I)
     t = re.sub(r"\((?:DOC-|MTR-|MEM-)[^)]*\)", " ", t, flags=re.I)
     return re.sub(r"\W+", " ", t).lower().strip()
 
@@ -510,6 +620,35 @@ def _dedupe_key_finding(key: str, answer: str) -> tuple[str, str]:
     return key, answer
 
 
+def clean_abstention(base: dict[str, Any]) -> dict[str, Any]:
+    """An unverified answer carries no records that could look like support."""
+    if not base.get("abstained"):
+        return base
+    if base.get("status") == "not_found":
+        base["answer"] = "I couldn’t find a matching record in the sources you can open."
+    base.update(key_finding="", citations=[], span_citations=[], hits=[], sources=[], structured_citations=[],
+                panel=None, matter_cards=[], people=[], matchedMatters=[], resolution=None, grounding=None)
+    return base
+
+
+def _withhold_ruling(base: dict[str, Any]) -> None:
+    base.update(status="insufficient", reason="ruling_unverified", abstained=True,
+                answer="I couldn’t verify the requested ruling from a deciding passage.")
+
+
+def _show_deciding_excerpt(g: _Gathered, base: dict[str, Any]) -> bool:
+    """Show a verified operative quote when the generated interpretation was only partly supported."""
+    citation = decision_quotes.closest_excerpt(g.q, g.passages, base.get("span_citations") or [])
+    if not citation:
+        return False
+    role = citation.get("source_role")
+    attribution = f"**{role}**\n\n" if role and role not in {"Deciding finding", "Operative order"} else ""
+    base.update(status="insufficient", reason="deciding_excerpt", abstained=False, holding_checked=True,
+                answer=f"{attribution}> {citation['quote']} [1]", key_finding="", span_citations=[citation],
+                citations=[citation["document_id"]], grounding=None)
+    return True
+
+
 def _finish(
     g: _Gathered, parsed: dict[str, Any] | None, provider: str, model: str | None, conn: Any = None,
 ) -> dict[str, Any]:
@@ -517,15 +656,17 @@ def _finish(
     base = g.base
     if model:
         base["model"] = model
-    if parsed and parsed["answer"] and (parsed["citations"] or parsed["status"] == "not_found"):
+    handled = bool(parsed and (parsed["status"] == "not_found" or parsed["answer"] and parsed["citations"]))
+    if parsed and parsed["status"] == "not_found":
+        reason = "not_supported_by_sources" if g.sc.matters else "no_matching_matter"
+        base.update(provider=provider, status="not_found", abstained=True, reason=reason)
+    elif parsed and parsed["answer"] and parsed["citations"]:
         key, body = _dedupe_key_finding(parsed["key_finding"], parsed["answer"])
         base.update(
             answer=body, key_finding=key, citations=parsed["citations"],
             provider=provider, status=parsed["status"], invented_citations=parsed["invented"],
         )
-        if parsed["status"] == "not_found":
-            base.update(abstained=True, reason="no_matching_matter")
-        elif parsed["status"] == "insufficient":
+        if parsed["status"] == "insufficient":
             base.update(abstained=False, reason="partial_evidence")
         else:
             base.update(abstained=False, reason=None)
@@ -545,7 +686,21 @@ def _finish(
             # The writer's list named everything it cited, including statements the checker then removed. Keep only
             # what the shown answer still cites, so no page lists a document the answer no longer relies on.
             base["citations"] = [] if base.get("abstained") else shown_citations(base)
-    else:
+    if g.check_holding:
+        spans = base.get("span_citations") or []
+        claims = (base.get("grounding") or {}).get("claims") or []
+        if (not base.get("abstained") and base["status"] == "answered" and spans
+                and claims and all(c.get("support") == "supported" for c in claims if c.get("kind") != "non_claim")
+                and all(c.get("support") == "supported" and c.get("page") for c in spans)):
+            base["holding_checked"] = True
+        elif not _show_deciding_excerpt(g, base):
+            _withhold_ruling(base)
+    elif not handled and decision_topic(g.q):
+        base.update(
+            answer="I couldn’t verify a ruling from the available records.",
+            reason="ruling_unverified", status="fallback",
+        )
+    elif not handled:
         key, body, cited = _fallback(g.intent, g.cards, g.people, g.passages)
         base.update(
             answer=body, key_finding=key, citations=cited, abstained=not body,
@@ -558,7 +713,7 @@ def _finish(
     # A withheld answer cites nothing: its draft is not shown, so no document is "cited in the answer".
     mark_cited(base.get("panel"), set() if base.get("abstained") else cited)
     g.timings["total_ms"] = round((time.perf_counter() - g.t0) * 1000, 1)
-    return base
+    return clean_abstention(base)
 
 
 def _end_reads(conn) -> None:
@@ -574,6 +729,37 @@ def _end_reads(conn) -> None:
         conn.rollback()
 
 
+def _check_publish_access(conn, member_id: str | None, result: dict[str, Any]) -> dict[str, Any]:
+    # The model call follows a commit. Check the now-current permissions before
+    # yielding a verified result or persisting a reference to its sources.
+    if (not ask_answers.member_can_see(conn, member_id, ask_answers.cited_matter_ids(result))
+            or not ask_answers._documents_still_visible(conn, member_id, result)):
+        result.update(status="not_found", reason="source_access_changed", abstained=True, resolved_scope=None)
+    return clean_abstention(result)
+
+
+def _finish_lookup(g: _Gathered, conn, member_id: str | None, *, use_llm: bool = True) -> dict[str, Any]:
+    _end_reads(conn)
+    started = time.perf_counter()
+    hits = document_lookup.verify(g.q, g.lookup, g.passages, g.lookup_statuses) if use_llm else None
+    g.timings["lookup_verify_ms"] = round((time.perf_counter() - started) * 1000, 1)
+    g.timings["total_ms"] = round((time.perf_counter() - g.t0) * 1000, 1)
+    base = g.base
+    if hits is None:
+        base.update(status="unverified", reason="lookup_unverified",
+                    answer="I couldn’t check the matching documents just now.")
+    elif not hits:
+        base.update(status="not_found", reason="lookup_absent")
+    else:
+        panel_rows = {row["document_id"]: row for row in (g.panel or {}).get("documents", [])}
+        docs = [{**panel_rows[hit["document_id"]], "why": f"Matches the requested {g.lookup.label}"}
+                for hit in hits if hit["document_id"] in panel_rows]
+        base.update(status="answered", reason="verified_document_lookup", abstained=False, provider="records",
+                    answer="Found matching documents.", hits=hits,
+                    panel={"documents": docs, "people": [], "matters": []})
+    return _check_publish_access(conn, member_id, base)
+
+
 def ask_the_firm(
     conn,
     question: str,
@@ -584,7 +770,9 @@ def ask_the_firm(
 ) -> dict[str, Any]:
     g = gather_evidence(conn, question, member_id, scope)
     if g.done:
-        return g.base
+        return clean_abstention(g.base)
+    if g.lookup:
+        return _finish_lookup(g, conn, member_id, use_llm=use_llm)
     context, allowed, scope_note = g.context()
     _end_reads(conn)
     parsed = None
@@ -604,7 +792,8 @@ def ask_the_firm(
             logger.warning("Ask the Firm LLM failed: %s", exc)
             provider = "error"
     g.timings["llm_ms"] = round((time.perf_counter() - t) * 1000, 1)
-    return _finish(g, parsed, provider, model, conn)
+    result = _finish(g, parsed, provider, model, conn)
+    return _check_publish_access(conn, member_id, result) if g.check_holding else result
 
 
 STREAM_FORMAT = """
@@ -662,7 +851,14 @@ def ask_the_firm_stream(
     deterministic records answer and ``replaced`` is true.
     """
     g = gather_evidence(conn, question, member_id, scope)
-    yield {
+    if g.lookup:
+        yield {"type": "verifying"}
+        result = _finish_lookup(g, conn, member_id)
+        yield {"type": "final", "result": result, "replaced": False}
+        return
+    if g.done:
+        clean_abstention(g.base)
+    evidence = {
         "type": "evidence",
         "resolved_scope": g.base.get("resolved_scope"),
         "km_intent": g.base.get("km_intent"),
@@ -673,6 +869,8 @@ def ask_the_firm_stream(
         "hits": g.base.get("hits"),
         "evidence_ms": g.timings.get("evidence_ms"),
     }
+    if not g.check_holding:
+        yield evidence
     if g.done:
         yield {"type": "final", "result": g.base, "replaced": False}
         return
@@ -695,10 +893,12 @@ def ask_the_firm_stream(
                 if header is None:
                     continue
                 g.timings["first_token_ms"] = round((time.perf_counter() - t) * 1000, 1)
-                yield {"type": "key_finding", "status": header.group(1).lower(), "text": header.group(2).strip()}
+                if not g.check_holding:
+                    yield {"type": "key_finding", "status": header.group(1).lower(), "text": header.group(2).strip()}
                 sent = header.end()
             if len(text) > sent:
-                yield {"type": "delta", "text": text[sent:]}
+                if not g.check_holding:
+                    yield {"type": "delta", "text": text[sent:]}
                 sent = len(text)
     except Exception as exc:  # provider failure mid-stream → deterministic answer in `final`
         logger.warning("Ask the Firm stream failed: %s", exc)
@@ -712,6 +912,9 @@ def ask_the_firm_stream(
         parsed = _validate(_loose_payload(text), allowed)
     yield {"type": "verifying"}
     result = _finish(g, parsed, provider, model, conn)
+    if g.check_holding:
+        result = _check_publish_access(conn, member_id, result)
+        yield {**evidence, **{key: result.get(key) for key in ("people", "matter_cards", "panel", "hits", "resolution", "resolved_scope")}}
     yield {"type": "final", "result": result, "replaced": result.get("status") == "fallback"}
 
 

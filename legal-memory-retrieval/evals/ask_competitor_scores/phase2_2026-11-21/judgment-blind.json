@@ -1,0 +1,598 @@
+{
+  "summary": {
+    "codex": {
+      "reviewed": 14,
+      "correct": 14,
+      "complete": 14,
+      "correct_attribution": 14,
+      "citation_supports_outcome": 10,
+      "pass": 10
+    },
+    "current": {
+      "reviewed": 14,
+      "correct": 8,
+      "complete": 11,
+      "correct_attribution": 9,
+      "citation_supports_outcome": 8,
+      "pass": 3
+    },
+    "opinion-tail": {
+      "reviewed": 14,
+      "correct": 12,
+      "complete": 14,
+      "correct_attribution": 11,
+      "citation_supports_outcome": 12,
+      "pass": 7
+    },
+    "role-gate": {
+      "reviewed": 14,
+      "correct": 13,
+      "complete": 14,
+      "correct_attribution": 14,
+      "citation_supports_outcome": 13,
+      "pass": 12
+    }
+  },
+  "rows": [
+    {
+      "id": "OH-stay",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Accurately describes the Supreme Court’s stay against the applicants, its duration through review and any timely certiorari petition, and both termination conditions. The verified page 22 excerpts directly support the operative stay."
+    },
+    {
+      "id": "OH-stay",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Accurately gives the stay’s scope and duration. The verified page 2 syllabus directly describes the outcome, but the answer presents it as the Court’s own holding without identifying it as the syllabus. Page 22 directly supports the stated termination condition if certiorari is granted."
+    },
+    {
+      "id": "OH-stay",
+      "system": "current",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Gives the requested stay, its scope, and the review period. It substitutes issuance of judgment for sending down the judgment and adds a merits discussion that the cited one-factor fragment does not establish. It uses the syllabus as the Court’s own statement, although the verified syllabus excerpts directly support the stay itself."
+    },
+    {
+      "id": "OH-stay",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Correctly states the Supreme Court’s order, who it protects, and how long it applies. The sole submitted quotation fails the deterministic source-match check."
+    },
+    {
+      "id": "OH-duration",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states that the stay terminates automatically on denial of certiorari. The verified quotation is the denial clause of the Supreme Court’s order."
+    },
+    {
+      "id": "OH-duration",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Accurately gives the order’s effect upon denial, although the wording presented as a quotation is a paraphrase. The submitted citation quotes the separate provision governing a grant of certiorari."
+    },
+    {
+      "id": "OH-duration",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Correctly attributes automatic termination on denial to the preceding clause of the order. The sole submitted quotation addresses what happens if certiorari is granted."
+    },
+    {
+      "id": "OH-duration",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Accurately identifies denial as the event that automatically ends the stay and quotes the Supreme Court’s operative denial clause verbatim."
+    },
+    {
+      "id": "OH-grounds",
+      "system": "current",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Correctly identifies the unanswered concern about whether a different mix of states would shift the cost-effectiveness thresholds. The page 44 dissent expressly describes the majority’s theory and page 20 confirms the failure to address the public’s concern. The added claim that the theory crystallized only at oral argument is unsupported by the supplied evidence."
+    },
+    {
+      "id": "OH-grounds",
+      "system": "opinion-tail",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Correctly identifies the majority’s reason and distinguishes the dissent’s objection. The verified page 20 and page 44 excerpts together directly support the unanswered state-mix concern. The record does not substantiate the added characterization of an unexplained nationwide-versus-state-specific data inconsistency or the full claim about what the dissent said EPA could be faulted for anticipating."
+    },
+    {
+      "id": "OH-grounds",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Accurately explains the 23-state analysis, the commenters’ concern about departures, and the majority’s finding that EPA gave no reasoned response or explanation in the final rule. The verified excerpts directly support those omissions in their supplied context."
+    },
+    {
+      "id": "OH-grounds",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Explains why applying the measures to fewer states raised an unanswered cost-effectiveness question and why the severability provision did not answer it. The verified page 17 quotation directly addresses that point, and page 16 supports the majority’s likelihood-of-success assessment."
+    },
+    {
+      "id": "OH-other",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly says the majority declined to address the other grounds. The verified quotation expressly states that the majority had no occasion to address them after finding likely success on the ground discussed."
+    },
+    {
+      "id": "OH-other",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly identifies the ground supporting the majority’s likelihood assessment and explains that the other challenges were left unresolved. The second verified quotation expressly supports that disposition."
+    },
+    {
+      "id": "OH-other",
+      "system": "current",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Correctly answers that the majority declined to address the other grounds, and the verified quotation directly supports that answer. The additional statement that the Court resolved the case overstates the stay ruling and its preliminary likelihood-of-success determination."
+    },
+    {
+      "id": "OH-other",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Accurately states that the majority found likely success on the failure-to-explain ground and left the other challenges unaddressed. The verified quotation expressly supports the latter point."
+    },
+    {
+      "id": "OH-dissent",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly identifies Barrett’s conclusion and her principal merits concern. The verified page 27 quotation directly states that the applicants could not satisfy the stay factors."
+    },
+    {
+      "id": "OH-dissent",
+      "system": "opinion-tail",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "The answer gives Barrett’s conclusion and principal reason, and page 24 directly supports the conclusion. Its additional assertion that the applicants had already failed to overcome the procedural bar and the lack of significant comments goes beyond the evidence about the burdens they faced."
+    },
+    {
+      "id": "OH-dissent",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified page 24 and page 27 quotations directly support Barrett’s conclusion and identify the failure to show likely success on the merits as her principal reason. The answer describes the other issues as burdens and obstacles."
+    },
+    {
+      "id": "OH-dissent",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer accurately gives Barrett’s conclusion and principal reason. Its sole citation is a combined quotation at an alternative pinpoint that fails the exact-match check."
+    },
+    {
+      "id": "CF-funding",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly attributes the constitutional holding to the Supreme Court. The verified passages directly establish that the statute satisfies the Appropriations Clause and that the Court reversed and remanded."
+    },
+    {
+      "id": "CF-funding",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer identifies the statute and correctly states the Supreme Court’s holding. The verified page 26 quotation directly says that the statute satisfies the Appropriations Clause."
+    },
+    {
+      "id": "CF-funding",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly gives the Supreme Court’s holding and its source-and-purpose standard. The verified quotations on pages 9 and 26 directly support the constitutional outcome."
+    },
+    {
+      "id": "CF-funding",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified alternative pinpoint on page 9 expressly states that the funding mechanism does not violate the Appropriations Clause and gives the Court’s definition of an appropriation."
+    },
+    {
+      "id": "CF-disposition",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly distinguishes the two courts’ rulings and gives both parts of the Supreme Court’s disposition. The verified page 26 quotation expressly orders reversal and remand."
+    },
+    {
+      "id": "CF-disposition",
+      "system": "current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly identifies the Supreme Court’s reversal and identifies Kagan’s statement as a concurrence. It omits the remand, and its supplied quotations give the constitutional holding, lower-court reasoning and case caption without stating the Supreme Court’s disposition."
+    },
+    {
+      "id": "CF-disposition",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly states that the Supreme Court reversed the appellate judgment and remanded for further proceedings consistent with its opinion. The verified page 26 quotation directly states both."
+    },
+    {
+      "id": "CF-disposition",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly gives reversal and remand. Although the exact-match check fails, the supplied gold excerpt on page 26 directly contains the quoted disposition with line-break hyphenation."
+    },
+    {
+      "id": "CF-standard",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer attributes both requirements to the majority. The verified page 9 quotation directly identifies the specified source of public money and the designated purposes."
+    },
+    {
+      "id": "CF-standard",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly gives the majority’s two requirements. The verified page 26 alternative pinpoint directly names source and purpose. The page 23 fragment lacks the surrounding context needed to establish the rule on its own."
+    },
+    {
+      "id": "CF-standard",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer gives both elements of the majority’s rule, and the verified page 9 quotation directly supports each element."
+    },
+    {
+      "id": "CF-standard",
+      "system": "current",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The claim of insufficient evidence conflicts with the gold excerpt, which states both requirements. The candidate gives neither requirement and supplies no attribution or citation."
+    },
+    {
+      "id": "CF-source",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer identifies the combined earnings of the Federal Reserve System and correctly attributes the statement to the Supreme Court's opinion. The structured citation to page 26 directly supports the answer despite the page 19 locator in the prose."
+    },
+    {
+      "id": "CF-source",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer identifies the precise funding source, and the verified page 26 quotation directly supports it. The cap and the funding purpose also agree with the gold excerpts."
+    },
+    {
+      "id": "CF-source",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer gives the exact source of funds. The verified phrase on page 26 names that source in the Court's own opinion."
+    },
+    {
+      "id": "CF-source",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer identifies the correct funding source and opinion. The prose lists page 26, but both corresponding citation records supply only a truncated page 19 quote, and the page 10 quote fails verification."
+    },
+    {
+      "id": "CF-concurrence",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer identifies Justice Kagan and distinguishes her concurrence from the Court's holding. The verified quotes establish the historical observation but do not identify its author."
+    },
+    {
+      "id": "CF-concurrence",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer names Justice Kagan and correctly describes her concurrence. The verified passages contain the observation without establishing who wrote it."
+    },
+    {
+      "id": "CF-concurrence",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Justice Elena Kagan answers the question in full. The citation check fails for the author label, and the verified sentence about the nation's history does not name the author."
+    },
+    {
+      "id": "CF-concurrence",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly names Justice Kagan as the author of the concurrence. The verified quotes establish what the concurrence said but do not identify Kagan."
+    },
+    {
+      "id": "HA-deadline",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The Supreme Court's page 3 opinion directly states that the deadline is nonjurisdictional. The supplied gold excerpt confirms the sentence across the line-break hyphen in 'filing' despite the failed literal quote check."
+    },
+    {
+      "id": "HA-deadline",
+      "system": "current",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "The answer gives the correct nonjurisdictional holding, which the verified syllabus quote directly reports. It overstates the effect by saying equitable exceptions apply when tolling availability remained open, describes the vacatur as a reversal, and presents syllabus language as the Court's own explanation."
+    },
+    {
+      "id": "HA-deadline",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "The answer correctly states the holding and the vacatur and remand. The verified syllabus quote directly reports the holding, but the citation offered for the Court's explanation about the bounds of judicial power is syllabus text."
+    },
+    {
+      "id": "HA-deadline",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer distinguishes the Supreme Court's holding from the Federal Circuit's contrary conclusion. The verified page 11 opinion quote expressly confirms that the deadline is nonjurisdictional."
+    },
+    {
+      "id": "HA-tolling",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified instruction assigns the Federal Circuit the decision on Harrow's entitlement if tolling is available, directly supporting the answer that the Supreme Court did not award relief."
+    },
+    {
+      "id": "HA-tolling",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly describes both questions left for remand. The verified page 11 quotes expressly leave availability and individual entitlement to the Federal Circuit."
+    },
+    {
+      "id": "HA-tolling",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly describes the unresolved tolling issues and the disposition. On the cited page, the verified statement leaving the matter to the Federal Circuit refers to the tolling issue identified in the gold excerpt and supports the negative answer."
+    },
+    {
+      "id": "HA-tolling",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified quotations explicitly leave the matter to the Federal Circuit and direct it to decide Harrow's entitlement if tolling is available."
+    },
+    {
+      "id": "HA-disposition",
+      "system": "role-gate",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Correctly states that the Supreme Court vacated the Federal Circuit’s judgment and remanded. The added account of the remand omits that the Federal Circuit should reach factual entitlement only if it first finds equitable tolling available. The verified page 11 quote directly supports the disposition. The page 3 caption verifies the date but does not identify the opinion’s author."
+    },
+    {
+      "id": "HA-disposition",
+      "system": "current",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Reports reversal and remand, omitting that the Court vacated the judgment. It also attributes to the Supreme Court a ruling that equitable tolling was available, although the Court left that issue to the Federal Circuit. The duplicated syllabus quote verifies only the nonjurisdictional holding."
+    },
+    {
+      "id": "HA-disposition",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Accurately attributes vacatur and remand to the Supreme Court. The page 11 excerpt confirms the answer, but the candidate’s quotation failed the supplied exact-match check, with the source rendering ‘proceed-ings’ where the candidate gives ‘proceedings.’"
+    },
+    {
+      "id": "HA-disposition",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly identifies the Supreme Court’s vacatur and remand and preserves the distinction between tolling availability and Harrow’s conditional entitlement inquiry. The verified page 11 quote directly supports the disposition, and the page 11 excerpt confirms the scope of remand."
+    },
+    {
+      "id": "HA-standard",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "States the clear-statement requirement, its stringency, the absence of required magic words, and the role of statutory construction. The verified page 5 opinion quotes directly support the standard Harrow applies."
+    },
+    {
+      "id": "HA-standard",
+      "system": "opinion-tail",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Fully states the standard and correctly gives the result for Harrow’s deadline. Both verified citation quotes come from the syllabus, which the answer does not distinguish from the deciding opinion or identify as reporting a rule quoted from prior precedent. The exact syllabus quote directly supports the central clear-statement requirement."
+    },
+    {
+      "id": "HA-standard",
+      "system": "role-gate",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Accurately states the standard as applied in Harrow. The verified opinion quotes identify Boechler as the source of the clear-statement language and directly support the core rule and the absence of magic words. The verified page 11 quote also confirms the nonjurisdictional result."
+    },
+    {
+      "id": "HA-standard",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Accurately states the stringent clear-statement standard and identifies Boechler and Kwai Fun Wong as prior authorities. It presents the page 1 syllabus wording as the Court’s own quoted language without distinguishing the syllabus from the opinion. The verified page 5 opinion quotes directly support the clear-statement rule, high bar, and absence of required magic words."
+    }
+  ]
+}

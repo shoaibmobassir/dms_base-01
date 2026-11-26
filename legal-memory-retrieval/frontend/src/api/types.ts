@@ -343,7 +343,7 @@ export type SearchResult = {
   meta: string | null
   status: string | null
   /** Documents only: whether the title/type or the document's text matched. */
-  match_kind?: 'title' | 'content'
+  match_kind?: 'title' | 'content' | 'number'
   /** Documents only: a matching passage with the hit words wrapped in << >>. */
   snippet?: string | null
 }
@@ -552,6 +552,7 @@ export type KmPanel = {
   }[]
   documents: {
     document_id: string
+    doc_number?: number | null
     title?: string | null
     document_type?: string | null
     doc_date?: string | null

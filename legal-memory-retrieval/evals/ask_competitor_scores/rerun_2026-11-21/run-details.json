@@ -1,0 +1,111 @@
+{
+  "case_manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+  "verified_source_exports": true,
+  "codex_cli": "codex-cli 0.166.0-alpha.5.1",
+  "claude_cli": "2.1.329 (Claude Code)",
+  "claude_public_models": [
+    "claude-opus-5-5"
+  ],
+  "judge": "Codex CLI, 3 disjoint blind packets, same rubric",
+  "workers": {
+    "ask_harbour": 5,
+    "ask_aster": 6,
+    "file_agent_batches": 3,
+    "codex_retries": 2
+  },
+  "cursor": "not authenticated",
+  "paired_ask_ranking": {
+    "top_1": {
+      "gained": [
+        "I-DOC-001",
+        "I-DOC-016",
+        "I-DOC-022",
+        "I-DOC-023",
+        "I-DOC-028",
+        "I-DOC-029",
+        "I-DOC-031",
+        "I-DOC-032",
+        "I-DOC-033",
+        "I-DOC-035",
+        "I-DOC-037",
+        "I-DOC-039",
+        "I-DOC-040"
+      ],
+      "lost": []
+    },
+    "top_5": {
+      "gained": [
+        "I-DOC-004",
+        "I-DOC-016",
+        "I-DOC-022",
+        "I-DOC-023",
+        "I-DOC-028",
+        "I-DOC-029",
+        "I-DOC-031",
+        "I-DOC-032",
+        "I-DOC-033",
+        "I-DOC-035",
+        "I-DOC-037",
+        "I-DOC-039",
+        "I-DOC-040"
+      ],
+      "lost": []
+    }
+  },
+  "negative_outcomes": [
+    {
+      "id": "I-NEG-001",
+      "suite": "harbour",
+      "previous_clean": false,
+      "rerun_clean": false
+    },
+    {
+      "id": "I-NEG-002",
+      "suite": "harbour",
+      "previous_clean": false,
+      "rerun_clean": false
+    },
+    {
+      "id": "I-NEG-003",
+      "suite": "harbour",
+      "previous_clean": false,
+      "rerun_clean": false
+    },
+    {
+      "id": "I-NEG-004",
+      "suite": "harbour",
+      "previous_clean": true,
+      "rerun_clean": false
+    },
+    {
+      "id": "A-c2a12a599af5",
+      "suite": "aster",
+      "previous_clean": true,
+      "rerun_clean": true
+    },
+    {
+      "id": "A-efad7aede739",
+      "suite": "aster",
+      "previous_clean": false,
+      "rerun_clean": true
+    },
+    {
+      "id": "A-f878400b08bf",
+      "suite": "aster",
+      "previous_clean": true,
+      "rerun_clean": false
+    },
+    {
+      "id": "A-56c565c6bccf",
+      "suite": "aster",
+      "previous_clean": true,
+      "rerun_clean": true
+    },
+    {
+      "id": "A-9a2903d07362",
+      "suite": "aster",
+      "previous_clean": true,
+      "rerun_clean": false
+    }
+  ]
+}

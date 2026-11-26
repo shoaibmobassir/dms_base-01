@@ -1,0 +1,478 @@
+{
+  "summary": {
+    "ask_bounded": {
+      "reviewed": 11,
+      "correct": 9,
+      "complete": 9,
+      "correct_attribution": 9,
+      "citation_supports_outcome": 10,
+      "pass": 8
+    },
+    "ask_current": {
+      "reviewed": 11,
+      "correct": 10,
+      "complete": 8,
+      "correct_attribution": 7,
+      "citation_supports_outcome": 6,
+      "pass": 3
+    },
+    "claude": {
+      "reviewed": 11,
+      "correct": 11,
+      "complete": 11,
+      "correct_attribution": 11,
+      "citation_supports_outcome": 9,
+      "pass": 9
+    },
+    "codex": {
+      "reviewed": 11,
+      "correct": 11,
+      "complete": 10,
+      "correct_attribution": 11,
+      "citation_supports_outcome": 10,
+      "pass": 9
+    }
+  },
+  "rows": [
+    {
+      "id": "reported",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Identifies Appeal No. 54 of 2021 and correctly states that APTEL upheld the 67-day condonation for flooding. Page 65 supports that result."
+    },
+    {
+      "id": "reported",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Identifies the proceeding, the flooding holding, and the 67-day condonation. Pages 65 and 79 support the result. The supplied excerpts do not establish exclusivity across proceedings."
+    },
+    {
+      "id": "reported",
+      "system": "ask_current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Correctly attributes the regulatory distinction to APTEL. The page 62 quotations support that distinction but do not establish the ruling on the actual flood delay."
+    },
+    {
+      "id": "reported",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Identifies the proceeding and the 67-day condonation. Page 64 supports the threshold distinction, and page 79 records the operative ruling."
+    },
+    {
+      "id": "clean",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Identifies the proceeding and the affirmed 67-day condonation, supported by the tribunal's reasoning on page 64 and the order on page 79."
+    },
+    {
+      "id": "clean",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Identifies the proceeding and the affirmed 67-day delay. The page 4 quote fails its locator check, but pages 64 and 65 support APTEL's finding and result."
+    },
+    {
+      "id": "clean",
+      "system": "ask_current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Identifies the proceeding and accurately describes the separate regulatory category. The answer omits the 67-day condonation, and its citations establish only the regulatory distinction."
+    },
+    {
+      "id": "clean",
+      "system": "codex",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Correctly identifies the proceeding and cites the relevant finding and order. The answer itself omits the 67-day condonation."
+    },
+    {
+      "id": "paraphrase",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Correctly states the affirmed 67-day condonation, which page 65 supports. It presents CERC's alleged failure to apply the threshold as established, although APTEL held the threshold inapplicable to flooding."
+    },
+    {
+      "id": "paraphrase",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly attributes the actual flooding finding and the affirmed 67-day condonation to APTEL. The cited pages support both."
+    },
+    {
+      "id": "paraphrase",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Accurately states APTEL's findings and the affirmed 67-day condonation. The rainfall figure points to page 13 in the citation data, while page 79 directly supports the outcome."
+    },
+    {
+      "id": "paraphrase",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Directly answers that the delay was excused, identifies the submersion finding and the 67-day condonation, and cites the relevant reasoning and order."
+    },
+    {
+      "id": "proof",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Accurately distinguishes the appellant's argument from APTEL's ruling. Pages 63 and 64 support the inapplicability of the benchmark to flooding."
+    },
+    {
+      "id": "proof",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states that the benchmark applies only to exceptionally adverse weather and that actual inundation can establish flooding. Page 64 supports the ruling."
+    },
+    {
+      "id": "proof",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Gives the correct answer but attributes the page 44 submission to the tribunal. The tribunal's own reasoning on page 64 independently supports the answer."
+    },
+    {
+      "id": "proof",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Page 63 supports the answer on the benchmark. The answer also invokes a page 44 submission as support for the ruling and overstates APTEL's finding by treating excess rainfall figures alone as sufficient."
+    },
+    {
+      "id": "days",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The cited fragment is part of the operative ruling on page 79 affirming the 67-day condonation."
+    },
+    {
+      "id": "days",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer gives the requested number. The cited passages locate APTEL’s finding and operative ruling."
+    },
+    {
+      "id": "days",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Pages 65 and 79 establish the 67-day ruling. The page 13 excerpt does not establish that APTEL found CERC had overlooked a centennial-data requirement."
+    },
+    {
+      "id": "days",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer accurately gives the 67-day ruling and APTEL’s reasoning, with direct citations to both."
+    },
+    {
+      "id": "threshold",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The two page 63 excerpts together support the 202.2 mm average, the 424.6 mm actual rainfall, and the stated excess."
+    },
+    {
+      "id": "threshold",
+      "system": "ask_bounded",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "The answer reports both figures but wrongly treats the requested comparison as unavailable. APTEL’s cited analysis expressly compares them."
+    },
+    {
+      "id": "threshold",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The page 63 excerpts support both figures and the finding that actual rainfall exceeded the average by more than 110%."
+    },
+    {
+      "id": "threshold",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The figures and comparison are right. The phrase 'for September 2011' imprecisely labels the benchmark average, which page 63 distinguishes from the actual rainfall that month."
+    },
+    {
+      "id": "other-disposition",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer accurately describes APTEL’s dismissal and direction to seek adjudication or arbitration through the State Commission."
+    },
+    {
+      "id": "other-disposition",
+      "system": "ask_current",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly says APTEL left the merits unresolved, but presents the appellant’s allegation of error as a tribunal finding and omits the operative directions."
+    },
+    {
+      "id": "other-disposition",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The page 59 excerpts support dismissal and the State Commission’s options to adjudicate or refer the dispute to arbitration."
+    },
+    {
+      "id": "other-disposition",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Page 59 directly supports the dismissal and statutory direction. The page 9 quotation is a party argument and does not support the separate ratification finding."
+    },
+    {
+      "id": "other-ratification",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The page 59 fragments locate APTEL’s holding requiring Board ratification and a final written agreement based on it."
+    },
+    {
+      "id": "other-ratification",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly states both requirements, and the page 59 citation locates APTEL’s controlling finding."
+    },
+    {
+      "id": "other-ratification",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer accurately states the holding and quotes the operative finding on page 59."
+    },
+    {
+      "id": "other-ratification",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The core answer matches APTEL’s holding. The supplied quotes recite the State Commission’s reasoning or the appellant’s position and do not establish APTEL’s operative finding."
+    },
+    {
+      "id": "other-costs",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified final-order quote expressly says there was no order as to costs."
+    },
+    {
+      "id": "other-costs",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified quote directly supports APTEL's decision to make no order as to costs."
+    },
+    {
+      "id": "other-costs",
+      "system": "ask_bounded",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer gives no tribunal ruling, even though the supplied final order expressly resolves costs."
+    },
+    {
+      "id": "other-costs",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The first sentence fully and correctly states APTEL's ruling. The unsupported claim about record availability conflicts with the excerpt, and the answer gives no citation."
+    },
+    {
+      "id": "mining",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The two verified fragments together reproduce the operative clause setting aside CERC's 234-day condonation."
+    },
+    {
+      "id": "mining",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly states APTEL's disposition. Page 79 stops before the ruling, and the page 59 fragment does not identify the delay being set aside. The detailed rationale is only partly verifiable."
+    },
+    {
+      "id": "mining",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified page 79 quotation gives APTEL's exact disposition. The supplied checks do not verify the additional page 52 quotation."
+    },
+    {
+      "id": "mining",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified page 79 quotation expressly sets aside the 234-day condonation. The supplied checks do not verify the additional page 52 rationale."
+    },
+    {
+      "id": "land",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified operative clause expressly affirms CERC's 648-day condonation. The supplied material does not verify the additional account of the appellant's argument."
+    },
+    {
+      "id": "land",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified operative clause supports the affirmance, and the pronouncement date matches the record. The supplied material does not verify the additional account of the appellant's argument."
+    },
+    {
+      "id": "land",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly states APTEL's affirmance and consequential direction. The page 78 quote concerns possible condonation, and the verified page 79 fragment omits the affirmance."
+    },
+    {
+      "id": "land",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The reference confirms both the affirmance and the consequential direction. The quoted fragment carrying the affirmance failed the exact locator check."
+    }
+  ]
+}

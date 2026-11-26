@@ -1,0 +1,44 @@
+# Ask the Firm end-to-end review
+
+## User journeys and observed failures
+
+| Lawyer task | What happened | Change and follow-up |
+| --- | --- | --- |
+| Find where flooding was held to be force majeure | A test associate without the public rulings got no answer alongside unrelated restructuring files. The public-rulings reader's saved answer cited page 62 of Appeal 54 of 2021 for the regulatory point and omitted the operative result. | Suppress the evidence panel when verification abstains. Give the reader an editable question and a route to document search. Collect the actual finding and operative order before writing a disposition. |
+| Find a known judgment by docket | The document search UI returned Appeal No. 54 of 2021 as its sole document hit under the public-rulings reader. Ask previously failed to pin normalized titles containing “No.” | Accept docket spelling variants in Ask. Next, share authorized document identity search with the document search UI. |
+| Check what a court decided and who said it | The earlier public replay used a party's argument to support a false disposition in Appeal 254 of 2012. The citation drawer opened a saved flood answer's page and quote, and some citation tooltips indicated partial support. | Carry page and section through hybrid retrieval. Require the verifier to distinguish a party's submission from the tribunal's finding, and make limited support visible on the result. |
+| Refine a question | The previous result page offered a blank composer for another question. | Edit question restores and focuses the original wording, retains its explicit scope and follow-up, and lets the reader revise it before submission. Search documents opens the document results tab. |
+| Reopen and verify an earlier answer | The browser reopened a saved answer and showed the date-independent “records were not searched again” notice. A citation opened the page 62 quote in the drawer. Public judgment records in this fixture contain extracted text and chunks. | Verify the exact version deep link, actual PDF rendering, updates and permission revocation against uploaded files in staging. |
+| Work behind a client or matter screen | The earlier Aster matrix kept all 41 denied cases out of writer context. The review used fixture identities and a separate local database. | Add browser checks for history, copied links, excerpts and source previews after access changes, alongside API and RLS checks. |
+
+The browser review used two local fixture personas, including one with the two full public judgments. Real lawyer usability sessions, live competitor-tenant tests and the reported deployed firm's index are still pending. The presence, version and permissions of the document expected by the reporting lawyer have yet to be established.
+
+## Evidence collected
+
+| Evaluation | Scope and observed results |
+| --- | --- |
+| Harbour | 333 unique requests. Evidence reached the writer in 282/329 answerable cases. Ask retrieved evidence for 28/40 exact document-title cases. On the same title queries the standalone search palette returned the correct file first for 38/40, and within five for 40/40. |
+| Aster Rowe | 227 requests, 187 matters, 1,122 synthetic documents. Expected evidence reached the writer in 181/181 answerable, explicitly scoped cases. No restricted exposure was seen in 41 denial cases. |
+| Public rulings | 11 questions over two complete judgments. The revised path retrieved labeled support for 5/11 and preserved the correct original page on all five. The ranker favoring deciding-body language reached 7/11. Giving the writer up to two ending passages per retrieved judgment reached 10/11 on the same two rulings. |
+| Local scale | The one-million-file SQL projection contained three million passages. At 12 concurrent requests, p95 was 29.01 s for the current decision SQL and 3.99 s for the compact candidate projection with deciding-body priority. This excludes the resolver, embeddings, writer and verifier. |
+
+The ending experiment is a controlled probe. Its benchmark favors questions about the final order. Closing pages can contain signatures, schedules or annexes. Keep the probe outside the product path until a matter-separated holdout measures incidental context, first-page orders, annexes, nonjudgment requests and conflicting outcomes.
+
+## Implementation and rollout plan
+
+1. **Search and open.** Make exact title, document number, case number and quoted clause searches available from one authorization-aware retrieval surface. Prefer exact identity before semantics. Show matching text, file status, version and matter filters. Keep search results immediately useful while the answer is generated. For OCR imports, surface whether search can read the file. The search relevance principles here are intent matching, field weighting, aliases, snippets and structured filters. Firm records belong in authenticated search.
+2. **Read and verify.** Retrieve related passages within selected documents as a bounded second step. Index sections and page anchors at ingestion. For an outcome, require an operative statement or finding from the deciding body, and guard against negation, party attribution and conflicting orders. Render supporting text and show when evidence is partial. Resolve version and access when a citation is opened. Keep a route to document search on a failed answer. Remove lawyer questions from URLs where feasible, and avoid collecting query text or snippets in telemetry.
+3. **Benchmark comparable user tasks.** Load the same permitted corpus into Precentis and licensed iManage and NetDocuments test workspaces. Use the same task list and role visibility. Measure first correct document, first correct passage, answer and disposition correctness when a tool generates an answer, click count, and elapsed time to verify. Compare paired tasks, randomize tool order and have reviewers score without knowing the tool when possible. Use open-source test cases only in environments authorized for that data. Competitor documentation defines workflows to compare. It does not supply a quality score for the shared corpus.
+4. **Run a lawyer pilot.** Recruit 6–8 participants across litigation, transactions, knowledge management and support. Give each an exact known file, a clause without an exact phrase, a favorable and an adverse order, a version comparison, a scanned source and an unanswerable task. Include authorized and screened test identities. Ask participants to read the cited source aloud before marking success. Record observed steps, edits, abandonment and incorrect confidence. Use a shared task rubric.
+5. **Measure under firm-scale traffic.** Test representative archives at 100k, 1M and 10M files with real passage lengths, complete vectors, different wall selectivity and concurrent ingestion. Compare Postgres GIN/pgvector with the compact projection and a true BM25 baseline on the same corpus. Measure p95 first result and final answer, time to searchable, permission revocation, queue depth and search cost. Keep document identity and authorization indexes incremental. Run a staged comparison before exposing a candidate ranker to a pilot.
+
+Proposed initial pilot targets are at least 95% exact-file top-one success, at least 95% of supported outcome claims passing blind pinpoint and attribution review, zero incorrect dispositions on the mandatory incident regressions, and zero unauthorized results, citations or history disclosures. Treat p95 ≤2 s for first usable evidence and ≤15 s for a final answer at 12 concurrent pilot users as design targets to validate on infrastructure representative of the deployment. Evaluate the reported prompt, a correctly spelled form and meaningful paraphrases, with and without the relevant file and access. Compare competitor performance on the same tasks before making a superiority claim.
+
+## Reference workflows
+
+- [Cursor search](https://cursor.com/docs/agent/tools/search) documents exact symbol and regular expression search, followed by reading a match.
+- [iManage Work search](https://docs.imanage.com/search/im.work/en-US/Search_tips_for_iManage_Work_at_imanage.work.html) offers title, keyword, exact phrase, document number and scope selection.
+- [NetDocuments platform update](https://www.netdocuments.com/blog/the-new-netdocuments-experience-is-now-available-to-every-customer/) describes discovery through AI search and an interconnected matter view.
+- [Earlier 571-case review](ask_reviewer_report.md) records source labels, previous writer errors and performance details.
+
+Run the public probe with `python evals/ask_public_rulings.py --out /tmp/public-review.json` on the disposable seeded database. With a configured writer and verifier, `--stream reported other-disposition` also replays the two original interfaces through the streaming API, using only public judgment records for this check.

@@ -1,7 +1,7 @@
 """Saved Ask the Firm answers: full grounded payload per member + question + scope.
 
 The Ask page reloads these instead of re-running the model. Every read re-checks
-that the member can still see every matter cited in the panel / sources.
+the matter and document access for the answer's sources.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import logging
 import uuid
 from typing import Any
 
-from app.km.scope import ACL_SQL, _fetch
+from app.km.scope import ACL_SQL, DOC_SQL, _fetch
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ _RESULT_KEYS = (
     "citations", "span_citations", "panel", "matter_cards", "sources", "people",
     "resolved_scope", "grounding", "structured_citations", "matchedMatters", "tags",
     "docket", "docket_copies", "latency_ms", "service", "follow_up_of", "follow_up_query", "retrieval_query",
-    "answer_version",
+    "answer_version", "holding_checked", "deciding_passages_enabled", "document_navigation_enabled",
 )
 
 
@@ -70,6 +70,35 @@ def member_can_see(conn, member_id: str | None, matter_ids: set[str]) -> bool:
         {"member_id": member_id, "ids": list(matter_ids)},
     )
     return {r["matter_id"] for r in rows} >= matter_ids
+
+
+def _documents_still_visible(conn, member_id: str | None, payload: dict) -> bool:
+    panel = payload.get("panel") or {}
+    records = [
+        *(panel.get("documents") or []),
+        *(payload.get("sources") or []),
+        *(payload.get("hits") or []),
+        *(payload.get("span_citations") or []),
+        *(payload.get("structured_citations") or []),
+        *(doc for card in payload.get("matter_cards") or [] for doc in card.get("documents") or []),
+    ]
+    ids = {str(doc["document_id"]) for doc in records if doc.get("document_id")}
+    ids.update(c for c in payload.get("citations") or [] if isinstance(c, str) and c.startswith("DOC-"))
+    if not ids:
+        return True
+    if not member_id:
+        return False
+    rows = _fetch(
+        conn,
+        f"""
+        SELECT d.document_id FROM documents d
+        JOIN permissions p ON p.firm_id = d.firm_id AND p.matter_id = d.matter_id
+        WHERE d.document_id = ANY(%(ids)s) AND d.home_kind = 'matter' AND d.archived_at IS NULL
+          AND {ACL_SQL} AND {DOC_SQL}
+        """,
+        {"ids": sorted(ids), "member_id": member_id},
+    )
+    return {r["document_id"] for r in rows} == ids
 
 
 def save(conn, member_id: str | None, query: str, scope: dict | None, result: dict[str, Any]) -> str | None:
@@ -146,7 +175,7 @@ def _row_to_payload(conn, member_id: str | None, row: dict) -> dict[str, Any] | 
         if key not in payload or payload.get(key) is None:
             payload[key] = row[key]
     matters = cited_matter_ids(payload)
-    if not member_can_see(conn, member_id, matters):
+    if not member_can_see(conn, member_id, matters) or not _documents_still_visible(conn, member_id, payload):
         conn.execute("DELETE FROM ask_answers WHERE id = %s", (row["id"],))
         conn.commit()
         return None
@@ -160,7 +189,9 @@ def _row_to_payload(conn, member_id: str | None, row: dict) -> dict[str, Any] | 
     payload["answered_at"] = row["answered_at"].isoformat() if row.get("answered_at") else None
     payload["service"] = payload.get("service") or "answers"
     payload["hits"] = payload.get("hits") or []
-    return payload
+    from app.km.answer import clean_abstention
+
+    return clean_abstention(payload)
 
 
 _SELECT = """

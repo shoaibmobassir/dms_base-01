@@ -10,6 +10,8 @@ export function AskComposer({
   large,
   placeholder = "Ask anything about the firm's work…",
   followUpOf,
+  initialQuestion = "",
+  autoFocus = false,
 }: {
   examples?: string[];
   /** A matter code / client name the question is about; sent along with the question. */
@@ -20,8 +22,10 @@ export function AskComposer({
   placeholder?: string;
   /** Saved answer this question follows up on: the earlier question and scope carry over. */
   followUpOf?: string | null;
+  initialQuestion?: string;
+  autoFocus?: boolean;
 }) {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuestion);
   const navigate = useNavigate();
 
   const submit = (text?: string) => {
@@ -40,6 +44,7 @@ export function AskComposer({
         <div className="flex items-start gap-3 px-5 pt-5">
           <Icon name="menu_book" className="mt-1 text-wine" />
           <textarea
+            autoFocus={autoFocus}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
