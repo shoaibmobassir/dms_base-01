@@ -163,6 +163,17 @@ class Settings(BaseSettings):
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     rerank_candidates: int = 100
     rerank_ce_weight: float = 0.55
+    # Rerankers in order of preference; the first that answers scores the candidates and "local" is the
+    # in-process cross-encoder above. "azure_cohere" sends the query and the candidate passages to the same
+    # Azure resource that serves the answer model; without an Azure key it is skipped.
+    rerank_providers: str = "azure_cohere,local"
+    azure_rerank_deployment: str = "Cohere-rerank-v5-pro"
+    azure_rerank_url: str = ""  # default: https://<resource>.services.ai.azure.com/providers/cohere/v2/rerank
+    rerank_timeout_seconds: float = 6.0
+    # After this many failures in a row the hosted reranker is skipped for the cool-down; after it, one request
+    # probes it, so an outage costs a slow request or two, not one per question.
+    rerank_breaker_failures: int = 2
+    rerank_breaker_cooldown_seconds: float = 60.0
     groq_api_key: str = ""
     gemini_api_key: str = ""
     answer_provider: str = "auto"

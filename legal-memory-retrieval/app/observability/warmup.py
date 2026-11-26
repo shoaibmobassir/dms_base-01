@@ -33,12 +33,13 @@ def warm() -> None:
     _set("warming")
     try:
         from app.embeddings.profiles import default_profile, embedder_for
-        from app.retrieval.reranker import _predict
+        from app.retrieval.reranker import _local_predict
 
         # Only a model that runs in this process needs loading; a hosted one is reached per request.
         if default_profile().provider == "local":
             embedder_for(default_profile()).encode(["warm up"])
-        _predict([("warm up", "warm up")])
+        # The local reranker is the fallback, so load it now rather than during an outage.
+        _local_predict([("warm up", "warm up")])
         _set("ok")
         logger.info("Retrieval models warmed")
     except Exception as exc:
