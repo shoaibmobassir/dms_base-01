@@ -17,6 +17,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from app.db.firm_context import firm_scope
 from app.km.scope import ACL_SQL, DOC_SQL, _fetch
 
 MAX_MATTERS = 8
@@ -86,6 +87,41 @@ def _matter_rows(conn, ids: list[str], member_id: str | None) -> dict[str, dict]
         {"ids": ids, "member_id": member_id},
     )
     return {r["matter_id"]: r for r in rows}
+
+
+def linked_matters(conn, scope_id: str, member_id: str | None, relation: str) -> list[dict]:
+    """Read recorded links of the requested type from an already authorized anchor."""
+    links = _fetch(conn, f"""
+        WITH recorded AS (
+            SELECT CASE WHEN l.matter_id = %(scope)s THEN l.related_matter_id ELSE l.matter_id END AS target,
+                   l.relation
+            FROM matter_links l
+            WHERE {firm_scope("l")} AND (l.matter_id = %(scope)s OR l.related_matter_id = %(scope)s)
+        ), neighbors AS (
+            SELECT target, 2 AS priority FROM recorded WHERE relation = %(relation)s
+            UNION
+            SELECT CASE WHEN r.source_id = %(scope)s THEN r.target_id ELSE r.source_id END,
+                   CASE WHEN r.source_id = %(scope)s THEN 1 ELSE 0 END
+            FROM relationships r
+            WHERE {firm_scope("r")} AND r.rel_type = %(relation)s
+              AND (r.source_id = %(scope)s OR r.target_id = %(scope)s)
+              AND NOT EXISTS (
+                  SELECT 1 FROM recorded
+                  WHERE target = CASE WHEN r.source_id = %(scope)s THEN r.target_id ELSE r.source_id END)
+        )
+        SELECT m.matter_id
+        FROM neighbors n JOIN matters m ON m.matter_id = n.target
+        JOIN permissions p ON p.matter_id = m.matter_id AND p.firm_id = m.firm_id
+        WHERE {firm_scope("m")} AND m.matter_id <> %(scope)s AND {ACL_SQL}
+        GROUP BY m.matter_id
+        ORDER BY max(n.priority) DESC, m.matter_id LIMIT %(limit)s
+        """, {"scope": scope_id, "member_id": member_id, "relation": relation, "limit": MAX_MATTERS})
+    visible = _matter_rows(conn, [row["matter_id"] for row in links], member_id)
+    return [
+        {**visible[link["matter_id"]], "relation": "related",
+         "why": f"recorded {_REL_LABEL[relation]} link", "score": 1.0}
+        for link in links if link["matter_id"] in visible
+    ]
 
 
 def _teams(conn, matter_ids: list[str]) -> list[dict]:

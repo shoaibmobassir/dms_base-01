@@ -9,6 +9,8 @@ from typing import Any
 
 from app.citation_ids import EVIDENCE_ID_RE
 
+DECISION_CONTEXT_CHARS = 16000
+
 
 def evidence_ids(text: str) -> list[str]:
     seen: list[str] = []

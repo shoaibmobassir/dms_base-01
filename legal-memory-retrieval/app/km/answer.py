@@ -23,11 +23,13 @@ from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
+
 from app.citation_ids import EVIDENCE_ID
 from app.documents.exact_search import find_exact_documents
-from app.km import ask_answers, decision_quotes, decisions, directory, document_lookup, passages as passage_mod
-from app.km.panel import build_panel, mark_cited
-from app.km.evidence import evidence_ids, matter_block, pack, person_block
+from app.km import ask_answers, decision_quotes, decisions, directory, document_lookup, executed_fields, passages as passage_mod
+from app.km.panel import build_panel, linked_matters, mark_cited
+from app.km.evidence import DECISION_CONTEXT_CHARS, evidence_ids, matter_block, pack, person_block
 from app.km.intent import asks_about_reasoning, asks_for_holding, classify, decision_topic, normalize_legal_spelling
 from app.km.docket import docket_scope_note, pin_docket
 from app.km.resolver import resolve_matter
@@ -201,6 +203,14 @@ class _Gathered:
     lookup: document_lookup.Purpose | None = None
     lookup_statuses: dict[str, str] = field(default_factory=dict)
 
+    @property
+    def check_fact(self) -> bool:
+        from app.config import settings
+
+        return bool(settings.ask_document_navigation_enabled and self.sc.kind == "matter" and not self.check_holding
+                    and not (self.intent.people or self.intent.overview or self.intent.matter_list)
+                    and _RECORD_FIELD.search(self.q))
+
     def panel_people(self) -> list[dict]:
         """Panel people not already in the context as a person record or a matter team."""
         known = {p["member_id"] for p in self.people} | {t["member_id"] for c in self.cards for t in c.get("team") or []}
@@ -209,7 +219,7 @@ class _Gathered:
     def context(self) -> tuple[str, set[str], str]:
         if self.check_holding:
             context, allowed = pack([], [], [h for h in self.passages if h.get("deciding_role")], [],
-                                    budget_chars=16000)
+                                    budget_chars=DECISION_CONTEXT_CHARS)
         else:
             context, allowed = pack(self.cards, self.people, self.passages, self.candidates,
                                     compact_cards=self.compact, budget_chars=16000)
@@ -224,8 +234,11 @@ class _Gathered:
             note = self.docket_note
         elif self.sc.matters:
             note = f"The user scoped this question to: {self.sc.label} ({', '.join(self.sc.matter_ids[:12])}).\n"
+        if self.check_fact:
+            note += _DIRECT_FACT_NOTE
         if self.check_holding:
             note += (
+                _DIRECT_RULING_NOTE +
                 "Use only the labeled source passages and attribute each statement to its speaker. "
                 "For a holding, state what the court actually decided on the requested issue. "
                 "A rule, submission, separate opinion or an account of another court cannot establish the holding. "
@@ -259,6 +272,8 @@ def gather_evidence(
     scope: dict[str, str] | None = None,
 ) -> _Gathered:
     """Resolve scope and intent, then collect records and passages (no LLM)."""
+    from app.config import settings
+
     t0 = time.perf_counter()
     timings: dict[str, Any] = {}
     raw_question = (question or "").strip()
@@ -306,6 +321,42 @@ def gather_evidence(
             resolved_scope=sc.to_dict() if sc.matters else None, hits=exact, panel=panel,
         )
         return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel)
+
+    if settings.ask_document_navigation_enabled and sc.kind == "matter" and len(sc.matter_ids) == 1:
+        started = time.perf_counter()
+        executed = executed_fields.lookup(conn, q, member_id, sc.matter_ids[0], matter_title=sc.matters[0].title)
+        if executed:
+            value, citation, hit = executed
+            panel = build_panel(conn, member_id=member_id, scope_ids=sc.matter_ids, cards=[], passages=[hit],
+                                candidates=[], experts=[], people_first=False)
+            panel.pop("ms")
+            mark_cited(panel, {hit["document_id"]})
+            display = re.sub(r"([\\\[\]*_`<>])", r"\\\1", value)
+            base.update(
+                key_finding=f"{display} [1]", status="answered", abstained=False,
+                reason="verified_executed_field", provider="records", resolved_scope=sc.to_dict(),
+                citations=[hit["document_id"]], span_citations=[citation], hits=[hit], panel=panel,
+            )
+            timings["executed_field_ms"] = round((time.perf_counter() - started) * 1000, 1)
+            timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+            return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel)
+
+        match = _LINK_LOOKUP.fullmatch(q) or _RELATED_LOOKUP.fullmatch(q)
+        anchor = sc.matters[0]
+        references = {str(value).casefold() for value in
+                      (anchor.title, anchor.matter_code, anchor.matter_id, anchor.matter_number) if value}
+        if match and match["anchor"].rstrip(". ").casefold() in references | {"this matter", "this case"}:
+            kind = match["relation"].casefold()
+            relation = next(value for prefix, value in _TYPED_LINKS if kind.startswith(prefix))
+            links = linked_matters(conn, sc.matter_ids[0], member_id, relation)
+            panel = {"matters": links, "people": [], "documents": []} if links else None
+            base.update(
+                answer="Open the linked matters below." if links else "No matching link in the records you can access.",
+                abstained=not links, reason="recorded_relationship", status="answered" if links else "not_found",
+                provider="records", resolved_scope=sc.to_dict(), panel=panel,
+            )
+            timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+            return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel)
 
     cards: list[dict] = []
     people: list[dict] = []
@@ -383,8 +434,6 @@ def gather_evidence(
                     cards = directory.matter_cards(conn, [c["matter_id"] for c in close], member_id, max_docs=3)
                 if not cards:
                     candidates = [c for c in resolution.candidates if c["score"] >= 0.2][:5]
-    from app.config import settings
-
     purpose = document_lookup.requested_purpose(q) if settings.ask_document_navigation_enabled else None
     if purpose:
         started = time.perf_counter()
@@ -573,8 +622,37 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
 # Bumped when a stored answer would show something the current pipeline no longer shows (plan 37: whole-table
 # quotes, citations to removed statements, runners-up in the panel; 38: a writer's "STATUS:" label shown as the
 # answer). Asking an older stored answer's question again runs it afresh instead of replaying it.
-ANSWER_VERSION = 43
+ANSWER_VERSION = 46
 _SIMILAR_RE = re.compile(r"\b(?:similar|comparable|analogous|precedents?|like (?:this|that|it)|other matters)\b", re.I)
+_RECORD_FIELD = re.compile(
+    r"\b(?:amount|rate|price|period|deadline|date|threshold|cap|fee|notice|value|percentage|interest|"
+    r"deposit|bond|penalty|ceiling|limit|term)s?\b", re.I,
+)
+_DIRECT_FACT_NOTE = (
+    "Answer only the requested fields. For each one, identify the source words that give this exact field's value. "
+    "A value for a different field is no evidence, even in the same document. If none of the requested values is "
+    "stated, use not_found and omit citations. If only some are stated, use insufficient, give those values "
+    "with citations and name the missing fields.\n"
+)
+_DIRECT_RULING_NOTE = (
+    "Answer the specific issue and use the opinion labels to attribute it. Anchor the key finding in a short "
+    "verbatim passage that states the requested disposition or reasoning. Distinguish the present decision "
+    "from an earlier decision it quotes. Omit secondary details unless the question asks for them.\n"
+)
+_LINK_LOOKUP = re.compile(
+    r"(?:(?:which|what)\s+(?:matters?\s+|cases?\s+)?(?:is|are)\s+(?:(?:linked|recorded)\s+as\s+)?"
+    r"|(?:find|show(?:\s+me)?|list|open)\s+)(?:an?\s+|the\s+|our\s+)?"
+    r"(?P<relation>precedents?\s+for|follow[ -]ups?(?:\s+matters?)?\s+(?:to|for))\s+"
+    r"(?P<anchor>[^?!]+)[?!.]?",
+    re.I,
+)
+_RELATED_LOOKUP = re.compile(
+    r"(?:matters?\s+|(?:which|what)\s+(?:matters?|cases?)\s+(?:is|are)\s+)related\s+to\s+"
+    r"(?P<anchor>[^?!]+?)\s+(?P<relation>with\s+(?:the\s+)?same\s+client|on\s+similar\s+facts)[?!.]?",
+    re.I,
+)
+_TYPED_LINKS = (("precedent", "precedent_for"), ("follow", "follow_up_to"),
+                ("with", "same_client"), ("on", "similar_facts"))
 
 
 def shown_citations(base: dict[str, Any]) -> list[str]:
@@ -793,7 +871,7 @@ def ask_the_firm(
             provider = "error"
     g.timings["llm_ms"] = round((time.perf_counter() - t) * 1000, 1)
     result = _finish(g, parsed, provider, model, conn)
-    return _check_publish_access(conn, member_id, result) if g.check_holding else result
+    return _check_publish_access(conn, member_id, result) if g.check_holding or g.check_fact else result
 
 
 STREAM_FORMAT = """
@@ -838,6 +916,23 @@ def _stream_llm(question: str, context: str, scope_note: str) -> tuple[Iterator[
     ), model
 
 
+def _start_writer(question: str, context: str, scope_note: str, timings: dict) -> tuple[Iterator[str], str]:
+    """Recover once from a transport failure before the writer emits a token."""
+    from itertools import chain
+
+    def start():
+        deltas, model = _stream_llm(question, context, scope_note)
+        deltas = iter(deltas)
+        first = next(deltas, None)
+        return (deltas if first is None else chain((first,), deltas)), model
+
+    try:
+        return start()
+    except httpx.TransportError:
+        timings["writer_transport_restart"] = 1
+        return start()
+
+
 def ask_the_firm_stream(
     conn,
     question: str,
@@ -850,6 +945,8 @@ def ask_the_firm_stream(
     answer fails validation (no valid citations) ``final`` replaces it with the
     deterministic records answer and ``replaced`` is true.
     """
+    from app.config import settings
+
     g = gather_evidence(conn, question, member_id, scope)
     if g.lookup:
         yield {"type": "verifying"}
@@ -858,6 +955,7 @@ def ask_the_firm_stream(
         return
     if g.done:
         clean_abstention(g.base)
+    guarded = g.check_holding or g.check_fact
     evidence = {
         "type": "evidence",
         "resolved_scope": g.base.get("resolved_scope"),
@@ -869,20 +967,25 @@ def ask_the_firm_stream(
         "hits": g.base.get("hits"),
         "evidence_ms": g.timings.get("evidence_ms"),
     }
-    if not g.check_holding:
+    if not guarded or g.done:
         yield evidence
     if g.done:
         yield {"type": "final", "result": g.base, "replaced": False}
         return
     context, allowed, scope_note = g.context()
     _end_reads(conn)
+    if guarded:
+        yield {"type": "verifying"}
     t = time.perf_counter()
     text = ""
     header: re.Match | None = None
     sent = 0
     provider, model = "none", None
     try:
-        deltas, model = _stream_llm(g.q, context, scope_note)
+        if settings.ask_document_navigation_enabled or settings.ask_deciding_passages_enabled:
+            deltas, model = _start_writer(g.q, context, scope_note, g.timings)
+        else:
+            deltas, model = _stream_llm(g.q, context, scope_note)
         from app.llm.chat_gateway import preferred_provider
 
         provider = preferred_provider()
@@ -893,11 +996,11 @@ def ask_the_firm_stream(
                 if header is None:
                     continue
                 g.timings["first_token_ms"] = round((time.perf_counter() - t) * 1000, 1)
-                if not g.check_holding:
+                if not guarded:
                     yield {"type": "key_finding", "status": header.group(1).lower(), "text": header.group(2).strip()}
                 sent = header.end()
             if len(text) > sent:
-                if not g.check_holding:
+                if not guarded:
                     yield {"type": "delta", "text": text[sent:]}
                 sent = len(text)
     except Exception as exc:  # provider failure mid-stream → deterministic answer in `final`
@@ -910,9 +1013,10 @@ def ask_the_firm_stream(
         parsed = _validate(payload, allowed)
     elif text.strip() and provider == "azure":
         parsed = _validate(_loose_payload(text), allowed)
-    yield {"type": "verifying"}
+    if not guarded:
+        yield {"type": "verifying"}
     result = _finish(g, parsed, provider, model, conn)
-    if g.check_holding:
+    if guarded:
         result = _check_publish_access(conn, member_id, result)
         yield {**evidence, **{key: result.get(key) for key in ("people", "matter_cards", "panel", "hits", "resolution", "resolved_scope")}}
     yield {"type": "final", "result": result, "replaced": result.get("status") == "fallback"}
