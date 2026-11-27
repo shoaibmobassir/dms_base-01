@@ -85,7 +85,8 @@ def names_this_case(question: str, hit: dict) -> bool:
     try:
         try:
             raw = judge(messages)
-        except httpx.TransportError:
+        except (httpx.TransportError, httpx.HTTPStatusError):
+            # A dropped connection, or a content filter that blocked a reply of one number: ask once more.
             raw = judge(messages)
         reply = json.loads(raw)
     except Exception as exc:
@@ -101,61 +102,205 @@ def names_this_case(question: str, hit: dict) -> bool:
     return reply.get("same_case") is True and bool(_title_words(title) & _words(question))
 
 
-_TERMINAL = ".?!\"”’')]"
+_TERMINAL = (".", "?", "!", "\"", "”", "’", "'", ")", "]", ":", ";")
+_CAPITAL = re.compile(r"[\"“‘'(\[]*[A-Z0-9]")
+_FURNITURE = re.compile(r"[ \t]*(?:Page[ \t]+)?\d{1,4}[ \t]*")
+_ONE_BLANK = re.compile(r"(?<=\S)[ \t]*\n[ \t]*\n[ \t]*(?=\S)")
+_PAGE_BREAK = "[[PAGE_BREAK]]"
+
+
+def _clean(text: str) -> str:
+    """Page or passage text the sentence splitter can read.
+
+    Page numbers at the top or bottom are dropped, and in double-spaced text (Canadian reports put a blank line after
+    every line) the single blank lines are line wraps, not paragraph breaks. Quotes are compared with whitespace
+    collapsed, so the result is still verbatim on the page.
+    """
+    lines = (text or "").split("\n")
+    while lines and (not lines[0].strip() or _FURNITURE.fullmatch(lines[0])):
+        lines.pop(0)
+    while lines and (not lines[-1].strip() or _FURNITURE.fullmatch(lines[-1])):
+        lines.pop()
+    body = "\n".join(lines)
+    filled = sum(1 for line in lines if line.strip())
+    if filled >= 4 and len(_ONE_BLANK.findall(body)) >= 0.4 * filled:
+        body = _ONE_BLANK.sub("\n", body)
+    return body
+
+
+def _ends(text: str) -> bool:
+    return text.rstrip().endswith(_TERMINAL)
 
 
 def _whole_sentences(text: str, start: int, end: int) -> tuple[int, int] | None:
-    """Trim a span that touches a chunk edge mid-sentence back to whole sentences.
-
-    A chunk is one page of a judgment, so a sentence that runs over a page break is cut at the edge. Its other half
-    is on another page and could not be highlighted with it, so only the complete sentences are quoted.
-    """
+    """Trim a span that touches the edge of its text mid-sentence back to whole sentences."""
     first = start + len(text[start:end]) - len(text[start:end].lstrip())
-    if not text[:first].strip() and not re.match(r"[\"“‘'(\[]*[A-Z0-9]", text[first:first + 3]):
+    if not text[:first].strip() and not _CAPITAL.match(text[first:first + 3]):
         later = [sp for sp in segment(text) if first < sp[0] < end]
         if not later:
             return None
         start = later[0][0]
-    if not text[end:].strip() and not text[start:end].rstrip().endswith(tuple(_TERMINAL)):
-        done = [sp for sp in segment(text) if start <= sp[0] and sp[1] < end
-                and text[sp[0]:sp[1]].rstrip().endswith(tuple(_TERMINAL))]
+    if not text[end:].strip() and not _ends(text[start:end]):
+        done = [sp for sp in segment(text) if start <= sp[0] and sp[1] < end and _ends(text[sp[0]:sp[1]])]
         if not done:
             return None
         end = done[-1][1]
     return (start, end) if end > start else None
 
 
-def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) -> dict | None:
+def _sentence_bounds(text: str, start: int, end: int, limit: int = 1400) -> tuple[int, int]:
+    """Widen a span within its text to whole sentences.
+
+    The splitter also breaks at line wraps and list items, so a span can stop at "restore the" while the sentence
+    goes on in the next line of the same page.
+    """
+    spans = segment(text)
+    while text[end:].strip() and not _ends(text[start:end]):
+        following = next((sp for sp in spans if sp[0] >= end), None)
+        if not following or following[1] - start > limit:
+            break
+        end = following[1]
+    first = start + len(text[start:end]) - len(text[start:end].lstrip())
+    while text[:first].strip() and not _CAPITAL.match(text[first:first + 3]):
+        before = next((sp for sp in reversed(spans) if sp[1] <= first), None)
+        if not before or end - before[0] > limit:
+            break
+        start = first = before[0]
+    # Keep the paragraph number with its sentence: "[27] For the following reasons", not "27] For ...".
+    if number := re.search(r"\[?\d{1,4}\]\s*$", text[max(0, start - 8):start]):
+        start -= len(number.group(0))
+    elif start and text[start - 1] in "[(“\"‘":
+        start -= 1
+    return start, end
+
+
+def load_pages(conn, passages: list[dict], limit: int = 4) -> dict:
+    """Whole pages of the judgments behind deciding passages, with the opinion each page belongs to.
+
+    Read with the evidence, before the answer model runs. Only documents the member already holds a passage of are
+    read, in the version that passage comes from.
+    """
+    out: dict = {}
+    for hit in passages:
+        key = hit.get("document_id"), hit.get("version_id")
+        if key in out or not hit.get("opinion_role") or len(out) >= limit:
+            continue
+        doc_id, version_id = key
+        try:
+            row = conn.execute("SELECT body, current_version_id FROM documents WHERE document_id = %s",
+                               (doc_id,)).fetchone()
+            body = row and row["body"]
+            if row and version_id and row["current_version_id"] and version_id != row["current_version_id"]:
+                older = conn.execute("SELECT body FROM document_versions WHERE document_id = %s AND version_id = %s "
+                                     "AND deleted_at IS NULL", (doc_id, version_id)).fetchone()
+                body = older and older["body"]
+            if not body or "\f" not in body:
+                continue
+            chunks = conn.execute(
+                "SELECT chunk_id, page_number, opinion_role FROM chunks WHERE document_id = %s "
+                "AND NOT COALESCE(is_parent, false) AND (%s::text IS NULL OR version_id = %s) ORDER BY chunk_index",
+                (doc_id, version_id, version_id)).fetchall()
+        except Exception as exc:  # without pages the excerpt is chosen from the passages alone
+            logger.warning("Ask page text unavailable for %s: %s", doc_id, type(exc).__name__)
+            continue
+        roles: dict[int, set] = {}
+        first: dict[tuple[int, str], str] = {}
+        previous = None
+        for chunk in chunks:
+            page = chunk["page_number"]
+            if not page:
+                continue
+            if page not in roles:
+                # The top of a page continues the chunk that began on an earlier page.
+                roles[page] = {previous} if previous else set()
+            roles[page].add(chunk["opinion_role"])
+            first.setdefault((page, chunk["opinion_role"]), chunk["chunk_id"])
+            previous = chunk["opinion_role"]
+        out[key] = {"pages": body.split("\f"), "roles": roles, "chunk": first}
+    return out
+
+
+def closest_excerpt(question: str, passages: list[dict], citations: list[dict], pages: dict | None = None) -> dict | None:
     by_chunk = {p["chunk_id"]: p for p in passages
                 if p.get("chunk_id") and p.get("page_number") and p.get("deciding_role") and p.get("text")}
-    candidates: list[tuple[dict, str, int, int]] = []
-    seen: set[tuple[str, int, int]] = set()
+    pages = pages or {}
+    units: dict[str, dict] = {}  # what a quote can be taken from: a whole page of one opinion, or else a passage
 
-    def add(hit: dict, start: int, end: int) -> None:
-        trimmed = _whole_sentences(hit["text"], start, end)
-        if not trimmed:
+    def page_unit(hit: dict, page: int) -> dict | None:
+        store, role = pages.get((hit["document_id"], hit.get("version_id"))), hit.get("opinion_role")
+        if not store or not role or not 1 <= page <= len(store["pages"]) or store["roles"].get(page) != {role}:
+            return None
+        key = f"{hit['document_id']}|{hit.get('version_id')}|{page}"
+        if key not in units:
+            meta = {**hit, "page_number": page, "chunk_id": store["chunk"].get((page, role), hit["chunk_id"])}
+            units[key] = {"key": key, "hit": meta, "text": _clean(store["pages"][page - 1]), "page": page, "paged": True}
+        return units[key]
+
+    for hit in by_chunk.values():
+        if page_unit(hit, hit["page_number"]):
+            # The pages either side often hold the rest of the reasoning or the order itself.
+            page_unit(hit, hit["page_number"] - 1)
+            page_unit(hit, hit["page_number"] + 1)
+        else:
+            units[hit["chunk_id"]] = {"key": hit["chunk_id"], "hit": hit, "text": _clean(hit["text"]),
+                                      "page": hit["page_number"], "paged": False}
+
+    def continued(unit: dict, start: int, end: int) -> list[tuple[dict, int, int]] | None:
+        """The span as whole sentences, carried onto the next or previous page when a sentence runs over."""
+        text = unit["text"]
+        start, end = _sentence_bounds(text, start, end)
+        parts = [(unit, start, end)]
+        first = start + len(text[start:end]) - len(text[start:end].lstrip())
+        if not text[:first].strip() and not _CAPITAL.match(text[first:first + 3]):
+            prev = unit["paged"] and page_unit(unit["hit"], unit["page"] - 1)
+            spans = segment(prev["text"]) if prev else []
+            if spans and not _ends(prev["text"][slice(*spans[-1])]):
+                parts.insert(0, (prev, spans[-1][0], spans[-1][1]))
+            elif trimmed := _whole_sentences(text, start, end):
+                parts = [(unit, *trimmed)]
+            else:
+                return None
+        last_unit, s, e = parts[-1]
+        if not last_unit["text"][e:].strip() and not _ends(last_unit["text"][s:e]):
+            nxt = last_unit["paged"] and page_unit(last_unit["hit"], last_unit["page"] + 1)
+            spans = segment(nxt["text"]) if nxt else []
+            if spans:
+                parts.append((nxt, spans[0][0], spans[0][1]))
+            elif trimmed := _whole_sentences(last_unit["text"], s, e):
+                parts[-1] = (last_unit, *trimmed)
+            else:
+                return None
+        return parts
+
+    candidates: list[tuple[dict, str, list[tuple[dict, int, int]]]] = []
+    seen: set = set()
+
+    def add(unit: dict, start: int, end: int) -> None:
+        parts = continued(unit, start, end)
+        if not parts:
             return
-        start, end = trimmed
-        sig = hit["chunk_id"], start, end
-        quote = " ".join(hit["text"][start:end].split())
+        sig = tuple((u["key"], s, e) for u, s, e in parts)
+        quote = " ".join(" ".join(u["text"][s:e].split()) for u, s, e in parts)
         if sig not in seen and 15 <= len(quote) <= 1400:
             seen.add(sig)
-            candidates.append((hit, quote, start, end))
+            candidates.append((parts[0][0]["hit"], quote, parts))
 
     # Consult the spans the claim verifier found and other responsive sentences
     # in the same authorized passages when the writer selected the wrong issue.
     for citation in citations[:8]:
-        hit = by_chunk.get(citation.get("chunk_id"))
-        if not hit or citation.get("page") != hit["page_number"] or citation.get("document_id") != hit["document_id"]:
-            continue
-        if location := locate_quote(hit["text"], citation.get("quote") or ""):
-            add(hit, location.start, location.end)
-    sources = [Source(p["document_id"], p["document_id"], p.get("title") or "", p["text"],
-                      chunk_id=chunk, page=p["page_number"]) for chunk, p in by_chunk.items()]
+        for unit in list(units.values()):
+            hit = unit["hit"]
+            if citation.get("document_id") != hit["document_id"] or citation.get("page") != unit["page"]:
+                continue
+            if location := locate_quote(unit["text"], citation.get("quote") or ""):
+                add(unit, location.start, location.end)
+                break
+    sources = [Source(u["hit"]["document_id"], u["hit"]["document_id"], u["hit"].get("title") or "", u["text"],
+                      chunk_id=key, page=u["page"]) for key, u in units.items()]
     nearby = {source.chunk_id: segment(source.text) for source in sources}
-    for source, start, end, _ in rank_candidates(question, sources, 14):
-        hit = by_chunk[source.chunk_id]
-        add(hit, start, end)
+    for source, start, end, _ in rank_candidates(question, sources, 16):
+        unit = units[source.chunk_id]
+        add(unit, start, end)
         # A finding often uses a pronoun or qualifier whose antecedent is in
         # the adjacent sentence. Offer a contiguous extract from that paragraph.
         spans = nearby[source.chunk_id]
@@ -163,14 +308,14 @@ def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) 
         left = spans[max(0, index - 1)][0]
         right = spans[min(len(spans) - 1, index + 1)][1]
         if right - left <= 850 and "\n\n" not in source.text[left:right]:
-            add(hit, left, right)
+            add(unit, left, right)
     if not candidates:
         return None
     if not asks_about_reasoning(question):
         candidates.sort(key=lambda item: passage_role(item[1]) != "Operative order")
     options = [{"id": i, "case": p.get("title") or p["document_id"], "role": p["deciding_role"],
                 "ruling": passage_role(quote), "text": quote}
-               for i, (p, quote, _, _) in enumerate(candidates, 1)]
+               for i, (p, quote, _) in enumerate(candidates, 1)]
     messages = [
         {"role": "system", "content": _PROMPT},
         {"role": "user", "content": json.dumps({"question": question, "options": options})},
@@ -179,7 +324,8 @@ def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) 
     try:
         try:
             raw = judge(messages)
-        except httpx.TransportError:
+        except (httpx.TransportError, httpx.HTTPStatusError):
+            # A dropped connection, or a content filter that blocked a reply of one number: ask once more.
             raw = judge(messages)
         reply = json.loads(raw)
         choice = reply.get("excerpt") if isinstance(reply, dict) else None
@@ -188,12 +334,14 @@ def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) 
         return None
     if type(choice) is not int or not 1 <= choice <= len(candidates):
         return None
-    hit, quote, start, end = candidates[choice - 1]
+    hit, shown, parts = candidates[choice - 1]
     if not names_this_case(question, hit):
         return None
+    quotes = [{"page": u["page"], "quote": " ".join(u["text"][s:e].split()),
+               "verification": {"verified": True, "start_char": s, "end_char": e}} for u, s, e in parts]
     page = hit["page_number"]
     return {"ref": 1, "doc_id": hit["document_id"], "document_id": hit["document_id"],
             "title": hit.get("title"), "chunk_id": hit["chunk_id"], "page": page,
-            "version_id": hit.get("version_id"), "source_role": hit["deciding_role"], "verified": True, "support": "supported", "quote": quote,
-            "quotes": [{"page": page, "quote": quote,
-                        "verification": {"verified": True, "start_char": start, "end_char": end}}]}
+            "version_id": hit.get("version_id"), "source_role": hit["deciding_role"], "verified": True,
+            "support": "supported", "quote": f" {_PAGE_BREAK} ".join(q["quote"] for q in quotes), "display": shown,
+            "quotes": quotes}

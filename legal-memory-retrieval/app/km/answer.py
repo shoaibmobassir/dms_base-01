@@ -202,6 +202,7 @@ class _Gathered:
     check_holding: bool = False
     lookup: document_lookup.Purpose | None = None
     lookup_statuses: dict[str, str] = field(default_factory=dict)
+    pages: dict = field(default_factory=dict)  # whole judgment pages behind the deciding passages
 
     @property
     def check_fact(self) -> bool:
@@ -446,6 +447,7 @@ def gather_evidence(
                          lookup=purpose, lookup_statuses=statuses)
 
     check_holding = False
+    judgment_pages: dict = {}
     if settings.ask_deciding_passages_enabled and not intent.people and not intent.matter_list:
         started = time.perf_counter()
         decisive, requested = decisions.opinion_passages(conn, q, member_id, passages)
@@ -462,6 +464,9 @@ def gather_evidence(
                 timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
                 return _Gathered(base, timings, t0, q, sc, intent, done=True, check_holding=True)
             passages = decisive
+            started = time.perf_counter()
+            judgment_pages = decision_quotes.load_pages(conn, passages)
+            timings["judgment_pages_ms"] = round((time.perf_counter() - started) * 1000, 1)
     if intent.people and sc.kind != "matter":
         people = directory.people_search(conn, q, member_id)
     timings["evidence_ms"] = round((time.perf_counter() - t) * 1000, 1)
@@ -492,7 +497,7 @@ def gather_evidence(
 
     g = _Gathered(
         base, timings, t0, q, sc, intent, cards, people, passages, candidates, compact,
-        panel=panel, docket_note=docket_note, check_holding=check_holding,
+        panel=panel, docket_note=docket_note, check_holding=check_holding, pages=judgment_pages,
     )
     if not (cards or people or passages or candidates or panel["matters"] or panel["people"]):
         base.update(reason="no_evidence", abstained=True)
@@ -716,13 +721,13 @@ def _withhold_ruling(base: dict[str, Any]) -> None:
 
 def _show_deciding_excerpt(g: _Gathered, base: dict[str, Any]) -> bool:
     """Show a verified operative quote when the generated interpretation was only partly supported."""
-    citation = decision_quotes.closest_excerpt(g.q, g.passages, base.get("span_citations") or [])
+    citation = decision_quotes.closest_excerpt(g.q, g.passages, base.get("span_citations") or [], g.pages)
     if not citation:
         return False
     role = citation.get("source_role")
     attribution = f"**{role}**\n\n" if role and role not in {"Deciding finding", "Operative order"} else ""
     base.update(status="insufficient", reason="deciding_excerpt", abstained=False, holding_checked=True,
-                answer=f"{attribution}> {citation['quote']} [1]", key_finding="", span_citations=[citation],
+                answer=f"{attribution}> {citation.pop('display', None) or citation['quote']} [1]", key_finding="", span_citations=[citation],
                 citations=[citation["document_id"]], grounding=None)
     return True
 

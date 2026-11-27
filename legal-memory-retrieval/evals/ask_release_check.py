@@ -47,23 +47,27 @@ def check(row: dict, case: dict, pages: dict[str, list[str]]) -> dict:
     spans = final.get("span_citations") or []
     cited_docs = {s.get("document_id") for s in spans if s.get("document_id")}
     for s in spans:
-        doc, page, quote = s.get("document_id"), s.get("page"), s.get("quote") or ""
+        doc = s.get("document_id")
         text = pages.get(doc)
-        if text is None or not page or page > len(text) or norm(quote) not in text[page - 1]:
-            out["hard"].append(f"H2 quote not on {doc} p.{page}: {quote[:80]!r}")
+        # A sentence that runs over a page break is one quote per page; each part must be on its own page.
+        parts = s.get("quotes") or [{"page": s.get("page"), "quote": s.get("quote") or ""}]
+        for part in parts:
+            page, quote = part.get("page"), part.get("quote") or ""
+            if text is None or not page or page > len(text) or norm(quote) not in text[page - 1]:
+                out["hard"].append(f"H2 quote not on {doc} p.{page}: {quote[:80]!r}")
         if not voice_ok(case.get("role"), s.get("source_role") or ""):
             out["hard"].append(f"H5 voice {s.get('source_role')!r} for role {case.get('role')!r}")
         if doc not in case["gold_ids"]:
             out["gold"].append(f"G1 cites {doc}, labeled case is {case['gold_ids']}")
     if spans:
         highlighted = norm(row.get("panel_quote") or "")
-        first = norm(spans[0].get("quote") or "")
+        first = norm(((spans[0].get("quotes") or [{}])[0].get("quote")) or spans[0].get("quote") or "")
         if not highlighted or (highlighted not in first and first[:60] not in highlighted):
             out["hard"].append(f"H3 panel shows {highlighted[:70]!r}, cited {first[:70]!r}")
         if len(row.get("ui_documents", [])) > len(cited_docs):
             out["hard"].append(f"H4 {len(row['ui_documents'])} documents listed, {len(cited_docs)} cited")
         labeled = {p for p, _ in case["page_patterns"]}
-        if not any(s.get("page") in labeled for s in spans):
+        if not any(q.get("page") in labeled for s in spans for q in (s.get("quotes") or [s])):
             out["gold"].append(f"G2 cited pages {sorted({s.get('page') for s in spans})}, labeled {sorted(labeled)}")
     out["status"] = f"{final.get('status')}/{final.get('reason')}"
     out["cited"] = [(s.get("document_id"), s.get("page")) for s in spans]

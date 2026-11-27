@@ -373,3 +373,81 @@ def test_lookup_retry_preserves_topic_and_evidence_boundary(monkeypatch):
         ["DOC-GATE-0", "DOC-GATE-1", "DOC-GATE-2"],
         ["DOC-GATE-0", "DOC-GATE-1"],
     ]
+
+
+def _page_store(pages, roles):
+    return {("DOC-J", "V1"): {"pages": pages, "roles": roles,
+                              "chunk": {(p, next(iter(r))): f"c{p}" for p, r in roles.items() if len(r) == 1}}}
+
+
+def _pick(monkeypatch, wanted):
+    def verifier(messages):
+        if "names_a_case" in messages[0]["content"]:
+            return '{"names_a_case": false, "same_case": false}'
+        offered = json.loads(messages[1]["content"])["options"]
+        return json.dumps({"excerpt": next(o["id"] for o in offered if wanted in o["text"])})
+
+    monkeypatch.setattr(decision_quotes, "verifier_llm", lambda **_: verifier)
+
+
+def test_double_spaced_lines_are_one_sentence_and_page_numbers_are_dropped():
+    page = "The court\n\nis really doing is taking judicial\n\nnotice of the fact.\n\nNext point here.\n\n          Page 4\n"
+    cleaned = decision_quotes._clean(page)
+    assert "Page 4" not in cleaned
+    assert "taking judicial\nnotice of the fact." in cleaned
+
+
+def test_a_sentence_cut_by_a_chunk_edge_is_quoted_whole_from_the_page(monkeypatch):
+    # The chunk stops mid-sentence; the page holds the whole sentence.
+    page3 = "Earlier text.\n\nThe appeal is allowed and the order of the judge is restored with costs.\n"
+    passage = {"document_id": "DOC-J", "chunk_id": "c3", "page_number": 3, "version_id": "V1", "title": "J v K",
+               "deciding_role": "Opinion of the court", "opinion_role": "court",
+               "text": "Earlier text.\n\nThe appeal is allowed and the order"}
+    pages = _page_store(["one.", "two.", page3, "four."], {1: {"court"}, 2: {"court"}, 3: {"court"}, 4: {"court"}})
+    _pick(monkeypatch, "appeal is allowed")
+    out = decision_quotes.closest_excerpt("Was the appeal allowed?", [passage], [], pages)
+    assert out["quote"] == "The appeal is allowed and the order of the judge is restored with costs."
+    assert [q["page"] for q in out["quotes"]] == [3]
+
+
+def test_a_sentence_over_a_page_break_becomes_one_quote_per_page(monkeypatch):
+    page3 = "Some reasoning.\n\nFor these reasons I would allow the appeal and\n        Page 3\n"
+    page4 = "remit the case to the tribunal.\n\nPostscript.\n"
+    passage = {"document_id": "DOC-J", "chunk_id": "c3", "page_number": 3, "version_id": "V1", "title": "J v K",
+               "deciding_role": "Opinion of the court", "opinion_role": "court", "text": page3}
+    pages = _page_store(["one.", "two.", page3, page4], {1: {"court"}, 2: {"court"}, 3: {"court"}, 4: {"court"}})
+    _pick(monkeypatch, "allow the appeal")
+    out = decision_quotes.closest_excerpt("Did the court allow the appeal?", [passage], [], pages)
+    assert [q["page"] for q in out["quotes"]] == [3, 4]
+    assert out["quotes"][1]["quote"] == "remit the case to the tribunal."
+    assert out["quote"] == "For these reasons I would allow the appeal and [[PAGE_BREAK]] remit the case to the tribunal."
+    assert out["display"] == "For these reasons I would allow the appeal and remit the case to the tribunal."
+
+
+def test_a_page_shared_with_another_opinion_is_not_read_whole(monkeypatch):
+    # Page 3 holds the end of the majority and the start of a dissent: only the passage itself can be quoted.
+    page3 = "The appeal is dismissed.\n\nI would allow the appeal.\n"
+    passage = {"document_id": "DOC-J", "chunk_id": "c3", "page_number": 3, "version_id": "V1", "title": "J v K",
+               "deciding_role": "Opinion of the court", "opinion_role": "court", "text": "The appeal is dismissed."}
+    pages = _page_store(["one.", "two.", page3], {1: {"court"}, 2: {"court"}, 3: {"court", "dissent"}})
+    seen = {}
+
+    def verifier(messages):
+        if "names_a_case" in messages[0]["content"]:
+            return '{"names_a_case": false, "same_case": false}'
+        seen["texts"] = [o["text"] for o in json.loads(messages[1]["content"])["options"]]
+        return '{"excerpt": 1}'
+
+    monkeypatch.setattr(decision_quotes, "verifier_llm", lambda **_: verifier)
+    out = decision_quotes.closest_excerpt("Was the appeal dismissed?", [passage], [], pages)
+    assert out["quote"] == "The appeal is dismissed."
+    assert not any("I would allow" in t for t in seen["texts"])
+    assert not any(t == "two." for t in seen["texts"])  # the neighbouring pages are not offered either
+
+
+def test_a_span_cut_at_a_line_wrap_is_widened_to_the_whole_sentence():
+    text = "VI. Conclusion\n\n[249] For the reasons above, I would allow both appeals and restore the\n\n\nconvictions.\n"
+    start = text.index("For the reasons")
+    end = text.index("restore the") + len("restore the")
+    s, e = decision_quotes._sentence_bounds(text, start, end)
+    assert " ".join(text[s:e].split()) == "[249] For the reasons above, I would allow both appeals and restore the convictions."

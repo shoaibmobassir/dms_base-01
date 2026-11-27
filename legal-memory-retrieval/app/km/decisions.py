@@ -293,7 +293,7 @@ def _opinion_context(question: str, rows: list[dict], roles: list[str]) -> list[
             label = Opinion(role, meta["opinion_author"]).label
             section = " · ".join(dict.fromkeys(value for value in (label, meta["decision_kind"],
                                                                   hit["section_title"]) if value))
-            labeled = {**hit, "deciding_role": label, "section_title": section}
+            labeled = {**hit, "deciding_role": label, "section_title": section, "opinion_role": role}
             if hit["chunk_id"] in closing:
                 role_closing.append(labeled)
             elif meta["is_primary"] and len(role_primary) < slots:
