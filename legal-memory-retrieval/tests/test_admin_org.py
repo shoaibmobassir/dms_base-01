@@ -48,6 +48,10 @@ def test_my_access_lists_my_matters_with_level_and_reason(client, seeded):
 def test_screened_matters_are_counted_never_named(client, walls):
     w = walls[0]
     with connect() as conn:
+        # Adding a screen recompiles the matter's access from matter_access. In fixture databases whose walls were
+        # written straight into permissions, that recompile opens the wall, so put the row back afterwards.
+        before = conn.execute("SELECT restricted, allowed_members, denied_members FROM permissions WHERE matter_id = %s",
+                              (w.matter_id,)).fetchone()
         conn.execute("INSERT INTO matter_screens (matter_id, member_id, reason) VALUES (%s, %s, 'test') ON CONFLICT DO NOTHING",
                      (w.matter_id, w.outsider))
         conn.commit()
@@ -59,6 +63,8 @@ def test_screened_matters_are_counted_never_named(client, walls):
     finally:
         with connect() as conn:
             conn.execute("DELETE FROM matter_screens WHERE matter_id = %s AND member_id = %s AND reason = 'test'", (w.matter_id, w.outsider))
+            conn.execute("UPDATE permissions SET restricted = %s, allowed_members = %s, denied_members = %s WHERE matter_id = %s",
+                         (before["restricted"], before["allowed_members"], before["denied_members"], w.matter_id))
             conn.commit()
 
 

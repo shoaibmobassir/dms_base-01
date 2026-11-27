@@ -451,3 +451,37 @@ def test_a_span_cut_at_a_line_wrap_is_widened_to_the_whole_sentence():
     end = text.index("restore the") + len("restore the")
     s, e = decision_quotes._sentence_bounds(text, start, end)
     assert " ".join(text[s:e].split()) == "[249] For the reasons above, I would allow both appeals and restore the convictions."
+
+
+def test_a_content_filtered_excerpt_check_is_asked_of_the_answer_model(monkeypatch):
+    import httpx
+
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "grounding_verifier_model", "Verifier")
+    monkeypatch.setattr(settings, "azure_openai_deployment", "Writer")
+    asked = []
+
+    def model(name=None, **_):
+        def call(_messages):
+            asked.append(name or "Verifier")
+            if name is None:
+                body = '{"choices":[{"finish_reason":"content_filter"}]}'
+                raise httpx.HTTPStatusError("400", request=httpx.Request("POST", "https://x"),
+                                            response=httpx.Response(400, text=body))
+            return '{"excerpt": 1}'
+        return call
+
+    monkeypatch.setattr(decision_quotes, "verifier_llm", model)
+    assert decision_quotes._judge([]) == '{"excerpt": 1}'
+    assert asked == ["Verifier", "Writer"]
+
+    # Any other HTTP error is not sent elsewhere: the excerpt is withheld.
+    def broken(name=None, **_):
+        def call(_messages):
+            raise httpx.HTTPStatusError("500", request=httpx.Request("POST", "https://x"), response=httpx.Response(500))
+        return call
+
+    monkeypatch.setattr(decision_quotes, "verifier_llm", broken)
+    with pytest.raises(httpx.HTTPStatusError):
+        decision_quotes._judge([])

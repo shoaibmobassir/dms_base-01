@@ -69,6 +69,32 @@ same_case: when it does, the source title is that same case. A different case th
 the same judge, or the same court is not the same case. Titles may abbreviate party names."""
 
 
+def _filtered(exc: Exception) -> bool:
+    response = getattr(exc, "response", None)
+    return bool(response is not None and response.status_code == 400 and "content_filter" in (response.text or ""))
+
+
+def _judge(messages: list[dict]) -> str:
+    """One verifier call, asked once more after a dropped connection.
+
+    Judgments about sexual offences or violence can trip the provider's content filter even though the reply is
+    one option number. Asking the same model again is often blocked again, so a filtered call is asked of the
+    answer model's deployment instead. The quote is still verbatim from the page and the case check still applies.
+    """
+    from app.config import settings
+
+    try:
+        return verifier_llm(timeout=13.0)(messages)
+    except httpx.TransportError:
+        return verifier_llm(timeout=13.0)(messages)
+    except httpx.HTTPStatusError as exc:
+        fallback = settings.azure_openai_deployment
+        if not _filtered(exc) or not fallback or fallback == settings.grounding_verifier_model:
+            raise
+        logger.warning("Ask excerpt check filtered by the provider; asking %s", fallback)
+        return verifier_llm(fallback, timeout=13.0)(messages)
+
+
 def names_this_case(question: str, hit: dict) -> bool:
     """False when the question names a case and the excerpt comes from another one.
 
@@ -81,14 +107,8 @@ def names_this_case(question: str, hit: dict) -> bool:
         {"role": "system", "content": _CASE_PROMPT},
         {"role": "user", "content": json.dumps({"question": question, "source": title})},
     ]
-    judge = verifier_llm(timeout=13.0)
     try:
-        try:
-            raw = judge(messages)
-        except (httpx.TransportError, httpx.HTTPStatusError):
-            # A dropped connection, or a content filter that blocked a reply of one number: ask once more.
-            raw = judge(messages)
-        reply = json.loads(raw)
+        reply = json.loads(_judge(messages))
     except Exception as exc:
         logger.warning("Ask case check failed: %s", type(exc).__name__)
         return False
@@ -320,14 +340,8 @@ def closest_excerpt(question: str, passages: list[dict], citations: list[dict], 
         {"role": "system", "content": _PROMPT},
         {"role": "user", "content": json.dumps({"question": question, "options": options})},
     ]
-    judge = verifier_llm(timeout=13.0)
     try:
-        try:
-            raw = judge(messages)
-        except (httpx.TransportError, httpx.HTTPStatusError):
-            # A dropped connection, or a content filter that blocked a reply of one number: ask once more.
-            raw = judge(messages)
-        reply = json.loads(raw)
+        reply = json.loads(_judge(messages))
         choice = reply.get("excerpt") if isinstance(reply, dict) else None
     except Exception as exc:  # The excerpt is withheld when verification is unavailable.
         logger.warning("Ask deciding excerpt verification failed: %s", type(exc).__name__)
