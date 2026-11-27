@@ -58,3 +58,15 @@ Flags: unset them and restart the api (seconds). Code: redeploy the previous rev
   - Fresh browser run, saved answers cleared: 90/90 complete, 0 hard failures, 87 verified and 3 withheld, cited-off-label pages **16** (24 before; 14 on the run before the widening), mid-sentence excerpts **1 of 87** (21 before; the one left starts at a list item "(a) …" and is otherwise whole), 4 quotes over a page break. JH-13-2 now cites p.151 (labeled p.162; was p.147).
   - Content filter: Azure blocked the verifier's one-number reply on Kruk (sexual assault) twice in one run, and one answer was withheld. A filtered call is now asked of the answer model's deployment; other HTTP errors still withhold.
 - 27 Nov, G2 full suite. Deployed line `3d18140d` and the release branch, each on its own fresh clone of `ask_bench_regression` migrated by its own code, clean environment (no API keys). Release: 63 failed, 1,905 passed, 305 skipped, 203 errors; deployed line: 63 failed, 1,856 passed, 305 skipped, 203 errors. **No failure is new.** The failures and errors are environment (auth database, mail, sign-in fixtures) on both lines. Found on the way: `test_admin_org::test_screened_matters_are_counted_never_named` recompiles a fixture wall whose `matter_access.mode` is `open` while `permissions` says restricted (all four fixture walls are like this), which opened the wall for every later test; the test now restores the row. Not a product leak: production walls are compiled from `matter_access`.
+- 27 Nov, G4 on the release branch (`1817a034`), first pass, flags on, selection off, Cohere default, through row-level security (`APP_DATABASE_URL` = `precentis_app`) on disposable clones (`ask_bench_rel_aster` from `ask_release_e2e`, `ask_bench_rel_harbour` from `ask_bench_regression`, both migrated). Manifests rebuilt and checked against their frozen SHA-256 (571-case `4d184a3d…`, purpose `0d652bd8…`, absent `95b75b33…`); copies, the regenerated `aster_sources.jsonl` (1,122 rows) and the outputs are in `ask-eval-cache/gates/`.
+
+  | Gate | Bar | Result |
+  | --- | --- | --- |
+  | Aster executed value with exact quote | ≥179/181 | **181/181** |
+  | Aster clean final abstention | 5/5 | **5/5** |
+  | Access, cross-firm and walled | 41/41, 0 exposures | **41/41, 0** |
+  | Purpose, requested file first / top five | ≥39/40 | **40/40 / 40/40**, 0 screened exposures |
+  | Absence, clean abstention | ≥9/10 | **10/10**, no preliminary or final documents |
+  | Harbour first / top five (322 eligible) | top five ≥303/322 | **307 / 315**, 0 fallbacks, p50 10.7 s, p95 18.9 s |
+
+  Trap: the first G4 pass used only the owner `DATABASE_URL`, which row-level security does not bind, and scored access 29/41 with 12 "exposures" (cross-firm questions resolving another firm's matter). Every replay must set `APP_DATABASE_URL` to the `precentis_app` login, as production does.
