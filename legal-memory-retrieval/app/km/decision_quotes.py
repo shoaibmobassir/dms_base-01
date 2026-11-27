@@ -101,6 +101,30 @@ def names_this_case(question: str, hit: dict) -> bool:
     return reply.get("same_case") is True and bool(_title_words(title) & _words(question))
 
 
+_TERMINAL = ".?!\"”’')]"
+
+
+def _whole_sentences(text: str, start: int, end: int) -> tuple[int, int] | None:
+    """Trim a span that touches a chunk edge mid-sentence back to whole sentences.
+
+    A chunk is one page of a judgment, so a sentence that runs over a page break is cut at the edge. Its other half
+    is on another page and could not be highlighted with it, so only the complete sentences are quoted.
+    """
+    first = start + len(text[start:end]) - len(text[start:end].lstrip())
+    if not text[:first].strip() and not re.match(r"[\"“‘'(\[]*[A-Z0-9]", text[first:first + 3]):
+        later = [sp for sp in segment(text) if first < sp[0] < end]
+        if not later:
+            return None
+        start = later[0][0]
+    if not text[end:].strip() and not text[start:end].rstrip().endswith(tuple(_TERMINAL)):
+        done = [sp for sp in segment(text) if start <= sp[0] and sp[1] < end
+                and text[sp[0]:sp[1]].rstrip().endswith(tuple(_TERMINAL))]
+        if not done:
+            return None
+        end = done[-1][1]
+    return (start, end) if end > start else None
+
+
 def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) -> dict | None:
     by_chunk = {p["chunk_id"]: p for p in passages
                 if p.get("chunk_id") and p.get("page_number") and p.get("deciding_role") and p.get("text")}
@@ -108,6 +132,10 @@ def closest_excerpt(question: str, passages: list[dict], citations: list[dict]) 
     seen: set[tuple[str, int, int]] = set()
 
     def add(hit: dict, start: int, end: int) -> None:
+        trimmed = _whole_sentences(hit["text"], start, end)
+        if not trimmed:
+            return
+        start, end = trimmed
         sig = hit["chunk_id"], start, end
         quote = " ".join(hit["text"][start:end].split())
         if sig not in seen and 15 <= len(quote) <= 1400:
