@@ -65,6 +65,7 @@ class Outcome:
     next_path: str = "/ui/"
     method: str = "totp"         # how the code step is answered: "totp" (authenticator) or "email"
     sent_to: str | None = None   # the masked address an emailed code went to
+    notice: str | None = None    # why the step is not the firm's usual one (the email code could not be sent)
 
 
 def _person(conn, firm_id: str, email: str) -> dict | None:
@@ -102,7 +103,7 @@ def _start_challenge(conn, member: dict, firm_id: str, next_path: str) -> tuple[
 
 
 def password_sign_in(email: str, password: str, *, firm_slug: str | None = None, next_path: str = "/ui/",
-                     ip: str | None = None, user_agent: str | None = None) -> Outcome:
+                     ip: str | None = None, user_agent: str | None = None, origin: str | None = None) -> Outcome:
     from app.auth import public_firm
 
     email = (email or "").strip().lower()
@@ -142,17 +143,22 @@ def password_sign_in(email: str, password: str, *, firm_slug: str | None = None,
                          (passwords.hash_password(password), person["member_id"]))
         conn.commit()
         throttle.clear(f"pwd-email:{email}")
+        notice = None
         if firm_setting(conn, firm_id, "auth.second_factor") == "email" and email_code.configured():
-            challenge = _start_email_challenge(conn, person["member_id"], firm_id, person["email"], "email", sessions_safe_next(next_path))
             try:
-                email_code.send(person["email"])
+                email_code.send(person["email"], origin)
             except email_code.EmailCodeError as exc:
-                raise SignInError(503, f"Your sign-in code could not be sent: {exc}") from exc
-            return Outcome(member_id=person["member_id"], challenge=challenge, method="email", sent_to=email_code.masked(person["email"]))
-        needs_code = bool(firm_setting(conn, firm_id, "auth.require_mfa")) or bool(person["totp_confirmed"])
+                # Never a way round the second step: when the email cannot go, the authenticator app is asked for.
+                notice = f"The sign-in code could not be emailed ({exc}), so use an authenticator app this time."
+                with use_firm(firm_id):
+                    audit.record("auth.email_code_unsent", member_id=person["member_id"], outcome="error", detail={"reason": str(exc)})
+            else:
+                challenge = _start_email_challenge(conn, person["member_id"], firm_id, person["email"], "email", sessions_safe_next(next_path))
+                return Outcome(member_id=person["member_id"], challenge=challenge, method="email", sent_to=email_code.masked(person["email"]))
+        needs_code = notice is not None or bool(firm_setting(conn, firm_id, "auth.require_mfa")) or bool(person["totp_confirmed"])
         if needs_code:
             challenge, enroll = _start_challenge(conn, person, firm_id, sessions_safe_next(next_path))
-            return Outcome(member_id=person["member_id"], challenge=challenge, enroll=enroll)
+            return Outcome(member_id=person["member_id"], challenge=challenge, enroll=enroll, notice=notice)
     token, csrf = sessions.issue(person["member_id"], subject=None, ip=ip, user_agent=user_agent, amr="pwd")
     with use_firm(firm_id):
         audit.record("auth.sign_in", member_id=person["member_id"], detail={"method": "password"})
@@ -204,7 +210,7 @@ def complete_email_link(challenge: str, access_token: str, *, ip: str | None = N
         return _signed_in_by_email(conn, row, challenge, "link", ip, user_agent)
 
 
-def forgot_with_code(email: str, *, firm_slug: str | None = None, ip: str | None = None) -> str:
+def forgot_with_code(email: str, *, firm_slug: str | None = None, ip: str | None = None, origin: str | None = None) -> str:
     """Email a one-time code for a new password (through Supabase Auth). Returns a step id whether or not the
     address has an account, so the answer says nothing about who does."""
     from app.auth import public_firm
@@ -225,7 +231,7 @@ def forgot_with_code(email: str, *, firm_slug: str | None = None, ip: str | None
         challenge = _start_email_challenge(conn, person["member_id"], firm_id, email, "reset")
         audit.record("auth.password_reset_requested", member_id=person["member_id"], detail={"via": "email code"})
     try:
-        email_code.send(email)
+        email_code.send(email, origin)
     except email_code.EmailCodeError as exc:
         raise SignInError(503, f"The code could not be sent: {exc}") from exc
     return challenge

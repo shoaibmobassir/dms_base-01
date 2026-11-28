@@ -85,3 +85,9 @@ Not changed: keyword search, the cross-encoder reranker (works on text, not vect
   (INGEST_CONCURRENCY in .env.compose). Full suite 2370 passed, 2 env failures (production_guard; a context test that
   passes alone); e2e upload specs (matter dialog, workbench) pass. Released 98ba37d6 (20/20) and fast-forwarded
   mvp-v1 and release/2026-11-12-editor to it. Re-run exclude_documents --id-markers once the import finishes.
+- 2026-11-14 (later): Vinvere admin is now ali@precentis.com (MEM-00085, name Ali), new password in
+  seceret_pre/vinvere-access.md; firm setting auth.second_factor=email (codes via Supabase Auth /otp + /verify;
+  link return also works); "Forgot your password?" emails a code. Released 32340e8f, then db630f78 (20/20);
+  release branches fast-forwarded. Production e2e in Chrome: password → "Check your email" → code (fresh one from
+  Supabase admin generate_link) → signed in to Vinvere. Reset blocked: Supabase built-in sender hit its ~2/hour cap
+  (429) — needs custom SMTP in Supabase. Runner now up to 96 rounds (Google lets ~200-300 files through per round).

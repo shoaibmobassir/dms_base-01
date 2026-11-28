@@ -290,10 +290,10 @@ def password_sign_in(body: PasswordSignIn, request: Request):
     """A correct password either signs in, or (when a code is needed) answers with the step that asks for it,
     with a new authenticator's details if the person has none yet."""
     out = _local(local.password_sign_in, body.email, body.password, firm_slug=body.firm, next_path=body.next or "/ui/",
-                 ip=current_client_ip() or None, user_agent=request.headers.get("user-agent"))
+                 ip=current_client_ip() or None, user_agent=request.headers.get("user-agent"), origin=request.headers.get("origin"))
     if out.challenge:
         return {"signed_in": False, "code_required": True, "challenge": out.challenge, "enroll": out.enroll,
-                "method": out.method, "sent_to": out.sent_to}
+                "method": out.method, "sent_to": out.sent_to, "notice": out.notice}
     return _signed_in(out)
 
 
@@ -313,13 +313,14 @@ def password_code(body: CodeStep, request: Request):
 
 
 @router.post("/password/forgot", status_code=202, dependencies=[Depends(same_origin)])
-def password_forgot(body: Forgot) -> dict:
+def password_forgot(body: Forgot, request: Request) -> dict:
     """Always the same answer, whether or not the address has an account. With Supabase Auth set up the email holds a
     one-time code (answered at /password/reset with this step's id); otherwise a link."""
     from app.auth import email_code
 
     if email_code.configured():
-        challenge = _local(local.forgot_with_code, body.email, firm_slug=body.firm, ip=current_client_ip() or None)
+        challenge = _local(local.forgot_with_code, body.email, firm_slug=body.firm, ip=current_client_ip() or None,
+                           origin=request.headers.get("origin"))
         return {"sent": "If that address can sign in with a password, a code to reset it is on its way.",
                 "method": "code", "challenge": challenge}
     local.forgot(body.email, firm_slug=body.firm, ip=current_client_ip() or None)

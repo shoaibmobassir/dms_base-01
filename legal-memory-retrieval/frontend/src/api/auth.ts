@@ -19,7 +19,7 @@ export type PasswordStep =
   | { signed_in: true; member_id: string; next: string; recovery_codes: string[] }
   | { signed_in: false; code_required: true; challenge: string; enroll: { secret: string; uri: string } | null
       /** "email": the code was emailed (to sent_to); "totp": it comes from the authenticator app. */
-      method?: 'totp' | 'email'; sent_to?: string | null }
+      method?: 'totp' | 'email'; sent_to?: string | null; notice?: string | null }
 
 export type SignedIn = { signed_in: true; member_id: string; next: string; recovery_codes: string[] }
 

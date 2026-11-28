@@ -37,9 +37,23 @@ def _headers(bearer: str | None = None) -> dict[str, str]:
     return {"apikey": key, "Authorization": f"Bearer {bearer or key}", "Content-Type": "application/json"}
 
 
-def send(email: str) -> None:
+def return_base(origin: str | None) -> str:
+    """Where the emailed link brings the person back: the address they signed in at, when it is this service's own
+    (its public address or a firm's subdomain of the same domain), else the public address."""
+    from urllib.parse import urlparse
+
+    public = settings.public_base_url.rstrip("/")
+    home = urlparse(public).hostname or ""
+    parent = home.split(".", 1)[1] if home.count(".") >= 2 else home
+    o = urlparse(origin or "")
+    if o.scheme == "https" and o.hostname and (o.hostname == home or o.hostname.endswith("." + parent)) and not o.port:
+        return f"https://{o.hostname}"
+    return public
+
+
+def send(email: str, origin: str | None = None) -> None:
     """Ask Supabase to email a one-time code (and link) to ``email``; makes its Supabase user on first use."""
-    redirect = settings.public_base_url.rstrip("/") + "/ui/?email_sign_in=1"
+    redirect = return_base(origin) + "/ui/?email_sign_in=1"
     try:
         r = httpx.post(f"{_base()}/otp", params={"redirect_to": redirect}, headers=_headers(),
                        json={"email": email, "create_user": True}, timeout=20)
