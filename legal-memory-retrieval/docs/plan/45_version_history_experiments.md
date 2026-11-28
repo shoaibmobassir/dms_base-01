@@ -93,3 +93,6 @@ Rules for every worker:
 | --- | --- | --- | --- |
 | 2026-11-28 | Change records vs current index vs Semantica, corpus-wide | 90-94% vs 0% vs 53-59% joint hit@5 | Keep change records; drop Semantica |
 | 2026-11-28 | Live Ask, flag on vs off, MTR-2026-10000 | Same answer; flag on cites the actual Version 1 clause | Need E1 before default on |
+| 2026-11-28 | E5 · `p45/codex-chains` | Records 69/90 → 90/90. Hand check 30/30. The 21 recovered histories contain date or signature changes. | Coverage and audit targets met on this clone |
+| 2026-11-28 | E2 · `p45/codex-chains` | Public exhibits 13/13 link precision and recall. Seeded controls 6/6 link precision and recall, with zero links across 10 existing pleading controls. | Keep same-matter linking and dated disambiguation for further gold testing |
+| 2026-11-28 | E3 · `p45/codex-chains` | 14/14 stated effective dates, 14/14 stated signing dates, and one correct unknown. Live as-of 24/24 vs 6/24 with filing time alone. All 24 cited excerpts were verbatim. | Keep the flag off pending E1/E4/E7 and rollout decision |

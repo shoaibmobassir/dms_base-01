@@ -1,0 +1,482 @@
+[
+  {
+    "document_id": "DOC-9087E27FC3",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "0f04f4845b3cf126cb5f7a1373cddfba7a860551eaaed25445531a31c12766ef",
+      2,
+      "c3a8bd4d9f80472533d879bac21d9b57713d7787348b406449b5f2ad0b51a7d7"
+    ],
+    "sections": [
+      "Dated line",
+      "Dated line"
+    ],
+    "same_clause": true,
+    "review": "Same dated line in the claim filing, day revised."
+  },
+  {
+    "document_id": "DOC-8A64B91C19",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "094e901567d298cf40526dfd57ff55324a484dc4756c8f0a9241352cd92fb207",
+      2,
+      "aefbb62ae9c68ee2475b1742789d2f3e91fd203e0c163e709806ae5802ccdf22"
+    ],
+    "sections": [
+      "Standalone document date",
+      "Standalone document date"
+    ],
+    "same_clause": true,
+    "review": "Same standalone title date in the application."
+  },
+  {
+    "document_id": "DOC-762B2CBFF9",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "7ef7815bf74ac02b8017ec9d50d24cfc23461f776cc455e84490c6283a9bf783",
+      2,
+      "c5ba0bb8bdeba8905b14efd6daec9c5120ca54a7747536b72112d2339157c4ef"
+    ],
+    "sections": [
+      "Dated line",
+      "Dated line"
+    ],
+    "same_clause": true,
+    "review": "Same dated line below the counterclaim signature."
+  },
+  {
+    "document_id": "DOC-418BBED773",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "d0e5072997cbf38724a93fbb7ff1e2a13520e598e61e61496979c8bad9a6d521",
+      2,
+      "679aeb721e30beea10def84c57e856760f24f6f1ba7cc1dbcd90216c7c8b569f"
+    ],
+    "sections": [
+      "Signature \u00b7 Chief Executive Officer",
+      "Signature \u00b7 Chief Executive Officer"
+    ],
+    "same_clause": true,
+    "review": "Same CEO signature field, placeholder becomes signed."
+  },
+  {
+    "document_id": "DOC-CCFC4DA2A2",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "d0e5072997cbf38724a93fbb7ff1e2a13520e598e61e61496979c8bad9a6d521",
+      2,
+      "75ec50f6ab086d592d3525855cba8c026c564defe322c1178b9f90607a7c133d"
+    ],
+    "sections": [
+      "Signature \u00b7 Chief Executive Officer",
+      "Signature \u00b7 Chief Executive Officer"
+    ],
+    "same_clause": true,
+    "review": "Same CEO signature field, placeholder becomes signed."
+  },
+  {
+    "document_id": "DOC-74F0E42B26",
+    "cohort": "recovered",
+    "pair": [
+      2,
+      "d0e5072997cbf38724a93fbb7ff1e2a13520e598e61e61496979c8bad9a6d521",
+      3,
+      "679aeb721e30beea10def84c57e856760f24f6f1ba7cc1dbcd90216c7c8b569f"
+    ],
+    "sections": [
+      "Signature \u00b7 Chief Executive Officer",
+      "Signature \u00b7 Chief Executive Officer"
+    ],
+    "same_clause": true,
+    "review": "Same CEO signature field, placeholder becomes signed."
+  },
+  {
+    "document_id": "DOC-B425E355C4",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "513059d8887606f06781cbd99a595136da83bad6231da5e35665df9080dbfad6",
+      2,
+      "6115dae69ad0b85c19252feed21666d9bb10a5b20360a509109feacfb2325f02"
+    ],
+    "sections": [
+      "Signature \u00b7 Chairperson, Board of Trustees",
+      "Signature \u00b7 Chairperson, Board of Trustees"
+    ],
+    "same_clause": true,
+    "review": "Same trustee-chair signature field, placeholder becomes signed."
+  },
+  {
+    "document_id": "DOC-1997AA2C08",
+    "cohort": "recovered",
+    "pair": [
+      2,
+      "4962bfe185a4cc92aa5bf52d08020b1d52db2471c37fcd0d45568949811a278a",
+      3,
+      "3260697df843d5428eb2f61dfa2d8f3b0ec0968c9e982d5d40ea0ffe1d8f4d39"
+    ],
+    "sections": [
+      "Signature \u00b7 Chief Investment Officer",
+      "Signature \u00b7 Chief Investment Officer"
+    ],
+    "same_clause": true,
+    "review": "Same CIO signature field, placeholder becomes signed."
+  },
+  {
+    "document_id": "DOC-BE27DAE148",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "0f04f4845b3cf126cb5f7a1373cddfba7a860551eaaed25445531a31c12766ef",
+      2,
+      "c3a8bd4d9f80472533d879bac21d9b57713d7787348b406449b5f2ad0b51a7d7"
+    ],
+    "sections": [
+      "Dated line",
+      "Dated line"
+    ],
+    "same_clause": true,
+    "review": "Same dated line in the debt claim, day revised."
+  },
+  {
+    "document_id": "DOC-3DFA29FD0F",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "0f04f4845b3cf126cb5f7a1373cddfba7a860551eaaed25445531a31c12766ef",
+      2,
+      "c3a8bd4d9f80472533d879bac21d9b57713d7787348b406449b5f2ad0b51a7d7"
+    ],
+    "sections": [
+      "Dated line",
+      "Dated line"
+    ],
+    "same_clause": true,
+    "review": "Same dated line in the negligence claim, day revised."
+  },
+  {
+    "document_id": "DOC-4066813729",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "d0e5072997cbf38724a93fbb7ff1e2a13520e598e61e61496979c8bad9a6d521",
+      2,
+      "04f26c74ce57c6463643a8fae240938fcbc1c611de59783e6b5f77a40bbc2a31"
+    ],
+    "sections": [
+      "Signature \u00b7 Chief Executive Officer",
+      "Signature \u00b7 Chief Executive Officer"
+    ],
+    "same_clause": true,
+    "review": "Same CEO signature field, placeholder becomes signed."
+  },
+  {
+    "document_id": "DOC-B25EDE314B",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "34e030642fc64d52bf0585741f3c3180293b3c2f0eb3ae5ad5b9bdc8289e930d",
+      2,
+      "db3d86a33cc177f954c3d1e6dd782d5653d503d29ee595fcce8dfa583421152c"
+    ],
+    "sections": [
+      "Signature \u00b7 Managing Partner",
+      "Signature \u00b7 Managing Partner"
+    ],
+    "same_clause": true,
+    "review": "Same managing-partner signature field, placeholder becomes signed."
+  },
+  {
+    "document_id": "DOC-A85A9AC5EB",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "ee0f216ba340b9c545cbcdadfb9b1aaf17d01b1d0587ec63731d93d2b7fe5dd4",
+      2,
+      "1c130213fec539d42c82211655bd76ca0955075f26608629c0c1fcc1b5df0519"
+    ],
+    "sections": [
+      "Standalone document date",
+      "Standalone document date"
+    ],
+    "same_clause": true,
+    "review": "Same standalone disclosure letter date."
+  },
+  {
+    "document_id": "DOC-131F2A04F9",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "c1b091712807ce559ed371816ebad30b2be9d224a2fced638b23e111a2e69617",
+      2,
+      "2353775dce0afb4a613c8bc11cc8e9d8e4e315d69619b76d391d4fad857db0f1"
+    ],
+    "sections": [
+      "Signature \u00b7 Managing Director",
+      "Signature \u00b7 Managing Director"
+    ],
+    "same_clause": true,
+    "review": "Same managing-director signature field, placeholder becomes signed."
+  },
+  {
+    "document_id": "DOC-00E1FF1B9C",
+    "cohort": "recovered",
+    "pair": [
+      1,
+      "ee0f216ba340b9c545cbcdadfb9b1aaf17d01b1d0587ec63731d93d2b7fe5dd4",
+      2,
+      "1c130213fec539d42c82211655bd76ca0955075f26608629c0c1fcc1b5df0519"
+    ],
+    "sections": [
+      "Standalone document date",
+      "Standalone document date"
+    ],
+    "same_clause": true,
+    "review": "Same standalone disclosure letter date."
+  },
+  {
+    "document_id": "DOC-C09920B13B",
+    "cohort": "existing",
+    "pair": [
+      2,
+      "930df6799fb9a35cd6adc98ac2548bde9b97b5bd9335ba22baecb2e5b6b9002f",
+      3,
+      "74899760177c41c3099030f5c001974a30df17044bae1a1935c05b223a62215c"
+    ],
+    "sections": [
+      "4.7",
+      "4.7"
+    ],
+    "same_clause": true,
+    "review": "Same expert opinion paragraph, scope expanded."
+  },
+  {
+    "document_id": "DOC-6C8B68DC4B",
+    "cohort": "existing",
+    "pair": [
+      1,
+      "1ed14821459b0028d7b5f83815b31f257e0a5b2274d8a291e06e30be0c965c8b",
+      2,
+      "19b99c59176d4be9c95f3648aff05bafbf898da6f43e296eb6610b03d733f882"
+    ],
+    "sections": [
+      "3.2",
+      "3.2"
+    ],
+    "same_clause": true,
+    "review": "Same tax indemnity term, rate and amount change."
+  },
+  {
+    "document_id": "DOC-FD0F6807E1",
+    "cohort": "existing",
+    "pair": [
+      1,
+      "bdb25cd5c03c1bf311208d7a10256eab164c68ea817b9436fa38a2422ebeca1f",
+      2,
+      "606c7858aa1a5e96ba62f409ab4904b399dc3f27ed4964c791acccc65d87e9ff"
+    ],
+    "sections": [
+      "2.7",
+      "2.7"
+    ],
+    "same_clause": true,
+    "review": "Same escrow deposit term, interest treatment added."
+  },
+  {
+    "document_id": "DOC-1E63BACF11",
+    "cohort": "existing",
+    "pair": [
+      2,
+      "f38df1e0507b577001d8284dc96726ba7a77c71aae9c5a1b07ba2a250ccd492d",
+      3,
+      "d59a9ce9a001ef8970232585b7ad656d7d328da3e8f7f85ae1bdc167e08496d0"
+    ],
+    "sections": [
+      "2.7",
+      "2.7"
+    ],
+    "same_clause": true,
+    "review": "Same audit task and initial findings, details expanded."
+  },
+  {
+    "document_id": "DOC-94BD330177",
+    "cohort": "existing",
+    "pair": [
+      2,
+      "697f137586e9cded975ad7e285a0e37ddc9e861264033b2e440fe91dede5df64",
+      3,
+      "82c58cfda88b4cba34a15a9bc94a804f52c54f7bbb4de23072118f03f4269da4"
+    ],
+    "sections": [
+      "1.7",
+      "1.7"
+    ],
+    "same_clause": true,
+    "review": "Same MFN side letter disclosure, terms and dispute added."
+  },
+  {
+    "document_id": "DOC-0444D1D428",
+    "cohort": "existing",
+    "pair": [
+      2,
+      "fc1d7f71cb3a8653895611012e4ff06baf83f553aa07c76e6deba94df34a5099",
+      3,
+      "a46e53ba42137a948f64da01ea02019f50d967393bb4b22bc1cfbbe8491a299f"
+    ],
+    "sections": [
+      "2.13",
+      "2.13"
+    ],
+    "same_clause": true,
+    "review": "Same response deadline, date shifts."
+  },
+  {
+    "document_id": "DOC-A38EEC7238",
+    "cohort": "existing",
+    "pair": [
+      1,
+      "80dff7a94c9452fa0165644d9873312d51e337282c053bc95b214e7e19f273e0",
+      2,
+      "d62aabbff725dc56a69406c3ac2309c75df9ef56faac27e22c604fe2781f3df5"
+    ],
+    "sections": [
+      "4.3",
+      "4.3"
+    ],
+    "same_clause": true,
+    "review": "Same tax claim notice, ten to fifteen business days."
+  },
+  {
+    "document_id": "DOC-0494CA14F1",
+    "cohort": "existing",
+    "pair": [
+      2,
+      "cfe4203d91f97a96799672b03ccc7db5550226661dabb90282cdb67573351f22",
+      3,
+      "125ffc115b3d63918e9cfb3ff01a893f124092ca70b1a958a47c2d8e7f00b6c6"
+    ],
+    "sections": [
+      "4.4",
+      "4.4"
+    ],
+    "same_clause": true,
+    "review": "Same discussion of the MFN recommendation, qualified."
+  },
+  {
+    "document_id": "DOC-7083082E11",
+    "cohort": "existing",
+    "pair": [
+      1,
+      "f4ffdb35c1768583bcd3cfc90ff160e307e1640ae06415128c14dad26880b623",
+      2,
+      "c26a9f722bc4e58798963b4b70c9ccf37bcb62a60d92541b8f2fd7a008ef10ee"
+    ],
+    "sections": [
+      "1.1",
+      "1.1"
+    ],
+    "same_clause": true,
+    "review": "Same restructuring milestone, year changes."
+  },
+  {
+    "document_id": "DOC-5F78A4E269",
+    "cohort": "existing",
+    "pair": [
+      1,
+      "f590f5a49ea777817e45eec2911468e4c19c18f1edcc1b13c4bba261a50f7e51",
+      2,
+      "0792783a2f90ca3470ec5037ecb48ec9a7833ac0e34df0bced0d145139f6b8a9"
+    ],
+    "sections": [
+      "1.1",
+      "1.1"
+    ],
+    "same_clause": true,
+    "review": "Same side-letter preferential rights, thresholds and deadlines revised."
+  },
+  {
+    "document_id": "DOC-374F2CEA0A",
+    "cohort": "existing",
+    "pair": [
+      1,
+      "1a5f1858b113b78dc5ee373cd7d05863a18371d4907c574e8dbf4541ef9c7a5e",
+      2,
+      "200c75d2bf5d647cbed4b7206944b3d75d35332696ca4cb31ee93781d132ec0f"
+    ],
+    "sections": [
+      "5.9",
+      "5.9"
+    ],
+    "same_clause": true,
+    "review": "Same Brightpath notice, recipient added."
+  },
+  {
+    "document_id": "DOC-8F4B62F15F",
+    "cohort": "existing",
+    "pair": [
+      1,
+      "52cec94c683b15afe8f0a654eee6513bf95307202a121e33e34e24d5e4dcd8c0",
+      2,
+      "241a1ddc25248c6f96a9b2965c93a6412d16942f4304e8bb40a15c0eeeae7109"
+    ],
+    "sections": [
+      "6.6",
+      "6.6"
+    ],
+    "same_clause": true,
+    "review": "Same sanctions opinion deadline, date moves."
+  },
+  {
+    "document_id": "DOC-3C38B76653",
+    "cohort": "existing",
+    "pair": [
+      2,
+      "c855a916299f1bab66e3de415e0a04a8148d4129d6dbb61e803af4b478886ef4",
+      3,
+      "51507d04341aaeb4c06fabb7a35c0a67508fdddc622b9be12a94b5f2a5fb03f5"
+    ],
+    "sections": [
+      "4.6",
+      "4.6"
+    ],
+    "same_clause": true,
+    "review": "Same investigation finding, prior work and chronology added."
+  },
+  {
+    "document_id": "DOC-F822EFE819",
+    "cohort": "existing",
+    "pair": [
+      1,
+      "c18f24ce36d81c3db4e2120c5d7edc2ee9ab2ad39a4cf2246d597396422848e1",
+      2,
+      "24c1c1aa948d0a3afd1820373e6c67540324b1c5dd8bd7eead5b2ad2d49a9d69"
+    ],
+    "sections": [
+      "2.6",
+      "2.6"
+    ],
+    "same_clause": true,
+    "review": "Same technology transfer deadline, ten to eleven."
+  },
+  {
+    "document_id": "DOC-F85BC7A302",
+    "cohort": "existing",
+    "pair": [
+      2,
+      "92a1c27af467cbedb88a1e6f289ba50e87d7c9dd9f493d2e2188cdda74bfc1b4",
+      3,
+      "986a7b1b99e425dbad4f061e39aeec93a4bec356df646f4efe21d416b6a1a368"
+    ],
+    "sections": [
+      "6.12",
+      "6.12"
+    ],
+    "same_clause": true,
+    "review": "Same settlement term, party naming and subsection updated."
+  }
+]

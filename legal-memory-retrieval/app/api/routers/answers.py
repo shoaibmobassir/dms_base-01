@@ -9,7 +9,7 @@ from fastapi.responses import StreamingResponse
 from app.api.schemas import AskRequest
 from app.api.hits import hit_payload_highlighted
 from app.answers.format import format_dms_response
-from app.km import ask_answers, ask_history, follow_up
+from app.km import agreement_history, ask_answers, ask_history, follow_up
 from app.km.answer import ask_the_firm, ask_the_firm_stream
 from app.audit import events as audit
 from app.auth.deps import resolve_member
@@ -37,7 +37,7 @@ def ask_endpoint(
     scope = body.scope.model_dump() if body.scope else None
     question, scope, previous = _follow_up(body, scope, member_id)
     _remember(body.query, scope, member_id)
-    if previous is None and not body.refresh:
+    if previous is None and not body.refresh and agreement_history.parse(question) is None:
         saved = _load_saved(body.query, scope, member_id)
         if saved is not None:
             REQUEST_TOTAL.labels(endpoint="ask").inc()
@@ -68,7 +68,8 @@ def ask_stream_endpoint(
     scope = body.scope.model_dump() if body.scope else None
     question, scope, previous = _follow_up(body, scope, member_id)
     _remember(body.query, scope, member_id)
-    saved = _load_saved(body.query, scope, member_id) if previous is None and not body.refresh else None
+    replay = previous is None and not body.refresh and agreement_history.parse(question) is None
+    saved = _load_saved(body.query, scope, member_id) if replay else None
     if saved is not None:
         REQUEST_TOTAL.labels(endpoint="ask").inc()
     else:
@@ -263,7 +264,7 @@ def _withheld(result: dict | None) -> bool:
 
 
 def _store(result: dict, query: str, scope: dict | None, member_id: str | None) -> str | None:
-    if _withheld(result):
+    if result.get("provider") == "version_temporal" or _withheld(result):
         return None
     try:
         with connect() as conn:

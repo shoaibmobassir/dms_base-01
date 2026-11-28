@@ -1,0 +1,10 @@
+{
+  "documents": 90,
+  "baseline_with_records": 69,
+  "candidate_with_records": 90,
+  "candidate_with_clause_records": 69,
+  "no_records": [],
+  "hand_checked": 30,
+  "correct_chains": 30,
+  "hand_check_errors": []
+}

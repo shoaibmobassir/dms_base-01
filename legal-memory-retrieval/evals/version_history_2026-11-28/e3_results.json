@@ -1,0 +1,378 @@
+{
+  "cases": 24,
+  "effective_dates": 24,
+  "recorded_only_baseline": 6,
+  "date_accuracy": {
+    "dated_exhibits": 14,
+    "effective_correct": 14,
+    "signing_correct": 14,
+    "unknown_correctly_retained": true,
+    "recorded_timestamps": 15
+  },
+  "date_evidence": {
+    "00": {
+      "effective": "2016-05-16",
+      "signed": "2016-05-16",
+      "expected": "2016-05-16",
+      "recorded": "2016-08-04T00:00:00+00:00"
+    },
+    "01": {
+      "effective": "2016-08-22",
+      "signed": "2016-08-22",
+      "expected": "2016-08-22",
+      "recorded": "2016-11-04T00:00:00+00:00"
+    },
+    "02": {
+      "effective": "2017-05-18",
+      "signed": "2017-05-18",
+      "expected": "2017-05-18",
+      "recorded": "2018-02-20T00:00:00+00:00"
+    },
+    "03": {
+      "effective": "2017-12-11",
+      "signed": "2017-12-11",
+      "expected": "2017-12-11",
+      "recorded": "2018-02-20T00:00:00+00:00"
+    },
+    "04": {
+      "effective": "2018-02-28",
+      "signed": "2018-02-28",
+      "expected": "2018-02-28",
+      "recorded": "2018-05-04T00:00:00+00:00"
+    },
+    "05": {
+      "effective": "2020-02-18",
+      "signed": "2020-02-18",
+      "expected": "2020-02-18",
+      "recorded": "2020-08-04T00:00:00+00:00"
+    },
+    "06": {
+      "effective": "2020-03-17",
+      "signed": "2020-03-17",
+      "expected": "2020-03-17",
+      "recorded": "2020-08-04T00:00:00+00:00"
+    },
+    "07": {
+      "effective": "2020-04-14",
+      "signed": "2020-04-14",
+      "expected": "2020-04-14",
+      "recorded": "2020-08-04T00:00:00+00:00"
+    },
+    "08": {
+      "effective": "2020-05-26",
+      "signed": "2020-05-26",
+      "expected": "2020-05-26",
+      "recorded": "2020-08-04T00:00:00+00:00"
+    },
+    "09": {
+      "effective": "2020-06-08",
+      "signed": "2020-06-08",
+      "expected": "2020-06-08",
+      "recorded": "2020-08-04T00:00:00+00:00"
+    },
+    "10": {
+      "effective": "2020-06-17",
+      "signed": "2020-06-17",
+      "expected": "2020-06-17",
+      "recorded": "2020-08-04T00:00:00+00:00"
+    },
+    "11": {
+      "effective": "2020-06-26",
+      "signed": "2020-06-26",
+      "expected": "2020-06-26",
+      "recorded": "2020-08-04T00:00:00+00:00"
+    },
+    "12": {
+      "effective": "2020-07-08",
+      "signed": "2020-07-08",
+      "expected": "2020-07-08",
+      "recorded": "2020-11-03T00:00:00+00:00"
+    },
+    "13": {
+      "effective": null,
+      "signed": null,
+      "expected": null,
+      "recorded": "2020-11-03T00:00:00+00:00"
+    },
+    "14": {
+      "effective": "2020-08-13",
+      "signed": "2020-08-13",
+      "expected": "2020-08-13",
+      "recorded": "2020-11-03T00:00:00+00:00"
+    }
+  },
+  "details": [
+    {
+      "clause": "phase 2 exercise deadline",
+      "as_of": "2020-02-18",
+      "expected_value": "March 17, 2020",
+      "expected_source": "05",
+      "expected_effective": "2020-02-18",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 59.8
+    },
+    {
+      "clause": "landlord and tenant to enter into the phase 2 lease",
+      "as_of": "2020-02-18",
+      "expected_value": "March 17, 2020",
+      "expected_source": "05",
+      "expected_effective": "2020-02-18",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 38.6
+    },
+    {
+      "clause": "delivery of phase 2 preliminary budget by landlord to tenant",
+      "as_of": "2020-02-18",
+      "expected_value": "May 7, 2020",
+      "expected_source": "05",
+      "expected_effective": "2020-02-18",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 34.3
+    },
+    {
+      "clause": "phase 2 exercise deadline",
+      "as_of": "2020-03-17",
+      "expected_value": "April 14, 2020",
+      "expected_source": "06",
+      "expected_effective": "2020-03-17",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 30.8
+    },
+    {
+      "clause": "landlord and tenant to enter into the phase 2 lease",
+      "as_of": "2020-03-17",
+      "expected_value": "April 14, 2020",
+      "expected_source": "06",
+      "expected_effective": "2020-03-17",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 31.7
+    },
+    {
+      "clause": "delivery of phase 2 preliminary budget by landlord to tenant",
+      "as_of": "2020-03-17",
+      "expected_value": "June 4, 2020",
+      "expected_source": "06",
+      "expected_effective": "2020-03-17",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 32.8
+    },
+    {
+      "clause": "phase 2 exercise deadline",
+      "as_of": "2020-04-14",
+      "expected_value": "May 26, 2020",
+      "expected_source": "07",
+      "expected_effective": "2020-04-14",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 32.9
+    },
+    {
+      "clause": "landlord and tenant to enter into the phase 2 lease",
+      "as_of": "2020-04-14",
+      "expected_value": "May 26, 2020",
+      "expected_source": "07",
+      "expected_effective": "2020-04-14",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 33.3
+    },
+    {
+      "clause": "delivery of phase 2 preliminary budget by landlord to tenant",
+      "as_of": "2020-04-14",
+      "expected_value": "July 16, 2020",
+      "expected_source": "07",
+      "expected_effective": "2020-04-14",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 33.9
+    },
+    {
+      "clause": "phase 2 exercise deadline",
+      "as_of": "2020-05-26",
+      "expected_value": "June 9, 2020",
+      "expected_source": "08",
+      "expected_effective": "2020-05-26",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 34.7
+    },
+    {
+      "clause": "landlord and tenant to enter into the phase 2 lease",
+      "as_of": "2020-05-26",
+      "expected_value": "June 9, 2020",
+      "expected_source": "08",
+      "expected_effective": "2020-05-26",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 35.5
+    },
+    {
+      "clause": "delivery of phase 2 preliminary budget by landlord to tenant",
+      "as_of": "2020-05-26",
+      "expected_value": "July 30, 2020",
+      "expected_source": "08",
+      "expected_effective": "2020-05-26",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 35.8
+    },
+    {
+      "clause": "phase 2 exercise deadline",
+      "as_of": "2020-06-08",
+      "expected_value": "June 23, 2020",
+      "expected_source": "09",
+      "expected_effective": "2020-06-08",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 32.2
+    },
+    {
+      "clause": "landlord and tenant to enter into the phase 2 lease",
+      "as_of": "2020-06-08",
+      "expected_value": "June 23, 2020",
+      "expected_source": "09",
+      "expected_effective": "2020-06-08",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 32.4
+    },
+    {
+      "clause": "delivery of phase 2 preliminary budget by landlord to tenant",
+      "as_of": "2020-06-08",
+      "expected_value": "August 13, 2020",
+      "expected_source": "09",
+      "expected_effective": "2020-06-08",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 34.1
+    },
+    {
+      "clause": "phase 2 exercise deadline",
+      "as_of": "2020-06-26",
+      "expected_value": "45 days after the Trigger Date",
+      "expected_source": "11",
+      "expected_effective": "2020-06-26",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 32.4
+    },
+    {
+      "clause": "landlord and tenant to enter into the phase 2 lease",
+      "as_of": "2020-06-26",
+      "expected_value": "45 days after the Trigger Date",
+      "expected_source": "11",
+      "expected_effective": "2020-06-26",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 31.1
+    },
+    {
+      "clause": "delivery of phase 2 preliminary budget by landlord to tenant",
+      "as_of": "2020-06-26",
+      "expected_value": "96 days after Trigger Date",
+      "expected_source": "11",
+      "expected_effective": "2020-06-26",
+      "effective_correct": true,
+      "recorded_only_correct": false,
+      "http_correct": true,
+      "elapsed_ms": 32.9
+    },
+    {
+      "clause": "phase 2 exercise deadline",
+      "as_of": "2020-08-04",
+      "expected_value": "45 days after the Trigger Date",
+      "expected_source": "11",
+      "expected_effective": "2020-06-26",
+      "effective_correct": true,
+      "recorded_only_correct": true,
+      "http_correct": true,
+      "elapsed_ms": 32.8
+    },
+    {
+      "clause": "landlord and tenant to enter into the phase 2 lease",
+      "as_of": "2020-08-04",
+      "expected_value": "45 days after the Trigger Date",
+      "expected_source": "11",
+      "expected_effective": "2020-06-26",
+      "effective_correct": true,
+      "recorded_only_correct": true,
+      "http_correct": true,
+      "elapsed_ms": 31.7
+    },
+    {
+      "clause": "delivery of phase 2 preliminary budget by landlord to tenant",
+      "as_of": "2020-08-04",
+      "expected_value": "96 days after Trigger Date",
+      "expected_source": "11",
+      "expected_effective": "2020-06-26",
+      "effective_correct": true,
+      "recorded_only_correct": true,
+      "http_correct": true,
+      "elapsed_ms": 35.5
+    },
+    {
+      "clause": "phase 2 exercise deadline",
+      "as_of": "2020-08-12",
+      "expected_value": "45 days after the Trigger Date",
+      "expected_source": "11",
+      "expected_effective": "2020-06-26",
+      "effective_correct": true,
+      "recorded_only_correct": true,
+      "http_correct": true,
+      "elapsed_ms": 32.0
+    },
+    {
+      "clause": "landlord and tenant to enter into the phase 2 lease",
+      "as_of": "2020-08-12",
+      "expected_value": "45 days after the Trigger Date",
+      "expected_source": "11",
+      "expected_effective": "2020-06-26",
+      "effective_correct": true,
+      "recorded_only_correct": true,
+      "http_correct": true,
+      "elapsed_ms": 29.8
+    },
+    {
+      "clause": "delivery of phase 2 preliminary budget by landlord to tenant",
+      "as_of": "2020-08-12",
+      "expected_value": "96 days after Trigger Date",
+      "expected_source": "11",
+      "expected_effective": "2020-06-26",
+      "effective_correct": true,
+      "recorded_only_correct": true,
+      "http_correct": true,
+      "elapsed_ms": 29.9
+    }
+  ],
+  "http": {
+    "correct": 24,
+    "verbatim_quotes": 24,
+    "quotes": 24,
+    "p95_ms": 38.6,
+    "before_filing_abstained": true,
+    "after_filing_versions": 6
+  }
+}

@@ -122,3 +122,19 @@ def test_record_text_names_the_version_and_the_time_it_was_stored():
     text = record_text(TITLE, record)
     assert "version 1 superseded recorded 2026-03-01T09:00:00" in text
     assert "version 3 executed recorded 2026-06-15T16:40:00" in text
+
+
+def test_renumbered_clause_outranks_the_new_clause_that_reused_its_number():
+    moved = _block(2, "draft", "4.3", NEW.replace("4.2", "4.3"), "2026-04-01")
+    reused = _block(2, "draft", "4.2", OTHER.replace("9.1", "4.2"), "2026-04-01")
+    record, = build_change_records([_corpus()[0], reused, moved])
+    assert [step.section_id for step in record.steps] == ["4.2", "4.3"]
+
+
+def test_a_restored_clause_keeps_the_intermediate_wording():
+    first = _corpus()[0]
+    middle = _corpus()[2]
+    restored = _block(4, "draft", "4.2", first.text, "2026-07-01")
+    record, = build_change_records([first, middle, restored])
+    assert [step.version_number for step in record.steps] == [1, 3, 4]
+    assert record.earliest.text == record.latest.text

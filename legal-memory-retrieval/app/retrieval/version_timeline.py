@@ -15,10 +15,12 @@ This does not write to the database and does not replace passage search.
 """
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 
 # Dotted clause numbers stay one token. Splitting "4.2" into "4" and "2" makes every
 # numbered paragraph look alike, so a question that names a section cannot find it.
@@ -53,6 +55,8 @@ class VersionBlock:
     section_id: str
     text: str
     text_hash: str
+    heading: str = ""
+    sequence: int = 0
 
 
 @dataclass(frozen=True)
@@ -62,6 +66,7 @@ class ChangeStep:
     recorded_at: str
     text: str
     text_hash: str
+    section_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -145,65 +150,137 @@ def topic_phrase(earlier: str, later: str) -> str | None:
     return best
 
 
+_CLAUSE = re.compile(r"^\s*(?:(?:section|clause|article)\s+)?(\d+(?:\.\d+)*)(?:[.)]|\s|$)", re.I)
+
+
+def _heading(block: VersionBlock) -> str:
+    return norm(_CLAUSE.sub("", block.heading.strip()))
+
+
+def _clause(block: VersionBlock) -> str:
+    number = _CLAUSE.match(block.section_id) or _CLAUSE.match(block.text)
+    return number[1] if number else ""
+
+
+def _alignment(previous: list[VersionBlock], current: list[VersionBlock], minimum: float) -> dict[int, int]:
+    """Match one-to-one in descending order of clause, heading, and token evidence."""
+    right_runs = [tokens(_CLAUSE.sub("", b.text)) for b in current]
+    right_terms = [set(run) for run in right_runs]
+    index: dict[str, set[int]] = defaultdict(set)
+    for j, terms in enumerate(right_terms):
+        for term in terms - _STOP:
+            index[term].add(j)
+    pairs: list[tuple[int, float, int, int, int]] = []
+    for i, old in enumerate(previous):
+        left = tokens(_CLAUSE.sub("", old.text))
+        terms = set(left)
+        clause, heading = _clause(old), _heading(old)
+        hits: dict[int, int] = defaultdict(int)
+        for term in terms - _STOP:
+            for j in index[term]:
+                hits[j] += 1
+        for j, count in hits.items():
+            if count < min(3, len(terms - _STOP)):
+                continue
+            new = current[j]
+            same_clause = bool(clause and clause == _clause(new))
+            new_heading = _heading(new)
+            same_heading = bool(heading and heading == new_heading)
+            overlap = len(terms & right_terms[j]) / len(terms | right_terms[j])
+            if overlap < (minimum if same_clause or same_heading else max(minimum, 0.36)):
+                continue
+            comparison = SequenceMatcher(None, left, right_runs[j], autojunk=False)
+            cutoff = 0.35 if same_clause or same_heading else 0.64
+            if comparison.quick_ratio() < cutoff:
+                continue
+            similarity = comparison.ratio()
+            if similarity < cutoff:
+                continue
+            # Renumbering can give an old number to an unrelated section.
+            # Where headings disagree, require stronger text support for that number.
+            conflicting = heading and new_heading and not same_heading
+            tier = 3 if same_clause and (not conflicting or similarity >= 0.8) else 2 if same_heading else 1
+            pairs.append((-tier, -similarity, abs(i - j), i, j))
+    result: dict[int, int] = {}
+    used: set[int] = set()
+    for _, _, _, i, j in sorted(pairs):
+        if i not in result and j not in used:
+            result[i] = j
+            used.add(j)
+    return result
+
+
 def build_change_records(
     blocks: list[VersionBlock],
     *,
-    min_tokens: int = 25,
+    min_tokens: int = 8,
     min_jaccard: float = 0.2,
 ) -> list[ChangeRecord]:
-    """One record per section whose wording changed between the earliest and latest version.
-
-    Alignment follows the section id. A later block is the same section only when
-    its tokens still overlap the previous wording. Identical text produces no record.
-    """
-    if not blocks:
-        return []
+    """Build chains over adjacent stored versions, retaining intermediate revisions."""
     by_version: dict[int, list[VersionBlock]] = defaultdict(list)
     for block in blocks:
-        by_version[block.version_number].append(block)
-    versions = sorted(by_version)
-    if len(versions) < 2:
-        return []
-    records: list[ChangeRecord] = []
-    consumed_latest: set[str] = set()
-    for origin in by_version[versions[0]]:
-        if len(tokens(origin.text)) < min_tokens or not origin.section_id:
-            continue
-        chain: list[VersionBlock] = [origin]
-        previous = origin
-        aligned = True
-        for version in versions[1:]:
-            pool = [b for b in by_version[version] if b.section_id == previous.section_id]
-            if not pool:
-                aligned = False
-                break
-            nxt = max(pool, key=lambda b: jaccard(previous.text, b.text))
-            if jaccard(previous.text, nxt.text) < min_jaccard:
-                aligned = False
-                break
-            chain.append(nxt)
-            previous = nxt
-        if not aligned or chain[0].text_hash == chain[-1].text_hash:
-            continue
-        if chain[-1].text_hash in consumed_latest:
-            continue
-        consumed_latest.add(chain[-1].text_hash)
-        records.append(
-            ChangeRecord(
-                section_id=origin.section_id,
-                steps=tuple(
-                    ChangeStep(
-                        version_number=b.version_number,
-                        version_status=b.version_status,
-                        recorded_at=b.recorded_at,
-                        text=b.text,
-                        text_hash=b.text_hash,
-                    )
-                    for b in chain
-                ),
-            )
+        if len(tokens(block.text)) >= min_tokens:
+            by_version[block.version_number].append(block)
+    chains: list[list[VersionBlock]] = []
+    active: dict[int, list[VersionBlock]] = {}
+    previous: list[VersionBlock] = []
+    for _, blocks_for_version in sorted(by_version.items()):
+        current = sorted(blocks_for_version, key=lambda b: b.sequence)
+        aligned = _alignment(previous, current, min_jaccard)
+        following = {j: active[i] for i, j in aligned.items()}
+        for j, block in enumerate(current):
+            if j not in following:
+                following[j] = []
+                chains.append(following[j])
+            following[j].append(block)
+        previous, active = current, following
+
+    return [
+        ChangeRecord(
+            section_id=chain[0].section_id or next((b.section_id for b in chain if b.section_id), "")
+            or f"paragraph {chain[0].sequence + 1}",
+            steps=tuple(ChangeStep(b.version_number, b.version_status, b.recorded_at, b.text, b.text_hash, b.section_id)
+                        for b in chain),
         )
-    return records
+        for chain in chains
+        if len(chain) > 1 and len({(" ".join(b.text.split()), b.section_id) for b in chain}) > 1
+    ]
+
+
+_SIMPLE_DATE = re.compile(
+    r"^(?P<dated>dated\s+)?(?:\d{1,2}\s+[a-z]+\s+\d{4}|[a-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2})[.]?$",
+    re.I,
+)
+_SIGNED = re.compile(r"^signed\s*:", re.I)
+
+
+def execution_records(versions: list[VersionBlock]) -> list[ChangeRecord]:
+    """Retain exact document-date and signature lines from the immutable version body."""
+    fields: dict[str, list[ChangeStep]] = defaultdict(list)
+    for v in sorted(versions, key=lambda v: v.version_number):
+        observed: dict[str, list[str]] = defaultdict(list)
+        for line in v.text.splitlines():
+            quote = line.strip()
+            if _SIGNED.match(quote):
+                role = re.search(r"\bPosition:\s*(.+)$", quote, re.I)
+                label = f"Signature · {role[1].strip()}" if role else "Signature"
+            elif match := _SIMPLE_DATE.fullmatch(quote):
+                label = "Dated line" if match["dated"] else "Standalone document date"
+            else:
+                continue
+            observed[label].append(quote)
+        for label, lines in observed.items():
+            # Multiple indistinguishable dates or signers cannot be aligned reliably.
+            if len(lines) != 1:
+                continue
+            quote = lines[0]
+            digest = hashlib.sha256(quote.encode()).hexdigest()
+            fields[label].append(ChangeStep(v.version_number, v.version_status, v.recorded_at, quote, digest, label))
+    return [
+        ChangeRecord(label, tuple(steps))
+        for label, steps in fields.items()
+        if len(steps) == len(versions) and len({step.text_hash for step in steps}) > 1
+    ]
 
 
 def record_text(title: str, record: ChangeRecord) -> str:
@@ -211,6 +288,7 @@ def record_text(title: str, record: ChangeRecord) -> str:
     for step in record.steps:
         lines.append(
             f"version {step.version_number} {step.version_status} recorded {step.recorded_at}"
+            + (f" section {step.section_id}" if step.section_id and step.section_id != record.section_id else "")
         )
         lines.append(step.text)
     return "\n".join(lines)

@@ -18,6 +18,7 @@ from typing import Any
 from app.retrieval.version_timeline import (
     VersionBlock,
     build_change_records,
+    execution_records,
     rank_texts,
     record_text,
     route,
@@ -39,12 +40,13 @@ def wants_history(question: str) -> bool:
 def _blocks(conn, document_id: str) -> list[VersionBlock]:
     rows = conn.execute(
         """
-        SELECT v.version_number, v.version_status, v.created_at, b.section_id, b.text, b.text_hash
+        SELECT v.version_number, v.version_status, v.created_at, b.section_id, b.text, b.text_hash, b.section_title, b.sequence
         FROM document_versions v
         JOIN document_blocks b ON b.version_id = v.version_id
         WHERE v.document_id = %s AND v.deleted_at IS NULL
-          AND length(b.text) >= 80
-          AND coalesce(b.block_type, '') NOT IN ('header', 'footer', 'page_number')
+          AND length(b.text) >= 24
+          AND coalesce(b.block_type, '') NOT IN ('heading', 'header', 'footer', 'page_number')
+        ORDER BY v.version_number, b.sequence
         """,
         (document_id,),
     ).fetchall()
@@ -59,16 +61,34 @@ def _blocks(conn, document_id: str) -> list[VersionBlock]:
                 section_id=str(get("section_id", 3) or ""),
                 text=get("text", 4),
                 text_hash=get("text_hash", 5),
+                heading=str(r.get("section_title") or "") if isinstance(r, dict) else str(r[6] or ""),
+                sequence=int(r.get("sequence", 0)) if isinstance(r, dict) else int(r[7]),
             )
         )
     return out
 
 
+def _execution(conn, document_id: str):
+    rows = conn.execute(
+        """SELECT version_number, version_status, created_at, body, content_sha256
+           FROM document_versions WHERE document_id = %s AND deleted_at IS NULL
+           ORDER BY version_number""",
+        (document_id,),
+    ).fetchall()
+    return execution_records([
+        VersionBlock(r["version_number"], r["version_status"] or "", r["created_at"].isoformat(),
+                     "", r["body"] or "", r["content_sha256"])
+        for r in rows
+    ])
+
+
 def _compact(record, title: str) -> str:
-    lines = [f"VERSION HISTORY of section {record.section_id} — each wording, oldest first"]
+    label = record.section_id if record.section_id[:1].isupper() else f"section {record.section_id}"
+    lines = [f"VERSION HISTORY of {label} — each wording, oldest first"]
     for step in record.steps:
         text = " ".join(step.text.split())[:STEP_CHARS]
-        lines.append(f"Version {step.version_number} ({step.version_status or 'stored'}, recorded {step.recorded_at[:19]}): {text}")
+        section = f" · Section {step.section_id}" if step.section_id and step.section_id != record.section_id else ""
+        lines.append(f"Version {step.version_number}{section} ({step.version_status or 'stored'}, recorded {step.recorded_at[:19]}): {text}")
     return "\n".join(lines)
 
 
@@ -86,9 +106,7 @@ def history_passages(conn, question: str, passages: list[dict]) -> list[dict[str
     out: list[dict[str, Any]] = []
     for did in seen[:MAX_DOCS]:
         blocks = _blocks(conn, did)
-        if len({b.version_number for b in blocks}) < 2:
-            continue
-        records = build_change_records(blocks)
+        records = build_change_records(blocks) or _execution(conn, did)
         if not records:
             continue
         title = str(meta[did].get("title") or "")
@@ -101,7 +119,7 @@ def history_passages(conn, question: str, passages: list[dict]) -> list[dict[str
                 text=_compact(rec, title),
                 section_title=f"Section {rec.section_id} · version history",
                 page_number=None,
-                chunk_id=f"{did}:history:{rec.section_id}",
+                chunk_id=f"{did}:history:{rec.section_id}:{rec.earliest.text_hash[:12]}",
                 score=float(base.get("score") or 0) + 1.0,
             )
             out.append(base)
