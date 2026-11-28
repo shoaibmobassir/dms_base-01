@@ -51,10 +51,12 @@ export function useOpenCitedDocument(result?: AskResult) {
     const id = documentId.toUpperCase();
     const spans = (result?.span_citations ?? []).filter((c) => String(c.document_id ?? "").toUpperCase() === id);
     if (spans.length) {
-      const quotes: CitationQuote[] = spans.flatMap((c) =>
-        c.quotes?.length ? c.quotes : [{ quote: c.quote, page: c.page as CitationQuote["page"], verification: { verified: true } }],
+      const sameVersion = spans.filter((c) => c.version_id === spans[0].version_id);
+      const quotes: CitationQuote[] = sameVersion.flatMap((c) =>
+        c.quotes?.length ? c.quotes : [{ quote: c.quote, page: c.page as CitationQuote["page"], verification: { verified: c.verified } }],
       );
-      return panel?.openCitation({ ...spans[0], quotes, ref: spans.length === 1 ? spans[0].ref : undefined });
+      return panel?.openCitation({ ...sameVersion[0], quotes,
+        ref: sameVersion.length === 1 ? sameVersion[0].ref : undefined });
     }
     const src = result ? citedSources(result).find((s) => s.document_id.toUpperCase() === id) : undefined;
     // Cited without a checked passage (checker off, or a records-only answer): open it as a source, unmarked.

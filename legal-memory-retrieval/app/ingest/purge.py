@@ -19,6 +19,7 @@ def purge_documents(conn, document_ids: list[str]) -> int:
     conn.execute("UPDATE documents SET current_version_id = NULL WHERE document_id = ANY(%s)", (ids,))
     conn.execute("UPDATE document_versions SET parent_version_id = NULL WHERE document_id = ANY(%s)", (ids,))
     conn.execute("DELETE FROM document_versions WHERE document_id = ANY(%s)", (ids,))
+    conn.execute("DELETE FROM ask_answers WHERE payload->'version_evidence'->>'document_id' = ANY(%s)", (ids,))
     conn.execute("UPDATE upload_batch_files SET document_id = NULL, version_id = NULL WHERE document_id = ANY(%s)", (ids,))
     conn.execute("DELETE FROM ingest_items WHERE document_id = ANY(%s)", (ids,))
     return conn.execute("DELETE FROM documents WHERE document_id = ANY(%s)", (ids,)).rowcount

@@ -1387,6 +1387,7 @@ def purge_version(conn, document_id: str, member_id: str | None, version_id: str
                   "annotations", "chunks"):
         conn.execute(f"DELETE FROM {table} WHERE version_id = %s", (version_id,))
     conn.execute("DELETE FROM version_diffs WHERE source_version_id = %s OR target_version_id = %s", (version_id, version_id))
+    conn.execute("DELETE FROM ask_answers WHERE payload->'version_evidence'->'version_ids' ? %s", (version_id,))
     if uris:
         conn.execute("UPDATE documents SET source_uri = NULL WHERE document_id = %s AND source_uri = ANY(%s)",
                      (document_id, uris))

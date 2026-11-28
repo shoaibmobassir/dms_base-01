@@ -38,6 +38,12 @@ def test_purge_removes_content_but_keeps_the_history_entry(client, doc, people, 
         conn.commit()
     assert get_object_store().exists(uri)
 
+    # Ask can quote v1 before disposal. Purging it also erases the saved excerpt.
+    query = {"query": f"What does {doc} v1 say?"}
+    stored = client.post("/api/answers", json=query, headers=as_member(lead)).json()
+    assert stored["span_citations"][0]["version_id"] == first
+    assert stored["saved_id"]
+
     r = client.post(f"/api/editor/documents/{doc}/versions/{first}/purge", json={"reason": "client asked for removal"},
                     headers=as_member(lead))
     assert r.status_code == 200, r.text
@@ -54,6 +60,9 @@ def test_purge_removes_content_but_keeps_the_history_entry(client, doc, people, 
     assert v["body"] == "" and v["storage_uri"] is None and v["deleted_by"] == lead
     assert v["delete_reason"] == "client asked for removal" and left["n"] == 0
     assert src != uri
+
+    with connect() as conn:
+        assert conn.execute("SELECT 1 FROM ask_answers WHERE id = %s", (stored["saved_id"],)).fetchone() is None
 
     items = client.get(f"/api/editor/documents/{doc}/commits", headers=as_member(people["editor"])).json()["items"]
     gone = next(i for i in items if i["version_id"] == first)

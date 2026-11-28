@@ -11,6 +11,7 @@ import uuid
 from typing import Any
 
 from app.km.scope import ACL_SQL, _fetch
+from app.km.version_history import versions_readable
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +21,7 @@ _RESULT_KEYS = (
     "citations", "span_citations", "panel", "matter_cards", "sources", "people",
     "resolved_scope", "grounding", "structured_citations", "matchedMatters", "tags",
     "docket", "docket_copies", "latency_ms", "service", "follow_up_of", "follow_up_query", "retrieval_query",
-    "answer_version",
+    "answer_version", "version_evidence",
 )
 
 
@@ -76,6 +77,9 @@ def save(conn, member_id: str | None, query: str, scope: dict | None, result: di
     """Upsert the grounded answer for this member/question/scope. Returns the row id."""
     q = (query or "").strip()
     if not member_id or not q:
+        return None
+    version = result.get("version_evidence")
+    if version and not versions_readable(conn, member_id, version["document_id"], set(version["version_ids"]), lock=True):
         return None
     scope_value, scope_type = _scope_parts(scope)
     payload = {k: result.get(k) for k in _RESULT_KEYS if k in result}
@@ -149,6 +153,9 @@ def _row_to_payload(conn, member_id: str | None, row: dict) -> dict[str, Any] | 
     if not member_can_see(conn, member_id, matters):
         conn.execute("DELETE FROM ask_answers WHERE id = %s", (row["id"],))
         conn.commit()
+        return None
+    version = payload.get("version_evidence")
+    if version and not versions_readable(conn, member_id, version["document_id"], set(version["version_ids"])):
         return None
     payload["query"] = row.get("query") or payload.get("query")
     payload["scope"] = row.get("scope")

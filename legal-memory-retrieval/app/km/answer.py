@@ -23,7 +23,7 @@ from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.km import directory, passages as passage_mod
+from app.km import directory, passages as passage_mod, version_history
 from app.km.panel import build_panel, mark_cited
 from app.km.evidence import evidence_ids, matter_block, pack, person_block
 from app.km.intent import classify
@@ -236,6 +236,14 @@ def gather_evidence(
             answer=f"No matter or client matching “{sc.label}” is available in the records you can access.",
             resolved_scope=sc.to_dict(),
         )
+        timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        return _Gathered(base, timings, t0, q, sc, intent, done=True)
+
+    history = version_history.parse(q)
+    if history is not None:
+        base["resolved_scope"] = sc.to_dict() if sc.matters else None
+        version_history.answer(conn, history, member_id, sc, base)
+        timings["evidence_ms"] = round((time.perf_counter() - t) * 1000, 1)
         timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         return _Gathered(base, timings, t0, q, sc, intent, done=True)
 
@@ -662,6 +670,8 @@ def ask_the_firm_stream(
     deterministic records answer and ``replaced`` is true.
     """
     g = gather_evidence(conn, question, member_id, scope)
+    if g.done and g.base.get("provider") == "version_records":
+        _end_reads(conn)
     yield {
         "type": "evidence",
         "resolved_scope": g.base.get("resolved_scope"),
