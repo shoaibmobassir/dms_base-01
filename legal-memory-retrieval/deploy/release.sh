@@ -9,7 +9,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$(cd "$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"   # the main checkout, also from a worktree
 SECRETS="${SECRETS:-$(dirname "$REPO")/seceret_pre}"
-HOST="${HOST:-15.252.33.110}"
+HOST="${HOST:-13.200.57.234}"  # EIP eipalloc-03134836beda7caf4 since 28 Nov (15.252.33.110 was released)
 BASE="${BASE:-https://app.precentis.com}"
 SUPABASE_URL="${VITE_SUPABASE_URL:-https://rlinmgdscdfcjvamhiyt.supabase.co}"
 # The publishable key is meant for browsers (the OAuth consent page); it comes from the owner's Supabase settings file.
