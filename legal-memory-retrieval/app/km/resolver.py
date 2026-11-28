@@ -155,9 +155,10 @@ def _vector_scores(conn, question: str, ids: set[str]) -> dict[str, float]:
         exists = _fetch(conn, "SELECT to_regclass('public.matter_profiles') IS NOT NULL AS ok", {})[0]["ok"]
         if not exists:
             return {}
+        from app.embeddings.profiles import encode_query
         from app.retrieval.engine_v2 import _get_embedder
 
-        vec = _get_embedder().encode([question])[0]
+        vec = encode_query(_get_embedder(), [question])[0]
         literal = "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
         from app.embeddings.profiles import column
 

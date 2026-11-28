@@ -68,9 +68,10 @@ def _collapse(rows: list[dict]) -> list[dict]:
 
 def _embed(question: str) -> str | None:
     try:
+        from app.embeddings.profiles import encode_query
         from app.retrieval.engine_v2 import _get_embedder
 
-        vec = _get_embedder().encode([question])[0]
+        vec = encode_query(_get_embedder(), [question])[0]
         return "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
     except Exception:
         return None

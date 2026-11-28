@@ -92,9 +92,9 @@ def screen(conn, document_ids: list[str], questions: list[str], per_question: in
     # instance would load cold on the first review and cost ~8 s).
     from app.retrieval.engine_v2 import _get_embedder
 
-    from app.embeddings.profiles import column
+    from app.embeddings.profiles import column, encode_query
 
-    vectors = _get_embedder().encode(questions)
+    vectors = encode_query(_get_embedder(), questions)
     vc = column("c")
     queries = [_distinctive_query(conn, document_ids, q) for q in questions]
     out: dict[str, dict] = {d: {"passages": {}, "score": [0.0] * len(questions)} for d in document_ids}

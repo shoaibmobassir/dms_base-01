@@ -4,12 +4,12 @@ from pgvector import Vector
 from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
 
-from app.embeddings.profiles import column, current_embedder
+from app.embeddings.profiles import column, current_embedder, encode_query
 
 
 def semantic_search(conn, query: str, member_id: str | None, limit: int = 50) -> list[dict]:
     register_vector(conn)
-    qvec = current_embedder().encode([query])[0]
+    qvec = encode_query(current_embedder(), [query])[0]
     vec = column("c")
     sql = f"""
         SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,

@@ -25,7 +25,7 @@ class EmbeddingProfile:
     key: str
     model: str
     dim: int
-    provider: str          # "local": sentence-transformers in this process; "remote": an /embeddings API
+    provider: str          # "local": in this process; "remote": an /embeddings API; "azure_cohere": Cohere on Azure
     chunk_column: str      # chunks.<column>
     profile_column: str    # matter_profiles.<column>
     # Cosine levels depend on the model: each model spreads related and unrelated text differently.
@@ -33,6 +33,11 @@ class EmbeddingProfile:
     vector_abstain_score: float    # with no keyword hit, the best vector hit must reach this
     precedent_min_similarity: float  # a passage below this is "about something else" (precedents tool)
 
+
+# Cohere's cosine levels, measured on 28 Nov 2026 against Vinvere's 161,443 production passages: the best hit for
+# 10 questions in the firm's own areas scored 0.31-0.57 (median 0.48), for 8 unrelated questions 0.07-0.29.
+# Hits under 0.25 are dropped; without a keyword hit the best vector hit must reach 0.32.
+COHERE_MIN, COHERE_ABSTAIN, COHERE_PRECEDENT = 0.25, 0.32, 0.45
 
 PROFILES: dict[str, EmbeddingProfile] = {
     "minilm-384": EmbeddingProfile(
@@ -45,6 +50,13 @@ PROFILES: dict[str, EmbeddingProfile] = {
         chunk_column="embedding_1024", profile_column="embedding_1024",
         # Provisional (BGE-M3 scores unrelated legal text higher than MiniLM does); calibrated in plan 39.
         vector_min_score=0.45, vector_abstain_score=0.55, precedent_min_similarity=0.65,
+    ),
+    # Stored as halfvec(2048) (pgvector >= 0.7). A query vector compared with ::vector is cast to halfvec by
+    # pgvector, so the same SQL serves this column and the partial HNSW index on it.
+    "cohere-v5-2048": EmbeddingProfile(
+        key="cohere-v5-2048", model="Cohere-embed-v5-pro", dim=2048, provider="azure_cohere",
+        chunk_column="embedding_cohere", profile_column="embedding_cohere",
+        vector_min_score=COHERE_MIN, vector_abstain_score=COHERE_ABSTAIN, precedent_min_similarity=COHERE_PRECEDENT,
     ),
 }
 
@@ -146,6 +158,13 @@ def embedder_for(profile: EmbeddingProfile):
             from app.embeddings.factory import get_minilm
 
             found = get_minilm()
+        elif profile.provider == "azure_cohere":
+            from app.config import settings
+            from app.embeddings.azure_cohere import AzureCohereEmbedder, embed_url
+            from app.llm.azure_openai_client import azure_api_key
+
+            found = AzureCohereEmbedder(model=profile.model, dim=profile.dim, url=embed_url(), api_key=azure_api_key(),
+                                        timeout=settings.embedding_api_timeout)
         else:
             from app.config import settings
             from app.embeddings.remote import RemoteEmbedder
@@ -157,6 +176,12 @@ def embedder_for(profile: EmbeddingProfile):
             )
         _embedders[profile.key] = found
         return found
+
+
+def encode_query(embedder, texts: list[str]) -> list[list[float]]:
+    """Vectors for questions. Cohere embeds a question differently from stored text; other models do not."""
+    method = getattr(embedder, "encode_query", None)
+    return method(texts) if callable(method) else embedder.encode(texts)
 
 
 def current_embedder():

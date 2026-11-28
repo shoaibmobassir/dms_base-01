@@ -231,6 +231,9 @@ class Settings(BaseSettings):
     # Each firm's embedding model is firms.embedding_profile (app/embeddings/profiles.py). This is the profile of a new
     # firm, and of code acting for no firm. A deployment whose firms all use BGE-M3 sets it to "bge-m3-1024".
     default_embedding_profile: str = "minilm-384"
+    # Cohere Embed on the Azure resource (profile cohere-v5-2048). Empty: the embed route on the AZURE_OPENAI_ENDPOINT
+    # resource's AI Services host, with the same key.
+    azure_cohere_embed_url: str = ""
     # The hosted embedding service for "remote" profiles: any OpenAI-style /embeddings API. OpenRouter by default;
     # NVIDIA's catalogue is https://integrate.api.nvidia.com/v1, a self-hosted NIM is its own address.
     embedding_api_base: str = "https://openrouter.ai/api/v1"

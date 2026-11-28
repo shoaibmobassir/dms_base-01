@@ -110,6 +110,12 @@ def _get_embedder():
     return current_embedder()
 
 
+def encode_query(embedder, texts):
+    from app.embeddings.profiles import encode_query as encode
+
+    return encode(embedder, texts)
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Channel functions — each runs independently, gets its own connection
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -138,7 +144,7 @@ async def _channel_vector(ctx: RetrievalContext, limit: int) -> list[Candidate]:
 
     min_score = current_profile().vector_min_score
     embedder = _get_embedder()
-    qvec = embedder.encode([ctx.query_raw])[0]
+    qvec = encode_query(embedder, [ctx.query_raw])[0]
     filters = scope_filters(ctx.matter_ids, ctx.intent)
     async with acquire() as conn:
         rows = await _vector_store.search(
@@ -228,7 +234,7 @@ async def _channel_similar_matter(ctx: RetrievalContext, limit: int) -> list[Can
     """
     # For now, delegate to vector search with matter-level deduplication
     embedder = _get_embedder()
-    qvec = embedder.encode([ctx.query_raw])[0]
+    qvec = encode_query(embedder, [ctx.query_raw])[0]
     filters = scope_filters(ctx.matter_ids, ctx.intent)
     async with acquire() as conn:
         rows = await _vector_store.search(
