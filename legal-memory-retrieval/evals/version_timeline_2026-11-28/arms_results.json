@@ -1,0 +1,169 @@
+{
+  "cases": 68,
+  "skipped": {
+    "no_distinctive_wording": 1,
+    "no_aligned_change": 21,
+    "asof_v2_no_unique_v2_wording": 43
+  },
+  "pool": {
+    "all_versions_blocks": 33872,
+    "distractors": 4000,
+    "records": 432,
+    "semantica_facts": 17111
+  },
+  "metrics": {
+    "history_named": {
+      "current_index": {
+        "n": 68,
+        "split@5": 0.0,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.0,
+        "current_at_1": 0.1029,
+        "superseded_at_1": 0.0
+      },
+      "all_versions": {
+        "n": 68,
+        "split@5": 0.0882,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.0441,
+        "current_at_1": 0.0735,
+        "superseded_at_1": 0.0441
+      },
+      "timeline": {
+        "n": 68,
+        "split@5": 0.9412,
+        "joint@5": 0.9412,
+        "joint_mrr": 0.702,
+        "earlier_at_1": 0.5588,
+        "current_at_1": 0.5588,
+        "superseded_at_1": 0.0
+      },
+      "semantica": {
+        "n": 68,
+        "split@5": 0.5882,
+        "joint@5": 0.5882,
+        "joint_mrr": 0.3819,
+        "earlier_at_1": 0.2647,
+        "current_at_1": 0.2794,
+        "superseded_at_1": 0.0
+      }
+    },
+    "history_topic_only": {
+      "current_index": {
+        "n": 68,
+        "split@5": 0.0147,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.0,
+        "current_at_1": 0.25,
+        "superseded_at_1": 0.0
+      },
+      "all_versions": {
+        "n": 68,
+        "split@5": 0.25,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.1471,
+        "current_at_1": 0.1176,
+        "superseded_at_1": 0.1471
+      },
+      "timeline": {
+        "n": 68,
+        "split@5": 0.8971,
+        "joint@5": 0.8971,
+        "joint_mrr": 0.7196,
+        "earlier_at_1": 0.6029,
+        "current_at_1": 0.6176,
+        "superseded_at_1": 0.0
+      },
+      "semantica": {
+        "n": 68,
+        "split@5": 0.5294,
+        "joint@5": 0.5294,
+        "joint_mrr": 0.3929,
+        "earlier_at_1": 0.3088,
+        "current_at_1": 0.3235,
+        "superseded_at_1": 0.0
+      }
+    },
+    "in_force": {
+      "current_index": {
+        "n": 68,
+        "split@5": 0.0,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.0,
+        "current_at_1": 0.0882,
+        "superseded_at_1": 0.0
+      },
+      "all_versions": {
+        "n": 68,
+        "split@5": 0.1029,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.0588,
+        "current_at_1": 0.0588,
+        "superseded_at_1": 0.0588
+      },
+      "timeline": {
+        "n": 68,
+        "split@5": 0.0,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.0,
+        "current_at_1": 0.0882,
+        "superseded_at_1": 0.0
+      },
+      "semantica": {
+        "n": 68,
+        "split@5": 0.0,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.0,
+        "current_at_1": 0.1765,
+        "superseded_at_1": 0.0
+      }
+    },
+    "first_draft": {
+      "current_index": {
+        "n": 68,
+        "split@5": 0.0,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.0,
+        "current_at_1": 0.1471,
+        "superseded_at_1": 0.0
+      },
+      "all_versions": {
+        "n": 68,
+        "split@5": 0.1324,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.0441,
+        "current_at_1": 0.1176,
+        "superseded_at_1": 0.0441
+      },
+      "timeline": {
+        "n": 68,
+        "split@5": 0.0147,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.1471,
+        "current_at_1": 0.0147,
+        "superseded_at_1": 0.1471
+      },
+      "semantica": {
+        "n": 68,
+        "split@5": 0.0,
+        "joint@5": 0.0,
+        "joint_mrr": 0.0,
+        "earlier_at_1": 0.3676,
+        "current_at_1": 0.0147,
+        "superseded_at_1": 0.3676
+      }
+    },
+    "asof_v2": {}
+  }
+}

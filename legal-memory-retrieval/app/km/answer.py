@@ -317,6 +317,15 @@ def gather_evidence(
     if intent.people and sc.kind != "matter":
         people = directory.people_search(conn, q, member_id)
     timings["evidence_ms"] = round((time.perf_counter() - t) * 1000, 1)
+    try:
+        from app.km.history import history_passages
+
+        extra = history_passages(conn, q, passages)
+        if extra:
+            passages = extra + passages
+            base["version_history"] = len(extra)
+    except Exception as exc:  # history is an addition; Ask must still answer without it
+        logger.warning("version history skipped: %s", exc)
     # A question about one matter's facts is answered by that matter's team; firm-wide specialists are added only
     # when no matter was settled.
     experts = people if intent.people else [] if cards else [

@@ -1,0 +1,233 @@
+{
+  "coverage": {
+    "chunks": {
+      "chunks_on_current": 14887,
+      "chunks_on_other": 0,
+      "multi_version_documents": 90
+    },
+    "record_dates": {
+      "docs": 90,
+      "same_calendar_day": 90
+    }
+  },
+  "block_rows": 37090,
+  "documents_read": 90,
+  "labelled_sections": 68,
+  "skipped": {
+    "no_distinctive_wording": 1,
+    "no_aligned_change": 21
+  },
+  "records_per_document": {
+    "median": 7.0,
+    "max": 9
+  },
+  "metrics": {
+    "history_by_section": {
+      "current_index": {
+        "n": 68,
+        "split_hit@5": 0.0,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.5,
+        "earlier_wording_at_1": 0.0,
+        "superseded_wording_at_1": 0.0
+      },
+      "all_versions": {
+        "n": 68,
+        "split_hit@5": 0.6618,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.3235,
+        "earlier_wording_at_1": 0.1765,
+        "superseded_wording_at_1": 0.1765
+      },
+      "timeline": {
+        "n": 68,
+        "split_hit@5": 1.0,
+        "joint_hit@5": 1.0,
+        "joint_mrr": 0.9118,
+        "new_wording_at_1": 0.8382,
+        "earlier_wording_at_1": 0.8382,
+        "superseded_wording_at_1": 0.0
+      }
+    },
+    "history_by_topic": {
+      "current_index": {
+        "n": 68,
+        "split_hit@5": 0.0294,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.5147,
+        "earlier_wording_at_1": 0.0,
+        "superseded_wording_at_1": 0.0
+      },
+      "all_versions": {
+        "n": 68,
+        "split_hit@5": 0.6912,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.3235,
+        "earlier_wording_at_1": 0.2206,
+        "superseded_wording_at_1": 0.2206
+      },
+      "timeline": {
+        "n": 68,
+        "split_hit@5": 1.0,
+        "joint_hit@5": 1.0,
+        "joint_mrr": 0.9706,
+        "new_wording_at_1": 0.9412,
+        "earlier_wording_at_1": 0.9412,
+        "superseded_wording_at_1": 0.0
+      }
+    },
+    "text_in_force": {
+      "current_index": {
+        "n": 68,
+        "split_hit@5": 0.0,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.4559,
+        "earlier_wording_at_1": 0.0,
+        "superseded_wording_at_1": 0.0
+      },
+      "all_versions": {
+        "n": 68,
+        "split_hit@5": 0.5588,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.3235,
+        "earlier_wording_at_1": 0.1618,
+        "superseded_wording_at_1": 0.1618
+      },
+      "timeline": {
+        "n": 68,
+        "split_hit@5": 0.0,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.4559,
+        "earlier_wording_at_1": 0.0,
+        "superseded_wording_at_1": 0.0
+      }
+    },
+    "first_draft": {
+      "current_index": {
+        "n": 68,
+        "split_hit@5": 0.0,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.6471,
+        "earlier_wording_at_1": 0.0,
+        "superseded_wording_at_1": 0.0
+      },
+      "all_versions": {
+        "n": 68,
+        "split_hit@5": 0.7059,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.4265,
+        "earlier_wording_at_1": 0.2353,
+        "superseded_wording_at_1": 0.2353
+      },
+      "timeline": {
+        "n": 68,
+        "split_hit@5": 0.0147,
+        "joint_hit@5": 0.0,
+        "joint_mrr": 0.0,
+        "new_wording_at_1": 0.0294,
+        "earlier_wording_at_1": 0.5735,
+        "superseded_wording_at_1": 0.5735
+      }
+    }
+  },
+  "examples": [
+    {
+      "document_id": "DOC-C8CD41E14C",
+      "title": "Share subscription agreement \u2014 Series C preferred subscription.docx",
+      "section_id": "6.4",
+      "versions": 3,
+      "change_records_in_document": 6,
+      "topic": "indemnity cap set out",
+      "earlier_phrase": "from or relating to the patent litigation for",
+      "current_phrase": "from or relating to the patent litigation no",
+      "timeline_joint_by_topic": true,
+      "all_versions_split_by_topic": false,
+      "in_force_pollution_if_all_versions_searched": true
+    },
+    {
+      "document_id": "DOC-1FD2DA4EC7",
+      "title": "Indemnity letter \u2014 Series C preferred subscription.docx",
+      "section_id": "1.3",
+      "versions": 3,
+      "change_records_in_document": 6,
+      "topic": "300 000 seventy five",
+      "earlier_phrase": "shall not exceed an amount equal to 35",
+      "current_phrase": "shall not exceed an amount equal to 50",
+      "timeline_joint_by_topic": true,
+      "all_versions_split_by_topic": true,
+      "in_force_pollution_if_all_versions_searched": false
+    },
+    {
+      "document_id": "DOC-2B4B22401B",
+      "title": "Shareholders' agreement \u2014 Series C preferred subscription.docx",
+      "section_id": "5.11",
+      "versions": 3,
+      "change_records_in_document": 8,
+      "topic": "sentosa merchant bank ltd",
+      "earlier_phrase": "indemnification claim under this clause 5 the investor",
+      "current_phrase": "indemnification claim under this clause 5 the company",
+      "timeline_joint_by_topic": true,
+      "all_versions_split_by_topic": false,
+      "in_force_pollution_if_all_versions_searched": false
+    }
+  ],
+  "router_on_dataset": {
+    "argument_retrieval": {
+      "current": 1,
+      "n": 1
+    },
+    "cross_document": {
+      "current": 40,
+      "n": 40
+    },
+    "exact": {
+      "current": 220,
+      "n": 220
+    },
+    "graph_reasoning": {
+      "current": 15,
+      "n": 15
+    },
+    "matter_retrieval": {
+      "current": 40,
+      "n": 40
+    },
+    "multi_hop": {
+      "current": 1,
+      "n": 1
+    },
+    "negative": {
+      "current": 8,
+      "n": 8
+    },
+    "permission": {
+      "current": 60,
+      "n": 60
+    },
+    "person_expertise": {
+      "current": 7,
+      "n": 7
+    },
+    "semantic": {
+      "current": 7,
+      "n": 7
+    },
+    "similar_matter": {
+      "current": 6,
+      "n": 6
+    },
+    "versioning": {
+      "history": 40,
+      "n": 40
+    }
+  }
+}
