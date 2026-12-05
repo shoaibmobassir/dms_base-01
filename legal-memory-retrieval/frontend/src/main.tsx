@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "@/App";
 import { ApiError, CHANGED_EVENT } from "@/api/client";
 import { ATTENTION_KEYS } from "@/api/feed";
+import { StepUpPrompt } from "@/components/common/StepUpPrompt";
 import { AppProvider } from "@/context/AppContext";
 import { ThemeProvider } from "@/lib/theme";
 import "@/layers.css"; // first: declares the cascade-layer order
@@ -48,6 +49,7 @@ createRoot(document.getElementById("root")!).render(
         <BrowserRouter basename="/ui">
           <AppProvider>
             <App />
+            <StepUpPrompt />
           </AppProvider>
         </BrowserRouter>
       </QueryClientProvider>

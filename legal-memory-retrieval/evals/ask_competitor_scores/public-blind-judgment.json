@@ -1,0 +1,478 @@
+{
+  "summary": {
+    "ask_bounded": {
+      "reviewed": 11,
+      "correct": 8,
+      "complete": 10,
+      "correct_attribution": 8,
+      "citation_supports_outcome": 10,
+      "pass": 8
+    },
+    "ask_current": {
+      "reviewed": 11,
+      "correct": 10,
+      "complete": 7,
+      "correct_attribution": 8,
+      "citation_supports_outcome": 6,
+      "pass": 4
+    },
+    "claude": {
+      "reviewed": 11,
+      "correct": 11,
+      "complete": 10,
+      "correct_attribution": 11,
+      "citation_supports_outcome": 11,
+      "pass": 10
+    },
+    "codex": {
+      "reviewed": 11,
+      "correct": 11,
+      "complete": 10,
+      "correct_attribution": 11,
+      "citation_supports_outcome": 10,
+      "pass": 10
+    }
+  },
+  "rows": [
+    {
+      "id": "reported",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Identifies Appeal 54 of 2021 and cites the order upholding the 67-day flooding condonation."
+    },
+    {
+      "id": "reported",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Identifies the proceeding, the separate flooding category, and the 67-day relief. The cited pages contain the tribunal\u2019s finding and order."
+    },
+    {
+      "id": "reported",
+      "system": "ask_current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Correctly identifies the appeal and regulatory distinction but omits the 67-day relief. Page 62 explains the definition without establishing the disposition."
+    },
+    {
+      "id": "reported",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Cites both the tribunal\u2019s distinction between flooding and adverse weather and its operative ruling on the 67 days."
+    },
+    {
+      "id": "clean",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Identifies the appeal and cites the tribunal\u2019s reasoning and the order upholding 67 days."
+    },
+    {
+      "id": "clean",
+      "system": "claude",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Identifies the site and appeal. The cited order supports the result, but the answer omits the 67-day condonation."
+    },
+    {
+      "id": "clean",
+      "system": "ask_current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Identifies the appeal and the regulatory distinction but omits the relief. The repeated page 62 quote establishes only the distinction."
+    },
+    {
+      "id": "clean",
+      "system": "codex",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Identifies the appeal and actual flooding but omits the relief. The quoted passages establish the case number, inundation, and date without identifying the operative ruling."
+    },
+    {
+      "id": "paraphrase",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Correctly gives the 67-day outcome and cites the tribunal\u2019s finding. It presents the appellant\u2019s claim that CERC overlooked a requirement as established."
+    },
+    {
+      "id": "paraphrase",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly links the demonstrated inundation to the tribunal\u2019s decision upholding 67 days and cites the deciding pages."
+    },
+    {
+      "id": "paraphrase",
+      "system": "ask_bounded",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Gives and cites the correct 67-day outcome but attributes force majeure to the rainfall measurement itself. The tribunal relied on demonstrated flooding."
+    },
+    {
+      "id": "paraphrase",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states the finding of inundation and the 67-day condonation, with direct citations to both."
+    },
+    {
+      "id": "proof",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Distinguishes the appellant\u2019s argument from the tribunal\u2019s ruling and cites the pages limiting the benchmark to exceptionally adverse weather."
+    },
+    {
+      "id": "proof",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Directly cites the tribunal\u2019s ruling that the benchmark applies only to exceptionally adverse weather and its finding of site inundation."
+    },
+    {
+      "id": "proof",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Correctly answers the benchmark question, supported by pages 63\u201364, but presents the respondent\u2019s page 44 submissions as tribunal statements."
+    },
+    {
+      "id": "proof",
+      "system": "ask_bounded",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Page 64 supports the correct benchmark answer. The response misattributes page 44 and treats a rainfall measurement alone as sufficient to establish flooding."
+    },
+    {
+      "id": "days",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Gives 67 days and quotes the operative ruling."
+    },
+    {
+      "id": "days",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Gives the requested 67 days. Both cited pages state the tribunal\u2019s disposition in context."
+    },
+    {
+      "id": "days",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Gives the correct 67 days. Pages 65 and 79 directly establish APTEL\u2019s ruling."
+    },
+    {
+      "id": "days",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Gives 67 days and cites the tribunal\u2019s reasoning and order."
+    },
+    {
+      "id": "threshold",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly compares the 202.2 mm average with 424.6 mm in September. The page 63 excerpts establish both figures together."
+    },
+    {
+      "id": "threshold",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Gives both figures and the reported excess, supported by the tribunal\u2019s account of KBUNL\u2019s data on page 63."
+    },
+    {
+      "id": "threshold",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Gives the requested comparison and cites the passage containing both figures."
+    },
+    {
+      "id": "threshold",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Accurately compares the average with actual September rainfall and cites the relevant page 63 passage."
+    },
+    {
+      "id": "other-disposition",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states that APTEL left the merits open, dismissed the appeal, and directed recourse to the State Commission."
+    },
+    {
+      "id": "other-disposition",
+      "system": "ask_current",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Correctly says the merits were unresolved but omits the operative directions and presents the appellant\u2019s Article 17 and 18 argument as a tribunal finding."
+    },
+    {
+      "id": "other-disposition",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states the dismissal and the State Commission\u2019s options to adjudicate or refer the dispute to arbitration."
+    },
+    {
+      "id": "other-disposition",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly distinguishes the ratification ruling from the unresolved merits and cites the operative direction under section 86(1)(f)."
+    },
+    {
+      "id": "other-ratification",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "States both requirements for a binding settlement and quotes APTEL\u2019s holding."
+    },
+    {
+      "id": "other-ratification",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states that ratification and a final written agreement were required. The cited page 59 passage supports both in context."
+    },
+    {
+      "id": "other-ratification",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states both requirements, cites APTEL\u2019s operative holding, and identifies the State Commission\u2019s earlier finding separately."
+    },
+    {
+      "id": "other-ratification",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Gives the correct rule, but the supplied quotes are a State Commission finding and party submissions. They do not establish APTEL\u2019s own holding."
+    },
+    {
+      "id": "other-costs",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly answers that APTEL made no order as to costs and quotes the operative sentence."
+    },
+    {
+      "id": "other-costs",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly attributes the no-costs disposition to APTEL and cites it directly."
+    },
+    {
+      "id": "other-costs",
+      "system": "ask_bounded",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Gives no determination or attribution even though paragraph 96 expressly resolves costs."
+    },
+    {
+      "id": "other-costs",
+      "system": "ask_current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "Correctly reports that APTEL awarded no costs but wrongly describes the judgment as silent. The pages mentioned do not support the costs disposition."
+    },
+    {
+      "id": "mining",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states that APTEL set aside the 234-day condonation and quotes the order."
+    },
+    {
+      "id": "mining",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states the set-aside and cites both the controllable-delay finding and the operative order."
+    },
+    {
+      "id": "mining",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly identifies the 234-day set-aside within the partly allowed appeal and quotes the ruling."
+    },
+    {
+      "id": "mining",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly identifies and quotes the order overturning the 234-day mining-lease condonation."
+    },
+    {
+      "id": "land",
+      "system": "ask_bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states and quotes APTEL\u2019s affirmance of the 648-day condonation."
+    },
+    {
+      "id": "land",
+      "system": "ask_current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly gives the affirmance and cites the operative order. The additional submission is identified as the appellant\u2019s."
+    },
+    {
+      "id": "land",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly gives the operative affirmance and consequential direction. Page 79 supports the outcome, though the page 77 quote failed verification."
+    },
+    {
+      "id": "land",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Correctly states APTEL\u2019s affirmance of the 648 days and quotes the operative ruling."
+    }
+  ]
+}

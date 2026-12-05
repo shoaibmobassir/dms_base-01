@@ -32,7 +32,10 @@ from app.chat.models import (
 )
 from app.chat.spotlight import generate_nonce, spotlight
 from app.chat.system_prompt import build_system_prompt
+from app.chat.skills import Skill
+from app.chat.events import is_declared
 from app.chat.tools.document_tools import (
+    DocEntry,
     DocIndex,
     DocStore,
     build_doc_availability,
@@ -64,6 +67,7 @@ from app.chat.tools.schema import ALL_TOOLS
 from app.chat.tools import practice_tools
 from app.chat.verify_citations import verify_document_citation
 from app.config import settings
+from app.chat.outside_text import flag as flag_outside_text, guard_answer
 from app.grounding import Source, ground_answer, verifier_llms
 from app.db.connection import connect
 from app.llm.chat_gateway import chat_complete, chat_configured, preferred_provider, writer_model
@@ -100,6 +104,10 @@ _DB_TOOLS = frozenset({
     "fetch_documents",
     "find_in_document",
     "propose_edits",
+    "create_presentation",  # reads the firm's template and name
+    "draft_from_template",
+    "search_web",
+    "read_web_page",
 }) | frozenset(RESEARCH_TOOLS) | frozenset(practice_tools.PREFIX + n for n in practice_tools.ops_assistant.TOOLS)
 _KNOWN_TOOLS = _DB_TOOLS | frozenset({
     "generate_docx",
@@ -121,7 +129,11 @@ DEADLINE_EXCEEDED = _DeadlineExceeded()
 # ---------------------------------------------------------------------------
 
 def sse_event(event_type: str, data: dict[str, Any]) -> str:
-    """Format a single SSE event string."""
+    """Format a single SSE event string. The type must be declared in app/chat/events.py."""
+    if not is_declared(event_type):
+        logger.error("[chat] undeclared event type %r: add it to app/chat/events.py", event_type)
+        if settings.chat_event_contract_strict:
+            raise ValueError(f"undeclared chat event type: {event_type}")
     payload = json.dumps({"type": event_type, **data}, default=str)
     return f"data: {payload}\n\n"
 
@@ -152,6 +164,11 @@ def dispatch_tool_call(
     ``matter`` ({matter_id, matter_code}) is the conversation's matter: search
     tools then look only inside it, whatever scope the model asks for.
     """
+    from app.chat.tools.web_tools import blocked_after_web
+
+    refused = blocked_after_web(name, nonce)
+    if refused:
+        return {"error": refused}, []
     events: list[dict[str, Any]] = []
     if matter and name == "ask_firm":
         arguments = {**arguments, "scope": matter["matter_code"]}
@@ -214,6 +231,31 @@ def dispatch_tool_call(
             arguments.get("sections", []),
             owner_member_id=member_id,
         )
+        if "event" in result:
+            events.append(result.pop("event"))
+        return result, events
+
+    elif name == "search_web":
+        from app.chat.tools.web_tools import search_web
+
+        return search_web(arguments, conn, member_id, matter, nonce)
+
+    elif name == "read_web_page":
+        from app.chat.tools.web_tools import read_web_page
+
+        return read_web_page(arguments, doc_index, doc_store, conn, member_id, matter, nonce)
+
+    elif name == "draft_from_template":
+        from app.chat.tools.template_tools import draft_from_template
+
+        result, template_events = draft_from_template(arguments, doc_index, conn, member_id, matter)
+        events.extend(template_events)
+        return result, events
+
+    elif name == "create_presentation":
+        from app.chat.tools.presentation_tools import create_presentation
+
+        result = create_presentation(arguments, doc_index, conn, member_id)
         if "event" in result:
             events.append(result.pop("event"))
         return result, events
@@ -305,10 +347,12 @@ def dispatch_tool_call(
         from app.tabular.runner import cells_for_assistant
 
         try:
-            return cells_for_assistant(conn, member_id, str(arguments.get("review_id") or ""),
-                                       arguments.get("row_ids") or None, arguments.get("column_ids") or None), events
+            result = cells_for_assistant(conn, member_id, str(arguments.get("review_id") or ""),
+                                         arguments.get("row_ids") or None, arguments.get("column_ids") or None)
         except FirmError as exc:
             return {"error": exc.detail}, events
+        _cite_review_cells(result, doc_index, doc_store, conn, member_id)
+        return result, events
 
     elif practice_tools.is_practice_tool(name):
         if not settings.feature_matter_ops:
@@ -360,6 +404,57 @@ def _load_passage_documents(
             text = "\n\n".join(p.get("text") or "" for p in result.get("passages") or [] if p.get("doc_id") == slug)
             if text:
                 doc_store[slug] = text
+
+
+def _attach_playbook(messages: list[dict[str, Any]], choice: dict[str, Any], member_id: str | None,
+                     nonce: str) -> dict[str, Any] | None:
+    """Add the chosen playbook to the conversation as a read the model made itself (read_workflow), so it is fenced
+    with this turn's nonce. Returns the event to show, or None when it cannot be read (access ended)."""
+    from app.db.connection import connect
+    from app.firm import FirmError
+    from app.playbooks import for_assistant_read
+
+    try:
+        with connect() as conn:
+            read = for_assistant_read(conn, member_id, choice["playbook_id"], nonce, choice.get("version"))
+    except FirmError:
+        return None
+    call_id = f"pb-{uuid.uuid4().hex[:8]}"
+    messages.append({"role": "assistant", "content": "", "tool_calls": [{
+        "id": call_id, "type": "function",
+        "function": {"name": "read_workflow", "arguments": json.dumps({"workflow_id": choice["playbook_id"]})}}]})
+    messages.append({"role": "tool", "tool_call_id": call_id, "name": "read_workflow",
+                     "content": json.dumps({**read, "chosen_by_user": not choice.get("auto"),
+                                            "chosen_automatically": bool(choice.get("auto"))}, default=str)})
+    return {"type": "playbook_used", "playbook_id": read["id"], "title": read["title"], "version": read.get("version"),
+            "lawyer_approved": str(read.get("lawyer_review", "")).startswith("Approved"), "auto": bool(choice.get("auto"))}
+
+
+REVIEW_CITE_DOCUMENTS = 20
+
+
+def _cite_review_cells(result: dict[str, Any], doc_index: DocIndex, doc_store: DocStore, conn: Any,
+                       member_id: str | None) -> None:
+    """A cell's quote was verified against its document when the review ran. Each source document joins the turn's
+    documents (doc-N) with its full text, so a citation of a cell checks the quote against the document again and
+    opens the passage in the document, not only the cell (plan 38, phase 5.3)."""
+    from app.chat.tools.firm_tools import _register
+
+    loaded: set[str] = set()
+    for cell in result.get("cells") or []:
+        doc = cell.get("source_document_id")
+        if not doc or not cell.get("quote"):
+            continue
+        slug = _register(doc_index, doc, str(cell.get("row") or doc))
+        cell["doc_id"] = slug
+        if slug not in doc_store and slug not in loaded and len(loaded) < REVIEW_CITE_DOCUMENTS:
+            loaded.add(slug)
+            try:
+                resolve_document_text(doc_index[slug], doc_store, conn, member_id)
+            except Exception as exc:  # the cell can still be used; its citation then shows as unchecked
+                logger.warning("[chat/agent] could not load %s for review citations: %s", doc, exc)
+    result["note"] = ("To rely on a cell, cite its doc_id with the cell's quote copied exactly (the answer is the "
+                      "review's summary, not a quote). Flags are AI assessments unless flag_by is lawyer; say so.")
 
 
 _RECORD_TOOLS = frozenset({"ask_firm", "resolve_matter", "get_matter_profile", "find_people", "review_documents",
@@ -498,7 +593,9 @@ def ground_chat_text(
     for c in grounded.citations:
         entry = doc_index.get(c["doc_id"])
         if entry is not None:
-            c = {**c, "document_id": entry.document_id, "title": entry.filename}
+            # The version the quote was read from, so the citation opens those words after newer versions (plan 38).
+            c = {**c, "document_id": entry.document_id, "title": entry.filename,
+                 "version_id": entry.version_id, "version_number": entry.version_number}
         citations.append(c)
     return name_documents(grounded.text, doc_index), citations, {**grounded.report(), "timings": grounded.timings}
 
@@ -575,6 +672,14 @@ def tool_step_label(name: str, arguments: dict[str, Any], doc_index: DocIndex) -
         return f"Drafting {arguments.get('title') or 'a Word document'}"
     if name == "generate_excel":
         return f"Building {arguments.get('title') or 'a spreadsheet'}"
+    if name == "search_web":
+        return f"Searching the web for “{arguments.get('query') or ''}”"
+    if name == "read_web_page":
+        return f"Reading web page {arguments.get('hit_id') or ''}".strip()
+    if name == "draft_from_template":
+        return f"Drafting “{arguments.get('title') or 'a new document'}” from {arguments.get('template') or 'a template'}"
+    if name == "create_presentation":
+        return f"Building the slides “{arguments.get('title') or 'Presentation'}”"
     if name == "propose_edits":
         return f"Preparing suggested edits to {doc_name}"
     if name == "ask_inputs":
@@ -867,12 +972,30 @@ def build_llm_messages(
 # LLM call abstraction
 # ---------------------------------------------------------------------------
 
+RETRY_AFTER_CAP_SECONDS = 20.0
+
+
+def _retry_wait(resp: httpx.Response) -> float:
+    """How long to wait before the one retry. A rate limit (429) says how long in its headers (Azure sends
+    ``retry-after-ms`` and ``retry-after``); retrying sooner only fails again. Capped, so a turn is not held long."""
+    if resp.status_code == 429:
+        for header, scale in (("retry-after-ms", 0.001), ("retry-after", 1.0)):
+            try:
+                value = float(resp.headers.get(header, ""))
+            except ValueError:
+                continue
+            if value > 0:
+                return min(value * scale, RETRY_AFTER_CAP_SECONDS)
+        return 2.0 + random.random()
+    return 0.2 + random.random() * 0.4
+
+
 def _http_post(url: str, **kwargs: Any) -> httpx.Response:
     """POST once, and once more on 429/5xx. Does not retry tool calls."""
     timeout = kwargs.pop("timeout", 120.0)
     resp = httpx.post(url, timeout=timeout, **kwargs)
     if resp.status_code in _RETRYABLE_STATUS:
-        time.sleep(0.2 + random.random() * 0.4)
+        time.sleep(_retry_wait(resp))
         resp = httpx.post(url, timeout=timeout, **kwargs)
     resp.raise_for_status()
     return resp
@@ -929,7 +1052,7 @@ def _call_gateway(
             clean_messages,
             model=model_id,
             temperature=0.3,
-            max_tokens=8192,
+            max_tokens=settings.chat_agent_max_tokens,
             tools=tools or None,
             timeout=120.0,
         )
@@ -1107,11 +1230,181 @@ def drop_scan_claims(text: str, doc_index: DocIndex, doc_store: DocStore) -> tup
     return cleaned, len(removed)
 
 
+def guard_outside_text(text: str, doc_index: DocIndex, doc_store: DocStore) -> tuple[str, int]:
+    """Keep wording aimed at an AI, found in what this turn read, out of the answer as fact or task (outside_text)."""
+    cleaned, removed = guard_answer(text, doc_store, {slug: e.filename for slug, e in doc_index.items()})
+    if removed:
+        logger.info("[chat/agent] removed %d line(s) repeating wording aimed at an AI", removed)
+    return cleaned, removed
+
+
 def _record_working_set(all_events: list[dict[str, Any]]) -> None:
     """Persist (with the message, not streamed) which documents this turn read or searched."""
     docs = working_set(all_events)
     if docs:
         all_events.append({"type": "working_set", "documents": docs})
+
+
+# Task types the composer writes even when the turn may also search the matter: the attached text is what they act on.
+_COMPOSER_ON_ATTACHMENTS = {"edit", "review", "quote", "triage", "draft_precedent"}
+
+
+def _chosen_playbook_text(messages: list[dict[str, Any]]) -> str:
+    """The lawyer's chosen playbook, as _attach_playbook put it in the conversation (empty when none)."""
+    for msg in reversed(messages):
+        if msg.get("role") == "tool" and msg.get("name") == "read_workflow":
+            try:
+                read = json.loads(msg.get("content") or "{}")
+            except json.JSONDecodeError:
+                return ""
+            if read.get("chosen_by_user") or read.get("chosen_automatically"):
+                return str(read.get("body_md") or read.get("instructions") or "")
+    return ""
+
+
+def _composer_citations(text: str, sources: list, entries: list[DocEntry]) -> list[dict[str, Any]]:
+    """One citation per bracketed source reference that names an attached document. A quotation just before the
+    reference is located in that document's text; the citation is marked verified only when it is found there."""
+    from app.chat import composer
+    from app.chat.verify_citations import locate_quote
+
+    out: list[dict[str, Any]] = []
+    for ref, (i, pin) in enumerate(composer.cited_sources(text, sources), start=1):
+        entry, src = entries[i], sources[i]
+        quote, located = "", None
+        before = text.split(f"[{src.title}", 1)[0][-700:]
+        quotes = re.findall(r"[\u201c\"]([^\u201d\"]{12,600})[\u201d\"]", before)
+        if quotes:
+            located = locate_quote(src.text, quotes[-1].strip())
+            quote = located.excerpt if located else ""
+        out.append({"kind": "document", "ref": ref, "doc_id": entry.doc_id, "page": None, "quote": quote,
+                    "quotes": [{"page": None, "quote": quote}] if quote else [], "pinpoint": pin or None,
+                    "verified": bool(located), "document_id": entry.document_id, "title": entry.filename,
+                    "version_id": entry.version_id, "version_number": entry.version_number})
+    return out
+
+
+def _composer_turn(user_message, doc_index, doc_store, messages, member_id, mode, attachments_only, all_events,
+                   timings, finish_timings):
+    """Plan 41 design A5 for a turn over attached documents: route, one written answer, code checks, one repair.
+
+    Returns the turn result, or None to let the agent loop handle the turn (nothing attached, documents too long to
+    send whole, open research, or the composer failed)."""
+    from app.chat import composer
+
+    entries = [e for e in doc_index.values() if getattr(e, "attached", False)]
+    if not entries:
+        return None
+    t0 = time.perf_counter()
+    try:
+        with connect() as conn:
+            texts = [resolve_document_text(e, doc_store, conn, member_id) for e in entries]
+    except Exception as exc:
+        logger.warning("[chat/composer] could not read the attached documents: %s", exc)
+        return None
+    if sum(len(t) for t in texts) > settings.chat_composer_max_chars:
+        timings["composer"] = "documents_too_long"
+        return None
+    # A single-page document's "[Page 1]" marker is not a pinpoint a lawyer can use; longer documents keep theirs.
+    texts = [re.sub(r"^\[Page 1\]\s*\n?", "", t, flags=re.M) if len(re.findall(r"^\[Page \d+\]", t, re.M)) <= 1 else t
+             for t in texts]
+    sources = [composer.Source(title=composer.display_title(e.filename), text=t) for e, t in zip(entries, texts)]
+    try:
+        intent, route_call = composer.route(user_message)
+    except Exception as exc:
+        logger.warning("[chat/composer] routing failed, using the agent loop: %s", exc)
+        return None
+    # Research over attached sources only is written like any other task (the agent loop could read nothing else);
+    # research that may need the matter, the firm's records or the web stays with the agent loop.
+    if not attachments_only and intent not in _COMPOSER_ON_ATTACHMENTS:
+        timings["composer"] = f"routed_to_agent:{intent}"
+        return None
+    status = {"type": "reasoning", "text": f"Reading {len(entries)} attached document{'s' if len(entries) != 1 else ''}"
+              " and writing", "mode": mode or "answer"}
+    all_events.append(status)
+    yield sse_event("reasoning", {"text": status["text"], "mode": status["mode"]})
+    for e in entries:
+        read = {"type": "doc_read", "filename": e.filename, "document_id": e.document_id,
+                "version_id": e.version_id, "version_number": e.version_number}
+        all_events.append(read)
+        yield sse_event("doc_read", read)
+    try:
+        out = composer.compose(user_message, sources, intent, skill=_chosen_playbook_text(messages),
+                               route_call=route_call)
+    except Exception as exc:
+        logger.error("[chat/composer] writing failed, using the agent loop: %s", exc)
+        timings["composer"] = "write_failed"
+        return None
+    for call in out.calls:
+        if call.get("ms") is not None:
+            timings["llm_ms"].append(call["ms"])
+    text = out.text
+
+    # Edits become the product's edit cards (located in the document, accepted or rejected by the lawyer).
+    shown_edits = False
+    by_title = {s.title.lower(): (e, s) for e, s in zip(entries, sources)}
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for ed in (composer.edits(text) if out.intent in ("edit", "review") else []):
+        target = by_title.get(composer.display_title(ed.get("document", "")).lower())
+        if target is None:
+            target = next(((e, s) for e, s in zip(entries, sources)
+                           if composer.norm(ed["before"]) in composer.norm(s.text)), None)
+        if target is not None:
+            grouped.setdefault(target[0].doc_id, []).append(
+                {"original": ed["before"], "proposed": ed["after"], "reason": "Requested change"})
+    for slug, items in grouped.items():
+        call_id = f"cmp-{uuid.uuid4().hex[:8]}"
+        started = {"type": "tool_started", "call_id": call_id, "tool": "propose_edits",
+                   "label": f"Preparing changes to {doc_index[slug].filename}"}
+        all_events.append(started)
+        yield sse_event("tool_started", started)
+        with connect() as conn:
+            result = propose_edits(slug, items, doc_index, doc_store, conn, member_id=member_id)
+        event = result.pop("event", None)
+        if event:
+            event["call_id"] = call_id
+            all_events.append(event)
+            yield sse_event("edit_proposals", event)
+            shown_edits = True
+        finished = {"type": "tool_finished", "call_id": call_id, "tool": "propose_edits", "ok": not result.get("error")}
+        all_events.append(finished)
+        yield sse_event("tool_finished", finished)
+
+    # A draft the lawyer asked for as a Word document is saved as one.
+    draft = composer.draft_text(text)
+    if draft and out.intent in composer.DRAFTS and composer.wants_word_file(user_message):
+        call_id = f"cmp-{uuid.uuid4().hex[:8]}"
+        started = {"type": "tool_started", "call_id": call_id, "tool": "generate_docx", "label": "Saving the draft as Word"}
+        all_events.append(started)
+        yield sse_event("tool_started", started)
+        first = draft.strip().splitlines()[0].strip("#* ") if draft.strip() else "Draft"
+        title = first if len(first) <= 80 and not first.endswith(".") else "Draft"
+        result = generate_docx(title, [{"content": draft}], owner_member_id=member_id)
+        event = result.pop("event", None)
+        if event:
+            event["call_id"] = call_id
+            all_events.append(event)
+            yield sse_event(event.get("type", "doc_created"), event)
+        finished = {"type": "tool_finished", "call_id": call_id, "tool": "generate_docx", "ok": not result.get("error")}
+        all_events.append(finished)
+        yield sse_event("tool_finished", finished)
+
+    shown = composer.for_display(text, out.intent)
+    citations = _composer_citations(text, sources, entries)
+    trace = {**out.trace(), "documents": [{"document_id": e.document_id, "version_id": e.version_id} for e in entries],
+             "ms": round((time.perf_counter() - t0) * 1000, 1)}
+    all_events.append(trace)
+    timings["composer"] = out.intent
+    timings["composer_repaired"] = out.repaired
+    yield sse_event("text_delta", {"text": shown})
+    yield sse_event("text_final", {"text": shown})
+    for cit in citations:
+        CHAT_CITATION_RESULTS.labels(result="verified" if cit["verified"] else "unchecked").inc()
+        yield sse_event("citation_data", cit)
+    CHAT_TURNS.labels(outcome="completed").inc()
+    _record_working_set(all_events)
+    yield sse_done()
+    return {"full_text": shown, "events": all_events, "citations": citations, "timings": finish_timings()}
 
 
 def run_chat_agent(
@@ -1126,36 +1419,105 @@ def run_chat_agent(
     matter: dict[str, str] | None = None,
     workspace: dict[str, str] | None = None,
     page_note: str | None = None,
+    resume: dict[str, Any] | None = None,
+    web: dict[str, Any] | None = None,
+    playbook: dict[str, Any] | None = None,
+    open_document: dict[str, Any] | None = None,
+    forum: dict[str, Any] | None = None,
+    skill: Skill | None = None,
+    attachments_only: bool = False,
 ) -> Generator[str, None, dict[str, Any]]:
     """
     Execute the multi-round tool-use agent loop.
     Yields SSE event strings. Returns the final result dict
     with {full_text, events, citations}.
 
+    ``web`` ({"scope_ids": [...]}) gives this turn the web tools (the turn plan turned web research on).
+
+    ``resume`` continues a turn that paused for the lawyer's answers (``resume_messages``): the saved messages,
+    documents read and records are used as they were, so nothing is read twice. ``events`` then holds only what
+    this part added.
+
     Tool calls open their own database connection so a timeout cannot race
     the request connection. `conn` is accepted for caller compatibility.
     """
     if conn is None:
         logger.debug("[chat/agent] no request connection, request_id pending")
-    nonce = generate_nonce()
-    doc_store: DocStore = {}
     all_events: list[dict[str, Any]] = []
-    document_count = hit_count if hit_count is not None else len(doc_index)
-    opening = {
-        "type": "reasoning",
-        "text": reasoning_status(mode, document_count),
-        "mode": mode or "answer",
-    }
+    if resume:
+        attachments_only = bool((resume.get("turn") or {}).get("attachments_only"))
+        nonce = resume["nonce"]
+        doc_store: DocStore = dict(resume.get("store") or {})
+        opening = {"type": "reasoning", "text": "Continuing with your answers", "mode": mode or "answer"}
+        messages = list(resume["messages"])
+    else:
+        nonce = generate_nonce()
+        doc_store = {}
+        document_count = hit_count if hit_count is not None else len(doc_index)
+        opening = {
+            "type": "reasoning",
+            "text": reasoning_status(mode, document_count),
+            "mode": mode or "answer",
+        }
+        open_event = None
+        if open_document:
+            from app.chat.open_document import add_to_turn
+
+            _slug, open_note, open_event = add_to_turn(open_document, doc_index, doc_store, nonce)
+            page_note = (page_note or "") + open_note
+        messages = build_llm_messages(history, user_message, doc_index, nonce, mode=mode, matter=matter, workspace=workspace, page_note=page_note)
+        if skill:
+            messages[0]["content"] += (
+                f"\n\nPROCEDURE FOR THIS TURN ({skill.title}, v{skill.version})\n{skill.instructions}"
+            )
     all_events.append(opening)
     yield sse_event("reasoning", {"text": opening["text"], "mode": opening["mode"]})
-    messages = build_llm_messages(history, user_message, doc_index, nonce, mode=mode, matter=matter, workspace=workspace, page_note=page_note)
+    if skill and not resume:
+        used_skill = {"id": skill.id, "title": skill.title, "version": skill.version, "digest": skill.digest}
+        all_events.append({"type": "skill_used", **used_skill})
+        yield sse_event("skill_used", used_skill)
+    if not resume and open_event:
+        all_events.append(open_event)
+        yield sse_event("open_document", {k: v for k, v in open_event.items() if k != "type"})
+    if playbook and not resume:
+        # The lawyer chose a playbook: the model starts as if it had read it, fenced like any playbook it reads.
+        used = _attach_playbook(messages, playbook, member_id, nonce)
+        if used:
+            all_events.append(used)
+            yield sse_event("playbook_used", {k: v for k, v in used.items() if k != "type"})
     tools = ALL_TOOLS if workspace else [t for t in ALL_TOOLS if t["function"]["name"] != "search_workspace"]
-    # Generated views always; live practice records when MatterOps is on (plan 48: OpenUI in the Assistant).
-    tools = [*tools, practice_tools.PRESENT_VIEW, *(practice_tools.tool_specs() if settings.feature_matter_ops else [])]
-    request_id = current_request_id() or "-"
+    if attachments_only:
+        readable = {"read_document", "find_in_document", "get_outline", "fetch_documents", "propose_edits",
+                    "edit_document", "generate_docx", "generate_excel", "ask_inputs",
+                    "list_workflows", "read_workflow"}
+        tools = [tool for tool in tools if tool["function"]["name"] in readable]
+        messages[0]["content"] += (
+            "\n\nThe lawyer limited this turn to attached documents. Use those documents and facts "
+            "explicitly supplied by the lawyer. Ask for missing material or state that it is absent."
+        )
+    if resume and not web:
+        web = (resume.get("turn") or {}).get("web")
+    if resume and not forum:
+        forum = (resume.get("turn") or {}).get("forum")
+    if forum:
+        # The turn plan's forum, so research tools weigh authorities for it (and use US case law for a US forum).
+        from app.chat.tools.us_caselaw import set_turn_forum
 
-    full_text = ""
-    records: list[str] = []
+        set_turn_forum(nonce, forum)
+    if web and not attachments_only:
+        from app.chat.tools.web_tools import READ_WEB_PAGE, SEARCH_WEB, turn_state
+
+        tools = [*tools, SEARCH_WEB, READ_WEB_PAGE]
+        turn_state(nonce).scope_ids = list(web.get("scope_ids") or [])
+        turn_state(nonce).legal_system = web.get("legal_system")
+    if not attachments_only:
+        # Generated views always; live practice records when MatterOps is on (plan 48: OpenUI in the Assistant).
+        tools = [*tools, practice_tools.PRESENT_VIEW, *(practice_tools.tool_specs() if settings.feature_matter_ops else [])]
+    request_id = current_request_id() or "-"
+    allowed_tools = {tool["function"]["name"] for tool in tools}
+
+    full_text = str((resume or {}).get("full_text") or "")
+    records: list[str] = list((resume or {}).get("records") or [])
     grounding = settings.grounding_enabled
     started_at = time.perf_counter()
     # Per-stage wall time for this turn (returned to callers; read by evals/grounding_eval.py).
@@ -1165,6 +1527,12 @@ def run_chat_agent(
         timings["rounds"] = len(timings["llm_ms"])
         timings["total_ms"] = round((time.perf_counter() - started_at) * 1000, 1)
         return timings
+
+    if not resume and settings.chat_composer_enabled and not web and chat_configured():
+        composed = yield from _composer_turn(user_message, doc_index, doc_store, messages, member_id, mode,
+                                             attachments_only, all_events, timings, finish_timings)
+        if composed is not None:
+            return composed
 
     turn_deadline = started_at + settings.chat_turn_deadline_seconds
     paused_tools: set[str] = set()
@@ -1251,6 +1619,8 @@ def run_chat_agent(
 
         def run_call(call) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
             _tc, name, args, _cid = call
+            if name not in allowed_tools:
+                return {"error": "This tool is not available in the current scope"}, [], False
             if name in paused_tools:
                 return {"error": f"{name} is paused for this turn after a timeout"}, [], False
             bound = min(tool_deadline_seconds(name), max(1.0, turn_deadline - time.perf_counter()))
@@ -1303,15 +1673,23 @@ def run_chat_agent(
             all_events.append(finished)
             yield sse_event("tool_finished", finished)
 
-            # If ask_inputs was called, stop the loop
+            # If ask_inputs was called, stop the loop and keep what the turn has so far, so the lawyer's answers
+            # continue this same answer (resume_messages) instead of starting a new one.
             if tool_name == "ask_inputs" and not result.get("error"):
                 CHAT_TURNS.labels(outcome="waiting_input").inc()
+                state = pause_state(
+                    messages, [str(c[0].get("id") or c[3]) for c in calls[i + 1:]],
+                    str(tc.get("id") or call_id), nonce, doc_index, doc_store, records, full_text,
+                    result.get("items") or [], {"mode": mode, "matter": matter, "workspace": workspace, "web": web,
+                     "forum": forum, "attachments_only": attachments_only},
+                )
                 yield sse_done()
                 return {
                     "full_text": full_text,
                     "events": all_events,
                     "citations": [],
                     "waiting_for_input": True,
+                    "resume_state": state,
                     "timings": finish_timings(),
                 }
 
@@ -1322,12 +1700,12 @@ def run_chat_agent(
             elif tool_name in RESEARCH_TOOLS and not result.get("error"):
                 records.append(_record_text(_research_metadata(result)))
 
-            # Add tool result to messages
+            # Add tool result to messages (marked when outside text in it reads like instructions to an AI)
             messages.append({
                 "role": "tool",
                 "tool_call_id": tc.get("id", str(uuid.uuid4())),
                 "name": tool_name,
-                "content": json.dumps(result, default=str),
+                "content": json.dumps(flag_outside_text(result), default=str),
             })
 
     if not answered:
@@ -1365,6 +1743,9 @@ def run_chat_agent(
         clean_text, scan_claims = drop_scan_claims(clean_text, doc_index, doc_store)
         if scan_claims:
             timings["scan_claims_removed"] = scan_claims
+        clean_text, planted = guard_outside_text(clean_text, doc_index, doc_store)
+        if planted:
+            timings["planted_lines_removed"] = planted
         timings["grounding_ms"] = round((time.perf_counter() - t) * 1000, 1)
         timings["grounding"] = report.pop("timings", {})
         all_events.append({"type": "grounding", **report})
@@ -1397,7 +1778,8 @@ def run_chat_agent(
         # doc_id is a per-turn alias ("doc-0"); attach the real document for the UI.
         entry = doc_index.get(doc_id)
         if entry is not None:
-            verified = {**verified, "document_id": entry.document_id, "title": entry.filename}
+            verified = {**verified, "document_id": entry.document_id, "title": entry.filename,
+                        "version_id": entry.version_id, "version_number": entry.version_number}
         verified_citations.append(verified)
         # Stream citation data
         yield sse_event("citation_data", verified)
@@ -1405,6 +1787,7 @@ def run_chat_agent(
     # Clean response text (strip CITATIONS block, never show internal doc labels)
     clean_text = name_documents(extract_citations_text(full_text), doc_index)
     clean_text, _ = drop_scan_claims(clean_text, doc_index, doc_store)
+    clean_text, _ = guard_outside_text(clean_text, doc_index, doc_store)
 
     CHAT_TURNS.labels(outcome="completed").inc()
     _record_working_set(all_events)
@@ -1415,6 +1798,67 @@ def run_chat_agent(
         "citations": verified_citations,
         "timings": finish_timings(),
     }
+
+
+# ---------------------------------------------------------------------------
+# Pausing for the lawyer's answers, and continuing (plan 38, phase 3)
+# ---------------------------------------------------------------------------
+
+RESUME_STATE_MAX_BYTES = 2_000_000
+
+
+def pause_state(
+    messages: list[dict[str, Any]],
+    unrun_call_ids: list[str],
+    call_id: str,
+    nonce: str,
+    doc_index: DocIndex,
+    doc_store: DocStore,
+    records: list[str],
+    full_text: str,
+    items: list[dict[str, Any]],
+    turn: dict[str, Any],
+) -> dict[str, Any] | None:
+    """What a paused turn needs to continue: the model's messages up to the question, the documents in play and
+    their text already read. None when it would be too large to keep (the answers then start a new turn)."""
+    # Calls the model asked for in the same round after the question were not run: say so, so every call has a reply.
+    skipped = [{"role": "tool", "tool_call_id": cid, "content": json.dumps({"error": "Not run: waiting for the "
+                                                                             "user's answers. Ask again if needed."})}
+               for cid in unrun_call_ids]
+    state = {
+        "v": 1,
+        "messages": messages + skipped,
+        "call_id": call_id,
+        "nonce": nonce,
+        "index": [[slug, e.document_id, e.filename, e.version_id, e.version_number, e.attached]
+                  for slug, e in doc_index.items()],
+        "store": doc_store,
+        "records": records,
+        "full_text": full_text,
+        "items": items,
+        "turn": turn,  # mode, matter, workspace the turn ran with
+    }
+    size = len(json.dumps(state, default=str))
+    if size > RESUME_STATE_MAX_BYTES:
+        logger.info("[chat/agent] paused turn not kept for resuming: %d bytes", size)
+        return None
+    return state
+
+
+def index_from_state(state: dict[str, Any]) -> DocIndex:
+    """The paused turn's documents, under the same doc-N labels the saved messages use."""
+    index: DocIndex = {}
+    for slug, document_id, filename, version_id, version_number, attached in state.get("index") or []:
+        index[slug] = DocEntry(doc_id=slug, document_id=document_id, filename=filename, version_id=version_id,
+                               version_number=version_number, attached=bool(attached))
+    return index
+
+
+def resume_messages(state: dict[str, Any], answers: list[dict[str, Any]]) -> dict[str, Any]:
+    """The saved state with the lawyer's answers given back to the model as the reply to its question."""
+    reply = {"role": "tool", "tool_call_id": state["call_id"], "name": "ask_inputs",
+             "content": json.dumps({"status": "answered", "answers": answers}, default=str)}
+    return {**state, "messages": [*state["messages"], reply]}
 
 
 # ---------------------------------------------------------------------------
@@ -1433,6 +1877,13 @@ def run_chat_agent_sync(
     matter: dict[str, str] | None = None,
     workspace: dict[str, str] | None = None,
     page_note: str | None = None,
+    resume: dict[str, Any] | None = None,
+    web: dict[str, Any] | None = None,
+    playbook: dict[str, Any] | None = None,
+    open_document: dict[str, Any] | None = None,
+    forum: dict[str, Any] | None = None,
+    skill: Skill | None = None,
+    attachments_only: bool = False,
 ) -> dict[str, Any]:
     """
     Run the agent loop synchronously, collecting all SSE events.
@@ -1451,6 +1902,13 @@ def run_chat_agent_sync(
         hit_count=hit_count,
         matter=matter, workspace=workspace,
         page_note=page_note,
+        resume=resume,
+        web=web,
+        playbook=playbook,
+        open_document=open_document,
+        forum=forum,
+        skill=skill,
+        attachments_only=attachments_only,
     )
 
     result = {"full_text": "", "events": [], "citations": []}

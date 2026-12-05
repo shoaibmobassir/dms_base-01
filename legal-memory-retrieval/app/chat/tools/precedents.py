@@ -14,16 +14,16 @@ from app.api.acl import doc_read
 from app.chat.tools.document_tools import DocIndex
 from app.chat.tools.firm_tools import _register
 
-# Below this cosine similarity a passage is about something else (measured on the demo corpus: on-point clauses
-# score 0.7–0.8, unrelated authorities 0.45–0.55).
+# Below this cosine similarity a passage is about something else (MiniLM, measured on the demo corpus: on-point clauses
+# score 0.7–0.8, unrelated authorities 0.45–0.55). The level in use is the firm's profile's precedent_min_similarity.
 MIN_SIMILARITY = 0.6
 _PRECEDENT_HINT = re.compile(r"precedent|template|standard|form|model|know[- ]?how", re.I)
 
 
 def _vector_literal(text: str) -> str:
-    from app.embeddings.pending import _get_embedder
+    from app.embeddings.profiles import current_embedder
 
-    vec = _get_embedder().encode([text])[0]
+    vec = current_embedder().encode([text])[0]
     return "[" + ",".join(f"{float(x):.6f}" for x in vec) + "]"
 
 
@@ -33,14 +33,17 @@ def find_precedents(conn: Any, member_id: str | None, text: str, exclude_documen
     clause = " ".join((text or "").split())[:2000]
     if len(clause) < 20:
         return []
+    from app.embeddings.profiles import column
+
     params = {"v": _vector_literal(clause), "ex": (exclude_document_id or "").upper(), "member_id": member_id}
+    vc = column("c")
     found = conn.execute(
         f"""
         WITH near AS (
-            SELECT c.document_id, c.chunk_id, c.page_number, c.text, c.embedding <=> %(v)s::vector AS dist
+            SELECT c.document_id, c.chunk_id, c.page_number, c.text, {vc} <=> %(v)s::vector AS dist
             FROM chunks c JOIN documents d ON d.document_id = c.document_id
             LEFT JOIN permissions p ON p.matter_id = d.matter_id
-            WHERE c.embedding IS NOT NULL AND NOT coalesce(c.is_parent, false)
+            WHERE {vc} IS NOT NULL AND NOT coalesce(c.is_parent, false)
               AND (c.version_id IS NULL OR c.version_id = d.current_version_id)
               AND d.archived_at IS NULL AND d.home_kind IN ('matter', 'firm') AND d.document_id <> %(ex)s
               AND {doc_read('d')}
@@ -72,11 +75,14 @@ def find_precedents(conn: Any, member_id: str | None, text: str, exclude_documen
             continue
         seen.add(key)
         ranked.append(r)
+    from app.embeddings.profiles import current_profile
+
+    min_similarity = current_profile().precedent_min_similarity
     out = []
     for r in ranked:
         r["is_precedent"] = precedent(r)
         r["similarity"] = round(1 - float(r.pop("dist")), 3)
-        if r["similarity"] >= MIN_SIMILARITY:
+        if r["similarity"] >= min_similarity:
             out.append(r)
     return out[:limit]
 

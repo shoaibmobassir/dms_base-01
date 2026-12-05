@@ -54,10 +54,36 @@ def test_insert_and_delete_mark_paragraphs_and_keep_order():
     assert view(out, accept=False)[-1] == "8.2 Last clause." and "7.5 New clause." not in view(out, accept=False)
 
 
-def test_complex_paragraph_is_replaced_whole_not_diffed():
-    out, stats = apply_tracked_changes(_docx(), [{"op": "replace", "pid": 2, "text": "8.1 Amount payable"}])
+def test_a_tab_is_part_of_the_word_level_diff_and_stays_a_tab():
+    # Plan 40 S3 (T1): "8.1<tab>…" clauses used to be struck whole and retyped with a literal tab character.
+    out, stats = apply_tracked_changes(_docx(), [{"op": "replace", "pid": 2, "text": "8.1 Amount payable\t"}])
+    assert stats["replaced"] == 1 and stats["replaced_whole"] == 0
+    assert view(out, accept=True)[2] == "8.1 Amount payable\t" and view(out, accept=False)[2] == "8.1 Amount\t"
+    p = Document(io.BytesIO(out)).paragraphs[2]._p
+    assert p.find(f".//{qn('w:tab')}") is not None
+    assert "\t" not in "".join(t.text or "" for t in p.iter(qn("w:t")))
+    assert [t.text for t in p.iter(qn("w:delText"))] == []         # nothing struck: one word inserted
+
+
+def test_paragraph_with_a_page_break_is_replaced_whole_not_diffed():
+    d = Document(io.BytesIO(_docx()))
+    br = d.paragraphs[3].runs[0]._r.makeelement(qn("w:br"), {qn("w:type"): "page"})
+    d.paragraphs[3].runs[0]._r.append(br)
+    buf = io.BytesIO()
+    d.save(buf)
+    out, stats = apply_tracked_changes(buf.getvalue(), [{"op": "replace", "pid": 3, "text": "8.2 Final clause."}])
     assert stats["replaced_whole"] == 1
-    assert view(out, accept=True)[2] == "8.1 Amount payable"
+
+
+def test_revision_ids_continue_above_those_already_in_the_file():
+    import re
+    import zipfile
+
+    first, _ = apply_tracked_changes(_docx(), [{"op": "replace", "pid": 1, "text": "7.4 Notices must be in English."}])
+    second, _ = apply_tracked_changes(first, [{"op": "replace", "pid": 3, "text": "8.2 Final clause."}])
+    xml = zipfile.ZipFile(io.BytesIO(second)).read("word/document.xml").decode()
+    ids = re.findall(r'<w:(?:ins|del)\b[^>]*\bw:id="(\d+)"', xml)
+    assert len(ids) == len(set(ids)) > 2
 
 
 def test_bad_ids_are_rejected():

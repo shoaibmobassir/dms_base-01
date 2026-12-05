@@ -1,13 +1,16 @@
 import { lazy, Suspense, useState } from "react";
-import type { AskInputItem, Attachment, ChatEvent, Citation, EditProposal } from "@/api/types";
+import type { AskInputItem, Attachment, ChatEvent, Citation, EditProposal, TurnPlan } from "@/api/types";
 import type { PanelSource } from "@/components/chat/CitationDocumentPanel";
 import { ReviewTableCard, type ReviewTableEvent } from "@/components/chat/ReviewTableCard";
-import { AskInputsCard, CommentsAddedCard, type CommentsAddedEvent, type EditGroup, EditProposalsCard, FileCard, StepTimeline } from "@/components/chat/MessageParts";
+import { AskInputsCard, type GivenAnswer, CommentsAddedCard, type CommentsAddedEvent, type EditGroup, EditProposalsCard, FileCard, StepTimeline } from "@/components/chat/MessageParts";
 import { Markdown } from "@/components/chat/Markdown";
+import { ScopeQuestion } from "@/components/chat/PlanChips";
 import { citationChipClass } from "@/components/common/citation";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 import { ArrowUpRight, Check, Copy, FileText, Link2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
+import { autoPlaybookOn, setAutoPlaybook } from "@/api/chat";
 import type { UiMessage } from "@/components/chat/chatTypes";
 import { citationQuotes, quoted } from "@/components/chat/citationText";
 
@@ -21,17 +24,26 @@ export function AssistantMessage({
   onRetry,
   onOpenCitation,
   onOpenSource,
+  renderEdits,
   onAnswer,
   onUpload,
+  onChooseScope,
+  onContinue,
 }: {
   message: UiMessage;
   sessionId?: string;
   isLast: boolean;
   onRetry?: () => void;
   onOpenCitation: (c?: Citation) => void;
+  /** Draws suggested edits to a document that is not in the DMS (the one open in Word); the default cards act on DMS documents. */
+  renderEdits?: (group: EditGroup, messageId?: string) => ReactNode;
   onOpenSource: (source: Omit<PanelSource, "nonce">) => void;
   onAnswer: (text: string, files: Attachment[]) => void;
   onUpload: (file: File) => Promise<Attachment | null>;
+  /** The lawyer picked one of the matters the Assistant asked about. */
+  onChooseScope?: (option: NonNullable<TurnPlan["ask"]>["options"][number]) => void;
+  /** This answer paused on questions: continue it with the lawyer's answers (falls back to a new message). */
+  onContinue?: (messageId: string, answers: Record<string, string | string[]>, asText: string, files: Attachment[]) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [showSources, setShowSources] = useState(false);
@@ -39,11 +51,22 @@ export function AssistantMessage({
   const citations = (m.citations ?? []) as Citation[];
   const events = (m.events ?? []) as ChatEvent[];
   const byRef = (n: number) => citations.find((c) => Number(c.ref) === n);
+  const scopeAsk = (events.find((e) => e.type === "turn_plan") as unknown as TurnPlan | undefined)?.ask ?? null;
+  const given = events.filter((e) => e.type === "inputs_answered").flatMap((e) => (e.answers ?? []) as GivenAnswer[]);
   const askItems = events.filter((e) => e.type === "ask_inputs").flatMap((e) => (e.items ?? []) as AskInputItem[]);
   const editGroups = events.filter((e) => e.type === "edit_proposals") as unknown as EditGroup[];
   const commentGroups = events.filter((e) => e.type === "comments_added") as unknown as CommentsAddedEvent[];
   const reviewTables = events.filter((e) => e.type === "review_table") as unknown as ReviewTableEvent[];
   const views = events.filter((e) => e.type === "ui" && typeof e.program === "string") as unknown as { program: string; title?: string; source?: string }[];
+  const usedSkill = events.find((event) => event.type === "skill_used");
+  const usedPlaybook = events.find((event) => event.type === "playbook_used");
+  const lastTiming = events.filter((event) => event.type === "turn_timing").at(-1);
+  const stages: [string, unknown][] = [
+    ["Planning", lastTiming?.planning_ms],
+    ["Initial search", lastTiming?.retrieval_ms],
+    ["First text", lastTiming?.first_answer_ms],
+    ["Total", lastTiming?.total_ms],
+  ];
   const files = [
     ...events
       .filter((e) => e.type === "doc_created" && typeof e.document_id === "string")
@@ -79,13 +102,15 @@ export function AssistantMessage({
       // clipboard blocked
     }
   };
-  const citedDocs = new Set(citations.map((c) => String(c.document_id ?? "")).filter(Boolean)).size;
+  // A citation of the document open in Word has no DMS id; its handle in the answer keeps it apart (plan 38, 6.2).
+  const sourceKey = (c: Citation) => String(c.document_id || c.doc_id || "");
+  const citedDocs = new Set(citations.map(sourceKey).filter(Boolean)).size;
 
   const streaming = m.status === "streaming";
   // One chip per cited document; opening a chip opens its first cited passage.
   const docChips: { id: string; title: string; first: Citation; n: number }[] = [];
   for (const c of citations) {
-    const id = String(c.document_id ?? "");
+    const id = sourceKey(c);
     if (!id) continue;
     const chip = docChips.find((d) => d.id === id);
     if (chip) chip.n += 1;
@@ -130,9 +155,19 @@ export function AssistantMessage({
               <OpenUIView program={v.program} title={v.title} source={v.source} testId={`assistant-view-${vi}`} />
             </Suspense>
           ))}
+          {scopeAsk && onChooseScope && (
+            <ScopeQuestion ask={scopeAsk} answered={!isLast || streaming} onChoose={onChooseScope} />
+          )}
 
           {askItems.length > 0 && (
-            <AskInputsCard items={askItems} answered={!isLast || streaming} onSubmit={onAnswer} onUpload={onUpload} />
+            <AskInputsCard
+              items={askItems}
+              answered={!isLast || streaming}
+              given={given}
+              onSubmit={onAnswer}
+              onContinue={m.resumable && m.id && onContinue ? (answers, text, files) => onContinue(m.id!, answers, text, files) : undefined}
+              onUpload={onUpload}
+            />
           )}
 
           {reviewTables.map((table, ti) => (
@@ -143,7 +178,9 @@ export function AssistantMessage({
             <CommentsAddedCard key={`${m.id ?? "live"}-comments-${gi}`} event={group} />
           ))}
 
-          {editGroups.map((group, gi) => (
+          {editGroups.map((group, gi) => !group.document_id && renderEdits ? (
+            <div key={`${m.id ?? "live"}-${gi}`}>{renderEdits(group, streaming ? undefined : m.id)}</div>
+          ) : (
             <EditProposalsCard
               key={`${m.id ?? "live"}-${gi}`}
               group={group}
@@ -178,6 +215,25 @@ export function AssistantMessage({
                 </button>
               )}
             </div>
+          )}
+
+          {usedPlaybook && typeof usedPlaybook.title === "string" && (
+            <AutoPlaybookChip title={usedPlaybook.title} auto={Boolean(usedPlaybook.auto)} />
+          )}
+
+          {(usedSkill || lastTiming) && (
+            <details className="mt-3 text-xs text-muted-foreground">
+              <summary className="cursor-pointer">Run details</summary>
+              {typeof usedSkill?.title === "string" && (
+                <p className="mt-1">{usedSkill.title} · v{String(usedSkill.version)}</p>
+              )}
+              {stages.map(([label, value]) => typeof value === "number" && (
+                <p key={label}>{label} · {Math.round(value)} ms</p>
+              ))}
+              {typeof lastTiming?.request_id === "string" && (
+                <p className="mt-1 break-all">Request {lastTiming.request_id}</p>
+              )}
+            </details>
           )}
 
           {citations.length > 0 && (
@@ -337,5 +393,28 @@ function CitationBadge({ num, citation, onOpen }: { num: number; citation?: Cita
         </span>
       )}
     </span>
+  );
+}
+
+
+/** The playbook this answer followed. One the Assistant chose itself says so, and the lawyer can stop automatic
+ * choices for later messages (plan 40 S6). */
+function AutoPlaybookChip({ title, auto }: { title: string; auto: boolean }) {
+  const [off, setOff] = useState(!autoPlaybookOn());
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-testid="playbook-used">
+      <span className="rounded-full border border-border px-2 py-0.5">
+        Playbook: {title}{auto ? " (chosen automatically)" : ""}
+      </span>
+      {auto && (
+        <button
+          type="button"
+          className="font-semibold text-wine hover:underline"
+          onClick={() => { setAutoPlaybook(off); setOff(!off); }}
+        >
+          {off ? "Choose playbooks automatically again" : "Don't choose playbooks automatically"}
+        </button>
+      )}
+    </p>
   );
 }

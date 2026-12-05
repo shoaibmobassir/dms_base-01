@@ -1,6 +1,6 @@
 id: cease-and-desist-drafter
 title: Formal Cease & Desist Letter Drafter (IP & Commercial)
-description: Searches firm precedents for IP and breach enforcement, extracts required legal demands, and drafts a formal formal demand letter.
+description: Searches firm precedents for IP and breach enforcement and drafts a demand letter for counsel review.
 category: drafting
 inputs:
   - name: rights_holder
@@ -29,7 +29,7 @@ steps:
     type: ask
     prompt: |
       Draft a formal Cease & Desist Demand Letter from {{inputs.rights_holder}} to {{inputs.infringing_party}}.
-      Infringing conduct details: {{inputs.infringing_details}}
+      Infringing conduct details: {{inputs.infringement_details}}
       Demand compliance within {{inputs.remedy_deadline_days}} business days.
       Structure the letter with formal legal demand blocks:
       1. Notice of Rights & Protected Subject Matter
@@ -44,7 +44,7 @@ steps:
       # LEGAL DEMAND — CEASE AND DESIST
       **PRIVILEGED & CONFIDENTIAL / FOR COUNSEL REVIEW ONLY**
 
-      **DATE:** Current Date
+      **DATE:** [Date of notice]
       **TO:** {{inputs.infringing_party}}
       **FROM:** Counsel for {{inputs.rights_holder}}
       **RE:** FORMAL NOTICE OF INFRINGEMENT & DEMAND FOR CESSATION

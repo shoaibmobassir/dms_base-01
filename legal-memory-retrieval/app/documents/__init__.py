@@ -7,14 +7,17 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import re
 import uuid
 from datetime import datetime, timezone
 
 from psycopg.rows import dict_row
 
+from app.audit.events import record_in
 from app.db.connection import connect
 
 
+from app.documents.opinions import DECISION_TYPE
 from app.documents.canonical import (
     DocumentBlock,
     compute_block_hash,
@@ -42,13 +45,30 @@ def content_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _next_version_number(cur, document_id: str) -> int:
-    """Return the next version number for a document (max + 1)."""
+def allocate_version_number(cur, document_id: str) -> int:
+    """The document's next version number, allocated under a lock on its row (plan 38, phase 1).
+
+    The lock is held until the caller's transaction ends, so two saves of one document at the same moment get
+    consecutive numbers instead of both reading the same maximum. This is the only place numbers are computed.
+    """
+    cur.execute("SELECT 1 FROM documents WHERE document_id = %(doc_id)s FOR UPDATE", {"doc_id": document_id})
     cur.execute(
         "SELECT COALESCE(MAX(version_number), 0) AS mx FROM document_versions WHERE document_id = %(doc_id)s",
         {"doc_id": document_id},
     )
     return cur.fetchone()["mx"] + 1
+
+
+def stored_file_sha256(storage_uri: str | None) -> str | None:
+    """SHA-256 of a stored file's bytes, read back from the store; None when there is no file or it cannot be read."""
+    if not storage_uri:
+        return None
+    try:
+        from app.storage.object_store import content_sha256_bytes, get_object_store
+
+        return content_sha256_bytes(get_object_store().get(storage_uri))
+    except Exception:  # noqa: BLE001 — a version without a readable file is recorded as not verifiable
+        return None
 
 
 def stored_headings(storage_uri: str | None) -> list[str] | None:
@@ -64,6 +84,15 @@ def stored_headings(storage_uri: str | None) -> list[str] | None:
         return None
 
 
+class VersionConflict(Exception):
+    def __init__(self, current_version_id: str | None):
+        super().__init__("A newer version was saved. Reload it before saving again.")
+        self.current_version_id = current_version_id
+
+
+_UNSPECIFIED_BASE = object()
+
+
 def create_version(
     document_id: str,
     body: str,
@@ -77,20 +106,34 @@ def create_version(
     parent_version_id: str | None = None,
     page_spans: list | None = None,
     folder_path: str | None = None,
+    file_sha256: str | None = None,
+    revision_group: str | None = None,
+    label_suffix: str = "",
+    audit_event: dict | None = None,
+    expected_base: str | None | object = _UNSPECIFIED_BASE,
 ) -> dict:
     """Create a new immutable version for an existing document with canonical blocks.
+
+    ``file_sha256`` is the hash of the stored file's bytes; when a caller does not know it, the file is read back
+    and hashed. ``revision_group`` ties versions made by one piece of work (an Assistant turn) so the history can
+    show them as one entry. ``label_suffix`` follows the default ``vN.0`` label.
+
+    Every version gets an audit row written in the same transaction (plan 38): if it cannot be written, no version
+    is made. ``audit_event`` names the action (``action``, ``member_id``, ``detail``); without it the row says
+    ``document.version.create``.
 
     Returns the newly created version row (includes ``block_count`` / ``chunk_count``).
     """
     version_id = f"VER-{uuid.uuid4().hex[:10].upper()}"
     sha = content_sha256(body)
+    file_sha = file_sha256 or stored_file_sha256(storage_uri)
 
     with connect() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             # Verify document exists
             cur.execute(
                 """
-                SELECT document_id, title, matter_id, current_version_id, folder_path
+                SELECT document_id, title, matter_id, current_version_id, folder_path, document_type
                 FROM documents WHERE document_id = %(doc_id)s
                 """,
                 {"doc_id": document_id},
@@ -100,8 +143,13 @@ def create_version(
                 raise ValueError(f"Document {document_id} not found")
 
             ver_title = title or doc["title"]
-            ver_num = _next_version_number(cur, document_id)
-            label = version_label or f"v{ver_num}.0"
+            ver_num = allocate_version_number(cur, document_id)
+            # The row is locked now: read the current version again, a save that finished meanwhile moved it.
+            cur.execute("SELECT current_version_id FROM documents WHERE document_id = %(doc_id)s", {"doc_id": document_id})
+            doc["current_version_id"] = cur.fetchone()["current_version_id"]
+            if expected_base is not _UNSPECIFIED_BASE and expected_base != doc["current_version_id"]:
+                raise VersionConflict(doc["current_version_id"])
+            label = version_label or f"v{ver_num}.0{label_suffix}"
             parent_vid = parent_version_id or doc.get("current_version_id")
             status_map = {
                 "draft": "Draft",
@@ -121,11 +169,11 @@ def create_version(
                 INSERT INTO document_versions (
                     version_id, document_id, version_number, title, body,
                     content_sha256, author_name, source, version_status, version_label,
-                    parent_version_id, storage_uri, change_summary
+                    parent_version_id, storage_uri, change_summary, file_sha256, revision_group
                 ) VALUES (
                     %(vid)s, %(doc_id)s, %(vnum)s, %(title)s, %(body)s,
                     %(sha)s, %(author)s, %(source)s, %(vstatus)s, %(vlabel)s,
-                    %(parent)s, %(storage)s, %(summary)s
+                    %(parent)s, %(storage)s, %(summary)s, %(file_sha)s, %(group)s
                 )
                 RETURNING *
                 """,
@@ -143,6 +191,8 @@ def create_version(
                     "parent": parent_vid,
                     "storage": storage_uri,
                     "summary": summary,
+                    "file_sha": file_sha,
+                    "group": revision_group,
                 },
             )
             version = cur.fetchone()
@@ -166,6 +216,16 @@ def create_version(
                     "status": doc_status,
                 },
             )
+            # Review answers drawn from the previous version go stale with this version (plan 38, phase 5).
+            from app.tabular import mark_source_changed
+
+            mark_source_changed(conn, document_id, version_id,
+                                f"{doc.get('title') or 'A source document'} changed (v{ver_num - 1} → v{ver_num})")
+            event = audit_event or {}  # the audit row is the last statement before the commit (chain lock)
+            record_in(conn, event.get("action") or "document.version.create", member_id=event.get("member_id"),
+                      object_type="document", object_id=document_id, matter_id=doc["matter_id"],
+                      detail={"source": source, **(event.get("detail") or {}), "version_id": version_id,
+                              "version_number": ver_num, "file_sha256": file_sha})
             conn.commit()
 
     # Automatically parse & persist canonical AST blocks + hierarchical chunks
@@ -183,6 +243,7 @@ def create_version(
             version_id=version_id,
             matter_id=doc["matter_id"],
             folder_path=fpath or "",
+            index_opinions=bool(re.search(DECISION_TYPE, (doc.get("document_type") or "").lower())),
         )
         chunk_count = save_version_chunks(hchunks)
     except Exception as exc:  # noqa: BLE001 — version row must remain even if parser fails
@@ -228,7 +289,7 @@ def reindex_current_version(document_id: str) -> dict:
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
-                SELECT d.matter_id, d.folder_path, v.version_id, v.body, v.storage_uri
+                SELECT d.matter_id, d.folder_path, d.document_type, v.version_id, v.body, v.storage_uri
                 FROM documents d JOIN document_versions v ON v.version_id = d.current_version_id
                 WHERE d.document_id = %(doc_id)s
                 """,
@@ -237,8 +298,16 @@ def reindex_current_version(document_id: str) -> dict:
             row = cur.fetchone()
     if not row:
         raise ValueError(f"Document {document_id} has no current version")
-    blocks = parse_canonical_blocks(row["body"], document_id, row["version_id"], headings=stored_headings(row["storage_uri"]))
-    block_count = save_canonical_blocks(blocks)
+    index_opinions = bool(re.search(DECISION_TYPE, (row["document_type"] or "").lower()))
+    # Reuse page-resolved blocks for a judgment backfill. Re-parsing the body
+    # without the original PDF spans would turn real pinpoint pages into guesses.
+    blocks = get_version_blocks(row["version_id"]) if index_opinions else []
+    if blocks and all((block.get("metadata") or {}).get("page_source") == "span" for block in blocks):
+        block_count = len(blocks)
+    else:
+        blocks = parse_canonical_blocks(row["body"], document_id, row["version_id"],
+                                        headings=stored_headings(row["storage_uri"]))
+        block_count = save_canonical_blocks(blocks)
     sync_page_count(row["version_id"])
     chunks = build_hierarchical_chunks(
         blocks,
@@ -246,6 +315,7 @@ def reindex_current_version(document_id: str) -> dict:
         version_id=row["version_id"],
         matter_id=row["matter_id"],
         folder_path=row["folder_path"] or "",
+        index_opinions=index_opinions,
     )
     return {"version_id": row["version_id"], "block_count": block_count, "chunk_count": save_version_chunks(chunks)}
 
@@ -503,9 +573,6 @@ def create_developing_version(
     if marker.strip() not in body:
         body = body + marker
 
-    cur_ver = _next_version_number_standalone(document_id)
-    label = f"v{cur_ver}.0 Developing"
-
     return create_version(
         document_id=document_id,
         body=body,
@@ -513,12 +580,6 @@ def create_developing_version(
         author_name=author_name or doc.get("author_name"),
         source="developing",
         version_status="developing",
-        version_label=label,
+        label_suffix=" Developing",
     )
-
-
-def _next_version_number_standalone(document_id: str) -> int:
-    with connect() as conn:
-        with conn.cursor(row_factory=dict_row) as cur:
-            return _next_version_number(cur, document_id)
 

@@ -17,7 +17,9 @@ export type SignInConfig = {
 
 export type PasswordStep =
   | { signed_in: true; member_id: string; next: string; recovery_codes: string[] }
-  | { signed_in: false; code_required: true; challenge: string; enroll: { secret: string; uri: string } | null }
+  | { signed_in: false; code_required: true; challenge: string; enroll: { secret: string; uri: string } | null
+      /** "email": the code was emailed (to sent_to); "totp": it comes from the authenticator app. */
+      method?: 'totp' | 'email'; sent_to?: string | null; notice?: string | null }
 
 export type SignedIn = { signed_in: true; member_id: string; next: string; recovery_codes: string[] }
 
@@ -70,7 +72,15 @@ export const sendCode = (challenge: string, code: string) =>
   apiFetch<SignedIn>('/api/auth/password/code', { method: 'POST', body: JSON.stringify({ challenge, code }) })
 
 export const forgotPassword = (email: string, firm?: string | null) =>
-  apiFetch<{ sent: string }>('/api/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email, firm }) })
+  apiFetch<{ sent: string; method?: 'code' | 'link'; challenge?: string }>('/api/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email, firm }) })
+
+/** A new password, with the code emailed after "Forgot your password?". */
+export const resetPasswordWithCode = (challenge: string, code: string, password: string) =>
+  apiFetch<{ member_id: string; purpose: 'reset' }>('/api/auth/password/reset', { method: 'POST', body: JSON.stringify({ challenge, code, password }) })
+
+/** The link in the emailed sign-in code's message came back with a Supabase access token. */
+export const signInWithEmailLink = (challenge: string, access_token: string) =>
+  apiFetch<SignedIn>('/api/auth/password/email-link', { method: 'POST', body: JSON.stringify({ challenge, access_token }) })
 
 export const setPasswordWithLink = (token: string, password: string) =>
   apiFetch<{ member_id: string; purpose: 'invite' | 'reset' }>('/api/auth/password/set', {

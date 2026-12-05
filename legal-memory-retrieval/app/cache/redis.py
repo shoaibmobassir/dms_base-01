@@ -65,7 +65,7 @@ def cache_set(
         return
     key = _cache_key(query, member_id, channels)
     try:
-        client.setex(key, settings.cache_ttl_seconds, json.dumps(hits))
+        client.set(key, json.dumps(hits), ex=settings.cache_ttl_seconds)
     except Exception:
         pass
 

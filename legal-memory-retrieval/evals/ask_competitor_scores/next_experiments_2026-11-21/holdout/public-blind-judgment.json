@@ -1,0 +1,496 @@
+{
+  "summary": {
+    "bounded": {
+      "reviewed": 9,
+      "correct": 5,
+      "complete": 5,
+      "correct_attribution": 7,
+      "citation_supports_outcome": 4,
+      "pass": 3
+    },
+    "claude": {
+      "reviewed": 9,
+      "correct": 9,
+      "complete": 9,
+      "correct_attribution": 9,
+      "citation_supports_outcome": 5,
+      "pass": 5
+    },
+    "codex": {
+      "reviewed": 9,
+      "correct": 9,
+      "complete": 9,
+      "correct_attribution": 9,
+      "citation_supports_outcome": 9,
+      "pass": 9
+    },
+    "current": {
+      "reviewed": 9,
+      "correct": 5,
+      "complete": 5,
+      "correct_attribution": 7,
+      "citation_supports_outcome": 5,
+      "pass": 3
+    },
+    "judicial": {
+      "reviewed": 9,
+      "correct": 5,
+      "complete": 6,
+      "correct_attribution": 6,
+      "citation_supports_outcome": 5,
+      "pass": 3
+    }
+  },
+  "rows": [
+    {
+      "id": "loper-deference",
+      "system": "judicial",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly attributes the APA rule to the Supreme Court, and the verified page 43 quote expressly bars deference based on ambiguity alone."
+    },
+    {
+      "id": "loper-deference",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer accurately states the Court’s rule and cites a verified passage that directly answers whether ambiguity alone permits deference."
+    },
+    {
+      "id": "loper-deference",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer accurately describes the Court’s rule and its treatment of agency views and statutory delegations, but both submitted quotes fail verification."
+    },
+    {
+      "id": "loper-deference",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly states the Supreme Court’s rule, and the first verified page 43 quote directly supports the prohibition."
+    },
+    {
+      "id": "loper-deference",
+      "system": "bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly identifies the majority’s holding, and the verified page 43 quote expressly addresses ambiguity as a ground for deference."
+    },
+    {
+      "id": "loper-stare-decisis",
+      "system": "bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer distinguishes the majority opinion from the syllabus and cites the verified page 42 passage preserving prior agency-action holdings under statutory stare decisis."
+    },
+    {
+      "id": "loper-stare-decisis",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer accurately states the Court’s treatment of prior holdings, and the verified page 42 quote expressly says those cases are not called into question."
+    },
+    {
+      "id": "loper-stare-decisis",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer accurately states that the prior holdings remain subject to statutory stare decisis, and the verified page 42 quote directly supports the negative answer."
+    },
+    {
+      "id": "loper-stare-decisis",
+      "system": "judicial",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer accurately attributes the stare decisis rule to the majority, and the verified page 42 passages explain both the preservation of prior holdings and why reliance on Chevron alone is insufficient to overrule them."
+    },
+    {
+      "id": "loper-stare-decisis",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer distinguishes the Court’s opinion from the syllabus, and the verified page 42 quote directly establishes that overruling Chevron did not reopen the earlier cases."
+    },
+    {
+      "id": "loper-disposition",
+      "system": "current",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer identifies the Supreme Court as the actor but gives certiorari, consolidation, and the overruling of Chevron in place of vacatur and remand, which none of its quotes supports."
+    },
+    {
+      "id": "loper-disposition",
+      "system": "judicial",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer attributes the certiorari grant to the Supreme Court and cites the D.C. Circuit writ caption, leaving out the disposition of both judgments."
+    },
+    {
+      "id": "loper-disposition",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly attributes both vacaturs and both remands to the Supreme Court, and the verified page 43 quote directly states those actions."
+    },
+    {
+      "id": "loper-disposition",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer accurately states the Supreme Court’s vacatur and remand of both cases, but its sole pinpoint quote fails verification."
+    },
+    {
+      "id": "loper-disposition",
+      "system": "bounded",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer distinguishes the Supreme Court’s certiorari grants from the separate opinions, but neither the answer nor its verified quotes gives the vacatur and remand."
+    },
+    {
+      "id": "corner-accrual",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified page 28 quote identifies injury to the plaintiff from final agency action as the accrual trigger."
+    },
+    {
+      "id": "corner-accrual",
+      "system": "judicial",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer distinguishes the dissent from the majority but omits the final-agency-action requirement and cites only dissenting descriptions."
+    },
+    {
+      "id": "corner-accrual",
+      "system": "bounded",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer folds the dissent’s new-entity characterization into the holding, omits the final-agency-action requirement, and supplies no pinpoint quoting the controlling rule."
+    },
+    {
+      "id": "corner-accrual",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified page 28 quote states the majority’s rule that accrual begins when final agency action injures the plaintiff."
+    },
+    {
+      "id": "corner-accrual",
+      "system": "current",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly labels the dissent’s characterization but omits the requirement that final agency action cause the injury, which neither pinpoint supplies."
+    },
+    {
+      "id": "corner-vacatur",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Page 11 directly supports the majority’s decision to leave vacatur open, but the answer misidentifies page 32 of the concurrence as a dissent."
+    },
+    {
+      "id": "corner-vacatur",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified page 11 quote confirms that the majority assumed availability without deciding it, and the answer correctly attributes the affirmative view to Justice Kavanaugh’s concurrence."
+    },
+    {
+      "id": "corner-vacatur",
+      "system": "bounded",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer treats Justice Kavanaugh’s concurrence on page 46 as an affirmative majority holding even though the majority expressly left the question open."
+    },
+    {
+      "id": "corner-vacatur",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "Page 11 directly supports the majority’s decision to leave vacatur open, and the answer correctly identifies the affirmative view as Justice Kavanaugh’s concurrence."
+    },
+    {
+      "id": "corner-vacatur",
+      "system": "judicial",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "Page 11 directly supports the answer about the majority, but the page 46 language comes from Justice Kavanaugh’s concurrence and is misattributed to Justice Jackson’s dissent."
+    },
+    {
+      "id": "corner-remand",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified page 28 quote expressly states that the Supreme Court reversed the Eighth Circuit and remanded for further proceedings."
+    },
+    {
+      "id": "corner-remand",
+      "system": "judicial",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly reports reversal and remand, but the verified quotes cover the accrual dispute and case caption without stating either part of the Supreme Court’s disposition."
+    },
+    {
+      "id": "corner-remand",
+      "system": "current",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer attributes the Eighth Circuit’s affirmance to the Supreme Court, omits the remand, and cites no quote stating the Supreme Court’s disposition."
+    },
+    {
+      "id": "corner-remand",
+      "system": "bounded",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly reports the reversal but omits the remand, and its verified quotes do not state the Supreme Court’s disposition."
+    },
+    {
+      "id": "corner-remand",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly explains why the suit was timely, and the verified page 28 quote directly supports both reversal and remand."
+    },
+    {
+      "id": "jarkesy-jury",
+      "system": "judicial",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified page 32 quote states the Supreme Court’s holding that both parties were entitled to a jury trial in an Article III court."
+    },
+    {
+      "id": "jarkesy-jury",
+      "system": "current",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer distinguishes the Supreme Court’s holding from the Fifth Circuit’s ruling and supplies a verified quote identifying both the tribunal and the form of trial."
+    },
+    {
+      "id": "jarkesy-jury",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer gives both requested details and cites the deciding Court’s verified statement of that entitlement."
+    },
+    {
+      "id": "jarkesy-jury",
+      "system": "bounded",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly attributes the Article III jury-trial entitlement to the Supreme Court and supports it with the Court’s verified language."
+    },
+    {
+      "id": "jarkesy-jury",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The answer correctly identifies the tribunal and trial form, and its verified quote directly supports both."
+    },
+    {
+      "id": "jarkesy-nondelegation",
+      "system": "bounded",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "The verified quote confirms that the Supreme Court declined to reach both issues, but the answer incorrectly says certiorari was limited to the Seventh Amendment question."
+    },
+    {
+      "id": "jarkesy-nondelegation",
+      "system": "current",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "The answer correctly separates the Fifth Circuit’s rulings from the Supreme Court’s decision and quotes the express declination, but wrongly narrows the grant of certiorari."
+    },
+    {
+      "id": "jarkesy-nondelegation",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The verified excerpt expressly says the Court did not reach nondelegation or removal because the jury-trial question resolved the case."
+    },
+    {
+      "id": "jarkesy-nondelegation",
+      "system": "judicial",
+      "correct": false,
+      "complete": true,
+      "correct_attribution": false,
+      "citation_supports_outcome": true,
+      "pass": false,
+      "reason": "The verified quote supports the Court’s decision to leave both issues open, but the answer wrongly limits certiorari and assigns the Fifth Circuit’s vacatur to the Supreme Court."
+    },
+    {
+      "id": "jarkesy-nondelegation",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly distinguishes the Fifth Circuit’s findings from the Supreme Court’s decision to leave both issues open, but its sole quote failed source verification."
+    },
+    {
+      "id": "jarkesy-disposition",
+      "system": "codex",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": true,
+      "pass": true,
+      "reason": "The two verified page 32 excerpts establish affirmance on the Seventh Amendment ground alone and remand."
+    },
+    {
+      "id": "jarkesy-disposition",
+      "system": "judicial",
+      "correct": false,
+      "complete": false,
+      "correct_attribution": false,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer assigns the Fifth Circuit’s vacatur to the Supreme Court and omits remand, while its verified quotes do not state the Supreme Court’s disposition."
+    },
+    {
+      "id": "jarkesy-disposition",
+      "system": "current",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer correctly attributes affirmance to the Supreme Court and vacatur to the Fifth Circuit, but omits remand and provides no verified quote stating the Supreme Court’s disposition."
+    },
+    {
+      "id": "jarkesy-disposition",
+      "system": "bounded",
+      "correct": true,
+      "complete": false,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer accurately describes the Supreme Court’s affirmance of the Fifth Circuit’s judgment, but omits remand and supplies no verified quote stating that disposition."
+    },
+    {
+      "id": "jarkesy-disposition",
+      "system": "claude",
+      "correct": true,
+      "complete": true,
+      "correct_attribution": true,
+      "citation_supports_outcome": false,
+      "pass": false,
+      "reason": "The answer accurately gives the Supreme Court’s affirmance and remand, but the sole pinpoint quote failed source verification."
+    }
+  ]
+}

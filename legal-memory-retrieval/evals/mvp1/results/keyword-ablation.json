@@ -1,0 +1,1383 @@
+{
+  "summary": {
+    "release": {
+      "passed": 24,
+      "cases": 30,
+      "queries": 90,
+      "p50_ms": 0.19,
+      "p95_ms": 116.53
+    },
+    "phrase-sort": {
+      "passed": 30,
+      "cases": 30,
+      "queries": 90,
+      "p50_ms": 0.21,
+      "p95_ms": 129.48
+    },
+    "phrase-first": {
+      "passed": 30,
+      "cases": 30,
+      "queries": 90,
+      "p50_ms": 0.21,
+      "p95_ms": 118.74
+    }
+  },
+  "observations": {
+    "release": [
+      {
+        "id": "retrieval-1-1",
+        "pass": true,
+        "query_ms": 0.57
+      },
+      {
+        "id": "retrieval-1-1",
+        "pass": true,
+        "query_ms": 0.61
+      },
+      {
+        "id": "retrieval-1-1",
+        "pass": true,
+        "query_ms": 0.55
+      },
+      {
+        "id": "retrieval-1-2",
+        "pass": true,
+        "query_ms": 7.34
+      },
+      {
+        "id": "retrieval-1-2",
+        "pass": true,
+        "query_ms": 8.68
+      },
+      {
+        "id": "retrieval-1-2",
+        "pass": true,
+        "query_ms": 7.39
+      },
+      {
+        "id": "retrieval-1-3",
+        "pass": false,
+        "query_ms": 84.32
+      },
+      {
+        "id": "retrieval-1-3",
+        "pass": false,
+        "query_ms": 144.58
+      },
+      {
+        "id": "retrieval-1-3",
+        "pass": false,
+        "query_ms": 141.35
+      },
+      {
+        "id": "retrieval-1-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-1-4",
+        "pass": true,
+        "query_ms": 0.12
+      },
+      {
+        "id": "retrieval-1-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-1-5",
+        "pass": true,
+        "query_ms": 0.12
+      },
+      {
+        "id": "retrieval-1-5",
+        "pass": true,
+        "query_ms": 0.11
+      },
+      {
+        "id": "retrieval-1-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-2-1",
+        "pass": true,
+        "query_ms": 5.25
+      },
+      {
+        "id": "retrieval-2-1",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-2-1",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-2-2",
+        "pass": true,
+        "query_ms": 2.21
+      },
+      {
+        "id": "retrieval-2-2",
+        "pass": true,
+        "query_ms": 2.28
+      },
+      {
+        "id": "retrieval-2-2",
+        "pass": true,
+        "query_ms": 2.95
+      },
+      {
+        "id": "retrieval-2-3",
+        "pass": false,
+        "query_ms": 107.06
+      },
+      {
+        "id": "retrieval-2-3",
+        "pass": false,
+        "query_ms": 111.09
+      },
+      {
+        "id": "retrieval-2-3",
+        "pass": false,
+        "query_ms": 112.7
+      },
+      {
+        "id": "retrieval-2-4",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-2-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-2-4",
+        "pass": true,
+        "query_ms": 0.12
+      },
+      {
+        "id": "retrieval-2-5",
+        "pass": true,
+        "query_ms": 0.12
+      },
+      {
+        "id": "retrieval-2-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-2-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-1",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-3-1",
+        "pass": true,
+        "query_ms": 0.2
+      },
+      {
+        "id": "retrieval-3-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-3-2",
+        "pass": true,
+        "query_ms": 6.27
+      },
+      {
+        "id": "retrieval-3-2",
+        "pass": true,
+        "query_ms": 7.62
+      },
+      {
+        "id": "retrieval-3-2",
+        "pass": true,
+        "query_ms": 10.46
+      },
+      {
+        "id": "retrieval-3-3",
+        "pass": false,
+        "query_ms": 110.16
+      },
+      {
+        "id": "retrieval-3-3",
+        "pass": false,
+        "query_ms": 116.53
+      },
+      {
+        "id": "retrieval-3-3",
+        "pass": false,
+        "query_ms": 115.51
+      },
+      {
+        "id": "retrieval-3-4",
+        "pass": true,
+        "query_ms": 0.15
+      },
+      {
+        "id": "retrieval-3-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-4-1",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-4-1",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-4-2",
+        "pass": true,
+        "query_ms": 14.22
+      },
+      {
+        "id": "retrieval-4-2",
+        "pass": true,
+        "query_ms": 14.57
+      },
+      {
+        "id": "retrieval-4-2",
+        "pass": true,
+        "query_ms": 13.76
+      },
+      {
+        "id": "retrieval-4-3",
+        "pass": false,
+        "query_ms": 116.94
+      },
+      {
+        "id": "retrieval-4-3",
+        "pass": false,
+        "query_ms": 110.33
+      },
+      {
+        "id": "retrieval-4-3",
+        "pass": false,
+        "query_ms": 108.36
+      },
+      {
+        "id": "retrieval-4-4",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-4-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-4-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-5",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-5-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-5-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-5-1",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-5-2",
+        "pass": true,
+        "query_ms": 11.57
+      },
+      {
+        "id": "retrieval-5-2",
+        "pass": true,
+        "query_ms": 13.72
+      },
+      {
+        "id": "retrieval-5-2",
+        "pass": true,
+        "query_ms": 13.26
+      },
+      {
+        "id": "retrieval-5-3",
+        "pass": false,
+        "query_ms": 52.0
+      },
+      {
+        "id": "retrieval-5-3",
+        "pass": false,
+        "query_ms": 55.15
+      },
+      {
+        "id": "retrieval-5-3",
+        "pass": false,
+        "query_ms": 55.38
+      },
+      {
+        "id": "retrieval-5-4",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-5-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-5-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-5-5",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-5-5",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-5-5",
+        "pass": true,
+        "query_ms": 0.15
+      },
+      {
+        "id": "retrieval-6-1",
+        "pass": true,
+        "query_ms": 0.65
+      },
+      {
+        "id": "retrieval-6-1",
+        "pass": true,
+        "query_ms": 0.21
+      },
+      {
+        "id": "retrieval-6-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-6-2",
+        "pass": true,
+        "query_ms": 2.74
+      },
+      {
+        "id": "retrieval-6-2",
+        "pass": true,
+        "query_ms": 3.13
+      },
+      {
+        "id": "retrieval-6-2",
+        "pass": true,
+        "query_ms": 2.67
+      },
+      {
+        "id": "retrieval-6-3",
+        "pass": false,
+        "query_ms": 105.72
+      },
+      {
+        "id": "retrieval-6-3",
+        "pass": false,
+        "query_ms": 101.31
+      },
+      {
+        "id": "retrieval-6-3",
+        "pass": false,
+        "query_ms": 118.95
+      },
+      {
+        "id": "retrieval-6-4",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-6-4",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-6-4",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-6-5",
+        "pass": true,
+        "query_ms": 0.2
+      },
+      {
+        "id": "retrieval-6-5",
+        "pass": true,
+        "query_ms": 0.21
+      },
+      {
+        "id": "retrieval-6-5",
+        "pass": true,
+        "query_ms": 0.17
+      }
+    ],
+    "phrase-sort": [
+      {
+        "id": "retrieval-1-1",
+        "pass": true,
+        "query_ms": 0.58
+      },
+      {
+        "id": "retrieval-1-1",
+        "pass": true,
+        "query_ms": 0.62
+      },
+      {
+        "id": "retrieval-1-1",
+        "pass": true,
+        "query_ms": 0.57
+      },
+      {
+        "id": "retrieval-1-2",
+        "pass": true,
+        "query_ms": 10.01
+      },
+      {
+        "id": "retrieval-1-2",
+        "pass": true,
+        "query_ms": 8.5
+      },
+      {
+        "id": "retrieval-1-2",
+        "pass": true,
+        "query_ms": 7.68
+      },
+      {
+        "id": "retrieval-1-3",
+        "pass": true,
+        "query_ms": 64.2
+      },
+      {
+        "id": "retrieval-1-3",
+        "pass": true,
+        "query_ms": 271.04
+      },
+      {
+        "id": "retrieval-1-3",
+        "pass": true,
+        "query_ms": 161.38
+      },
+      {
+        "id": "retrieval-1-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-1-4",
+        "pass": true,
+        "query_ms": 0.12
+      },
+      {
+        "id": "retrieval-1-4",
+        "pass": true,
+        "query_ms": 0.11
+      },
+      {
+        "id": "retrieval-1-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-1-5",
+        "pass": true,
+        "query_ms": 0.11
+      },
+      {
+        "id": "retrieval-1-5",
+        "pass": true,
+        "query_ms": 0.11
+      },
+      {
+        "id": "retrieval-2-1",
+        "pass": true,
+        "query_ms": 0.33
+      },
+      {
+        "id": "retrieval-2-1",
+        "pass": true,
+        "query_ms": 0.2
+      },
+      {
+        "id": "retrieval-2-1",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-2-2",
+        "pass": true,
+        "query_ms": 2.74
+      },
+      {
+        "id": "retrieval-2-2",
+        "pass": true,
+        "query_ms": 2.37
+      },
+      {
+        "id": "retrieval-2-2",
+        "pass": true,
+        "query_ms": 2.48
+      },
+      {
+        "id": "retrieval-2-3",
+        "pass": true,
+        "query_ms": 124.53
+      },
+      {
+        "id": "retrieval-2-3",
+        "pass": true,
+        "query_ms": 127.99
+      },
+      {
+        "id": "retrieval-2-3",
+        "pass": true,
+        "query_ms": 128.69
+      },
+      {
+        "id": "retrieval-2-4",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-2-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-2-4",
+        "pass": true,
+        "query_ms": 0.12
+      },
+      {
+        "id": "retrieval-2-5",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-2-5",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-2-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-1",
+        "pass": true,
+        "query_ms": 0.21
+      },
+      {
+        "id": "retrieval-3-1",
+        "pass": true,
+        "query_ms": 0.31
+      },
+      {
+        "id": "retrieval-3-1",
+        "pass": true,
+        "query_ms": 0.21
+      },
+      {
+        "id": "retrieval-3-2",
+        "pass": true,
+        "query_ms": 7.16
+      },
+      {
+        "id": "retrieval-3-2",
+        "pass": true,
+        "query_ms": 8.93
+      },
+      {
+        "id": "retrieval-3-2",
+        "pass": true,
+        "query_ms": 10.13
+      },
+      {
+        "id": "retrieval-3-3",
+        "pass": true,
+        "query_ms": 133.73
+      },
+      {
+        "id": "retrieval-3-3",
+        "pass": true,
+        "query_ms": 139.45
+      },
+      {
+        "id": "retrieval-3-3",
+        "pass": true,
+        "query_ms": 129.48
+      },
+      {
+        "id": "retrieval-3-4",
+        "pass": true,
+        "query_ms": 0.15
+      },
+      {
+        "id": "retrieval-3-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-3-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-5",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-3-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-1",
+        "pass": true,
+        "query_ms": 0.25
+      },
+      {
+        "id": "retrieval-4-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-4-1",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-4-2",
+        "pass": true,
+        "query_ms": 15.53
+      },
+      {
+        "id": "retrieval-4-2",
+        "pass": true,
+        "query_ms": 14.73
+      },
+      {
+        "id": "retrieval-4-2",
+        "pass": true,
+        "query_ms": 15.93
+      },
+      {
+        "id": "retrieval-4-3",
+        "pass": true,
+        "query_ms": 124.37
+      },
+      {
+        "id": "retrieval-4-3",
+        "pass": true,
+        "query_ms": 125.37
+      },
+      {
+        "id": "retrieval-4-3",
+        "pass": true,
+        "query_ms": 125.2
+      },
+      {
+        "id": "retrieval-4-4",
+        "pass": true,
+        "query_ms": 0.15
+      },
+      {
+        "id": "retrieval-4-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-5",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-5-1",
+        "pass": true,
+        "query_ms": 0.23
+      },
+      {
+        "id": "retrieval-5-1",
+        "pass": true,
+        "query_ms": 0.21
+      },
+      {
+        "id": "retrieval-5-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-5-2",
+        "pass": true,
+        "query_ms": 13.47
+      },
+      {
+        "id": "retrieval-5-2",
+        "pass": true,
+        "query_ms": 14.57
+      },
+      {
+        "id": "retrieval-5-2",
+        "pass": true,
+        "query_ms": 14.46
+      },
+      {
+        "id": "retrieval-5-3",
+        "pass": true,
+        "query_ms": 63.91
+      },
+      {
+        "id": "retrieval-5-3",
+        "pass": true,
+        "query_ms": 63.57
+      },
+      {
+        "id": "retrieval-5-3",
+        "pass": true,
+        "query_ms": 62.72
+      },
+      {
+        "id": "retrieval-5-4",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-5-4",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-5-4",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-5-5",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-5-5",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-5-5",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-6-1",
+        "pass": true,
+        "query_ms": 0.2
+      },
+      {
+        "id": "retrieval-6-1",
+        "pass": true,
+        "query_ms": 0.21
+      },
+      {
+        "id": "retrieval-6-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-6-2",
+        "pass": true,
+        "query_ms": 2.94
+      },
+      {
+        "id": "retrieval-6-2",
+        "pass": true,
+        "query_ms": 2.93
+      },
+      {
+        "id": "retrieval-6-2",
+        "pass": true,
+        "query_ms": 2.95
+      },
+      {
+        "id": "retrieval-6-3",
+        "pass": true,
+        "query_ms": 128.38
+      },
+      {
+        "id": "retrieval-6-3",
+        "pass": true,
+        "query_ms": 121.64
+      },
+      {
+        "id": "retrieval-6-3",
+        "pass": true,
+        "query_ms": 123.03
+      },
+      {
+        "id": "retrieval-6-4",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-6-4",
+        "pass": true,
+        "query_ms": 0.15
+      },
+      {
+        "id": "retrieval-6-4",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-6-5",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-6-5",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-6-5",
+        "pass": true,
+        "query_ms": 0.19
+      }
+    ],
+    "phrase-first": [
+      {
+        "id": "retrieval-1-1",
+        "pass": true,
+        "query_ms": 0.72
+      },
+      {
+        "id": "retrieval-1-1",
+        "pass": true,
+        "query_ms": 0.59
+      },
+      {
+        "id": "retrieval-1-1",
+        "pass": true,
+        "query_ms": 0.6
+      },
+      {
+        "id": "retrieval-1-2",
+        "pass": true,
+        "query_ms": 8.99
+      },
+      {
+        "id": "retrieval-1-2",
+        "pass": true,
+        "query_ms": 8.36
+      },
+      {
+        "id": "retrieval-1-2",
+        "pass": true,
+        "query_ms": 7.99
+      },
+      {
+        "id": "retrieval-1-3",
+        "pass": true,
+        "query_ms": 63.38
+      },
+      {
+        "id": "retrieval-1-3",
+        "pass": true,
+        "query_ms": 153.37
+      },
+      {
+        "id": "retrieval-1-3",
+        "pass": true,
+        "query_ms": 146.24
+      },
+      {
+        "id": "retrieval-1-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-1-4",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-1-4",
+        "pass": true,
+        "query_ms": 0.12
+      },
+      {
+        "id": "retrieval-1-5",
+        "pass": true,
+        "query_ms": 0.12
+      },
+      {
+        "id": "retrieval-1-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-1-5",
+        "pass": true,
+        "query_ms": 0.11
+      },
+      {
+        "id": "retrieval-2-1",
+        "pass": true,
+        "query_ms": 0.25
+      },
+      {
+        "id": "retrieval-2-1",
+        "pass": true,
+        "query_ms": 0.21
+      },
+      {
+        "id": "retrieval-2-1",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-2-2",
+        "pass": true,
+        "query_ms": 2.94
+      },
+      {
+        "id": "retrieval-2-2",
+        "pass": true,
+        "query_ms": 3.21
+      },
+      {
+        "id": "retrieval-2-2",
+        "pass": true,
+        "query_ms": 2.82
+      },
+      {
+        "id": "retrieval-2-3",
+        "pass": true,
+        "query_ms": 110.19
+      },
+      {
+        "id": "retrieval-2-3",
+        "pass": true,
+        "query_ms": 115.4
+      },
+      {
+        "id": "retrieval-2-3",
+        "pass": true,
+        "query_ms": 116.51
+      },
+      {
+        "id": "retrieval-2-4",
+        "pass": true,
+        "query_ms": 0.15
+      },
+      {
+        "id": "retrieval-2-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-2-4",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-2-5",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-2-5",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-2-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-1",
+        "pass": true,
+        "query_ms": 0.24
+      },
+      {
+        "id": "retrieval-3-1",
+        "pass": true,
+        "query_ms": 0.24
+      },
+      {
+        "id": "retrieval-3-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-3-2",
+        "pass": true,
+        "query_ms": 7.78
+      },
+      {
+        "id": "retrieval-3-2",
+        "pass": true,
+        "query_ms": 8.62
+      },
+      {
+        "id": "retrieval-3-2",
+        "pass": true,
+        "query_ms": 8.1
+      },
+      {
+        "id": "retrieval-3-3",
+        "pass": true,
+        "query_ms": 118.74
+      },
+      {
+        "id": "retrieval-3-3",
+        "pass": true,
+        "query_ms": 118.78
+      },
+      {
+        "id": "retrieval-3-3",
+        "pass": true,
+        "query_ms": 116.65
+      },
+      {
+        "id": "retrieval-3-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-3-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-3-4",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-3-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-3-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-1",
+        "pass": true,
+        "query_ms": 0.22
+      },
+      {
+        "id": "retrieval-4-1",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-4-1",
+        "pass": true,
+        "query_ms": 0.18
+      },
+      {
+        "id": "retrieval-4-2",
+        "pass": true,
+        "query_ms": 14.17
+      },
+      {
+        "id": "retrieval-4-2",
+        "pass": true,
+        "query_ms": 14.34
+      },
+      {
+        "id": "retrieval-4-2",
+        "pass": true,
+        "query_ms": 15.09
+      },
+      {
+        "id": "retrieval-4-3",
+        "pass": true,
+        "query_ms": 112.8
+      },
+      {
+        "id": "retrieval-4-3",
+        "pass": true,
+        "query_ms": 111.59
+      },
+      {
+        "id": "retrieval-4-3",
+        "pass": true,
+        "query_ms": 113.63
+      },
+      {
+        "id": "retrieval-4-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-4-4",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-4-4",
+        "pass": true,
+        "query_ms": 0.15
+      },
+      {
+        "id": "retrieval-4-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-4-5",
+        "pass": true,
+        "query_ms": 0.13
+      },
+      {
+        "id": "retrieval-5-1",
+        "pass": true,
+        "query_ms": 0.25
+      },
+      {
+        "id": "retrieval-5-1",
+        "pass": true,
+        "query_ms": 0.2
+      },
+      {
+        "id": "retrieval-5-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-5-2",
+        "pass": true,
+        "query_ms": 13.13
+      },
+      {
+        "id": "retrieval-5-2",
+        "pass": true,
+        "query_ms": 15.1
+      },
+      {
+        "id": "retrieval-5-2",
+        "pass": true,
+        "query_ms": 13.8
+      },
+      {
+        "id": "retrieval-5-3",
+        "pass": true,
+        "query_ms": 54.25
+      },
+      {
+        "id": "retrieval-5-3",
+        "pass": true,
+        "query_ms": 58.37
+      },
+      {
+        "id": "retrieval-5-3",
+        "pass": true,
+        "query_ms": 57.31
+      },
+      {
+        "id": "retrieval-5-4",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-5-4",
+        "pass": true,
+        "query_ms": 0.15
+      },
+      {
+        "id": "retrieval-5-4",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-5-5",
+        "pass": true,
+        "query_ms": 0.15
+      },
+      {
+        "id": "retrieval-5-5",
+        "pass": true,
+        "query_ms": 0.14
+      },
+      {
+        "id": "retrieval-5-5",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-6-1",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-6-1",
+        "pass": true,
+        "query_ms": 0.2
+      },
+      {
+        "id": "retrieval-6-1",
+        "pass": true,
+        "query_ms": 0.22
+      },
+      {
+        "id": "retrieval-6-2",
+        "pass": true,
+        "query_ms": 3.42
+      },
+      {
+        "id": "retrieval-6-2",
+        "pass": true,
+        "query_ms": 3.52
+      },
+      {
+        "id": "retrieval-6-2",
+        "pass": true,
+        "query_ms": 3.44
+      },
+      {
+        "id": "retrieval-6-3",
+        "pass": true,
+        "query_ms": 108.43
+      },
+      {
+        "id": "retrieval-6-3",
+        "pass": true,
+        "query_ms": 105.49
+      },
+      {
+        "id": "retrieval-6-3",
+        "pass": true,
+        "query_ms": 423.73
+      },
+      {
+        "id": "retrieval-6-4",
+        "pass": true,
+        "query_ms": 0.17
+      },
+      {
+        "id": "retrieval-6-4",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-6-4",
+        "pass": true,
+        "query_ms": 0.19
+      },
+      {
+        "id": "retrieval-6-5",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-6-5",
+        "pass": true,
+        "query_ms": 0.16
+      },
+      {
+        "id": "retrieval-6-5",
+        "pass": true,
+        "query_ms": 0.2
+      }
+    ]
+  }
+}

@@ -8,6 +8,7 @@ import {
   exportReview,
   overrideCell,
   archiveReview,
+  overrideFlag,
   renameReview,
   runReview,
   stopReview,
@@ -18,6 +19,7 @@ import {
   type ReviewCell,
   type ReviewColumn,
   type ReviewRow,
+  type RiskFlag,
 } from "@/api/tabular";
 import { saveReviewAsPlaybook } from "@/api/playbooks";
 import { Field, fieldControl } from "@/components/common/Field";
@@ -308,6 +310,23 @@ function RowHeader({ row, canEdit, onOpen, onRun, onRemove }: { row: ReviewRow; 
   );
 }
 
+export const FLAG_LABEL: Record<RiskFlag, string> = {
+  standard: "Standard", attention: "Needs attention", problem: "Problem", not_found: "Not in the document",
+};
+const FLAG_TONE: Record<RiskFlag, string> = {
+  standard: "bg-success-soft text-success-ink", attention: "bg-warning-soft text-warning-ink",
+  problem: "bg-destructive/10 text-destructive", not_found: "bg-secondary text-muted-foreground",
+};
+
+function FlagBadge({ flag, by }: { flag: RiskFlag; by?: "model" | "lawyer" | null }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium", FLAG_TONE[flag])} data-testid="review-flag" data-flag={flag}>
+      {FLAG_LABEL[flag]}
+      <span className="font-normal opacity-70">{by === "lawyer" ? "· lawyer" : "· AI"}</span>
+    </span>
+  );
+}
+
 function CellView({ cell, rowRestricted, format, onSelect }: { cell?: ReviewCell; rowRestricted: boolean; format: AnswerFormat; onSelect: () => void }) {
   const restricted = rowRestricted || cell?.restricted;
   const status = cell?.status ?? "pending";
@@ -326,6 +345,7 @@ function CellView({ cell, rowRestricted, format, onSelect }: { cell?: ReviewCell
       style={{ width: COL_W, height: ROW_H }}
       data-testid="review-cell"
       data-status={restricted ? "restricted" : status}
+      title={status === "stale" && cell?.stale_reason ? `${cell.stale_reason}. Run open cells to answer again.` : undefined}
     >
       {restricted ? (
         <span className="flex items-center gap-1 text-xs italic text-muted-foreground"><Icon name="lock" style={{ fontSize: 13 }} /> Restricted</span>
@@ -335,13 +355,16 @@ function CellView({ cell, rowRestricted, format, onSelect }: { cell?: ReviewCell
             {cell.answer}
           </span>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            {cell.flag && <FlagBadge flag={cell.flag} by={cell.flag_by} />}
             {cell.edited ? <><Icon name="person_edit" style={{ fontSize: 12 }} /> edited</>
               : cell.citations?.[0]?.verified ? <><Icon name="format_quote" style={{ fontSize: 12 }} /> {cell.citations[0].page ? `p. ${cell.citations[0].page}` : "quoted"}</>
               : cell.citations?.[0] ? <><Icon name="help" style={{ fontSize: 12 }} /> quote not found</> : null}
           </span>
         </>
       ) : (
-        <span className={cn("text-xs", status === "running" ? "animate-pulse text-wine" : "text-muted-foreground")}>{STATUS_LABEL[status] ?? status}</span>
+        <span className={cn("text-xs", status === "running" ? "animate-pulse text-wine" : "text-muted-foreground")}>
+          {status === "stale" && cell?.stale_reason ? cell.stale_reason : STATUS_LABEL[status] ?? status}
+        </span>
       )}
     </button>
   );
@@ -411,6 +434,36 @@ function CellDialog({
                 A lawyer's answer.{cell.model_answer ? ` The model had answered: “${cell.model_answer}”.` : ""}
               </p>
             )}
+            {col.assess === "risk" && cell?.flag && (
+              <div className="space-y-1.5 rounded-md border border-border px-3 py-2" data-testid="review-cell-flag">
+                <div className="flex flex-wrap items-center gap-2">
+                  <FlagBadge flag={cell.flag} by={cell.flag_by} />
+                  <span className="text-xs text-muted-foreground">
+                    {cell.flag_by === "lawyer" ? "Your firm's judgment" : "AI assessment — check it"} against: {col.risk_position}
+                  </span>
+                </div>
+                {cell.flag_reason && <p className="text-[13px]">{cell.flag_reason}</p>}
+                {cell.model_flag && <p className="text-xs text-muted-foreground">The model had flagged: {FLAG_LABEL[cell.model_flag]}.</p>}
+                {canEdit && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {(["standard", "attention", "problem"] as RiskFlag[]).filter((f) => f !== cell.flag).map((f) => (
+                      <Button key={f} size="sm" variant="outline" data-testid={`review-flag-set-${f}`}
+                        onClick={() => {
+                          const reason = window.prompt(`Why is this "${FLAG_LABEL[f]}"? (kept with the review and in its audit trail)`) ?? undefined;
+                          void act(() => overrideFlag(review.review_id, row.row_id, col.column_id, f, reason), "Flag saved").then(onClose);
+                        }}>
+                        Mark {FLAG_LABEL[f].toLowerCase()}
+                      </Button>
+                    ))}
+                    {cell.flag_by === "lawyer" && (
+                      <Button size="sm" variant="ghost" onClick={() => act(() => overrideFlag(review.review_id, row.row_id, col.column_id, null), "AI flag restored").then(onClose)}>
+                        Use the AI's flag
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             {cit && (
               <figure className="rounded-md border-l-2 border-highlight bg-secondary/50 px-3 py-2">
                 <blockquote className="text-sm italic">“{cit.quote}”</blockquote>
@@ -444,7 +497,10 @@ function ColumnDialog({ reviewId, col, onClose, act }: { reviewId: string; col: 
   const [question, setQuestion] = useState(col.question);
   const [format, setFormat] = useState<AnswerFormat>(col.answer_format);
   const [choices, setChoices] = useState(col.choices.join(", "));
-  const changesMeaning = question !== col.question || format !== col.answer_format || choices !== col.choices.join(", ");
+  const [assess, setAssess] = useState(col.assess === "risk");
+  const [position, setPosition] = useState(col.risk_position ?? "");
+  const changesMeaning = question !== col.question || format !== col.answer_format || choices !== col.choices.join(", ")
+    || assess !== (col.assess === "risk") || (assess && position !== (col.risk_position ?? ""));
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg" data-testid="review-column-dialog">
@@ -465,10 +521,20 @@ function ColumnDialog({ reviewId, col, onClose, act }: { reviewId: string; col: 
           {format === "choice" && (
             <Field label="Choices" hint="Separate with commas">{(p) => <input {...p} value={choices} onChange={(e) => setChoices(e.target.value)} className={fieldControl} />}</Field>
           )}
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={assess} onChange={(e) => setAssess(e.target.checked)} className="mt-1" data-testid="review-column-assess" />
+            <span>Flag each answer against our position<span className="block text-xs text-muted-foreground">Standard, needs attention or problem, with one line of reasoning. An AI assessment the lawyer can change.</span></span>
+          </label>
+          {assess && (
+            <Field label="Our position" hint="What a good answer looks like, e.g. “Liability capped at 100% of annual fees”">
+              {(p) => <textarea {...p} value={position} onChange={(e) => setPosition(e.target.value)} rows={2} maxLength={500} className={fieldControl} data-testid="review-column-position" />}
+            </Field>
+          )}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
-            <Button onClick={() => act(() => updateColumn(reviewId, col.column_id, {
+            <Button disabled={assess && !position.trim()} onClick={() => act(() => updateColumn(reviewId, col.column_id, {
               label, question, answer_format: format, choices: choices.split(",").map((c) => c.trim()).filter(Boolean),
+              assess: assess ? "risk" : "none", ...(assess ? { risk_position: position.trim() } : {}),
             }), changesMeaning ? "Saved — run the column again to update its answers" : "Saved").then(onClose)}>Save</Button>
           </div>
         </div>

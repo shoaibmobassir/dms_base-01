@@ -204,7 +204,7 @@ def test_saving_over_a_file_with_others_pending_changes_does_not_accept_them(cli
 
     with connect() as conn:
         d = editing._document(conn, doc)
-        uri = _store_version_file(d, 1, "legacy.docx", tracked, editing.DOCX_MIME)
+        uri = _store_version_file("legacy.docx", tracked, editing.DOCX_MIME).storage_uri
         conn.execute("UPDATE document_versions SET storage_uri = %s WHERE version_id = %s", (uri, d["current_version_id"]))
         conn.commit()
     base = _model(client, doc, people["editor"])["base_version_id"]
@@ -257,7 +257,7 @@ def test_backfill_gives_an_old_tracked_version_a_clean_file_and_keeps_the_origin
     tracked = _reviewed_copy("Dana Reviewer")
     with connect() as conn:
         d = editing._document(conn, doc)
-        old_uri = _store_version_file(d, 1, "legacy.docx", tracked, editing.DOCX_MIME)
+        old_uri = _store_version_file("legacy.docx", tracked, editing.DOCX_MIME).storage_uri
         conn.execute("UPDATE document_versions SET storage_uri = %s, is_clean = NULL WHERE version_id = %s",
                      (old_uri, d["current_version_id"]))
         conn.commit()

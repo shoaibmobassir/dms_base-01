@@ -1,0 +1,37 @@
+{
+  "codex": {
+    "available": 11,
+    "correct_document": 11,
+    "gold_page": 11,
+    "gold_page_exact_quote": 11,
+    "gold_pattern_in_quote": 1
+  },
+  "claude": {
+    "available": 11,
+    "correct_document": 11,
+    "gold_page": 11,
+    "gold_page_exact_quote": 11,
+    "gold_pattern_in_quote": 1
+  },
+  "ask_current": {
+    "available": 11,
+    "correct_document": 10,
+    "gold_page": 6,
+    "gold_page_exact_quote": 6,
+    "gold_pattern_in_quote": 5
+  },
+  "ask_bounded": {
+    "available": 11,
+    "correct_document": 11,
+    "gold_page": 11,
+    "gold_page_exact_quote": 11,
+    "gold_pattern_in_quote": 10
+  },
+  "ask_judicial": {
+    "available": 11,
+    "correct_document": 10,
+    "gold_page": 10,
+    "gold_page_exact_quote": 10,
+    "gold_pattern_in_quote": 9
+  }
+}

@@ -83,6 +83,16 @@ def _deployment_idp(firm_id: str | None) -> IdpConfig | None:
                      client_secret=settings.oidc_client_secret, scopes=settings.oidc_scopes)
 
 
+def has_config(firm_id: str | None) -> bool:
+    """Whether the firm signs in with a provider, without reading its secret (the sign-in page only needs to know;
+    an unreadable secret must not stop the page from loading)."""
+    if firm_id:
+        with connect("auth") as conn:
+            if conn.execute("SELECT 1 FROM firm_idp WHERE firm_id = %s", (firm_id,)).fetchone():
+                return True
+    return firm_id in (None, settings.default_firm_id) and _deployment_idp(firm_id) is not None
+
+
 def config_for(firm_id: str | None) -> IdpConfig | None:
     """The provider a firm signs in with: its own if it has one, else (for the default firm only) the
     deployment's. Another firm never falls through to someone else's provider."""
@@ -126,12 +136,15 @@ LOGIN_COOKIE = "precentis_login"
 
 
 def begin_login(next_path: str | None, firm_id: str | None = None, login_hint: str | None = None,
-                oauth_request: str | None = None, idp_client_id: str | None = None, binding: str | None = None) -> str:
+                oauth_request: str | None = None, idp_client_id: str | None = None, binding: str | None = None,
+                step_up_session_hash: str | None = None) -> str:
     """Create a single-use login request for a firm; return its IdP's authorization URL. ``oauth_request`` marks it as a
     sign-in through the desktop-client door (plan 35 F1): the callback then never links, creates or signs anyone in.
     ``idp_client_id``: the door signs in with the agent client's own app at the IdP (owner decision F16), so the firm's
     conditional access for that app applies; the return address is still Precentis's callback. ``binding``: a one-time
-    value the caller sets as a cookie in this browser (plan 35 F13); the callback must bring it back."""
+    value the caller sets as a cookie in this browser (plan 35 F13); the callback must bring it back.
+    ``step_up_session_hash``: a round trip only to confirm the person of that session (plan 38 R8.3) — the IdP is told to
+    ask again (``prompt=login``, ``max_age=0``) and the callback refreshes that session instead of starting one."""
     firm_id = firm_id or settings.default_firm_id
     cfg = config_for(firm_id)
     if cfg is None:
@@ -146,11 +159,11 @@ def begin_login(next_path: str | None, firm_id: str | None = None, login_hint: s
         conn.execute(
             """
             INSERT INTO oidc_login_requests (state_hash, code_verifier, nonce, next_path, expires_at, firm_id, oauth_request, idp_client_id,
-                                             binding_hash)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                             binding_hash, step_up_session_hash)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (_sha(state), verifier, nonce, _safe_next(next_path), datetime.now(UTC) + LOGIN_TTL, firm_id, oauth_request, idp_client_id,
-             _sha(binding) if binding else None),
+             _sha(binding) if binding else None, step_up_session_hash),
         )
         conn.commit()
     params = {
@@ -165,6 +178,9 @@ def begin_login(next_path: str | None, firm_id: str | None = None, login_hint: s
     }
     if login_hint and "@" in login_hint:
         params["login_hint"] = login_hint
+    if step_up_session_hash:
+        params["prompt"] = "login"
+        params["max_age"] = "0"
     return f"{discovery(cfg)['authorization_endpoint']}?{urlencode(params)}"
 
 
@@ -253,6 +269,42 @@ def complete_door_login(code: str, state: str) -> tuple[str, dict, str]:
     if linked is None:
         raise OIDCError("this person has not signed in to Precentis in the browser yet")
     return linked["member_id"], dict(row), str(claims["iss"])
+
+
+def step_up_request(state: str | None) -> bool:
+    """True when the login behind ``state`` was started only to confirm an existing session (plan 38 R8.3)."""
+    if not state:
+        return False
+    with connect("auth") as conn:
+        row = conn.execute("SELECT step_up_session_hash FROM oidc_login_requests WHERE state_hash = %s AND expires_at > now()"
+                           " AND oauth_request IS NULL", (_sha(state),)).fetchone()
+    return bool(row and row["step_up_session_hash"])
+
+
+STEP_UP_FRESH_SECONDS = 300
+
+
+def complete_step_up(code: str, state: str, binding: str | None = None) -> tuple[str, str]:
+    """Finish a confirming round trip: (member_id, session hash). Lookup only, like the desktop door: the identity must
+    already be linked to the person of that session; nothing is linked, created or signed in. When the IdP reports
+    when the person authenticated (``auth_time``), it must be within the last five minutes."""
+    row, claims, _cfg = _redeem(code, state, door=False, binding=binding)
+    session_hash = row.get("step_up_session_hash")
+    if not session_hash:
+        raise OIDCError("this sign-in was not a confirmation")
+    auth_time = claims.get("auth_time")
+    if isinstance(auth_time, (int, float)) and datetime.now(UTC).timestamp() - auth_time > STEP_UP_FRESH_SECONDS:
+        raise OIDCError("the identity provider did not ask the person to sign in again")
+    firm_id = row["firm_id"] or settings.default_firm_id
+    with connect("auth") as conn:
+        linked = conn.execute(
+            """SELECT i.member_id FROM member_identities i JOIN members m USING (member_id)
+               JOIN auth_sessions s ON s.member_id = i.member_id AND s.session_hash = %s
+               WHERE i.issuer = %s AND i.subject = %s AND m.firm_id = %s""",
+            (session_hash, str(claims["iss"]), str(claims["sub"]), firm_id)).fetchone()
+    if linked is None:
+        raise OIDCError("a different person signed in at the identity provider")
+    return linked["member_id"], session_hash
 
 
 def complete_login(code: str, state: str, binding: str | None = None) -> SignedIn:

@@ -80,7 +80,9 @@ async def branding_firm(request: Request) -> None:
         asked = request.query_params.get("firm") or (request.url.hostname or "").split(".")[0]
         firm = await run_in_threadpool(firm_by_slug, asked)
     if firm is None:
-        firm = await run_in_threadpool(only_firm)  # several firms and nothing to go on: no firm's name is shown
+        # Several firms and nothing in the address: no firm's name is shown (the sign-in fallback firm decides only
+        # where a personal address signs in, never whose name is on the page).
+        firm = await run_in_threadpool(single_active_firm)
     _act_for(request, firm)
 
 
@@ -102,8 +104,24 @@ def firm_for_sign_in(email: str | None = None, slug: str | None = None) -> str |
     return only_firm()
 
 
-def only_firm() -> str | None:
-    """The single active firm on a one-firm server, else None."""
+def single_active_firm() -> str | None:
+    """The firm, when the server has exactly one active firm."""
     with connect("auth") as conn:
         rows = conn.execute("SELECT firm_id FROM firms WHERE status = 'active' LIMIT 2").fetchall()
     return rows[0]["firm_id"] if len(rows) == 1 else None
+
+
+def only_firm() -> str | None:
+    """The single active firm on a one-firm server. On a server with several, the firm named by
+    SIGN_IN_FALLBACK_FIRM (the server's original firm, whose people sign in with personal addresses), else None.
+    Other firms are reached by their email domain or their sign-in link (?firm=<slug>)."""
+    from app.config import settings
+
+    with connect("auth") as conn:
+        rows = conn.execute("SELECT firm_id FROM firms WHERE status = 'active' LIMIT 2").fetchall()
+        if len(rows) == 1:
+            return rows[0]["firm_id"]
+        fallback = settings.sign_in_fallback_firm
+        if fallback and conn.execute("SELECT 1 FROM firms WHERE firm_id = %s AND status = 'active'", (fallback,)).fetchone():
+            return fallback
+    return None

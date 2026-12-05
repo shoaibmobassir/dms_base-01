@@ -13,6 +13,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
+from app.auth import step_up
 from app.auth.deps import resolve_member
 from app.db.connection import connect
 from app.documents import comments, editing, privacy, review
@@ -331,7 +332,7 @@ class PurgeBody(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
-@router.post("/documents/{document_id}/versions/{version_id}/purge")
+@router.post("/documents/{document_id}/versions/{version_id}/purge", dependencies=[Depends(step_up.required)])
 def post_purge(document_id: str, version_id: str, body: PurgeBody, member_id: str | None = Depends(resolve_member)) -> dict:
     """Delete an earlier version's content for good; the history keeps a "deleted" entry (who, when, why)."""
     return _run(editing.purge_version, document_id.upper(), member_id, version_id, body.reason)

@@ -16,6 +16,7 @@ from psycopg.rows import dict_row
 
 from app.db.connection import connect
 from app.documents.canonical import DocumentBlock
+from app.documents.opinions import Opinion, opinion_regions, passage_role
 
 
 @dataclass
@@ -33,6 +34,9 @@ class HierarchicalChunk:
     block_ids: list[str] = field(default_factory=list)
     parent_chunk_id: Optional[str] = None
     is_parent: bool = False
+    opinion_role: str | None = None
+    opinion_author: str | None = None
+    decision_kind: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -67,6 +71,7 @@ def build_hierarchical_chunks(
     matter_id: str | None,
     folder_path: str = "",
     max_chars: int = 1200,
+    index_opinions: bool = False,
 ) -> list[HierarchicalChunk]:
     """Build parent (section) + child (paragraph-group) chunks from canonical blocks."""
     norm: list[dict] = []
@@ -76,21 +81,30 @@ def build_hierarchical_chunks(
         else:
             norm.append(dict(b))
 
-    by_section: dict[str, list[dict]] = defaultdict(list)
-    headings: dict[str, str] = {}
-    for b in norm:
-        sid = b.get("section_id") or "preamble"
-        if b.get("block_type") == "heading":
-            headings[sid] = b.get("section_title") or b.get("text") or sid
-            continue
-        by_section[sid].append(b)
+    sections = opinion_regions([block.get("text") or "" for block in norm]) if index_opinions else (
+        [[(block.get("text") or "", None)] for block in norm]
+    )
+    by_section: dict[tuple[str, int, Opinion | None], list[dict]] = defaultdict(list)
+    headings: dict[tuple[int, str], str] = {}
+    opinion = None
+    boundary = 0
+    for block, regions in zip(norm, sections):
+        sid = block.get("section_id") or "preamble"
+        for text, active in regions:
+            if active != opinion:
+                opinion = active
+                boundary += 1
+            if block.get("block_type") == "heading":
+                headings[boundary, sid] = block.get("section_title") or text or sid
+            elif text.strip():
+                by_section[sid, boundary, opinion].append({**block, "text": text.strip()})
 
     out: list[HierarchicalChunk] = []
     index = 0
-    for sid, sec_blocks in by_section.items():
+    for (sid, region, opinion), sec_blocks in by_section.items():
         if not sec_blocks:
             continue
-        title = headings.get(sid) or (sec_blocks[0].get("section_title") or f"Section {sid}")
+        title = headings.get((region, sid)) or (sec_blocks[0].get("section_title") or f"Section {sid}")
         page = int(sec_blocks[0].get("page_number") or 1)
         full = "\n\n".join(b["text"] for b in sec_blocks if b.get("text"))
         parent_id = f"CHK-{uuid.uuid4().hex[:10].upper()}"
@@ -119,7 +133,8 @@ def build_hierarchical_chunks(
         buf_len = 0
         for b in sec_blocks:
             t = b.get("text") or ""
-            if buf_len + len(t) > max_chars and buf:
+            if buf and (buf_len + len(t) > max_chars
+                        or (index_opinions and b.get("page_number") != buf[0].get("page_number"))):
                 child_id = f"CHK-{uuid.uuid4().hex[:10].upper()}"
                 text = "\n\n".join(x["text"] for x in buf)
                 out.append(
@@ -137,6 +152,9 @@ def build_hierarchical_chunks(
                         block_ids=[x["block_id"] for x in buf if x.get("block_id")],
                         parent_chunk_id=parent_chunk_id,
                         is_parent=False,
+                        opinion_role=opinion.role if opinion else None,
+                        opinion_author=opinion.author if opinion else None,
+                        decision_kind=passage_role(text, title) if index_opinions else None,
                     )
                 )
                 index += 1
@@ -162,6 +180,9 @@ def build_hierarchical_chunks(
                     block_ids=[x["block_id"] for x in buf if x.get("block_id")],
                     parent_chunk_id=parent_chunk_id,
                     is_parent=False,
+                    opinion_role=opinion.role if opinion else None,
+                    opinion_author=opinion.author if opinion else None,
+                    decision_kind=passage_role(text, title) if index_opinions else None,
                 )
             )
             index += 1
@@ -182,7 +203,7 @@ def save_version_chunks(chunks: list[HierarchicalChunk]) -> int:
     doc_id, vid = chunks[0].document_id, chunks[0].version_id
     with connect() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT current_version_id FROM documents WHERE document_id = %s", (doc_id,))
+            cur.execute("SELECT current_version_id FROM documents WHERE document_id = %s FOR UPDATE", (doc_id,))
             row = cur.fetchone()
             current = None if row is None else (row["current_version_id"] if isinstance(row, dict) else row[0])
             if current != vid:
@@ -195,11 +216,11 @@ def save_version_chunks(chunks: list[HierarchicalChunk]) -> int:
                     INSERT INTO chunks (
                         chunk_id, document_id, matter_id, chunk_index, text, tsv,
                         version_id, folder_path, section_id, section_title,
-                        page_number, parent_chunk_id, block_ids, is_parent
+                        page_number, parent_chunk_id, block_ids, is_parent, opinion_role, opinion_author, decision_kind
                     ) VALUES (
                         %(cid)s, %(did)s, %(mid)s, %(idx)s, %(text)s, to_tsvector('english', %(text)s),
                         %(vid)s, %(fpath)s, %(sid)s, %(stitle)s,
-                        %(page)s, %(parent)s, %(bids)s, %(is_parent)s
+                        %(page)s, %(parent)s, %(bids)s, %(is_parent)s, %(opinion_role)s, %(opinion_author)s, %(decision_kind)s
                     )
                     ON CONFLICT (chunk_id) DO UPDATE SET
                         text = EXCLUDED.text,
@@ -208,7 +229,10 @@ def save_version_chunks(chunks: list[HierarchicalChunk]) -> int:
                         section_title = EXCLUDED.section_title,
                         page_number = EXCLUDED.page_number,
                         block_ids = EXCLUDED.block_ids,
-                        is_parent = EXCLUDED.is_parent
+                        is_parent = EXCLUDED.is_parent,
+                        opinion_role = EXCLUDED.opinion_role,
+                        opinion_author = EXCLUDED.opinion_author,
+                        decision_kind = EXCLUDED.decision_kind
                     """,
                     [
                     {
@@ -225,6 +249,9 @@ def save_version_chunks(chunks: list[HierarchicalChunk]) -> int:
                         "parent": c.parent_chunk_id,
                         "bids": c.block_ids,
                         "is_parent": c.is_parent,
+                        "opinion_role": c.opinion_role,
+                        "opinion_author": c.opinion_author,
+                        "decision_kind": c.decision_kind,
                     }
                     for c in chunks
                     ],

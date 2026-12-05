@@ -1,0 +1,73 @@
+# A client's own Precentis stack on the production server, beside the main one (plan 39).
+#
+# Its database is the client's own (a Supabase project), so this stack has no Postgres. It shares only the main
+# stack's Gotenberg (Office previews) and ClamAV (upload scanning), over the main stack's network, and the main
+# stack's Caddy routes the client's domain here (deploy/sites/<slug>.caddy).
+#
+#   cd /opt/precentis-<slug>/deploy
+#   docker compose -f docker-compose.client.yml --env-file .env.compose up -d
+#
+# .env.compose: CLIENT_SLUG, IMAGE. .env.production: the app settings (deploy/client/env.client.example).
+#
+# Every service name starts with "client-": on the shared network the main stack already answers to api, worker,
+# jobs, redis and postgres, and a second service of the same name would make those names ambiguous.
+name: precentis-${CLIENT_SLUG:?set CLIENT_SLUG in .env.compose}
+
+x-app: &app
+  image: ${IMAGE:?set IMAGE in .env.compose}
+  restart: unless-stopped
+  env_file: [.env.production]
+  environment: &app-env
+    REDIS_URL: redis://client-cache:6379
+    GOTENBERG_URL: http://gotenberg:3000
+    CLAMD_HOST: clamav
+    CLAMD_PORT: "3310"
+    SECRETS_DIR: /run/secrets/precentis
+  volumes:
+    - objects:/app/data/object_store
+    - ./secrets:/run/secrets/precentis:ro
+  networks: [default, main]
+  depends_on:
+    client-cache: {condition: service_started}
+
+services:
+  client-api:
+    <<: *app
+    command: ["sh", "-c", "python scripts/migrate.py && exec uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-2} --proxy-headers --forwarded-allow-ips='*'"]
+    environment:
+      <<: *app-env
+      RUN_BACKGROUND_JOBS: "false"
+    expose: ["8000"]
+    networks:
+      default: {}
+      main:
+        aliases: ["precentis-${CLIENT_SLUG}-api"]
+
+  client-worker:
+    <<: *app
+    command: ["python", "-m", "app.workers.ingest"]
+    healthcheck: {disable: true}
+    depends_on:
+      client-api: {condition: service_healthy}
+
+  client-jobs:
+    <<: *app
+    command: ["python", "-m", "app.workers.jobs"]
+    healthcheck: {disable: true}
+    depends_on:
+      client-api: {condition: service_healthy}
+
+  client-cache:
+    image: valkey/valkey:9.1.3-alpine3.24
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes"]
+    volumes: [cache:/data]
+
+networks:
+  main:
+    external: true
+    name: precentis_default
+
+volumes:
+  objects:
+  cache:

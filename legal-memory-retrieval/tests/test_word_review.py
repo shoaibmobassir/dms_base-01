@@ -22,7 +22,7 @@ def _upload(client, doc_id, member, data=None):
     changes until ``scripts/clean_versions.py`` converts them, and this review workflow still serves those rows, so
     the version is created the way the old upload created it.
     """
-    from app.documents.editing import DOCX_MIME, _create, _document, _next_number, _store_version_file
+    from app.documents.editing import DOCX_MIME, _create, _document, _store_version_file
     from app.documents.review import index_version
     from app.ingest.extractors.dispatch import extract_from_bytes
 
@@ -30,9 +30,9 @@ def _upload(client, doc_id, member, data=None):
     with connect() as conn:
         d = _document(conn, doc_id)
         extracted = extract_from_bytes("reviewed.docx", R.accept_everything(data))
-        uri = _store_version_file(d, _next_number(conn, doc_id), "reviewed.docx", data, DOCX_MIME)
-        v = _create(conn, d, member, text=extracted.text, note="", origin="upload", label=None, storage_uri=uri,
-                    mime=DOCX_MIME, size=len(data), page_spans=extracted.pages)
+        stored = _store_version_file("reviewed.docx", data, DOCX_MIME)
+        v = _create(conn, d, member, text=extracted.text, note="", origin="upload", label=None, stored=stored,
+                    mime=DOCX_MIME, page_spans=extracted.pages)
         index_version(conn, d, v["version_id"], data)
         conn.commit()
     return {"version_id": v["version_id"], "version_number": v["version_number"]}

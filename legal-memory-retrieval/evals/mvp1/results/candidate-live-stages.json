@@ -1,0 +1,740 @@
+{
+  "summary": {
+    "planning_ms": {
+      "p50": 0.46,
+      "p95": 5.17,
+      "samples": 24
+    },
+    "retrieval_ms": {
+      "p50": 0.06,
+      "p95": 0.15,
+      "samples": 24
+    },
+    "first_answer_ms": {
+      "p50": 2373.07,
+      "p95": 3166.83,
+      "samples": 24
+    },
+    "total_ms": {
+      "p50": 7175.05,
+      "p95": 11448.99,
+      "samples": 24
+    }
+  },
+  "timings": {
+    "8a92ce2f-48bc-4d03-b01d-8cba9308edd9": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2428.1,
+          4710.1,
+          3349.3
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 15.2,
+            "tool": "read_document"
+          },
+          {
+            "ms": 23.4,
+            "tool": "generate_docx"
+          }
+        ],
+        "total_ms": 10560.0,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 10591.09,
+      "request_id": "8a92ce2f-48bc-4d03-b01d-8cba9308edd9",
+      "planning_ms": 5.17,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 2459.16
+    },
+    "37f49737-8ad5-4d8a-a394-72f91337dddc": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2088.8,
+          2367.5,
+          2195.8
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 4.1,
+            "tool": "read_document"
+          },
+          {
+            "ms": 1.8,
+            "tool": "propose_edits"
+          }
+        ],
+        "total_ms": 6662.9,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 6679.99,
+      "request_id": "37f49737-8ad5-4d8a-a394-72f91337dddc",
+      "planning_ms": 2.78,
+      "retrieval_ms": 0.07,
+      "first_answer_ms": 2105.9
+    },
+    "57c3b91a-c16c-4ecd-a03c-af552d142154": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2369.0,
+          2226.9
+        ],
+        "rounds": 2,
+        "tool_ms": [
+          {
+            "ms": 1.5,
+            "tool": "read_document"
+          }
+        ],
+        "total_ms": 4599.4,
+        "tool_calls_per_round": [
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 4613.48,
+      "request_id": "57c3b91a-c16c-4ecd-a03c-af552d142154",
+      "planning_ms": 3.87,
+      "retrieval_ms": 0.09,
+      "first_answer_ms": 2383.1
+    },
+    "d09e6486-6af4-4486-9441-b3e4badccd77": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          3160.9,
+          2312.8
+        ],
+        "rounds": 2,
+        "tool_ms": [
+          {
+            "ms": 2.4,
+            "tool": "read_document"
+          }
+        ],
+        "total_ms": 5479.9,
+        "tool_calls_per_round": [
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 5485.84,
+      "request_id": "d09e6486-6af4-4486-9441-b3e4badccd77",
+      "planning_ms": 0.29,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 3166.83
+    },
+    "65d264d7-4c84-4fcf-ad3f-2784fa097e48": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2603.6,
+          3480.8,
+          2808.1
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 3.7,
+            "tool": "read_document"
+          },
+          {
+            "ms": 47.9,
+            "tool": "generate_docx"
+          }
+        ],
+        "total_ms": 8952.6,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 8961.72,
+      "request_id": "65d264d7-4c84-4fcf-ad3f-2784fa097e48",
+      "planning_ms": 0.64,
+      "retrieval_ms": 0.07,
+      "first_answer_ms": 2612.79
+    },
+    "d2b29855-eb09-4997-aec8-f3d1eb6a475b": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2377.5,
+          2500.5,
+          2235.1
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 1.8,
+            "tool": "read_document"
+          },
+          {
+            "ms": 3.4,
+            "tool": "propose_edits"
+          }
+        ],
+        "total_ms": 7123.1,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 7132.25,
+      "request_id": "d2b29855-eb09-4997-aec8-f3d1eb6a475b",
+      "planning_ms": 0.62,
+      "retrieval_ms": 0.09,
+      "first_answer_ms": 2386.61
+    },
+    "90f6bc1e-38f2-48d1-b135-34cc400f1a84": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2093.7,
+          3468.9,
+          3523.6
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 2.0,
+            "tool": "read_document"
+          },
+          {
+            "ms": 24.2,
+            "tool": "generate_docx"
+          }
+        ],
+        "total_ms": 9117.9,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 9124.83,
+      "request_id": "90f6bc1e-38f2-48d1-b135-34cc400f1a84",
+      "planning_ms": 0.54,
+      "retrieval_ms": 0.07,
+      "first_answer_ms": 2100.67
+    },
+    "57dded98-4539-4dc4-a08b-ccca6d96bc57": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          4461.9,
+          4775.3,
+          2849.5
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 3.0,
+            "tool": "read_document"
+          },
+          {
+            "ms": 36.7,
+            "tool": "generate_docx"
+          }
+        ],
+        "total_ms": 12134.9,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 12140.31,
+      "request_id": "57dded98-4539-4dc4-a08b-ccca6d96bc57",
+      "planning_ms": 0.34,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 4467.43
+    },
+    "57b277f6-700b-4ccd-acbf-5d8fc9a7da84": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2415.9,
+          3120.2,
+          4308.9
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 4.2,
+            "tool": "read_document"
+          },
+          {
+            "ms": 2.4,
+            "tool": "propose_edits"
+          }
+        ],
+        "total_ms": 9861.4,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 9871.56,
+      "request_id": "57b277f6-700b-4ccd-acbf-5d8fc9a7da84",
+      "planning_ms": 0.52,
+      "retrieval_ms": 0.08,
+      "first_answer_ms": 2426.07
+    },
+    "84cc3baa-4bb5-4a3c-8e7a-14faa05597c5": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2246.1,
+          2228.9
+        ],
+        "rounds": 2,
+        "tool_ms": [
+          {
+            "ms": 4.2,
+            "tool": "read_document"
+          }
+        ],
+        "total_ms": 4487.8,
+        "tool_calls_per_round": [
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 4501.75,
+      "request_id": "84cc3baa-4bb5-4a3c-8e7a-14faa05597c5",
+      "planning_ms": 0.36,
+      "retrieval_ms": 0.06,
+      "first_answer_ms": 2260.26
+    },
+    "4fd5d871-8680-4320-a5c0-7986b41d3c51": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2915.0,
+          2293.3,
+          2624.0
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 6.3,
+            "tool": "read_document"
+          },
+          {
+            "ms": 2.9,
+            "tool": "propose_edits"
+          }
+        ],
+        "total_ms": 7849.4,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 7860.62,
+      "request_id": "4fd5d871-8680-4320-a5c0-7986b41d3c51",
+      "planning_ms": 1.73,
+      "retrieval_ms": 0.16,
+      "first_answer_ms": 2926.52
+    },
+    "a9bd0cef-20de-418c-a6d1-017c61de81ef": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2095.0,
+          3069.3,
+          2160.1
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 1.3,
+            "tool": "read_document"
+          },
+          {
+            "ms": 2.5,
+            "tool": "propose_edits"
+          }
+        ],
+        "total_ms": 7337.4,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 7344.72,
+      "request_id": "a9bd0cef-20de-418c-a6d1-017c61de81ef",
+      "planning_ms": 0.46,
+      "retrieval_ms": 0.06,
+      "first_answer_ms": 2102.19
+    },
+    "3af302dc-27a2-4cdd-86ab-ce37859bfd3a": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2346.4,
+          2492.0
+        ],
+        "rounds": 2,
+        "tool_ms": [
+          {
+            "ms": 4.1,
+            "tool": "read_document"
+          }
+        ],
+        "total_ms": 4850.2,
+        "tool_calls_per_round": [
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 4864.5,
+      "request_id": "3af302dc-27a2-4cdd-86ab-ce37859bfd3a",
+      "planning_ms": 0.4,
+      "retrieval_ms": 0.07,
+      "first_answer_ms": 2360.83
+    },
+    "141aa031-773d-4c79-9eff-905995243563": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2396.7,
+          3040.0,
+          2198.4
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 2.9,
+            "tool": "read_document"
+          },
+          {
+            "ms": 3.5,
+            "tool": "propose_edits"
+          }
+        ],
+        "total_ms": 7661.3,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 7671.35,
+      "request_id": "141aa031-773d-4c79-9eff-905995243563",
+      "planning_ms": 0.89,
+      "retrieval_ms": 0.08,
+      "first_answer_ms": 2406.72
+    },
+    "7a2e834c-35e8-444c-8d45-4b065292d29c": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2384.4,
+          3238.0,
+          2154.2
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 6.6,
+            "tool": "read_document"
+          },
+          {
+            "ms": 1.7,
+            "tool": "propose_edits"
+          }
+        ],
+        "total_ms": 7790.1,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 7829.32,
+      "request_id": "7a2e834c-35e8-444c-8d45-4b065292d29c",
+      "planning_ms": 10.15,
+      "retrieval_ms": 0.15,
+      "first_answer_ms": 2423.71
+    },
+    "4f97f34c-3976-445f-8375-5b772e1e68e1": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2154.4,
+          2994.5
+        ],
+        "rounds": 2,
+        "tool_ms": [
+          {
+            "ms": 2.0,
+            "tool": "read_document"
+          }
+        ],
+        "total_ms": 5153.3,
+        "tool_calls_per_round": [
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 5159.4,
+      "request_id": "4f97f34c-3976-445f-8375-5b772e1e68e1",
+      "planning_ms": 0.34,
+      "retrieval_ms": 0.04,
+      "first_answer_ms": 2160.53
+    },
+    "d1526e80-3ca2-41f6-9b8f-d79738249a54": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2240.0,
+          5024.9,
+          3396.9
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 1.4,
+            "tool": "read_document"
+          },
+          {
+            "ms": 26.5,
+            "tool": "generate_docx"
+          }
+        ],
+        "total_ms": 10697.2,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 10708.89,
+      "request_id": "d1526e80-3ca2-41f6-9b8f-d79738249a54",
+      "planning_ms": 0.52,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 2251.73
+    },
+    "97b97785-1a4a-4f03-8088-59f72f7d0de2": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2365.7,
+          2281.1,
+          2510.0
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 3.2,
+            "tool": "read_document"
+          },
+          {
+            "ms": 2.1,
+            "tool": "propose_edits"
+          }
+        ],
+        "total_ms": 7167.7,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 7175.05,
+      "request_id": "97b97785-1a4a-4f03-8088-59f72f7d0de2",
+      "planning_ms": 0.5,
+      "retrieval_ms": 0.06,
+      "first_answer_ms": 2373.07
+    },
+    "01933c5e-eb14-4ad5-b1e1-fd54124131ff": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2280.3,
+          2566.0
+        ],
+        "rounds": 2,
+        "tool_ms": [
+          {
+            "ms": 3.2,
+            "tool": "read_document"
+          }
+        ],
+        "total_ms": 4853.7,
+        "tool_calls_per_round": [
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 4858.69,
+      "request_id": "01933c5e-eb14-4ad5-b1e1-fd54124131ff",
+      "planning_ms": 0.33,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 2285.21
+    },
+    "1cd7ebdd-1b53-446f-bc16-893fb4588ec1": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2393.0,
+          3800.5,
+          5197.1
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 2.7,
+            "tool": "read_document"
+          },
+          {
+            "ms": 44.6,
+            "tool": "generate_docx"
+          }
+        ],
+        "total_ms": 11442.8,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 11448.99,
+      "request_id": "1cd7ebdd-1b53-446f-bc16-893fb4588ec1",
+      "planning_ms": 0.4,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 2399.24
+    },
+    "2ea8bbbe-7196-46d9-9a21-9405c8a0922d": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2268.1,
+          2319.6
+        ],
+        "rounds": 2,
+        "tool_ms": [
+          {
+            "ms": 2.9,
+            "tool": "read_document"
+          }
+        ],
+        "total_ms": 4593.7,
+        "tool_calls_per_round": [
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 4599.02,
+      "request_id": "2ea8bbbe-7196-46d9-9a21-9405c8a0922d",
+      "planning_ms": 0.29,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 2273.43
+    },
+    "5122ce36-09e7-49cc-b12d-2b43e2ac3bdf": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2533.6,
+          2327.7,
+          2562.4
+        ],
+        "rounds": 3,
+        "tool_ms": [
+          {
+            "ms": 1.8,
+            "tool": "read_document"
+          },
+          {
+            "ms": 1.5,
+            "tool": "propose_edits"
+          }
+        ],
+        "total_ms": 7430.1,
+        "tool_calls_per_round": [
+          1,
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 7436.43,
+      "request_id": "5122ce36-09e7-49cc-b12d-2b43e2ac3bdf",
+      "planning_ms": 0.46,
+      "retrieval_ms": 0.06,
+      "first_answer_ms": 2539.91
+    },
+    "a0610c15-88e4-4fdc-bfe7-e6608cf6e53f": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2202.1,
+          2457.0
+        ],
+        "rounds": 2,
+        "tool_ms": [
+          {
+            "ms": 6.1,
+            "tool": "read_document"
+          }
+        ],
+        "total_ms": 4669.1,
+        "tool_calls_per_round": [
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 4674.72,
+      "request_id": "a0610c15-88e4-4fdc-bfe7-e6608cf6e53f",
+      "planning_ms": 0.22,
+      "retrieval_ms": 0.02,
+      "first_answer_ms": 2207.92
+    },
+    "da6e0f3f-43ef-49a3-b9b7-f99cfe463f37": {
+      "type": "turn_timing",
+      "agent": {
+        "llm_ms": [
+          2193.2,
+          2288.2
+        ],
+        "rounds": 2,
+        "tool_ms": [
+          {
+            "ms": 2.1,
+            "tool": "read_document"
+          }
+        ],
+        "total_ms": 4486.3,
+        "tool_calls_per_round": [
+          1
+        ]
+      },
+      "outcome": "completed",
+      "total_ms": 4492.27,
+      "request_id": "da6e0f3f-43ef-49a3-b9b7-f99cfe463f37",
+      "planning_ms": 0.36,
+      "retrieval_ms": 0.03,
+      "first_answer_ms": 2199.22
+    }
+  }
+}

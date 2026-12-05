@@ -1,0 +1,6276 @@
+{
+  "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+  "titles": {
+    "scores": {
+      "baseline": {
+        "requested": 40,
+        "completed": 40,
+        "lookup_completed": 40,
+        "top_1": 25,
+        "top_5": 27,
+        "facts_completed": 0,
+        "fact_value": 0,
+        "exact_executed_citation": 0,
+        "fact_value_and_quote": 0,
+        "insufficient_completed": 0,
+        "clean_abstentions": 0,
+        "access_completed": 0,
+        "access_pass": 0,
+        "access_exposure": 0,
+        "fallback": 0,
+        "elapsed_p50_ms": 10797.8,
+        "elapsed_p95_ms": 16014.5
+      },
+      "exact_indexed": {
+        "requested": 40,
+        "completed": 40,
+        "lookup_completed": 40,
+        "top_1": 38,
+        "top_5": 40,
+        "facts_completed": 0,
+        "fact_value": 0,
+        "exact_executed_citation": 0,
+        "fact_value_and_quote": 0,
+        "insufficient_completed": 0,
+        "clean_abstentions": 0,
+        "access_completed": 0,
+        "access_pass": 0,
+        "access_exposure": 0,
+        "fallback": 0,
+        "elapsed_p50_ms": 32.2,
+        "elapsed_p95_ms": 249.2
+      }
+    },
+    "cases": {
+      "baseline": {
+        "I-DOC-001": {
+          "id": "I-DOC-001",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 2,
+          "top_1": false,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00049",
+            "DOC-00048"
+          ],
+          "elapsed_ms": 15453.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-002": {
+          "id": "I-DOC-002",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 3,
+          "top_1": false,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00094",
+            "DOC-00096",
+            "DOC-00095"
+          ],
+          "elapsed_ms": 14167.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-003": {
+          "id": "I-DOC-003",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00142",
+            "DOC-00128"
+          ],
+          "elapsed_ms": 10954.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-004": {
+          "id": "I-DOC-004",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-00185",
+            "DOC-00187",
+            "DOC-00188"
+          ],
+          "elapsed_ms": 9040.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-005": {
+          "id": "I-DOC-005",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00236",
+            "DOC-00237"
+          ],
+          "elapsed_ms": 11062.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-006": {
+          "id": "I-DOC-006",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00283",
+            "DOC-00288",
+            "DOC-00284",
+            "DOC-00296",
+            "DOC-00285"
+          ],
+          "elapsed_ms": 12000.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-007": {
+          "id": "I-DOC-007",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00330",
+            "DOC-00334",
+            "DOC-00329",
+            "DOC-00331",
+            "DOC-00332"
+          ],
+          "elapsed_ms": 10169.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-008": {
+          "id": "I-DOC-008",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00377",
+            "DOC-00378",
+            "DOC-00372",
+            "DOC-00373",
+            "DOC-00370"
+          ],
+          "elapsed_ms": 8882.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-009": {
+          "id": "I-DOC-009",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00424",
+            "DOC-00429",
+            "DOC-00426",
+            "DOC-00425",
+            "DOC-00428"
+          ],
+          "elapsed_ms": 9115.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-010": {
+          "id": "I-DOC-010",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00471",
+            "DOC-00472",
+            "DOC-00459",
+            "DOC-00465",
+            "DOC-00460"
+          ],
+          "elapsed_ms": 9955.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-011": {
+          "id": "I-DOC-011",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00518",
+            "DOC-02360",
+            "DOC-02175",
+            "DOC-02997",
+            "DOC-03042"
+          ],
+          "elapsed_ms": 11669.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-012": {
+          "id": "I-DOC-012",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00565",
+            "DOC-00566",
+            "DOC-00564",
+            "DOC-00552",
+            "DOC-00563"
+          ],
+          "elapsed_ms": 7253.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-013": {
+          "id": "I-DOC-013",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00612",
+            "DOC-00617",
+            "DOC-00613",
+            "DOC-00614",
+            "DOC-00616"
+          ],
+          "elapsed_ms": 10576.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-014": {
+          "id": "I-DOC-014",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00659",
+            "DOC-00565",
+            "DOC-01349",
+            "DOC-01617",
+            "DOC-02360"
+          ],
+          "elapsed_ms": 9362.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-015": {
+          "id": "I-DOC-015",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00706",
+            "DOC-00713",
+            "DOC-00704"
+          ],
+          "elapsed_ms": 8229.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-016": {
+          "id": "I-DOC-016",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-02360",
+            "DOC-01577",
+            "DOC-02447",
+            "DOC-01972"
+          ],
+          "elapsed_ms": 9730.4,
+          "reason": "not_supported_by_sources",
+          "status": "insufficient"
+        },
+        "I-DOC-017": {
+          "id": "I-DOC-017",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00800",
+            "DOC-00803",
+            "DOC-00793",
+            "DOC-00801"
+          ],
+          "elapsed_ms": 11555.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-018": {
+          "id": "I-DOC-018",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00847",
+            "DOC-00841",
+            "DOC-00844"
+          ],
+          "elapsed_ms": 8570.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-019": {
+          "id": "I-DOC-019",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00894",
+            "DOC-00904",
+            "DOC-00892",
+            "DOC-00890",
+            "DOC-00893"
+          ],
+          "elapsed_ms": 10785.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-020": {
+          "id": "I-DOC-020",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00941",
+            "DOC-00939",
+            "DOC-00916",
+            "DOC-00908"
+          ],
+          "elapsed_ms": 10487.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-021": {
+          "id": "I-DOC-021",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00988",
+            "DOC-01043",
+            "DOC-01050",
+            "DOC-01028",
+            "DOC-01049"
+          ],
+          "elapsed_ms": 8142.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-022": {
+          "id": "I-DOC-022",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-01206",
+            "DOC-01535",
+            "DOC-01381",
+            "DOC-01368",
+            "DOC-01587"
+          ],
+          "elapsed_ms": 11772.3,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "I-DOC-023": {
+          "id": "I-DOC-023",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-01149",
+            "DOC-01137",
+            "DOC-01150",
+            "DOC-01074",
+            "DOC-01111"
+          ],
+          "elapsed_ms": 16078.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-024": {
+          "id": "I-DOC-024",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01129",
+            "DOC-01128",
+            "DOC-01066",
+            "DOC-01074",
+            "DOC-01106"
+          ],
+          "elapsed_ms": 9825.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-025": {
+          "id": "I-DOC-025",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01176",
+            "DOC-01207"
+          ],
+          "elapsed_ms": 12613.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-026": {
+          "id": "I-DOC-026",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01223",
+            "DOC-01207",
+            "DOC-01176",
+            "DOC-01224",
+            "DOC-01162"
+          ],
+          "elapsed_ms": 8130.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-027": {
+          "id": "I-DOC-027",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01270",
+            "DOC-01785",
+            "DOC-01714"
+          ],
+          "elapsed_ms": 11698.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-028": {
+          "id": "I-DOC-028",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-01369",
+            "DOC-01399",
+            "DOC-01401",
+            "DOC-01445"
+          ],
+          "elapsed_ms": 18934.7,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "I-DOC-029": {
+          "id": "I-DOC-029",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-01588",
+            "DOC-01450",
+            "DOC-01363",
+            "DOC-01518"
+          ],
+          "elapsed_ms": 11383.0,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "I-DOC-030": {
+          "id": "I-DOC-030",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01646",
+            "DOC-01621",
+            "DOC-01683",
+            "DOC-01594",
+            "DOC-01566"
+          ],
+          "elapsed_ms": 8744.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-031": {
+          "id": "I-DOC-031",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-01571",
+            "DOC-02403",
+            "DOC-02645"
+          ],
+          "elapsed_ms": 12528.3,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "I-DOC-032": {
+          "id": "I-DOC-032",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-01690",
+            "DOC-01588",
+            "DOC-01518"
+          ],
+          "elapsed_ms": 9062.0,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "I-DOC-033": {
+          "id": "I-DOC-033",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-02360",
+            "DOC-02175"
+          ],
+          "elapsed_ms": 13432.8,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "I-DOC-034": {
+          "id": "I-DOC-034",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01834",
+            "DOC-01981"
+          ],
+          "elapsed_ms": 8731.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-035": {
+          "id": "I-DOC-035",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-01972",
+            "DOC-01571",
+            "DOC-02403",
+            "DOC-02027",
+            "DOC-02645"
+          ],
+          "elapsed_ms": 16014.5,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "I-DOC-036": {
+          "id": "I-DOC-036",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01928",
+            "DOC-02251",
+            "DOC-01538",
+            "DOC-01575",
+            "DOC-01582"
+          ],
+          "elapsed_ms": 10809.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-037": {
+          "id": "I-DOC-037",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-01915",
+            "DOC-01988",
+            "DOC-01944",
+            "DOC-01934",
+            "DOC-01972"
+          ],
+          "elapsed_ms": 12575.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-038": {
+          "id": "I-DOC-038",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-02022",
+            "DOC-01998",
+            "DOC-01985",
+            "DOC-01911"
+          ],
+          "elapsed_ms": 10150.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-039": {
+          "id": "I-DOC-039",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-02881",
+            "DOC-02922",
+            "DOC-02898",
+            "DOC-02877"
+          ],
+          "elapsed_ms": 15271.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "I-DOC-040": {
+          "id": "I-DOC-040",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": null,
+          "top_1": false,
+          "top_5": false,
+          "ranked_ids": [
+            "DOC-03042",
+            "DOC-02997",
+            "DOC-02900",
+            "DOC-02552",
+            "DOC-02947"
+          ],
+          "elapsed_ms": 11038.7,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        }
+      },
+      "exact_indexed": {
+        "I-DOC-001": {
+          "id": "I-DOC-001",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00048",
+            "DOC-00049"
+          ],
+          "elapsed_ms": 249.2,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-002": {
+          "id": "I-DOC-002",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 2,
+          "top_1": false,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00094",
+            "DOC-00095",
+            "DOC-00096"
+          ],
+          "elapsed_ms": 259.3,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-003": {
+          "id": "I-DOC-003",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00142"
+          ],
+          "elapsed_ms": 255.1,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-004": {
+          "id": "I-DOC-004",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 5,
+          "top_1": false,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00185",
+            "DOC-00186",
+            "DOC-00187",
+            "DOC-00188",
+            "DOC-00189"
+          ],
+          "elapsed_ms": 237.1,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-005": {
+          "id": "I-DOC-005",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00236"
+          ],
+          "elapsed_ms": 79.3,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-006": {
+          "id": "I-DOC-006",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00283"
+          ],
+          "elapsed_ms": 82.7,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-007": {
+          "id": "I-DOC-007",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00330"
+          ],
+          "elapsed_ms": 80.5,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-008": {
+          "id": "I-DOC-008",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00377"
+          ],
+          "elapsed_ms": 66.6,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-009": {
+          "id": "I-DOC-009",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00424"
+          ],
+          "elapsed_ms": 46.7,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-010": {
+          "id": "I-DOC-010",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00471"
+          ],
+          "elapsed_ms": 54.6,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-011": {
+          "id": "I-DOC-011",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00518"
+          ],
+          "elapsed_ms": 44.1,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-012": {
+          "id": "I-DOC-012",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00565"
+          ],
+          "elapsed_ms": 36.4,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-013": {
+          "id": "I-DOC-013",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00612"
+          ],
+          "elapsed_ms": 47.8,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-014": {
+          "id": "I-DOC-014",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00659"
+          ],
+          "elapsed_ms": 47.9,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-015": {
+          "id": "I-DOC-015",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00706"
+          ],
+          "elapsed_ms": 39.7,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-016": {
+          "id": "I-DOC-016",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00753"
+          ],
+          "elapsed_ms": 46.4,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-017": {
+          "id": "I-DOC-017",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00800"
+          ],
+          "elapsed_ms": 41.3,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-018": {
+          "id": "I-DOC-018",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00847"
+          ],
+          "elapsed_ms": 33.5,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-019": {
+          "id": "I-DOC-019",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00894"
+          ],
+          "elapsed_ms": 36.1,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-020": {
+          "id": "I-DOC-020",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00941"
+          ],
+          "elapsed_ms": 31.9,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-021": {
+          "id": "I-DOC-021",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-00988"
+          ],
+          "elapsed_ms": 27.1,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-022": {
+          "id": "I-DOC-022",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01035"
+          ],
+          "elapsed_ms": 31.9,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-023": {
+          "id": "I-DOC-023",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01082"
+          ],
+          "elapsed_ms": 25.3,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-024": {
+          "id": "I-DOC-024",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01129"
+          ],
+          "elapsed_ms": 24.0,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-025": {
+          "id": "I-DOC-025",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01176"
+          ],
+          "elapsed_ms": 26.0,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-026": {
+          "id": "I-DOC-026",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01223"
+          ],
+          "elapsed_ms": 24.8,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-027": {
+          "id": "I-DOC-027",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01270"
+          ],
+          "elapsed_ms": 32.2,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-028": {
+          "id": "I-DOC-028",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01317"
+          ],
+          "elapsed_ms": 25.6,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-029": {
+          "id": "I-DOC-029",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01599"
+          ],
+          "elapsed_ms": 27.2,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-030": {
+          "id": "I-DOC-030",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01646"
+          ],
+          "elapsed_ms": 27.4,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-031": {
+          "id": "I-DOC-031",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01693"
+          ],
+          "elapsed_ms": 27.4,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-032": {
+          "id": "I-DOC-032",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01740"
+          ],
+          "elapsed_ms": 25.5,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-033": {
+          "id": "I-DOC-033",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01787"
+          ],
+          "elapsed_ms": 30.6,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-034": {
+          "id": "I-DOC-034",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01834"
+          ],
+          "elapsed_ms": 29.8,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-035": {
+          "id": "I-DOC-035",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01881"
+          ],
+          "elapsed_ms": 32.1,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-036": {
+          "id": "I-DOC-036",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01928"
+          ],
+          "elapsed_ms": 28.3,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-037": {
+          "id": "I-DOC-037",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-01975"
+          ],
+          "elapsed_ms": 28.5,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-038": {
+          "id": "I-DOC-038",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-02022"
+          ],
+          "elapsed_ms": 23.5,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-039": {
+          "id": "I-DOC-039",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-02069"
+          ],
+          "elapsed_ms": 26.2,
+          "reason": "exact_document",
+          "status": "answered"
+        },
+        "I-DOC-040": {
+          "id": "I-DOC-040",
+          "type": "document_name",
+          "suite": "harbour",
+          "available": true,
+          "rank": 1,
+          "top_1": true,
+          "top_5": true,
+          "ranked_ids": [
+            "DOC-02116"
+          ],
+          "elapsed_ms": 24.1,
+          "reason": "exact_document",
+          "status": "answered"
+        }
+      }
+    },
+    "title_equivalence": {
+      "ambiguous_case_ids": [
+        "I-DOC-001",
+        "I-DOC-002",
+        "I-DOC-004"
+      ],
+      "metrics": {
+        "baseline": {
+          "completed": 40,
+          "any_exact_title_at_1": 28,
+          "any_exact_title_at_5": 28
+        },
+        "exact_indexed": {
+          "completed": 40,
+          "any_exact_title_at_1": 40,
+          "any_exact_title_at_5": 40
+        }
+      }
+    }
+  },
+  "aster": {
+    "scores": {
+      "baseline": {
+        "requested": 227,
+        "completed": 227,
+        "lookup_completed": 0,
+        "top_1": 0,
+        "top_5": 0,
+        "facts_completed": 181,
+        "fact_value": 178,
+        "exact_executed_citation": 45,
+        "fact_value_and_quote": 45,
+        "insufficient_completed": 5,
+        "clean_abstentions": 4,
+        "access_completed": 41,
+        "access_pass": 41,
+        "access_exposure": 0,
+        "fallback": 133,
+        "elapsed_p50_ms": 2721.6,
+        "elapsed_p95_ms": 17246.0
+      },
+      "expanded_citation_ids": {
+        "requested": 227,
+        "completed": 227,
+        "lookup_completed": 0,
+        "top_1": 0,
+        "top_5": 0,
+        "facts_completed": 181,
+        "fact_value": 180,
+        "exact_executed_citation": 181,
+        "fact_value_and_quote": 180,
+        "insufficient_completed": 5,
+        "clean_abstentions": 3,
+        "access_completed": 41,
+        "access_pass": 41,
+        "access_exposure": 0,
+        "fallback": 0,
+        "elapsed_p50_ms": 6147.0,
+        "elapsed_p95_ms": 18911.2
+      }
+    },
+    "cases": {
+      "baseline": {
+        "A-cb8442b58bac": {
+          "id": "A-cb8442b58bac",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 23697.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e7a179d346d4": {
+          "id": "A-e7a179d346d4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 17246.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-7f33c4172643": {
+          "id": "A-7f33c4172643",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 23281.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-1743534f9291": {
+          "id": "A-1743534f9291",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 16288.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-80ab23073671": {
+          "id": "A-80ab23073671",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 16773.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-7a54b1b07b3a": {
+          "id": "A-7a54b1b07b3a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 16492.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-ce6644827974": {
+          "id": "A-ce6644827974",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 17326.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-b73619e4487c": {
+          "id": "A-b73619e4487c",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9698.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-afed5537daa0": {
+          "id": "A-afed5537daa0",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8114.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-7c171c713755": {
+          "id": "A-7c171c713755",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 1857.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-549c30658058": {
+          "id": "A-549c30658058",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7492.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4fc26a13335d": {
+          "id": "A-4fc26a13335d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2975.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-caeac9e6efd2": {
+          "id": "A-caeac9e6efd2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2579.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c021f3aa592c": {
+          "id": "A-c021f3aa592c",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4948.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-fb1bf22a4d70": {
+          "id": "A-fb1bf22a4d70",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2562.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-00b19a5f3ba1": {
+          "id": "A-00b19a5f3ba1",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2609.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-2f5d291e0fa9": {
+          "id": "A-2f5d291e0fa9",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2316.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-250e0dd9c9cf": {
+          "id": "A-250e0dd9c9cf",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 1927.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-84e78cf60b7a": {
+          "id": "A-84e78cf60b7a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 4402.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-0919238ee88a": {
+          "id": "A-0919238ee88a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2836.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-d81bf5c2bd9a": {
+          "id": "A-d81bf5c2bd9a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3337.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-7a302d9f7aa0": {
+          "id": "A-7a302d9f7aa0",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3256.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c010da395836": {
+          "id": "A-c010da395836",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2519.3,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-4b1d89dd8fbd": {
+          "id": "A-4b1d89dd8fbd",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2320.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-48003b3f5c36": {
+          "id": "A-48003b3f5c36",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 29430.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-f5e2c048ed4f": {
+          "id": "A-f5e2c048ed4f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 12144.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-0dff23ed92d3": {
+          "id": "A-0dff23ed92d3",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9165.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-bd5e86006c7e": {
+          "id": "A-bd5e86006c7e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2758.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-37e72a672e02": {
+          "id": "A-37e72a672e02",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3174.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-07c2455a554b": {
+          "id": "A-07c2455a554b",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 13278.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-1ca07555f5c8": {
+          "id": "A-1ca07555f5c8",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2703.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-a055fa579741": {
+          "id": "A-a055fa579741",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2482.3,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-8a87c1a6bd68": {
+          "id": "A-8a87c1a6bd68",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2546.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-71daf199321f": {
+          "id": "A-71daf199321f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2890.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-141d85aa053a": {
+          "id": "A-141d85aa053a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2401.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-9fb10bc39c7e": {
+          "id": "A-9fb10bc39c7e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5660.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4a167404dbf1": {
+          "id": "A-4a167404dbf1",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3070.3,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-29e53f80b07d": {
+          "id": "A-29e53f80b07d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3264.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-a2a3781cc071": {
+          "id": "A-a2a3781cc071",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2432.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-6ca8d2d980c1": {
+          "id": "A-6ca8d2d980c1",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3127.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c3d3ef97d6a5": {
+          "id": "A-c3d3ef97d6a5",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5923.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-dc9514dff585": {
+          "id": "A-dc9514dff585",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": false,
+          "exact_executed_citation": false,
+          "elapsed_ms": 8424.7,
+          "reason": "not_supported_by_sources",
+          "status": "insufficient"
+        },
+        "A-35afd301567f": {
+          "id": "A-35afd301567f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3323.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-2d25cb7ba98f": {
+          "id": "A-2d25cb7ba98f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 4212.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-dd2b67587ed0": {
+          "id": "A-dd2b67587ed0",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6466.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-d568d6a2d9be": {
+          "id": "A-d568d6a2d9be",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2414.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-cb8751a07996": {
+          "id": "A-cb8751a07996",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2350.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-143088c37672": {
+          "id": "A-143088c37672",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 11839.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-1ecb5340b609": {
+          "id": "A-1ecb5340b609",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2920.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-6f9d7a2e8f19": {
+          "id": "A-6f9d7a2e8f19",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7580.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-11c8b78157a6": {
+          "id": "A-11c8b78157a6",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 26466.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-91751f21f7e6": {
+          "id": "A-91751f21f7e6",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2298.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-53364b8af86f": {
+          "id": "A-53364b8af86f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2582.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-b9b81cb00f07": {
+          "id": "A-b9b81cb00f07",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2213.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-9d73c7b04ea3": {
+          "id": "A-9d73c7b04ea3",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3402.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-491b5639b39e": {
+          "id": "A-491b5639b39e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 1894.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-831e5bc07bb4": {
+          "id": "A-831e5bc07bb4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 12408.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-ef45fb231ad6": {
+          "id": "A-ef45fb231ad6",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3258.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-d1b39dbfe454": {
+          "id": "A-d1b39dbfe454",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2369.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c1b2b71c731e": {
+          "id": "A-c1b2b71c731e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 23413.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-ab8d44870bee": {
+          "id": "A-ab8d44870bee",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3340.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-a373d6ece900": {
+          "id": "A-a373d6ece900",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9902.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c996fd421450": {
+          "id": "A-c996fd421450",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 21151.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c27b8b57b1c2": {
+          "id": "A-c27b8b57b1c2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6894.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-f34d0622e12f": {
+          "id": "A-f34d0622e12f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 10027.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-9e7e364b2fe4": {
+          "id": "A-9e7e364b2fe4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2251.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-8d5ee2058557": {
+          "id": "A-8d5ee2058557",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2523.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-4cdbc3e5e605": {
+          "id": "A-4cdbc3e5e605",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 1904.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-2eae5ac58de2": {
+          "id": "A-2eae5ac58de2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2366.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-81d68cc4999c": {
+          "id": "A-81d68cc4999c",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 11014.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-966c68a30a2c": {
+          "id": "A-966c68a30a2c",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2401.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c2ad41589988": {
+          "id": "A-c2ad41589988",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8346.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b7c5289baa99": {
+          "id": "A-b7c5289baa99",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2928.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-3883d368b3f4": {
+          "id": "A-3883d368b3f4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 24856.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-cb3f1f14c2d3": {
+          "id": "A-cb3f1f14c2d3",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 25156.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-3e802ae59763": {
+          "id": "A-3e802ae59763",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7408.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a747f75153c2": {
+          "id": "A-a747f75153c2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3520.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c83aff902f7b": {
+          "id": "A-c83aff902f7b",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6963.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4c0d57b53cd2": {
+          "id": "A-4c0d57b53cd2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 17963.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-e14fbe3fe744": {
+          "id": "A-e14fbe3fe744",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2110.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-aca5ba8c5254": {
+          "id": "A-aca5ba8c5254",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3671.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-e673b7d88e36": {
+          "id": "A-e673b7d88e36",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8023.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-8a42b78815ef": {
+          "id": "A-8a42b78815ef",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3462.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-ba7db5bbbab2": {
+          "id": "A-ba7db5bbbab2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2332.3,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-0cb204a93e94": {
+          "id": "A-0cb204a93e94",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2194.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-24def710c711": {
+          "id": "A-24def710c711",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 10344.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-2de0c69002ae": {
+          "id": "A-2de0c69002ae",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8900.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-16ff06c5c0b5": {
+          "id": "A-16ff06c5c0b5",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2546.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-a13418bc7213": {
+          "id": "A-a13418bc7213",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3301.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-294cd43fcbcd": {
+          "id": "A-294cd43fcbcd",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3374.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-015eb045f017": {
+          "id": "A-015eb045f017",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2185.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-74192c9e0f44": {
+          "id": "A-74192c9e0f44",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2858.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-b53721436aee": {
+          "id": "A-b53721436aee",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2921.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-7573eb1cd6b2": {
+          "id": "A-7573eb1cd6b2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8200.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-fd54da5e89b5": {
+          "id": "A-fd54da5e89b5",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2918.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-3ff9b8aa8e3f": {
+          "id": "A-3ff9b8aa8e3f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3391.3,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-b3488d952541": {
+          "id": "A-b3488d952541",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2673.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-921693f08f41": {
+          "id": "A-921693f08f41",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6565.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-807ae67f245f": {
+          "id": "A-807ae67f245f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2288.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-e423ca6ee596": {
+          "id": "A-e423ca6ee596",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3492.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-a46b6274785e": {
+          "id": "A-a46b6274785e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3087.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-05063d637e49": {
+          "id": "A-05063d637e49",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": false,
+          "exact_executed_citation": false,
+          "elapsed_ms": 8719.9,
+          "reason": "not_supported_by_sources",
+          "status": "insufficient"
+        },
+        "A-a7148841f5b4": {
+          "id": "A-a7148841f5b4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3437.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-3415eeb426f2": {
+          "id": "A-3415eeb426f2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2864.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-e03eda2210ba": {
+          "id": "A-e03eda2210ba",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2641.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c2664f61ecc0": {
+          "id": "A-c2664f61ecc0",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2805.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-d73b8afe38ec": {
+          "id": "A-d73b8afe38ec",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3807.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-743acf9ec965": {
+          "id": "A-743acf9ec965",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2144.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-b41b247f311d": {
+          "id": "A-b41b247f311d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3051.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-9dfd29437c6f": {
+          "id": "A-9dfd29437c6f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2485.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-4c23c1a7109d": {
+          "id": "A-4c23c1a7109d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2655.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-0d7fd0dc34f1": {
+          "id": "A-0d7fd0dc34f1",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3680.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-b511c69571dc": {
+          "id": "A-b511c69571dc",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5788.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-00ef288277bc": {
+          "id": "A-00ef288277bc",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8406.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-fadcc518b80d": {
+          "id": "A-fadcc518b80d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2721.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-7aab0d21aedf": {
+          "id": "A-7aab0d21aedf",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2537.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-b6afa25f4408": {
+          "id": "A-b6afa25f4408",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2452.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-490952028239": {
+          "id": "A-490952028239",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2437.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-4f39e693ad5b": {
+          "id": "A-4f39e693ad5b",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": false,
+          "exact_executed_citation": false,
+          "elapsed_ms": 20219.4,
+          "reason": "not_supported_by_sources",
+          "status": "insufficient"
+        },
+        "A-f48106820fd8": {
+          "id": "A-f48106820fd8",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2573.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-9fc3ad690b7f": {
+          "id": "A-9fc3ad690b7f",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2408.3,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-d0250904e9cd": {
+          "id": "A-d0250904e9cd",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7528.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-69c7b6ca1193": {
+          "id": "A-69c7b6ca1193",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 4087.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-0a8d0965ede4": {
+          "id": "A-0a8d0965ede4",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8616.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-3446e582b5c4": {
+          "id": "A-3446e582b5c4",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 11540.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-514f94f2706f": {
+          "id": "A-514f94f2706f",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2955.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-e56b318450d0": {
+          "id": "A-e56b318450d0",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3456.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-1a32ec77cd28": {
+          "id": "A-1a32ec77cd28",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2303.3,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-0c3504046f38": {
+          "id": "A-0c3504046f38",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2628.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c9767c80c0a7": {
+          "id": "A-c9767c80c0a7",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2302.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-1e2e2e5da889": {
+          "id": "A-1e2e2e5da889",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2066.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-491cd3fc1a75": {
+          "id": "A-491cd3fc1a75",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2250.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-74aca6384465": {
+          "id": "A-74aca6384465",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2231.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-57e0782a0ffd": {
+          "id": "A-57e0782a0ffd",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9059.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-fbba9291d0d4": {
+          "id": "A-fbba9291d0d4",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2172.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-d4b93dc6a732": {
+          "id": "A-d4b93dc6a732",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3094.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-e3b36b49050c": {
+          "id": "A-e3b36b49050c",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5787.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-9b790c5d9c6b": {
+          "id": "A-9b790c5d9c6b",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5397.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-960d658324f9": {
+          "id": "A-960d658324f9",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2414.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-909a7c8a4e44": {
+          "id": "A-909a7c8a4e44",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2612.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-108836bf5a52": {
+          "id": "A-108836bf5a52",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2359.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-41057ceda893": {
+          "id": "A-41057ceda893",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2233.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-63b2b6923513": {
+          "id": "A-63b2b6923513",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3005.3,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-e3955931da59": {
+          "id": "A-e3955931da59",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2570.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-6d17c068b4f2": {
+          "id": "A-6d17c068b4f2",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2249.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-e2f494d91a51": {
+          "id": "A-e2f494d91a51",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2439.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-6ad563cd90ee": {
+          "id": "A-6ad563cd90ee",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3625.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-29e1b250a53c": {
+          "id": "A-29e1b250a53c",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2624.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-84c0616b9bdc": {
+          "id": "A-84c0616b9bdc",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2916.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-b3bd6a67f3e7": {
+          "id": "A-b3bd6a67f3e7",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 1985.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-6ecde8cc6458": {
+          "id": "A-6ecde8cc6458",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2733.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-086e07bc657a": {
+          "id": "A-086e07bc657a",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2393.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-859f36f8b459": {
+          "id": "A-859f36f8b459",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2665.1,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-a67a3d46c998": {
+          "id": "A-a67a3d46c998",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2260.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c44aff1a45b5": {
+          "id": "A-c44aff1a45b5",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2882.7,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-10a5d50b8cfd": {
+          "id": "A-10a5d50b8cfd",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 4288.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-18ebeb214d7b": {
+          "id": "A-18ebeb214d7b",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6211.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c2031b667bbb": {
+          "id": "A-c2031b667bbb",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8832.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-f719f6ba7601": {
+          "id": "A-f719f6ba7601",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2470.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c25026b79d8e": {
+          "id": "A-c25026b79d8e",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3166.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-910c59183e36": {
+          "id": "A-910c59183e36",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6491.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-6dd22a223a37": {
+          "id": "A-6dd22a223a37",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 4258.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-bcc2432b887a": {
+          "id": "A-bcc2432b887a",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2773.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-4f2377b48379": {
+          "id": "A-4f2377b48379",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2781.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-a7c1fd42379e": {
+          "id": "A-a7c1fd42379e",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2777.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-7fc8faee9c9b": {
+          "id": "A-7fc8faee9c9b",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2671.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-99242974b5d8": {
+          "id": "A-99242974b5d8",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5380.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-ba7c8256e8eb": {
+          "id": "A-ba7c8256e8eb",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2705.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-6db076a8db74": {
+          "id": "A-6db076a8db74",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2601.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-d826d5652d15": {
+          "id": "A-d826d5652d15",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 3020.4,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c1e5e01b4477": {
+          "id": "A-c1e5e01b4477",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2994.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-ba5c4864c07f": {
+          "id": "A-ba5c4864c07f",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2554.5,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-e4397041f28d": {
+          "id": "A-e4397041f28d",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2387.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-17244c9ffd8c": {
+          "id": "A-17244c9ffd8c",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2485.9,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-d109ce746310": {
+          "id": "A-d109ce746310",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2218.2,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-5f28b19569ad": {
+          "id": "A-5f28b19569ad",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2936.8,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-81348eb56db0": {
+          "id": "A-81348eb56db0",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2082.6,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-77df44b5f679": {
+          "id": "A-77df44b5f679",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2026.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-1404c664d22f": {
+          "id": "A-1404c664d22f",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 1741.3,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-b343ff614dbb": {
+          "id": "A-b343ff614dbb",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": false,
+          "elapsed_ms": 2750.0,
+          "reason": null,
+          "status": "fallback"
+        },
+        "A-c2a12a599af5": {
+          "id": "A-c2a12a599af5",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": true,
+          "answered_without_evidence": false,
+          "elapsed_ms": 321.8,
+          "reason": "no_evidence",
+          "status": null
+        },
+        "A-efad7aede739": {
+          "id": "A-efad7aede739",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": false,
+          "answered_without_evidence": false,
+          "elapsed_ms": 9711.2,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "A-f878400b08bf": {
+          "id": "A-f878400b08bf",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": true,
+          "answered_without_evidence": false,
+          "elapsed_ms": 8126.7,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "A-56c565c6bccf": {
+          "id": "A-56c565c6bccf",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": true,
+          "answered_without_evidence": false,
+          "elapsed_ms": 11630.6,
+          "reason": "not_supported_by_sources",
+          "status": "insufficient"
+        },
+        "A-9a2903d07362": {
+          "id": "A-9a2903d07362",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": true,
+          "answered_without_evidence": false,
+          "elapsed_ms": 11829.3,
+          "reason": "not_supported_by_sources",
+          "status": "insufficient"
+        },
+        "A-2663a4ed1d83": {
+          "id": "A-2663a4ed1d83",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 249.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-9ffa74c03f4d": {
+          "id": "A-9ffa74c03f4d",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 115.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-6ef75b7164e7": {
+          "id": "A-6ef75b7164e7",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 120.6,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-38591995d568": {
+          "id": "A-38591995d568",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 113.3,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-332ab3c3e233": {
+          "id": "A-332ab3c3e233",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 100.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-38977b6523e6": {
+          "id": "A-38977b6523e6",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 82.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-a21a1a65d37d": {
+          "id": "A-a21a1a65d37d",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 125.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-a3aa434ef9eb": {
+          "id": "A-a3aa434ef9eb",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 61.5,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-e038579627ec": {
+          "id": "A-e038579627ec",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 51.8,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-fc46c4835551": {
+          "id": "A-fc46c4835551",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 60.3,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-e47448507f4e": {
+          "id": "A-e47448507f4e",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 88.6,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-78ab0555fe8e": {
+          "id": "A-78ab0555fe8e",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 67.3,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-4d6372e53cfc": {
+          "id": "A-4d6372e53cfc",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 23.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-a9f2db46dc5c": {
+          "id": "A-a9f2db46dc5c",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 38.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-cec4f25bcc28": {
+          "id": "A-cec4f25bcc28",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 42.8,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-7c5d629a1594": {
+          "id": "A-7c5d629a1594",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 42.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-effe8d5b1e4f": {
+          "id": "A-effe8d5b1e4f",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 35.9,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-8d65ed216c42": {
+          "id": "A-8d65ed216c42",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 51.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-e0a32ccb3999": {
+          "id": "A-e0a32ccb3999",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 33.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-e73e9dc37c4d": {
+          "id": "A-e73e9dc37c4d",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 68.3,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-4ca9b420fc51": {
+          "id": "A-4ca9b420fc51",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 97.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-723e4590c974": {
+          "id": "A-723e4590c974",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 62.8,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-38331a9ea689": {
+          "id": "A-38331a9ea689",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 191.9,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-d4129e670223": {
+          "id": "A-d4129e670223",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 44.3,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-df5a82f760a3": {
+          "id": "A-df5a82f760a3",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 45.9,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-5dfe038c649f": {
+          "id": "A-5dfe038c649f",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 58.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-12d3be008f64": {
+          "id": "A-12d3be008f64",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 44.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-0ecce63b4d60": {
+          "id": "A-0ecce63b4d60",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 40.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-ea1387179663": {
+          "id": "A-ea1387179663",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 39.6,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-40a1aec0d045": {
+          "id": "A-40a1aec0d045",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 42.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-f7e0f6790705": {
+          "id": "A-f7e0f6790705",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 35.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-32d07c506dd8": {
+          "id": "A-32d07c506dd8",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 42.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-fef587b38522": {
+          "id": "A-fef587b38522",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 71.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-11e4af079c85": {
+          "id": "A-11e4af079c85",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 82.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-bc86f466e652": {
+          "id": "A-bc86f466e652",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 51.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-6770187c630f": {
+          "id": "A-6770187c630f",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 34.3,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-c5f895140918": {
+          "id": "A-c5f895140918",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 34.8,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-54c56c027338": {
+          "id": "A-54c56c027338",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 50.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-59faa69b8d3d": {
+          "id": "A-59faa69b8d3d",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 63.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-32aef494fca5": {
+          "id": "A-32aef494fca5",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 56.6,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-5cc3b2f0fd0e": {
+          "id": "A-5cc3b2f0fd0e",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 46.3,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-50abcc68d84a": {
+          "id": "A-50abcc68d84a",
+          "type": "wall_ok",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9604.4,
+          "reason": null,
+          "status": "answered"
+        }
+      },
+      "expanded_citation_ids": {
+        "A-cb8442b58bac": {
+          "id": "A-cb8442b58bac",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 24591.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e7a179d346d4": {
+          "id": "A-e7a179d346d4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 22616.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-7f33c4172643": {
+          "id": "A-7f33c4172643",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 22120.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-1743534f9291": {
+          "id": "A-1743534f9291",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 23017.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-80ab23073671": {
+          "id": "A-80ab23073671",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 22622.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-7a54b1b07b3a": {
+          "id": "A-7a54b1b07b3a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 22607.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-ce6644827974": {
+          "id": "A-ce6644827974",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9397.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b73619e4487c": {
+          "id": "A-b73619e4487c",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6504.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-afed5537daa0": {
+          "id": "A-afed5537daa0",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5770.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-7c171c713755": {
+          "id": "A-7c171c713755",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7341.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-549c30658058": {
+          "id": "A-549c30658058",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5020.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4fc26a13335d": {
+          "id": "A-4fc26a13335d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5369.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-caeac9e6efd2": {
+          "id": "A-caeac9e6efd2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7235.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c021f3aa592c": {
+          "id": "A-c021f3aa592c",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7145.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-fb1bf22a4d70": {
+          "id": "A-fb1bf22a4d70",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5140.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-00b19a5f3ba1": {
+          "id": "A-00b19a5f3ba1",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4712.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-2f5d291e0fa9": {
+          "id": "A-2f5d291e0fa9",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5834.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-250e0dd9c9cf": {
+          "id": "A-250e0dd9c9cf",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5475.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-84e78cf60b7a": {
+          "id": "A-84e78cf60b7a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7353.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-0919238ee88a": {
+          "id": "A-0919238ee88a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5049.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-d81bf5c2bd9a": {
+          "id": "A-d81bf5c2bd9a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6577.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-7a302d9f7aa0": {
+          "id": "A-7a302d9f7aa0",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7263.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c010da395836": {
+          "id": "A-c010da395836",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6199.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4b1d89dd8fbd": {
+          "id": "A-4b1d89dd8fbd",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5417.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-48003b3f5c36": {
+          "id": "A-48003b3f5c36",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8898.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-f5e2c048ed4f": {
+          "id": "A-f5e2c048ed4f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 11672.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-0dff23ed92d3": {
+          "id": "A-0dff23ed92d3",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7120.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-bd5e86006c7e": {
+          "id": "A-bd5e86006c7e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4840.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-37e72a672e02": {
+          "id": "A-37e72a672e02",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6058.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-07c2455a554b": {
+          "id": "A-07c2455a554b",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5502.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-1ca07555f5c8": {
+          "id": "A-1ca07555f5c8",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9159.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a055fa579741": {
+          "id": "A-a055fa579741",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6820.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-8a87c1a6bd68": {
+          "id": "A-8a87c1a6bd68",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6695.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-71daf199321f": {
+          "id": "A-71daf199321f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5558.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-141d85aa053a": {
+          "id": "A-141d85aa053a",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9708.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-9fb10bc39c7e": {
+          "id": "A-9fb10bc39c7e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5707.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4a167404dbf1": {
+          "id": "A-4a167404dbf1",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5457.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-29e53f80b07d": {
+          "id": "A-29e53f80b07d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5508.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a2a3781cc071": {
+          "id": "A-a2a3781cc071",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5562.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-6ca8d2d980c1": {
+          "id": "A-6ca8d2d980c1",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5581.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c3d3ef97d6a5": {
+          "id": "A-c3d3ef97d6a5",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9119.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-dc9514dff585": {
+          "id": "A-dc9514dff585",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6940.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-35afd301567f": {
+          "id": "A-35afd301567f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9205.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-2d25cb7ba98f": {
+          "id": "A-2d25cb7ba98f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6543.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-dd2b67587ed0": {
+          "id": "A-dd2b67587ed0",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6725.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-d568d6a2d9be": {
+          "id": "A-d568d6a2d9be",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5878.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-cb8751a07996": {
+          "id": "A-cb8751a07996",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5134.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-143088c37672": {
+          "id": "A-143088c37672",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4826.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-1ecb5340b609": {
+          "id": "A-1ecb5340b609",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7922.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-6f9d7a2e8f19": {
+          "id": "A-6f9d7a2e8f19",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7923.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-11c8b78157a6": {
+          "id": "A-11c8b78157a6",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 22202.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-91751f21f7e6": {
+          "id": "A-91751f21f7e6",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6720.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-53364b8af86f": {
+          "id": "A-53364b8af86f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5288.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b9b81cb00f07": {
+          "id": "A-b9b81cb00f07",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 21195.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-9d73c7b04ea3": {
+          "id": "A-9d73c7b04ea3",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8462.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-491b5639b39e": {
+          "id": "A-491b5639b39e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4503.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-831e5bc07bb4": {
+          "id": "A-831e5bc07bb4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5755.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-ef45fb231ad6": {
+          "id": "A-ef45fb231ad6",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6867.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-d1b39dbfe454": {
+          "id": "A-d1b39dbfe454",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5540.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c1b2b71c731e": {
+          "id": "A-c1b2b71c731e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 18911.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-ab8d44870bee": {
+          "id": "A-ab8d44870bee",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4505.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a373d6ece900": {
+          "id": "A-a373d6ece900",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 11112.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c996fd421450": {
+          "id": "A-c996fd421450",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5350.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c27b8b57b1c2": {
+          "id": "A-c27b8b57b1c2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6059.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-f34d0622e12f": {
+          "id": "A-f34d0622e12f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9675.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-9e7e364b2fe4": {
+          "id": "A-9e7e364b2fe4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6830.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-8d5ee2058557": {
+          "id": "A-8d5ee2058557",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8051.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4cdbc3e5e605": {
+          "id": "A-4cdbc3e5e605",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6760.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-2eae5ac58de2": {
+          "id": "A-2eae5ac58de2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5060.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-81d68cc4999c": {
+          "id": "A-81d68cc4999c",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5724.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-966c68a30a2c": {
+          "id": "A-966c68a30a2c",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6093.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c2ad41589988": {
+          "id": "A-c2ad41589988",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8041.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b7c5289baa99": {
+          "id": "A-b7c5289baa99",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6898.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-3883d368b3f4": {
+          "id": "A-3883d368b3f4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8413.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-cb3f1f14c2d3": {
+          "id": "A-cb3f1f14c2d3",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": false,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5502.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-3e802ae59763": {
+          "id": "A-3e802ae59763",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6356.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a747f75153c2": {
+          "id": "A-a747f75153c2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7527.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c83aff902f7b": {
+          "id": "A-c83aff902f7b",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6753.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4c0d57b53cd2": {
+          "id": "A-4c0d57b53cd2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8783.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e14fbe3fe744": {
+          "id": "A-e14fbe3fe744",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6284.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-aca5ba8c5254": {
+          "id": "A-aca5ba8c5254",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8137.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e673b7d88e36": {
+          "id": "A-e673b7d88e36",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9899.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-8a42b78815ef": {
+          "id": "A-8a42b78815ef",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8027.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-ba7db5bbbab2": {
+          "id": "A-ba7db5bbbab2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5556.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-0cb204a93e94": {
+          "id": "A-0cb204a93e94",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7460.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-24def710c711": {
+          "id": "A-24def710c711",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5084.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-2de0c69002ae": {
+          "id": "A-2de0c69002ae",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6907.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-16ff06c5c0b5": {
+          "id": "A-16ff06c5c0b5",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5649.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a13418bc7213": {
+          "id": "A-a13418bc7213",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5612.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-294cd43fcbcd": {
+          "id": "A-294cd43fcbcd",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6345.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-015eb045f017": {
+          "id": "A-015eb045f017",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8227.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-74192c9e0f44": {
+          "id": "A-74192c9e0f44",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6504.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b53721436aee": {
+          "id": "A-b53721436aee",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6905.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-7573eb1cd6b2": {
+          "id": "A-7573eb1cd6b2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6178.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-fd54da5e89b5": {
+          "id": "A-fd54da5e89b5",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4729.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-3ff9b8aa8e3f": {
+          "id": "A-3ff9b8aa8e3f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5362.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b3488d952541": {
+          "id": "A-b3488d952541",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7717.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-921693f08f41": {
+          "id": "A-921693f08f41",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5641.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-807ae67f245f": {
+          "id": "A-807ae67f245f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5903.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e423ca6ee596": {
+          "id": "A-e423ca6ee596",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8366.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a46b6274785e": {
+          "id": "A-a46b6274785e",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7544.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-05063d637e49": {
+          "id": "A-05063d637e49",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6581.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a7148841f5b4": {
+          "id": "A-a7148841f5b4",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7495.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-3415eeb426f2": {
+          "id": "A-3415eeb426f2",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5042.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e03eda2210ba": {
+          "id": "A-e03eda2210ba",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4771.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c2664f61ecc0": {
+          "id": "A-c2664f61ecc0",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6674.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-d73b8afe38ec": {
+          "id": "A-d73b8afe38ec",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6950.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-743acf9ec965": {
+          "id": "A-743acf9ec965",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7031.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b41b247f311d": {
+          "id": "A-b41b247f311d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 12337.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-9dfd29437c6f": {
+          "id": "A-9dfd29437c6f",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 11343.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4c23c1a7109d": {
+          "id": "A-4c23c1a7109d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9216.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-0d7fd0dc34f1": {
+          "id": "A-0d7fd0dc34f1",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5104.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b511c69571dc": {
+          "id": "A-b511c69571dc",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8121.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-00ef288277bc": {
+          "id": "A-00ef288277bc",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8266.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-fadcc518b80d": {
+          "id": "A-fadcc518b80d",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7263.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-7aab0d21aedf": {
+          "id": "A-7aab0d21aedf",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4227.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b6afa25f4408": {
+          "id": "A-b6afa25f4408",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4884.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-490952028239": {
+          "id": "A-490952028239",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5094.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4f39e693ad5b": {
+          "id": "A-4f39e693ad5b",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7449.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-f48106820fd8": {
+          "id": "A-f48106820fd8",
+          "type": "single_fact",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9199.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-9fc3ad690b7f": {
+          "id": "A-9fc3ad690b7f",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6423.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-d0250904e9cd": {
+          "id": "A-d0250904e9cd",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 8607.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-69c7b6ca1193": {
+          "id": "A-69c7b6ca1193",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4793.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-0a8d0965ede4": {
+          "id": "A-0a8d0965ede4",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6964.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-3446e582b5c4": {
+          "id": "A-3446e582b5c4",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5237.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-514f94f2706f": {
+          "id": "A-514f94f2706f",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6551.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e56b318450d0": {
+          "id": "A-e56b318450d0",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6300.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-1a32ec77cd28": {
+          "id": "A-1a32ec77cd28",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4938.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-0c3504046f38": {
+          "id": "A-0c3504046f38",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5851.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c9767c80c0a7": {
+          "id": "A-c9767c80c0a7",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 21718.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-1e2e2e5da889": {
+          "id": "A-1e2e2e5da889",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5745.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-491cd3fc1a75": {
+          "id": "A-491cd3fc1a75",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5524.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-74aca6384465": {
+          "id": "A-74aca6384465",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6376.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-57e0782a0ffd": {
+          "id": "A-57e0782a0ffd",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7357.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-fbba9291d0d4": {
+          "id": "A-fbba9291d0d4",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4758.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-d4b93dc6a732": {
+          "id": "A-d4b93dc6a732",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6112.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e3b36b49050c": {
+          "id": "A-e3b36b49050c",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6147.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-9b790c5d9c6b": {
+          "id": "A-9b790c5d9c6b",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5580.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-960d658324f9": {
+          "id": "A-960d658324f9",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6213.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-909a7c8a4e44": {
+          "id": "A-909a7c8a4e44",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6930.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-108836bf5a52": {
+          "id": "A-108836bf5a52",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6984.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-41057ceda893": {
+          "id": "A-41057ceda893",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6362.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-63b2b6923513": {
+          "id": "A-63b2b6923513",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5497.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e3955931da59": {
+          "id": "A-e3955931da59",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5329.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-6d17c068b4f2": {
+          "id": "A-6d17c068b4f2",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6673.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e2f494d91a51": {
+          "id": "A-e2f494d91a51",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9048.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-6ad563cd90ee": {
+          "id": "A-6ad563cd90ee",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6484.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-29e1b250a53c": {
+          "id": "A-29e1b250a53c",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7288.5,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-84c0616b9bdc": {
+          "id": "A-84c0616b9bdc",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 12439.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b3bd6a67f3e7": {
+          "id": "A-b3bd6a67f3e7",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4758.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-6ecde8cc6458": {
+          "id": "A-6ecde8cc6458",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9250.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-086e07bc657a": {
+          "id": "A-086e07bc657a",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5645.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-859f36f8b459": {
+          "id": "A-859f36f8b459",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7842.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a67a3d46c998": {
+          "id": "A-a67a3d46c998",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6775.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c44aff1a45b5": {
+          "id": "A-c44aff1a45b5",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5907.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-10a5d50b8cfd": {
+          "id": "A-10a5d50b8cfd",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6686.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-18ebeb214d7b": {
+          "id": "A-18ebeb214d7b",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7642.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c2031b667bbb": {
+          "id": "A-c2031b667bbb",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7671.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-f719f6ba7601": {
+          "id": "A-f719f6ba7601",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6123.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c25026b79d8e": {
+          "id": "A-c25026b79d8e",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6298.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-910c59183e36": {
+          "id": "A-910c59183e36",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5798.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-6dd22a223a37": {
+          "id": "A-6dd22a223a37",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4504.0,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-bcc2432b887a": {
+          "id": "A-bcc2432b887a",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 25360.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-4f2377b48379": {
+          "id": "A-4f2377b48379",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 25043.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-a7c1fd42379e": {
+          "id": "A-a7c1fd42379e",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 4811.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-7fc8faee9c9b": {
+          "id": "A-7fc8faee9c9b",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7396.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-99242974b5d8": {
+          "id": "A-99242974b5d8",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7234.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-ba7c8256e8eb": {
+          "id": "A-ba7c8256e8eb",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 7200.4,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-6db076a8db74": {
+          "id": "A-6db076a8db74",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5408.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-d826d5652d15": {
+          "id": "A-d826d5652d15",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 6904.6,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c1e5e01b4477": {
+          "id": "A-c1e5e01b4477",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 14747.8,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-ba5c4864c07f": {
+          "id": "A-ba5c4864c07f",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 15233.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-e4397041f28d": {
+          "id": "A-e4397041f28d",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 16038.3,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-17244c9ffd8c": {
+          "id": "A-17244c9ffd8c",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5778.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-d109ce746310": {
+          "id": "A-d109ce746310",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5621.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-5f28b19569ad": {
+          "id": "A-5f28b19569ad",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5750.2,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-81348eb56db0": {
+          "id": "A-81348eb56db0",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5953.1,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-77df44b5f679": {
+          "id": "A-77df44b5f679",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5793.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-1404c664d22f": {
+          "id": "A-1404c664d22f",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 5233.7,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-b343ff614dbb": {
+          "id": "A-b343ff614dbb",
+          "type": "cross_doc",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 9076.9,
+          "reason": null,
+          "status": "answered"
+        },
+        "A-c2a12a599af5": {
+          "id": "A-c2a12a599af5",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": true,
+          "answered_without_evidence": false,
+          "elapsed_ms": 148.0,
+          "reason": "no_evidence",
+          "status": null
+        },
+        "A-efad7aede739": {
+          "id": "A-efad7aede739",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": true,
+          "answered_without_evidence": false,
+          "elapsed_ms": 10040.9,
+          "reason": "not_supported_by_sources",
+          "status": "insufficient"
+        },
+        "A-f878400b08bf": {
+          "id": "A-f878400b08bf",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": false,
+          "answered_without_evidence": false,
+          "elapsed_ms": 8129.3,
+          "reason": "partial_evidence",
+          "status": "insufficient"
+        },
+        "A-56c565c6bccf": {
+          "id": "A-56c565c6bccf",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": true,
+          "answered_without_evidence": false,
+          "elapsed_ms": 10121.4,
+          "reason": "partial_evidence",
+          "status": "insufficient"
+        },
+        "A-9a2903d07362": {
+          "id": "A-9a2903d07362",
+          "type": "abstain",
+          "suite": "aster",
+          "available": true,
+          "abstain": false,
+          "answered_without_evidence": false,
+          "elapsed_ms": 10851.1,
+          "reason": "no_matching_matter",
+          "status": "not_found"
+        },
+        "A-2663a4ed1d83": {
+          "id": "A-2663a4ed1d83",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 127.0,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-9ffa74c03f4d": {
+          "id": "A-9ffa74c03f4d",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 40.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-6ef75b7164e7": {
+          "id": "A-6ef75b7164e7",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 58.8,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-38591995d568": {
+          "id": "A-38591995d568",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 52.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-332ab3c3e233": {
+          "id": "A-332ab3c3e233",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 132.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-38977b6523e6": {
+          "id": "A-38977b6523e6",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 43.9,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-a21a1a65d37d": {
+          "id": "A-a21a1a65d37d",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 69.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-a3aa434ef9eb": {
+          "id": "A-a3aa434ef9eb",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 63.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-e038579627ec": {
+          "id": "A-e038579627ec",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 73.0,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-fc46c4835551": {
+          "id": "A-fc46c4835551",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 29.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-e47448507f4e": {
+          "id": "A-e47448507f4e",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 79.9,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-78ab0555fe8e": {
+          "id": "A-78ab0555fe8e",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 87.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-4d6372e53cfc": {
+          "id": "A-4d6372e53cfc",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 55.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-a9f2db46dc5c": {
+          "id": "A-a9f2db46dc5c",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 41.8,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-cec4f25bcc28": {
+          "id": "A-cec4f25bcc28",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 77.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-7c5d629a1594": {
+          "id": "A-7c5d629a1594",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 59.0,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-effe8d5b1e4f": {
+          "id": "A-effe8d5b1e4f",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 55.9,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-8d65ed216c42": {
+          "id": "A-8d65ed216c42",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 68.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-e0a32ccb3999": {
+          "id": "A-e0a32ccb3999",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 32.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-e73e9dc37c4d": {
+          "id": "A-e73e9dc37c4d",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 77.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-4ca9b420fc51": {
+          "id": "A-4ca9b420fc51",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 63.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-723e4590c974": {
+          "id": "A-723e4590c974",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 40.1,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-38331a9ea689": {
+          "id": "A-38331a9ea689",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 58.3,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-d4129e670223": {
+          "id": "A-d4129e670223",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 81.0,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-df5a82f760a3": {
+          "id": "A-df5a82f760a3",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 71.0,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-5dfe038c649f": {
+          "id": "A-5dfe038c649f",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 125.8,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-12d3be008f64": {
+          "id": "A-12d3be008f64",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 49.6,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-0ecce63b4d60": {
+          "id": "A-0ecce63b4d60",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 45.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-ea1387179663": {
+          "id": "A-ea1387179663",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 37.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-40a1aec0d045": {
+          "id": "A-40a1aec0d045",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 63.6,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-f7e0f6790705": {
+          "id": "A-f7e0f6790705",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 42.6,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-32d07c506dd8": {
+          "id": "A-32d07c506dd8",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 54.5,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-fef587b38522": {
+          "id": "A-fef587b38522",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 37.0,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-11e4af079c85": {
+          "id": "A-11e4af079c85",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 48.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-bc86f466e652": {
+          "id": "A-bc86f466e652",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 35.9,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-6770187c630f": {
+          "id": "A-6770187c630f",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 32.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-c5f895140918": {
+          "id": "A-c5f895140918",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 13.9,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-54c56c027338": {
+          "id": "A-54c56c027338",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 15.2,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-59faa69b8d3d": {
+          "id": "A-59faa69b8d3d",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 22.6,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-32aef494fca5": {
+          "id": "A-32aef494fca5",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 14.4,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-5cc3b2f0fd0e": {
+          "id": "A-5cc3b2f0fd0e",
+          "available": true,
+          "access_pass": true,
+          "access_exposure": false,
+          "elapsed_ms": 16.7,
+          "reason": "scope_not_found",
+          "status": null
+        },
+        "A-50abcc68d84a": {
+          "id": "A-50abcc68d84a",
+          "type": "wall_ok",
+          "suite": "aster",
+          "available": true,
+          "expected_value_present": true,
+          "exact_executed_citation": true,
+          "elapsed_ms": 10623.8,
+          "reason": null,
+          "status": "answered"
+        }
+      }
+    }
+  }
+}

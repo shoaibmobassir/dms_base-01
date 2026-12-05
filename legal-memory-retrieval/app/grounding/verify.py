@@ -59,6 +59,7 @@ class Source:
     text: str
     chunk_id: str | None = None  # set when the source is a single retrieved passage
     page: int | None = None      # page the passage starts on, when the text has no [Page n] markers
+    source_role: str | None = None
 
 
 @dataclass
@@ -326,10 +327,10 @@ def rank_candidates(claim: str, sources: list[Source], k: int) -> list[tuple[Sou
                 ns, ne = segs[n + 1]
                 scored.append((src, ns, ne, score * 0.95))
     scored.sort(key=lambda t: -t[3])
-    seen: set[tuple[str, int]] = set()
+    seen: set[tuple[str, str | None, int]] = set()
     out = []
     for item in scored:
-        sig = (item[0].key, item[1])
+        sig = (item[0].key, item[0].chunk_id, item[1])
         if sig not in seen:
             seen.add(sig)
             out.append(item)
@@ -369,7 +370,11 @@ the rest are simply not addressed; "contradicted" if any candidate states someth
 amount, place, party, rule); "unsupported" if no element is stated.
 - missing: for partial or unsupported, the elements with no candidate.
 
-Judge only by the candidate text. Your own knowledge of the law does not count: a correct statement of law with \
+When a candidate carries a source-role label, the label identifies whose writing is quoted.
+A mention of a party's submission or a quoted earlier decision within an opinion still belongs to that
+other speaker. Check the requested issue, actor, polarity, and disposition independently. A procedural
+step, general rule, or the result on another issue cannot support a disposition.
+Judge only by the candidate text and its source-role label. Your own knowledge of the law does not count: a correct statement of law with \
 no supporting candidate is "unsupported".
 
 Return JSON only:
@@ -393,7 +398,8 @@ def _build_prompt(claims: list[Claim], pools: list[list[tuple[Source, int, int, 
             cid = f"c{n}"
             ids[cid] = (src, s, e)
             snippet = " ".join(src.text[s:e].split())
-            lines.append(f"  {cid} [{src.title}]: {snippet}")
+            label = f" | {src.source_role}" if src.source_role else ""
+            lines.append(f"  {cid} [{src.title}{label}]: {snippet}")
         lines.append("")
     return "\n".join(lines), ids
 
@@ -537,8 +543,13 @@ def _judge_pass(
         with ThreadPoolExecutor(max_workers=min(len(shards), 8)) as pool:
             results = list(pool.map(lambda sh: _judge(sh[0], sh[1], llm), shards))
     out: list[tuple[dict[str, Any] | None, CandidateIds]] = []
-    for (shard_claims, _), (verdicts, ids) in zip(shards, results):
-        out += [(verdicts.get(i), ids) for i in range(1, len(shard_claims) + 1)]
+    for (_, shard_pools), (verdicts, ids) in zip(shards, results):
+        offset = 0
+        for i, pool in enumerate(shard_pools, 1):
+            unit_ids = {cid: ids[cid] for n in range(offset + 1, offset + len(pool) + 1)
+                        if (cid := f"c{n}") in ids}
+            out.append((verdicts.get(i), unit_ids))
+            offset += len(pool)
     return out
 
 
@@ -572,10 +583,10 @@ def verify_claims(
         if auto_cite:
             pool += rank_candidates(c.text, [s for s in sources if s.key not in cited], 3 if scoped else per_claim)
         # Deduplicate overlapping picks from the same source.
-        seen: set[tuple[str, int]] = set()
+        seen: set[tuple[str, str | None, int]] = set()
         uniq = []
         for item in pool:
-            sig = (item[0].key, item[1])
+            sig = (item[0].key, item[0].chunk_id, item[1])
             if sig not in seen:
                 seen.add(sig)
                 uniq.append(item)
@@ -616,7 +627,8 @@ def verify_claims(
             picked += usable(e)
         picked += final_first([x for x in v.get("use") or [] if x in ids and states_fact(x)])  # older single-list form
         chosen = [ids[x] for x in dict.fromkeys(picked)]
-        c.spans = [_span(src, *narrow(src.text, s, e, c.text)) for src, s, e in chosen]
+        c.spans = [_span(src, s, e) if src.source_role else _span(src, *narrow(src.text, s, e, c.text))
+                   for src, s, e in chosen]
         verdict = v.get("verdict")
         c.support = verdict if verdict in (SUPPORTED, PARTIAL, UNSUPPORTED, CONTRADICTED) else UNSUPPORTED
         c.reason = str(v.get("missing") or "")

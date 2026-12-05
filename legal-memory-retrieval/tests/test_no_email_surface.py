@@ -1,6 +1,8 @@
 """The MVP is the document system: no email, mailbox, connector hub, SCIM or Office add-in surface (plan 32, phase 1).
 
-These pin the decision, so that a later change that brings one back has to say so. Email returns as a new source kind
+These pin the decision, so that a later change that brings one back has to say so. Plan 38, phase 6 says so for one
+thing: the Word editing pane at ``/api/word``, mounted only with the Assistant feature (``test_mvp_surface`` keeps it
+out of the MVP build). Email returns as a new source kind
 (see ``app/sources/registry.py``), not through these routes.
 """
 from __future__ import annotations
@@ -22,8 +24,6 @@ GONE = [
     ("post", "/api/auth/handoff/ticket"),
     ("post", "/api/auth/handoff/exchange"),
     ("post", "/api/auth/addin/logout"),
-    ("get", "/api/word/health"),
-    ("post", "/api/word/handoff/exchange"),
     ("get", "/scim/v2/Users"),
     ("get", "/api/matters/MTR-1/emails"),
     ("get", "/api/matters/MTR-1/emails/thread"),
@@ -38,7 +38,8 @@ def test_the_removed_routes_are_not_there(client, method, path):
 
 def test_no_route_in_the_api_mentions_mail_connectors_scim_or_the_add_ins():
     paths = list(app.openapi()["paths"])
-    bad = [p for p in paths if any(w in p for w in ("/mail", "/connectors", "/scim", "/addin", "/handoff", "/emails"))]
+    bad = [p for p in paths if any(w in p for w in ("/mail", "/connectors", "/scim", "/addin", "/handoff", "/emails"))
+           and not p.startswith("/api/word/")]
     assert not bad, bad
 
 

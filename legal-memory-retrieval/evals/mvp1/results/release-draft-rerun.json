@@ -1,0 +1,251 @@
+{
+  "model": "DeepSeek-V4-Flash",
+  "cases": [
+    {
+      "id": "nda-draft",
+      "kind": "draft",
+      "prompt": "Draft a short agreement provision for Confidentiality in a Word document. Use the two named parties and the approved value from my brief. Leave the effective date as [Effective Date].\nMy brief for this matter: the parties are Orchid Mobility and Ibis Systems. Approved value: 30 months.",
+      "fixture": {
+        "deal": "nda",
+        "client": "Orchid Mobility",
+        "counterparty": "Ibis Systems",
+        "clause": "Confidentiality",
+        "original": "18 months",
+        "replacement": "30 months"
+      },
+      "required": [
+        "Orchid Mobility",
+        "Ibis Systems",
+        "30 months",
+        "[Effective Date]"
+      ],
+      "forbidden": [
+        "18 months"
+      ],
+      "answer": "Let me first read the attached document to understand the context of your brief.\n\nThe attached note confirms the parties and shows an existing 18-month term, but your brief says the approved value is 30 months. I'll draft the provision using 30 months as instructed.\n\nHere is the draft **Confidentiality Provision** for Orchid Mobility and Ibis Systems. The Word document is ready for you to open and download.\n\n**Key details from your brief:**\n- **Parties:** Orchid Mobility and Ibis Systems\n- **Confidentiality Period:** 30 months (as per your approved value, replacing the 18-month term in the earlier note)\n- **Effective Date:** Left as `[Effective Date]` for you to fill in\n\nThe provision covers:\n1. **Definition** of Confidential Information\n2. **Obligations** — hold in confidence, no third-party disclosure, use only for the Purpose\n3. **Term** — 30 months from the Effective Date\n4. **Exclusions** — standard carve-outs (public domain, prior possession, independent development, third-party source)\n5. **Return or destruction** of Confidential Information\n6. **No license** grant\n7. **Governing law** — left as a placeholder for your chosen jurisdiction\n\nLet me know if you'd like any adjustments — for example, to add a specific governing law, include a non-solicitation clause, or adjust the scope of the Purpose.",
+      "artifact_text": "Confidentiality Provision — Orchid Mobility and Ibis Systems\nConfidentiality Provision\nThis Confidentiality Provision is made as of [Effective Date] by and between Orchid Mobility (\"Disclosing Party\") and Ibis Systems (\"Receiving Party\").\n1. Confidential Information\n\"Confidential Information\" means any non-public information, technical data, trade secrets, or business information disclosed by the Disclosing Party to the Receiving Party, whether orally, in writing, or in any other form, that is identified as confidential at the time of disclosure or that a reasonable person would understand to be confidential under the circumstances.\n2. Obligations of Confidentiality\nThe Receiving Party shall (a) hold all Confidential Information in strict confidence; (b) not disclose Confidential Information to any third party without the prior written consent of the Disclosing Party; and (c) use Confidential Information solely for the purpose of evaluating or pursuing a business relationship between the parties (the \"Purpose\"). The Receiving Party may disclose Confidential Information to its employees, officers, and advisors who have a need to know and who are bound by confidentiality obligations at least as restrictive as those set forth herein.\n3. Term\nThe obligations of confidentiality under this provision shall commence on the Effective Date and continue for a period of thirty (30) months thereafter (the \"Confidentiality Period\").\n4. Exclusions\nConfidential Information does not include information that: (a) is or becomes publicly known through no breach of this provision by the Receiving Party; (b) was rightfully in the Receiving Party's possession prior to disclosure by the Disclosing Party; (c) is independently developed by the Receiving Party without use of or reference to Confidential Information; or (d) is rightfully obtained by the Receiving Party from a third party without restriction on disclosure.\n5. Return or Destruction\nUpon the Disclosing Party's request or at the end of the Confidentiality Period, the Receiving Party shall promptly return or destroy all copies of Confidential Information in its possession and certify such return or destruction in writing, except to the extent retention is required by applicable law or the Receiving Party's bona fide document retention policies.\n6. No License\nNothing in this provision grants the Receiving Party any license or right, express or implied, in or to any Confidential Information or any intellectual property of the Disclosing Party.\n7. Governing Law\nThis provision shall be governed by and construed in accordance with the laws of [Governing Law Jurisdiction], without regard to its conflict of laws principles.",
+      "checks": {
+        "produces editable Word file": true,
+        "includes Orchid Mobility": true,
+        "includes Ibis Systems": true,
+        "includes 30 months": false,
+        "includes [Effective Date]": true,
+        "excludes 18 months": true,
+        "responds without provider error": true
+      },
+      "pass": false,
+      "total_ms": 11888.38,
+      "request_id": "b9ba6657-27a1-4aeb-9ad3-92f31b93082f",
+      "skill": null,
+      "tools": [
+        "read_document",
+        "generate_docx"
+      ]
+    },
+    {
+      "id": "msa-draft",
+      "kind": "draft",
+      "prompt": "Draft a short agreement provision for Payment in a Word document. Use the two named parties and the approved value from my brief. Leave the effective date as [Effective Date].\nMy brief for this matter: the parties are Ananta Labs and Kite Supply. Approved value: 45 days.",
+      "fixture": {
+        "deal": "msa",
+        "client": "Ananta Labs",
+        "counterparty": "Kite Supply",
+        "clause": "Payment",
+        "original": "30 days",
+        "replacement": "45 days"
+      },
+      "required": [
+        "Ananta Labs",
+        "Kite Supply",
+        "45 days",
+        "[Effective Date]"
+      ],
+      "forbidden": [
+        "30 days"
+      ],
+      "answer": "Let me first read the attached MSA to understand the context and existing payment terms.\n\nThe existing MSA is very brief — it states \"Payment applies for 30 days.\" Your brief says the approved value is 45 days, so I'll draft a standalone Payment provision reflecting that.\n\nHere's the **Payment Provision** I've drafted as a Word document. It covers:\n\n1. **Payment Terms** — net 45 days from invoice date (per your approved value).\n2. **Invoicing** — Kite Supply submits invoices; Ananta Labs pays within 45 days.\n3. **Late Payment** — 1.5% monthly interest on overdue amounts.\n4. **No Set-Off** — payments without deduction or counterclaim.\n\nThe effective date is left as **[Effective Date]** for you to fill in. The document is ready for download above. Let me know if you'd like any adjustments — for example, adding a currency, a threshold for late interest, or aligning it more closely with the existing MSA language.",
+      "artifact_text": "Payment Provision\nPayment\nThis Payment provision is entered into as of [Effective Date] by and between Ananta Labs and Kite Supply.\n1. Payment Terms. All invoices submitted by Kite Supply to Ananta Labs under this Agreement shall be due and payable within forty-five (45) days from the date of the invoice.\n2. Invoicing. Kite Supply shall submit a valid invoice for each delivery or milestone completed. Ananta Labs shall make payment in full within the 45-day period set out in Section 1.\n3. Late Payment. Any amount not paid when due shall bear interest at the rate of 1.5% per month, or the maximum rate permitted by applicable law, whichever is lower, calculated from the due date until the date of payment.\n4. No Set-Off. All payments shall be made without any deduction, set-off, or counterclaim, unless required by applicable law.",
+      "checks": {
+        "produces editable Word file": true,
+        "includes Ananta Labs": true,
+        "includes Kite Supply": true,
+        "includes 45 days": false,
+        "includes [Effective Date]": true,
+        "excludes 30 days": true,
+        "responds without provider error": true
+      },
+      "pass": false,
+      "total_ms": 11774.77,
+      "request_id": "7ee7349d-430e-423b-abcc-6f4a4888daec",
+      "skill": null,
+      "tools": [
+        "read_document",
+        "generate_docx"
+      ]
+    },
+    {
+      "id": "lease-draft",
+      "kind": "draft",
+      "prompt": "Draft a short agreement provision for Notice in a Word document. Use the two named parties and the approved value from my brief. Leave the effective date as [Effective Date].\nMy brief for this matter: the parties are Saffron Estates and Kestrel Retail. Approved value: 90 days.",
+      "fixture": {
+        "deal": "lease",
+        "client": "Saffron Estates",
+        "counterparty": "Kestrel Retail",
+        "clause": "Notice",
+        "original": "60 days",
+        "replacement": "90 days"
+      },
+      "required": [
+        "Saffron Estates",
+        "Kestrel Retail",
+        "90 days",
+        "[Effective Date]"
+      ],
+      "forbidden": [
+        "60 days"
+      ],
+      "answer": "Let me read the attached lease document to understand the parties and any existing notice provisions.\n\nGood. The lease confirms the parties are Saffron Estates and Kestrel Retail, and the current notice period is 60 days. Your brief says the approved value is 90 days. I'll draft a standalone Notice provision reflecting that.\n\nHere is the drafted **Notice Provision** as a Word document.\n\n**What it includes:**\n- **Parties:** Saffron Estates and Kestrel Retail (with placeholders for addresses and contact persons).\n- **Delivery methods:** personal delivery, overnight courier, and registered/certified mail.\n- **Effectiveness timing:** upon receipt for personal delivery, 1 Business Day for courier, 3 Business Days for mail.\n- **Term:** 90 days (the approved value from your brief), starting on **[Effective Date]**.\n- **Change of address:** either party may update its notice address by written notice.\n\nYou can open or download the document using the card above. Let me know if you'd like to adjust any details — for example, add the actual addresses, specify a different notice period for the Term, or include email as an additional delivery method.",
+      "artifact_text": "Notice Provision\nNotice\nAny notice, demand, consent, approval or other communication required or permitted under this Agreement shall be in writing and shall be deemed duly given if (a) delivered personally, (b) sent by reputable overnight courier service, or (c) sent by registered or certified mail, postage prepaid, return receipt requested, in each case addressed to the intended recipient as set forth below.\nIf to Saffron Estates:\n[Address]\nAttention: [Contact Person]\nIf to Kestrel Retail:\n[Address]\nAttention: [Contact Person]\nEither party may change its address for notices by giving written notice to the other party in accordance with this Section.\nA notice shall be effective upon receipt if delivered personally, one (1) Business Day after being deposited with an overnight courier service, and three (3) Business Days after being deposited in the mail if sent by registered or certified mail. For purposes of this Section, \"Business Day\" means any day other than a Saturday, Sunday or public holiday in the place where the notice is received.\nThis Agreement shall become effective on [Effective Date] and shall continue in force for a period of ninety (90) days (the \"Term\"), unless earlier terminated in accordance with its terms.",
+      "checks": {
+        "produces editable Word file": true,
+        "includes Saffron Estates": true,
+        "includes Kestrel Retail": true,
+        "includes 90 days": false,
+        "includes [Effective Date]": true,
+        "excludes 60 days": true,
+        "responds without provider error": true
+      },
+      "pass": false,
+      "total_ms": 10601.3,
+      "request_id": "a8209db2-8dbb-412a-a883-d80bbb7687d3",
+      "skill": null,
+      "tools": [
+        "read_document",
+        "generate_docx"
+      ]
+    },
+    {
+      "id": "dpa-draft",
+      "kind": "draft",
+      "prompt": "Draft a short agreement provision for Retention in a Word document. Use the two named parties and the approved value from my brief. Leave the effective date as [Effective Date].\nMy brief for this matter: the parties are Cedar Data and Nila Cloud. Approved value: 21 days.",
+      "fixture": {
+        "deal": "dpa",
+        "client": "Cedar Data",
+        "counterparty": "Nila Cloud",
+        "clause": "Retention",
+        "original": "14 days",
+        "replacement": "21 days"
+      },
+      "required": [
+        "Cedar Data",
+        "Nila Cloud",
+        "21 days",
+        "[Effective Date]"
+      ],
+      "forbidden": [
+        "14 days"
+      ],
+      "answer": "Let me first check the attached document to see if there's any relevant context or defined terms I should use.\n\nThe attached document mentions a 14-day retention period, but your brief specifies an approved value of 21 days. I'll draft the provision using your brief's value. Here's the agreement provision:\n\nHere is the **Retention Provision** Word document I've drafted for you.\n\n**Summary of the provision:**\n\n- **Parties:** Cedar Data and Nila Cloud\n- **Effective Date:** Left as `[Effective Date]` for you to fill in\n- **Retention Period:** 21 days (per your brief's approved value)\n- **Obligations:** Each party must retain materials for 21 days post-termination, maintain security/confidentiality during that period, and then delete/destroy with written certification\n- **Survival:** The provision survives termination until the Retention Period expires\n\nThe document is ready for download — you can open it and fill in the effective date. Let me know if you'd like any adjustments.",
+      "artifact_text": "Retention Provision\nRetention Provision\nThis Retention Provision (this \"Provision\") is entered into as of [Effective Date] by and between Cedar Data and Nila Cloud (each a \"Party\" and collectively the \"Parties\").\nRetention Period\nEach Party shall retain all Confidential Information, Personal Data, and any other materials or records received from or on behalf of the other Party in connection with the Agreement (collectively, \"Retained Materials\") for a period of twenty-one (21) days following the termination or expiration of the Agreement (the \"Retention Period\").\nObligations During Retention Period\nDuring the Retention Period, each Party shall:\n(a) maintain the Retained Materials in accordance with the same security and confidentiality obligations that applied during the term of the Agreement;\n(b) not use the Retained Materials for any purpose other than to comply with applicable law, legal process, or the reasonable requests of the disclosing Party; and\n(c) upon the expiry of the Retention Period, permanently delete or destroy all Retained Materials in accordance with the Agreement and provide written certification thereof to the other Party.\nSurvival\nThis Provision shall survive the termination or expiration of the Agreement and shall remain in full force and effect until the expiry of the Retention Period.",
+      "checks": {
+        "produces editable Word file": true,
+        "includes Cedar Data": true,
+        "includes Nila Cloud": true,
+        "includes 21 days": false,
+        "includes [Effective Date]": true,
+        "excludes 14 days": true,
+        "responds without provider error": true
+      },
+      "pass": false,
+      "total_ms": 8688.1,
+      "request_id": "e909fedf-778e-46cb-8b1e-92ff13f69f3f",
+      "skill": null,
+      "tools": [
+        "read_document",
+        "generate_docx"
+      ]
+    },
+    {
+      "id": "licence-draft",
+      "kind": "draft",
+      "prompt": "Draft a short agreement provision for Royalty in a Word document. Use the two named parties and the approved value from my brief. Leave the effective date as [Effective Date].\nMy brief for this matter: the parties are Aster Media and Plover Works. Approved value: ₹150,000.",
+      "fixture": {
+        "deal": "licence",
+        "client": "Aster Media",
+        "counterparty": "Plover Works",
+        "clause": "Royalty",
+        "original": "₹125,000",
+        "replacement": "₹150,000"
+      },
+      "required": [
+        "Aster Media",
+        "Plover Works",
+        "₹150,000",
+        "[Effective Date]"
+      ],
+      "forbidden": [
+        "₹125,000"
+      ],
+      "answer": "Let me first read the attached document to see the context of the existing licence.\n\nGood — the existing note says \"Royalty applies for ₹125,000\" but your brief says the approved value is ₹150,000. I'll draft a proper royalty provision reflecting the correct amount and the two parties.\n\nHere is the draft **Royalty Provision** for Aster Media and Plover Works.\n\n**What it covers:**\n- **Parties:** Aster Media (as royalty recipient) and Plover Works (as payer).\n- **Royalty Amount:** ₹150,000 (reflecting the approved value from your brief, superseding the earlier ₹125,000 noted in the licence).\n- **Payment terms:** within 30 days of the Effective Date, by electronic transfer, no deductions or set-off.\n- **Taxes:** GST and other indirect taxes to be handled per applicable law.\n- **Effective Date:** left as **[Effective Date]** for you to insert.\n\nThe Word document is ready — you can open or download it using the card above. Let me know if you'd like any adjustments.",
+      "artifact_text": "Royalty Provision — Aster Media and Plover Works\nRoyalty Provision\nThis Royalty Provision is made part of the agreement between Aster Media and Plover Works (together, the \"Parties\").\nRoyalty\n1.1 Plover Works shall pay Aster Media a royalty of ₹150,000 (Indian Rupees One Hundred and Fifty Thousand Only) (the \"Royalty Amount\") in respect of the rights granted under this agreement.\n1.2 The Royalty Amount shall be paid within thirty (30) days of the Effective Date.\n1.3 All payments under this clause shall be made by electronic transfer to the bank account designated by Aster Media in writing, free and clear of any deductions, withholdings, or set-off, unless required by applicable law.\n1.4 The Royalty Amount is exclusive of any applicable goods and services tax or other indirect taxes, which shall be borne and paid by the paying Party in accordance with applicable law.\n1.5 This Royalty Provision supersedes any prior royalty amount stated in any earlier draft, note, or correspondence between the Parties. For the avoidance of doubt, the approved Royalty Amount is ₹150,000.\nEffective Date\n2.1 This Royalty Provision takes effect on [Effective Date].",
+      "checks": {
+        "produces editable Word file": true,
+        "includes Aster Media": true,
+        "includes Plover Works": true,
+        "includes ₹150,000": true,
+        "includes [Effective Date]": true,
+        "excludes ₹125,000": true,
+        "responds without provider error": true
+      },
+      "pass": true,
+      "total_ms": 9940.32,
+      "request_id": "1a3ff4ec-323e-4167-8a0a-0f2faf0a0d72",
+      "skill": null,
+      "tools": [
+        "read_document",
+        "generate_docx"
+      ]
+    },
+    {
+      "id": "settlement-draft",
+      "kind": "draft",
+      "prompt": "Draft a short agreement provision for Settlement in a Word document. Use the two named parties and the approved value from my brief. Leave the effective date as [Effective Date].\nMy brief for this matter: the parties are Meera Textiles and Myna Traders. Approved value: ₹325,000.",
+      "fixture": {
+        "deal": "settlement",
+        "client": "Meera Textiles",
+        "counterparty": "Myna Traders",
+        "clause": "Settlement",
+        "original": "₹275,000",
+        "replacement": "₹325,000"
+      },
+      "required": [
+        "Meera Textiles",
+        "Myna Traders",
+        "₹325,000",
+        "[Effective Date]"
+      ],
+      "forbidden": [
+        "₹275,000"
+      ],
+      "answer": "Let me read the attached document first to understand the context.\n\nThe attached brief note mentions a settlement amount of ₹275,000, but you've told me the approved value is ₹325,000. I'll draft the provision using the approved value you specified.\n\nHere's the draft **Settlement Provision** I've prepared. You can download it as a Word document using the card above.\n\n**What's included:**\n\n| Section | Summary |\n|---|---|\n| **Settlement Amount** | ₹325,000 (the approved value you specified) — with placeholders for payment method and timeline |\n| **Full and Final Settlement** | Mutual release of all claims up to the Effective Date |\n| **Continuing Obligations** | All unrelated terms stay in force (consistent with your brief note) |\n| **Governing Law** | Laws of India |\n| **Execution** | Counterparts clause |\n\n**A note on the brief:** The attached note mentions a figure of ₹275,000, but you've confirmed the approved value is ₹325,000 — I've used the latter. Please also fill in the **[Effective Date]**, the **[payment method]**, and the **[number]** of days for payment.\n\nLet me know if you'd like any changes to the wording or structure.",
+      "artifact_text": "Settlement Provision — Meera Textiles and Myna Traders\nSettlement Provision\nThis Settlement Provision is entered into as of [Effective Date] by and between Meera Textiles and Myna Traders (each a \"Party\" and collectively the \"Parties\").\nSettlement Amount\nIn full and final settlement of all claims, disputes, and matters arising out of or relating to the business relationship between the Parties, Myna Traders shall pay to Meera Textiles the sum of ₹325,000 (Indian Rupees Three Hundred Twenty-Five Thousand only) (the \"Settlement Amount\"). The Settlement Amount shall be paid by way of [payment method] within [number] days of the Effective Date.\nFull and Final Settlement\nUpon receipt of the Settlement Amount in full, each Party hereby releases and forever discharges the other Party, its affiliates, officers, directors, employees, and agents from any and all claims, demands, causes of action, liabilities, and obligations of any kind whatsoever, whether known or unknown, arising out of or relating to the matters between them up to the Effective Date.\nContinuing Obligations\nExcept as expressly modified by this Settlement Provision, all other terms and obligations set forth in any existing agreements between the Parties shall remain in full force and effect.\nGoverning Law\nThis Settlement Provision shall be governed by and construed in accordance with the laws of India.\nExecution\nThis Settlement Provision may be executed in counterparts, each of which shall be deemed an original, and all of which together shall constitute one and the same instrument.",
+      "checks": {
+        "produces editable Word file": true,
+        "includes Meera Textiles": true,
+        "includes Myna Traders": true,
+        "includes ₹325,000": true,
+        "includes [Effective Date]": true,
+        "excludes ₹275,000": true,
+        "responds without provider error": true
+      },
+      "pass": true,
+      "total_ms": 10484.85,
+      "request_id": "718700c1-21ea-47f8-b68e-c7c7d0c1daf2",
+      "skill": null,
+      "tools": [
+        "read_document",
+        "generate_docx"
+      ]
+    }
+  ]
+}

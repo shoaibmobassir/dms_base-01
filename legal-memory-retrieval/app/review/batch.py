@@ -39,9 +39,13 @@ For each question return: "q" (its number), "answer" (short: a value, a date, a 
 "quote" (the exact words copied from a passage that support the answer, at most 40 words),
 "passage" (the passage number the quote comes from), and "not_found": true when the passages do not answer it
 (then answer and quote are empty). Never guess; never use outside knowledge.
+When a question ends with a POSITION, also return "flag": "standard" (the answer meets the position), "attention"
+(it departs from it in a way a lawyer should look at), "problem" (it is clearly worse than the position) or
+"not_found" (the document does not say), and "flag_reason": one sentence comparing the answer with the position.
 Return JSON only: {"answers":[{"q":1,"answer":"...","quote":"...","passage":2,"not_found":false}]}"""
 
 LLMCall = Callable[[list[dict[str, str]]], str]
+FLAGS = ("standard", "attention", "problem", "not_found")
 
 
 def default_llm(model: str | None = None) -> LLMCall:
@@ -88,18 +92,21 @@ def screen(conn, document_ids: list[str], questions: list[str], per_question: in
     # instance would load cold on the first review and cost ~8 s).
     from app.retrieval.engine_v2 import _get_embedder
 
-    vectors = _get_embedder().encode(questions)
+    from app.embeddings.profiles import column, encode_query
+
+    vectors = encode_query(_get_embedder(), questions)
+    vc = column("c")
     queries = [_distinctive_query(conn, document_ids, q) for q in questions]
     out: dict[str, dict] = {d: {"passages": {}, "score": [0.0] * len(questions)} for d in document_ids}
     for qi, (question, vec) in enumerate(zip(queries, vectors)):
         rows = conn.execute(
-            """
+            f"""
             WITH q AS (
               SELECT NULLIF(%(q)s, '')::tsquery AS tq
             ), scored AS (
               SELECT c.document_id, c.chunk_id, c.chunk_index, c.page_number, c.text,
                      coalesce(ts_rank_cd(coalesce(c.tsv_full, c.tsv), (SELECT tq FROM q)), 0) AS lex,
-                     coalesce(1 - (c.embedding <=> %(vec)s::vector), 0) AS sem
+                     coalesce(1 - ({vc} <=> %(vec)s::vector), 0) AS sem
               FROM chunks c
               WHERE c.document_id = ANY(%(ids)s) AND NOT c.is_parent
             )
@@ -210,6 +217,8 @@ def map_document(doc: dict, questions: list[str], passages: list[dict], llm: LLM
             "verified": verified,
             "not_found": not_found,
             "error": "model call failed" if failed else None,
+            "flag": a.get("flag") if a.get("flag") in FLAGS else None,
+            "flag_reason": " ".join(str(a.get("flag_reason") or "").split())[:300] or None,
         })
     return cells
 

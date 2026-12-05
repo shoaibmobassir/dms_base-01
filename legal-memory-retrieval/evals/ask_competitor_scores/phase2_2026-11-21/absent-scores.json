@@ -1,0 +1,362 @@
+{
+  "summary": {
+    "current": {
+      "requested": 10,
+      "completed": 10,
+      "preliminary_documents": 10,
+      "final_documents_or_citations": 10,
+      "clean_abstention": 0
+    },
+    "purpose-rerank": {
+      "requested": 10,
+      "completed": 10,
+      "preliminary_documents": 10,
+      "final_documents_or_citations": 10,
+      "clean_abstention": 0
+    },
+    "purpose-verified": {
+      "requested": 10,
+      "completed": 10,
+      "preliminary_documents": 0,
+      "final_documents_or_citations": 0,
+      "clean_abstention": 10
+    },
+    "purpose-selector": {
+      "requested": 10,
+      "completed": 10,
+      "preliminary_documents": 2,
+      "final_documents_or_citations": 2,
+      "clean_abstention": 8
+    }
+  },
+  "per_case": {
+    "current": [
+      {
+        "id": "ABS-01",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-02",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-03",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-04",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-05",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-06",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "not_supported_by_sources",
+        "status": "insufficient"
+      },
+      {
+        "id": "ABS-07",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-08",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-09",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "not_supported_by_sources",
+        "status": "insufficient"
+      },
+      {
+        "id": "ABS-10",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      }
+    ],
+    "purpose-rerank": [
+      {
+        "id": "ABS-01",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-02",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-03",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-04",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-05",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-06",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-07",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-08",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-09",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-10",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      }
+    ],
+    "purpose-verified": [
+      {
+        "id": "ABS-01",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-02",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-03",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-04",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-05",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-06",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-07",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-08",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-09",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-10",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_matching_matter",
+        "status": "not_found"
+      }
+    ],
+    "purpose-selector": [
+      {
+        "id": "ABS-01",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_supported_document",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-02",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_supported_document",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-03",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "verified_document_navigation",
+        "status": "answered"
+      },
+      {
+        "id": "ABS-04",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_supported_document",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-05",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_supported_document",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-06",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_supported_document",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-07",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_supported_document",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-08",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_supported_document",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-09",
+        "preliminary_documents": false,
+        "final_documents_or_citations": false,
+        "clean_abstention": true,
+        "reason": "no_supported_document",
+        "status": "not_found"
+      },
+      {
+        "id": "ABS-10",
+        "preliminary_documents": true,
+        "final_documents_or_citations": true,
+        "clean_abstention": false,
+        "reason": "verified_document_navigation",
+        "status": "answered"
+      }
+    ]
+  }
+}

@@ -164,9 +164,9 @@ def set_privacy(conn, document_id: str, member_id: str | None, *, visibility: st
             )
     record_event(conn, doc_id, member_id, "privacy.change", doc.get("current_version_id"),
                  {"from": before["visibility"], "to": visibility, "shares": len(clean)})
+    audit.record_in(conn, "document.privacy.change", member_id=member_id, object_type="document", object_id=doc_id,
+                          matter_id=doc["matter_id"], detail={"before": before, "after": {"visibility": visibility, "shares": clean}})
     conn.commit()
-    audit.record("document.privacy.change", member_id=member_id, object_type="document", object_id=doc_id,
-                 matter_id=doc["matter_id"], detail={"before": before, "after": {"visibility": visibility, "shares": clean}})
     if doc["matter_id"]:
         _refresh_matter_profile(doc["matter_id"])
     return get_privacy(conn, doc_id, member_id)
@@ -200,9 +200,9 @@ def make_private_on_create(conn, document_id: str, member_id: str) -> None:
         (document_id, member_id, member_id),
     )
     record_event(conn, document_id, member_id, "privacy.change", None, {"from": "matter", "to": "private", "on": "create"})
+    audit.record_in(conn, "document.privacy.change", member_id=member_id, object_type="document", object_id=document_id,
+                          detail={"after": {"visibility": "private"}, "on": "create"})
     conn.commit()
-    audit.record("document.privacy.change", member_id=member_id, object_type="document", object_id=document_id,
-                 detail={"after": {"visibility": "private"}, "on": "create"})
 
 
 def share_targets(conn, document_id: str, member_id: str | None) -> dict[str, Any]:

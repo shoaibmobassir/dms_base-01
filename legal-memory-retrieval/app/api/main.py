@@ -92,6 +92,9 @@ async def lifespan(_app: FastAPI):
         from app.integrations import webhooks
 
         webhooks.start()  # tells other systems what the audit trail records
+        from app.storage import integrity
+
+        integrity.start()  # a daily sample of stored version files re-hashed against their recorded hash
         if settings.feature_matter_ops:
             from app.ops import jobs as ops_jobs
 
@@ -180,7 +183,13 @@ if _static_dir.is_dir():
 
 
 @app.get("/")
-def root() -> dict:
+def root(request: Request):
+    # A person opening the bare address gets the app (with ?firm= and the like kept); programs get the service list.
+    if "text/html" in request.headers.get("accept", ""):
+        from fastapi.responses import RedirectResponse
+
+        query = request.url.query
+        return RedirectResponse("/ui/" + (f"?{query}" if query else ""), status_code=307)
     return {
         "service": "LEXOS Legal DMS",
         "version": "1.0.0",

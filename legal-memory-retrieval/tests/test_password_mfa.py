@@ -243,3 +243,81 @@ def test_without_mail_the_administrator_is_given_the_link_to_pass_on(client, per
     monkeypatch.setattr(mailer, "send", lambda to, subject, body: False)
     r = client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": ADMIN})
     assert r.status_code == 200 and r.json()["emailed"] is False and "set-password?token=" in r.json()["link"]
+
+
+@pytest.fixture
+def fake_supabase(monkeypatch):
+    """Supabase Auth stood in for: what it was asked to send, and the code it would have emailed."""
+    from app.auth import email_code
+
+    monkeypatch.setattr(settings, "supabase_url", "https://sb.test")
+    monkeypatch.setattr(settings, "supabase_secret_key", "sb-secret")
+    box = {"sent": [], "code": "424242"}
+    monkeypatch.setattr(email_code, "send", lambda email, origin=None: box["sent"].append(email))
+    monkeypatch.setattr(email_code, "verify", lambda email, code: code == box["code"] and email in box["sent"])
+    monkeypatch.setattr(email_code, "email_of_access_token", lambda token: box["sent"][-1] if token == "good-token-" + "x" * 20 else None)
+    return box
+
+
+def test_a_firm_on_email_codes_signs_in_with_the_emailed_code(client, person, fake_supabase):
+    _set_password(client, person)
+    assert client.put("/api/settings/auth.second_factor", json={"value": "email"}, headers={"X-Member-Id": ADMIN}).status_code == 200
+    try:
+        web = _browser()
+        step = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+        assert step["code_required"] and step["method"] == "email" and step["enroll"] is None
+        assert fake_supabase["sent"] == [person["email"]] and step["sent_to"].endswith(person["email"].split("@")[1])
+        assert web.post("/api/auth/password/code", json={"challenge": step["challenge"], "code": "000000"}).status_code == 401
+        done = web.post("/api/auth/password/code", json={"challenge": step["challenge"], "code": "424 242"})
+        assert done.status_code == 200 and done.json()["signed_in"] and "precentis_session" in done.cookies
+        # the link in the email works too, once
+        step2 = _browser().post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+        assert _browser().post("/api/auth/password/email-link", json={"challenge": step2["challenge"], "access_token": "bad-token-" + "x" * 20}).status_code == 401
+        ok = _browser().post("/api/auth/password/email-link", json={"challenge": step2["challenge"], "access_token": "good-token-" + "x" * 20})
+        assert ok.status_code == 200 and ok.json()["signed_in"]
+        again = _browser().post("/api/auth/password/email-link", json={"challenge": step2["challenge"], "access_token": "good-token-" + "x" * 20})
+        assert again.status_code == 401
+    finally:
+        client.delete("/api/settings/auth.second_factor", headers={"X-Member-Id": ADMIN})
+
+
+def test_forgot_password_with_an_emailed_code_sets_a_new_one(client, person, fake_supabase):
+    _set_password(client, person)
+    web = _browser()
+    a = web.post("/api/auth/password/forgot", json={"email": person["email"]}).json()
+    b = web.post("/api/auth/password/forgot", json={"email": "nobody@nowhere.example"}).json()
+    assert a["method"] == b["method"] == "code" and a["sent"] == b["sent"] and a["challenge"] and b["challenge"]
+    assert fake_supabase["sent"] == [person["email"]]  # nothing is sent for an address with no account
+    assert web.post("/api/auth/password/reset", json={"challenge": b["challenge"], "code": "424242", "password": GOOD + " anew"}).status_code == 401
+    assert web.post("/api/auth/password/reset", json={"challenge": a["challenge"], "code": "111111", "password": GOOD + " anew"}).status_code == 401
+    assert web.post("/api/auth/password/reset", json={"challenge": a["challenge"], "code": "424242", "password": "short"}).status_code == 422
+    assert web.post("/api/auth/password/reset", json={"challenge": a["challenge"], "code": "424242", "password": GOOD + " anew"}).json()["purpose"] == "reset"
+    client.put("/api/settings/auth.require_mfa", json={"value": False}, headers={"X-Member-Id": ADMIN})
+    assert web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).status_code == 401
+    assert web.post("/api/auth/password", json={"email": person["email"], "password": GOOD + " anew"}).status_code == 200
+    # the step is spent
+    assert web.post("/api/auth/password/reset", json={"challenge": a["challenge"], "code": "424242", "password": GOOD + " third"}).status_code == 401
+
+
+def test_email_code_helpers_mask_and_refuse_odd_codes():
+    from app.auth import email_code
+
+    assert email_code.masked("ali@precentis.com") == "a••@precentis.com"
+    assert email_code.verify("ali@precentis.com", "abc") is False
+
+
+def test_when_the_email_code_cannot_be_sent_the_authenticator_is_asked_for(client, person, fake_supabase, monkeypatch):
+    from app.auth import email_code
+
+    def refuse(email, origin=None):
+        raise email_code.EmailCodeError("the email service has reached its sending limit for now")
+
+    _set_password(client, person)
+    client.put("/api/settings/auth.second_factor", json={"value": "email"}, headers={"X-Member-Id": ADMIN})
+    client.put("/api/settings/auth.require_mfa", json={"value": False}, headers={"X-Member-Id": ADMIN})
+    monkeypatch.setattr(email_code, "send", refuse)
+    try:
+        step = _browser().post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+        assert step["code_required"] and step["method"] == "totp" and step["enroll"] and "authenticator" in step["notice"]
+    finally:
+        client.delete("/api/settings/auth.second_factor", headers={"X-Member-Id": ADMIN})

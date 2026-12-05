@@ -218,11 +218,12 @@ def test_chat_models_and_suggestions(client, seeded):
 
 
 def test_chat_session_lifecycle(client, seeded):
-    s = client.post("/api/chat/sessions", json={"model": "not-a-real-model"}, headers=ME).json()
+    # A model the firm has not approved is refused, never swapped for another (plan 38).
+    assert client.post("/api/chat/sessions", json={"model": "not-a-real-model"}, headers=ME).status_code == 422
+    s = client.post("/api/chat/sessions", json={}, headers=ME).json()
     try:
         assert s["title"] is None, "untitled until the first question auto-titles it"
-        served = {m["id"] for m in get(client, "/api/chat/models")["models"]}
-        assert s["model"] in served or (not served and s["model"] is None)
+        assert s["model"] is None, "no choice stored: the conversation follows the firm's default model"
         assert s["id"] in {x["id"] for x in get(client, "/api/chat/sessions")}
         renamed = client.patch(f"/api/chat/sessions/{s['id']}", json={"title": "Renamed"}, headers=ME).json()
         assert renamed["title"] == "Renamed"

@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.embeddings.profiles import column as vector_column
 from app.km.scope import ACL_SQL, DOC_SQL, _fetch
 from app.retrieval.matter_resolver import chunk_or_tsquery
 
@@ -25,7 +26,7 @@ CE_CHARS = 700
 RRF_K = 60
 
 _SELECT = """
-    c.chunk_id, c.chunk_index, c.document_id, c.matter_id, c.text, c.page_number,
+    c.chunk_id, c.chunk_index, c.document_id, c.matter_id, c.text, c.page_number, c.version_id,
     c.section_title, c.parent_chunk_id, c.is_parent,
     d.title, d.document_type, d.doc_date, d.author_name, d.matter_code,
     cl.name AS client_name, m.title AS matter_title, m.court, m.practice_area
@@ -67,9 +68,10 @@ def _collapse(rows: list[dict]) -> list[dict]:
 
 def _embed(question: str) -> str | None:
     try:
+        from app.embeddings.profiles import encode_query
         from app.retrieval.engine_v2 import _get_embedder
 
-        vec = _get_embedder().encode([question])[0]
+        vec = encode_query(_get_embedder(), [question])[0]
         return "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
     except Exception:
         return None
@@ -123,10 +125,10 @@ def scoped_passages(
             for r in _fetch(
                 conn,
                 f"""
-                SELECT {_SELECT}, 1 - (c.embedding <=> %(v)s::vector) AS sim
+                SELECT {_SELECT}, 1 - ({vector_column("c")} <=> %(v)s::vector) AS sim
                 {_FROM}
-                WHERE {ACL_SQL} AND {DOC_SQL} AND c.matter_id = ANY(%(ids)s) AND c.embedding IS NOT NULL
-                ORDER BY (c.embedding <=> %(v)s::vector) + 0 LIMIT 60
+                WHERE {ACL_SQL} AND {DOC_SQL} AND c.matter_id = ANY(%(ids)s) AND {vector_column("c")} IS NOT NULL
+                ORDER BY ({vector_column("c")} <=> %(v)s::vector) + 0 LIMIT 60
                 """,
                 {**base, "v": vec},
             )
@@ -212,8 +214,15 @@ def rank_passages(
 
 def _public(r: dict) -> dict[str, Any]:
     keep = (
-        "chunk_id", "chunk_index", "document_id", "matter_id", "text", "page_number", "section_title",
+        "chunk_id", "chunk_index", "document_id", "matter_id", "text", "page_number", "section_title", "version_id",
         "title", "document_type", "doc_date", "author_name", "matter_code", "client_name",
         "matter_title", "court", "practice_area", "score", "ce_score",
     )
-    return {k: r.get(k) for k in keep}
+    result = {k: r.get(k) for k in keep}
+    # Engine v2 keeps chunk provenance in Candidate.metadata. Preserve it when
+    # converting a hybrid result into the passage contract used by Ask.
+    metadata = r.get("metadata") or {}
+    for key in ("page_number", "section_title", "version_id"):
+        if result[key] is None and isinstance(metadata, dict):
+            result[key] = metadata.get(key)
+    return result

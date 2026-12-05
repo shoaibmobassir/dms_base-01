@@ -109,10 +109,15 @@ _l1_hits = 0
 _l1_misses = 0
 
 
-def embedding_cache_get(text: str) -> list[float] | None:
+def _embedding_key(text: str, model: str) -> str:
+    # The model is part of the key: two firms on different models embed the same words to different vectors.
+    return hashlib.sha256(f"{model}\x00{text}".encode()).hexdigest()[:24]
+
+
+def embedding_cache_get(text: str, model: str = "minilm") -> list[float] | None:
     """Get cached embedding vector for text (L1 in-process)."""
     global _l1_hits, _l1_misses
-    key = hashlib.sha256(text.encode()).hexdigest()[:16]
+    key = _embedding_key(text, model)
     result = _embedding_cache.get(key)
     if result is not None:
         _l1_hits += 1
@@ -123,9 +128,9 @@ def embedding_cache_get(text: str) -> list[float] | None:
     return result
 
 
-def embedding_cache_set(text: str, vector: list[float]) -> None:
+def embedding_cache_set(text: str, vector: list[float], model: str = "minilm") -> None:
     """Store embedding vector in L1 cache."""
-    key = hashlib.sha256(text.encode()).hexdigest()[:16]
+    key = _embedding_key(text, model)
     _embedding_cache[key] = vector
 
 
@@ -188,7 +193,7 @@ async def cache_set_async(
     key = _cache_key(tier, *key_parts)
     effective_ttl = _tier_ttl(tier, ttl)
     try:
-        await client.setex(key, effective_ttl, json.dumps(value, default=str))
+        await client.set(key, json.dumps(value, default=str), ex=effective_ttl)
     except Exception as exc:
         logger.debug("Cache set error [%s]: %s", key, exc)
     finally:
@@ -220,7 +225,7 @@ def cache_set(
     key = _cache_key(tier, *key_parts)
     effective_ttl = _tier_ttl(tier, ttl)
     try:
-        client.setex(key, effective_ttl, json.dumps(value, default=str))
+        client.set(key, json.dumps(value, default=str), ex=effective_ttl)
     except Exception:
         pass
 

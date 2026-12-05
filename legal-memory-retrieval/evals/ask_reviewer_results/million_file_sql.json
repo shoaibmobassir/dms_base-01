@@ -1,0 +1,4137 @@
+{
+  "relations": {
+    "documents": {
+      "rows": 1000003,
+      "size_bytes": 185638912
+    },
+    "chunks": {
+      "rows": 3000003,
+      "size_bytes": 1255505920
+    },
+    "decision_candidates": {
+      "rows": 120003,
+      "size_bytes": 33275904
+    }
+  },
+  "build_index_ms": null,
+  "plans": {
+    "current": {
+      "Plan": {
+        "Node Type": "Nested Loop",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Join Type": "Inner",
+        "Startup Cost": 161163.55,
+        "Total Cost": 161171.7,
+        "Plan Rows": 1,
+        "Plan Width": 387,
+        "Actual Startup Time": 11552.194,
+        "Actual Total Time": 11552.664,
+        "Actual Rows": 4,
+        "Actual Loops": 1,
+        "Inner Unique": true,
+        "Shared Hit Blocks": 1351730,
+        "Shared Read Blocks": 151930,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 11,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 314,
+        "Temp Written Blocks": 2898,
+        "Plans": [
+          {
+            "Node Type": "Gather",
+            "Parent Relationship": "InitPlan",
+            "Subplan Name": "CTE matched",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 1000.0,
+            "Total Cost": 160805.96,
+            "Plan Rows": 41,
+            "Plan Width": 52,
+            "Actual Startup Time": 71.116,
+            "Actual Total Time": 1559.234,
+            "Actual Rows": 300003,
+            "Actual Loops": 1,
+            "Workers Planned": 2,
+            "Workers Launched": 2,
+            "Single Copy": false,
+            "Shared Hit Blocks": 0,
+            "Shared Read Blocks": 125427,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": true,
+                "Async Capable": false,
+                "Relation Name": "chunks",
+                "Alias": "c_1",
+                "Startup Cost": 0.0,
+                "Total Cost": 159801.86,
+                "Plan Rows": 17,
+                "Plan Width": 52,
+                "Actual Startup Time": 44.223,
+                "Actual Total Time": 2349.467,
+                "Actual Rows": 100001,
+                "Actual Loops": 3,
+                "Filter": "((firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text)) AND (tsv @@ '''flood'' & ''forc'' & ''majeur'' & ( ''hold'' | ''held'' | ''find'' | ''found'' | ''conclud'' | ''rule'' | ''decid'' | ''determin'' | ''dismiss'' | ''grant'' | ''uphold'' | ''order'' )'::tsquery) AND (firm_id = COALESCE(NULLIF(current_setting('app.firm_id'::text, true), ''::text), firm_id)))",
+                "Rows Removed by Filter": 900000,
+                "Shared Hit Blocks": 0,
+                "Shared Read Blocks": 125427,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Workers": []
+              }
+            ]
+          },
+          {
+            "Node Type": "Nested Loop",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Join Type": "Inner",
+            "Startup Cost": 357.44,
+            "Total Cost": 365.57,
+            "Plan Rows": 1,
+            "Plan Width": 368,
+            "Actual Startup Time": 11552.055,
+            "Actual Total Time": 11552.267,
+            "Actual Rows": 4,
+            "Actual Loops": 1,
+            "Inner Unique": true,
+            "Shared Hit Blocks": 1351724,
+            "Shared Read Blocks": 151928,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 11,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 314,
+            "Temp Written Blocks": 2898,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Inner",
+                "Startup Cost": 357.16,
+                "Total Cost": 365.27,
+                "Plan Rows": 1,
+                "Plan Width": 330,
+                "Actual Startup Time": 11551.827,
+                "Actual Total Time": 11552.012,
+                "Actual Rows": 4,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Shared Hit Blocks": 1351715,
+                "Shared Read Blocks": 151925,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 11,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 314,
+                "Temp Written Blocks": 2898,
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Inner",
+                    "Startup Cost": 356.87,
+                    "Total Cost": 364.97,
+                    "Plan Rows": 1,
+                    "Plan Width": 318,
+                    "Actual Startup Time": 11551.722,
+                    "Actual Total Time": 11551.888,
+                    "Actual Rows": 4,
+                    "Actual Loops": 1,
+                    "Inner Unique": true,
+                    "Shared Hit Blocks": 1351707,
+                    "Shared Read Blocks": 151924,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 11,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 314,
+                    "Temp Written Blocks": 2898,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Join Type": "Inner",
+                        "Startup Cost": 356.45,
+                        "Total Cost": 364.49,
+                        "Plan Rows": 1,
+                        "Plan Width": 213,
+                        "Actual Startup Time": 11551.545,
+                        "Actual Total Time": 11551.652,
+                        "Actual Rows": 4,
+                        "Actual Loops": 1,
+                        "Inner Unique": true,
+                        "Shared Hit Blocks": 1351693,
+                        "Shared Read Blocks": 151922,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 11,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 314,
+                        "Temp Written Blocks": 2898,
+                        "Plans": [
+                          {
+                            "Node Type": "Limit",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Startup Cost": 356.02,
+                            "Total Cost": 356.02,
+                            "Plan Rows": 1,
+                            "Plan Width": 36,
+                            "Actual Startup Time": 11551.08,
+                            "Actual Total Time": 11551.085,
+                            "Actual Rows": 4,
+                            "Actual Loops": 1,
+                            "Shared Hit Blocks": 1351683,
+                            "Shared Read Blocks": 151916,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 11,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 314,
+                            "Temp Written Blocks": 2898,
+                            "Plans": [
+                              {
+                                "Node Type": "Sort",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Startup Cost": 356.02,
+                                "Total Cost": 356.02,
+                                "Plan Rows": 1,
+                                "Plan Width": 36,
+                                "Actual Startup Time": 11489.595,
+                                "Actual Total Time": 11489.599,
+                                "Actual Rows": 4,
+                                "Actual Loops": 1,
+                                "Sort Key": [
+                                  "shortlisted.score DESC",
+                                  "shortlisted.chunk_id"
+                                ],
+                                "Sort Method": "top-N heapsort",
+                                "Sort Space Used": 25,
+                                "Sort Space Type": "Memory",
+                                "Shared Hit Blocks": 1351683,
+                                "Shared Read Blocks": 151916,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 11,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 314,
+                                "Temp Written Blocks": 2898,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Outer",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "shortlisted",
+                                    "Startup Cost": 355.99,
+                                    "Total Cost": 356.01,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 36,
+                                    "Actual Startup Time": 11433.521,
+                                    "Actual Total Time": 11470.914,
+                                    "Actual Rows": 53445,
+                                    "Actual Loops": 1,
+                                    "Shared Hit Blocks": 1351677,
+                                    "Shared Read Blocks": 151916,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 11,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 314,
+                                    "Temp Written Blocks": 2898,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Unique",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 355.99,
+                                        "Total Cost": 356.0,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 70,
+                                        "Actual Startup Time": 11433.164,
+                                        "Actual Total Time": 11462.699,
+                                        "Actual Rows": 53445,
+                                        "Actual Loops": 1,
+                                        "Shared Hit Blocks": 1351677,
+                                        "Shared Read Blocks": 151916,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 11,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 314,
+                                        "Temp Written Blocks": 2898,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Sort",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Startup Cost": 355.99,
+                                            "Total Cost": 356.0,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 70,
+                                            "Actual Startup Time": 11433.161,
+                                            "Actual Total Time": 11450.915,
+                                            "Actual Rows": 53445,
+                                            "Actual Loops": 1,
+                                            "Sort Key": [
+                                              "m_1.document_id",
+                                              "m_1.score DESC",
+                                              "((m_1.page_number IS NULL))",
+                                              "m_1.is_parent",
+                                              "m_1.chunk_id"
+                                            ],
+                                            "Sort Method": "external merge",
+                                            "Sort Space Used": 2512,
+                                            "Sort Space Type": "Disk",
+                                            "Shared Hit Blocks": 1351677,
+                                            "Shared Read Blocks": 151916,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 11,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 314,
+                                            "Temp Written Blocks": 2898,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Nested Loop",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Join Type": "Inner",
+                                                "Startup Cost": 0.71,
+                                                "Total Cost": 355.98,
+                                                "Plan Rows": 1,
+                                                "Plan Width": 70,
+                                                "Actual Startup Time": 71.303,
+                                                "Actual Total Time": 10985.519,
+                                                "Actual Rows": 53445,
+                                                "Actual Loops": 1,
+                                                "Inner Unique": true,
+                                                "Shared Hit Blocks": 1351672,
+                                                "Shared Read Blocks": 151916,
+                                                "Shared Dirtied Blocks": 0,
+                                                "Shared Written Blocks": 11,
+                                                "Local Hit Blocks": 0,
+                                                "Local Read Blocks": 0,
+                                                "Local Dirtied Blocks": 0,
+                                                "Local Written Blocks": 0,
+                                                "Temp Read Blocks": 0,
+                                                "Temp Written Blocks": 2583,
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Nested Loop",
+                                                    "Parent Relationship": "Outer",
+                                                    "Parallel Aware": false,
+                                                    "Async Capable": false,
+                                                    "Join Type": "Inner",
+                                                    "Startup Cost": 0.42,
+                                                    "Total Cost": 349.12,
+                                                    "Plan Rows": 1,
+                                                    "Plan Width": 105,
+                                                    "Actual Startup Time": 71.234,
+                                                    "Actual Total Time": 10429.049,
+                                                    "Actual Rows": 59383,
+                                                    "Actual Loops": 1,
+                                                    "Inner Unique": true,
+                                                    "Shared Hit Blocks": 1173753,
+                                                    "Shared Read Blocks": 151686,
+                                                    "Shared Dirtied Blocks": 0,
+                                                    "Shared Written Blocks": 11,
+                                                    "Local Hit Blocks": 0,
+                                                    "Local Read Blocks": 0,
+                                                    "Local Dirtied Blocks": 0,
+                                                    "Local Written Blocks": 0,
+                                                    "Temp Read Blocks": 0,
+                                                    "Temp Written Blocks": 2583,
+                                                    "Plans": [
+                                                      {
+                                                        "Node Type": "CTE Scan",
+                                                        "Parent Relationship": "Outer",
+                                                        "Parallel Aware": false,
+                                                        "Async Capable": false,
+                                                        "CTE Name": "matched",
+                                                        "Alias": "m_1",
+                                                        "Startup Cost": 0.0,
+                                                        "Total Cost": 0.82,
+                                                        "Plan Rows": 41,
+                                                        "Plan Width": 106,
+                                                        "Actual Startup Time": 71.121,
+                                                        "Actual Total Time": 2047.354,
+                                                        "Actual Rows": 300003,
+                                                        "Actual Loops": 1,
+                                                        "Shared Hit Blocks": 0,
+                                                        "Shared Read Blocks": 125427,
+                                                        "Shared Dirtied Blocks": 0,
+                                                        "Shared Written Blocks": 0,
+                                                        "Local Hit Blocks": 0,
+                                                        "Local Read Blocks": 0,
+                                                        "Local Dirtied Blocks": 0,
+                                                        "Local Written Blocks": 0,
+                                                        "Temp Read Blocks": 0,
+                                                        "Temp Written Blocks": 2583
+                                                      },
+                                                      {
+                                                        "Node Type": "Index Scan",
+                                                        "Parent Relationship": "Inner",
+                                                        "Parallel Aware": false,
+                                                        "Async Capable": false,
+                                                        "Scan Direction": "Forward",
+                                                        "Index Name": "documents_pkey",
+                                                        "Relation Name": "documents",
+                                                        "Alias": "d_1",
+                                                        "Startup Cost": 0.42,
+                                                        "Total Cost": 8.49,
+                                                        "Plan Rows": 1,
+                                                        "Plan Width": 28,
+                                                        "Actual Startup Time": 0.027,
+                                                        "Actual Total Time": 0.027,
+                                                        "Actual Rows": 0,
+                                                        "Actual Loops": 300003,
+                                                        "Index Cond": "(document_id = m_1.document_id)",
+                                                        "Rows Removed by Index Recheck": 0,
+                                                        "Filter": "((archived_at IS NULL) AND (firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text)) AND ((visible_to IS NULL) OR ('MEM-92001'::text = ANY (visible_to))) AND (lower(COALESCE(status, ''::text)) <> 'draft'::text) AND (lower(document_type) !~ '\\m(draft|proposed|summary|notes?|memo|memorandum|claim|defen[cs]e|pleadings?|submissions?|petitions?|affidavits?|arguments?|reply|letters?|email|transcript)\\M'::text) AND ((lower(document_type) ~ '(^|[ -])(judg(e)?ment|award|order|decision|ruling)$'::text) OR m_1.has_decider) AND (firm_id = COALESCE(NULLIF(current_setting('app.firm_id'::text, true), ''::text), firm_id)))",
+                                                        "Rows Removed by Filter": 1,
+                                                        "Shared Hit Blocks": 1173753,
+                                                        "Shared Read Blocks": 26259,
+                                                        "Shared Dirtied Blocks": 0,
+                                                        "Shared Written Blocks": 11,
+                                                        "Local Hit Blocks": 0,
+                                                        "Local Read Blocks": 0,
+                                                        "Local Dirtied Blocks": 0,
+                                                        "Local Written Blocks": 0,
+                                                        "Temp Read Blocks": 0,
+                                                        "Temp Written Blocks": 0
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "Node Type": "Index Scan",
+                                                    "Parent Relationship": "Inner",
+                                                    "Parallel Aware": false,
+                                                    "Async Capable": false,
+                                                    "Scan Direction": "Forward",
+                                                    "Index Name": "permissions_pkey",
+                                                    "Relation Name": "permissions",
+                                                    "Alias": "p_1",
+                                                    "Startup Cost": 0.29,
+                                                    "Total Cost": 6.86,
+                                                    "Plan Rows": 1,
+                                                    "Plan Width": 12,
+                                                    "Actual Startup Time": 0.008,
+                                                    "Actual Total Time": 0.008,
+                                                    "Actual Rows": 1,
+                                                    "Actual Loops": 59383,
+                                                    "Index Cond": "(matter_id = m_1.matter_id)",
+                                                    "Rows Removed by Index Recheck": 0,
+                                                    "Filter": "(((NOT restricted) OR ('MEM-92001'::text = ANY (allowed_members))) AND ('MEM-92001'::text <> ALL (denied_members)))",
+                                                    "Rows Removed by Filter": 0,
+                                                    "Shared Hit Blocks": 177919,
+                                                    "Shared Read Blocks": 230,
+                                                    "Shared Dirtied Blocks": 0,
+                                                    "Shared Written Blocks": 0,
+                                                    "Local Hit Blocks": 0,
+                                                    "Local Read Blocks": 0,
+                                                    "Local Dirtied Blocks": 0,
+                                                    "Local Written Blocks": 0,
+                                                    "Temp Read Blocks": 0,
+                                                    "Temp Written Blocks": 0
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Parent Relationship": "Inner",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Scan Direction": "Forward",
+                            "Index Name": "scale_chunks_id",
+                            "Relation Name": "chunks",
+                            "Alias": "c",
+                            "Startup Cost": 0.43,
+                            "Total Cost": 8.46,
+                            "Plan Rows": 1,
+                            "Plan Width": 209,
+                            "Actual Startup Time": 0.101,
+                            "Actual Total Time": 0.101,
+                            "Actual Rows": 1,
+                            "Actual Loops": 4,
+                            "Index Cond": "(chunk_id = shortlisted.chunk_id)",
+                            "Rows Removed by Index Recheck": 0,
+                            "Filter": "(firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text))",
+                            "Rows Removed by Filter": 0,
+                            "Shared Hit Blocks": 10,
+                            "Shared Read Blocks": 6,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 0,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Scan Direction": "Forward",
+                        "Index Name": "documents_pkey",
+                        "Relation Name": "documents",
+                        "Alias": "d",
+                        "Startup Cost": 0.42,
+                        "Total Cost": 0.48,
+                        "Plan Rows": 1,
+                        "Plan Width": 119,
+                        "Actual Startup Time": 0.036,
+                        "Actual Total Time": 0.036,
+                        "Actual Rows": 1,
+                        "Actual Loops": 4,
+                        "Index Cond": "(document_id = c.document_id)",
+                        "Rows Removed by Index Recheck": 0,
+                        "Filter": "(firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text))",
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 14,
+                        "Shared Read Blocks": 2,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Index Only Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "permissions_pkey",
+                    "Relation Name": "permissions",
+                    "Alias": "p",
+                    "Startup Cost": 0.29,
+                    "Total Cost": 0.3,
+                    "Plan Rows": 1,
+                    "Plan Width": 12,
+                    "Actual Startup Time": 0.02,
+                    "Actual Total Time": 0.02,
+                    "Actual Rows": 1,
+                    "Actual Loops": 4,
+                    "Index Cond": "(matter_id = c.matter_id)",
+                    "Rows Removed by Index Recheck": 0,
+                    "Heap Fetches": 0,
+                    "Shared Hit Blocks": 8,
+                    "Shared Read Blocks": 1,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              },
+              {
+                "Node Type": "Index Scan",
+                "Parent Relationship": "Inner",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Scan Direction": "Forward",
+                "Index Name": "matters_pkey",
+                "Relation Name": "matters",
+                "Alias": "m",
+                "Startup Cost": 0.29,
+                "Total Cost": 0.3,
+                "Plan Rows": 1,
+                "Plan Width": 62,
+                "Actual Startup Time": 0.058,
+                "Actual Total Time": 0.058,
+                "Actual Rows": 1,
+                "Actual Loops": 4,
+                "Index Cond": "(matter_id = c.matter_id)",
+                "Rows Removed by Index Recheck": 0,
+                "Shared Hit Blocks": 9,
+                "Shared Read Blocks": 3,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0
+              }
+            ]
+          },
+          {
+            "Node Type": "Index Scan",
+            "Parent Relationship": "Inner",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Scan Direction": "Forward",
+            "Index Name": "clients_pkey",
+            "Relation Name": "clients",
+            "Alias": "cl",
+            "Startup Cost": 0.15,
+            "Total Cost": 0.17,
+            "Plan Rows": 1,
+            "Plan Width": 64,
+            "Actual Startup Time": 0.031,
+            "Actual Total Time": 0.031,
+            "Actual Rows": 1,
+            "Actual Loops": 4,
+            "Index Cond": "(client_id = m.client_id)",
+            "Rows Removed by Index Recheck": 0,
+            "Shared Hit Blocks": 6,
+            "Shared Read Blocks": 2,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 211,
+        "Shared Read Blocks": 53,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 20.624,
+      "Triggers": [],
+      "JIT": {
+        "Functions": 57,
+        "Options": {
+          "Inlining": false,
+          "Optimization": false,
+          "Expressions": true,
+          "Deforming": true
+        },
+        "Timing": {
+          "Generation": 17.899,
+          "Inlining": 0.0,
+          "Optimization": 5.252,
+          "Emission": 96.726,
+          "Total": 119.876
+        }
+      },
+      "Execution Time": 11592.589
+    },
+    "indexed-candidates": {
+      "Plan": {
+        "Node Type": "Nested Loop",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Join Type": "Inner",
+        "Startup Cost": 6594.83,
+        "Total Cost": 6602.99,
+        "Plan Rows": 1,
+        "Plan Width": 387,
+        "Actual Startup Time": 4233.48,
+        "Actual Total Time": 4233.957,
+        "Actual Rows": 4,
+        "Actual Loops": 1,
+        "Inner Unique": true,
+        "Shared Hit Blocks": 381267,
+        "Shared Read Blocks": 40667,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 26,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 314,
+        "Temp Written Blocks": 831,
+        "Plans": [
+          {
+            "Node Type": "Gather",
+            "Parent Relationship": "InitPlan",
+            "Subplan Name": "CTE matched",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 1000.0,
+            "Total Cost": 6092.95,
+            "Plan Rows": 58,
+            "Plan Width": 52,
+            "Actual Startup Time": 0.805,
+            "Actual Total Time": 41.582,
+            "Actual Rows": 60003,
+            "Actual Loops": 1,
+            "Workers Planned": 2,
+            "Workers Launched": 2,
+            "Single Copy": false,
+            "Shared Hit Blocks": 0,
+            "Shared Read Blocks": 3712,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 3,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": true,
+                "Async Capable": false,
+                "Relation Name": "decision_candidates",
+                "Alias": "c_1",
+                "Startup Cost": 0.0,
+                "Total Cost": 5087.15,
+                "Plan Rows": 24,
+                "Plan Width": 52,
+                "Actual Startup Time": 0.528,
+                "Actual Total Time": 182.204,
+                "Actual Rows": 20001,
+                "Actual Loops": 3,
+                "Filter": "((firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text)) AND (tsv @@ '''flood'' & ''forc'' & ''majeur'' & ( ''hold'' | ''held'' | ''find'' | ''found'' | ''conclud'' | ''rule'' | ''decid'' | ''determin'' | ''dismiss'' | ''grant'' | ''uphold'' | ''order'' )'::tsquery) AND (firm_id = COALESCE(NULLIF(current_setting('app.firm_id'::text, true), ''::text), firm_id)))",
+                "Rows Removed by Filter": 20000,
+                "Shared Hit Blocks": 0,
+                "Shared Read Blocks": 3712,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 3,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Workers": []
+              }
+            ]
+          },
+          {
+            "Node Type": "Nested Loop",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Join Type": "Inner",
+            "Startup Cost": 501.73,
+            "Total Cost": 509.86,
+            "Plan Rows": 1,
+            "Plan Width": 368,
+            "Actual Startup Time": 4233.38,
+            "Actual Total Time": 4233.53,
+            "Actual Rows": 4,
+            "Actual Loops": 1,
+            "Inner Unique": true,
+            "Shared Hit Blocks": 381261,
+            "Shared Read Blocks": 40665,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 26,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 314,
+            "Temp Written Blocks": 831,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Inner",
+                "Startup Cost": 501.45,
+                "Total Cost": 509.56,
+                "Plan Rows": 1,
+                "Plan Width": 330,
+                "Actual Startup Time": 4233.207,
+                "Actual Total Time": 4233.331,
+                "Actual Rows": 4,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Shared Hit Blocks": 381252,
+                "Shared Read Blocks": 40662,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 26,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 314,
+                "Temp Written Blocks": 831,
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Inner",
+                    "Startup Cost": 501.16,
+                    "Total Cost": 509.25,
+                    "Plan Rows": 1,
+                    "Plan Width": 318,
+                    "Actual Startup Time": 4233.119,
+                    "Actual Total Time": 4233.215,
+                    "Actual Rows": 4,
+                    "Actual Loops": 1,
+                    "Inner Unique": true,
+                    "Shared Hit Blocks": 381244,
+                    "Shared Read Blocks": 40661,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 26,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 314,
+                    "Temp Written Blocks": 831,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Join Type": "Inner",
+                        "Startup Cost": 500.74,
+                        "Total Cost": 508.78,
+                        "Plan Rows": 1,
+                        "Plan Width": 213,
+                        "Actual Startup Time": 4233.059,
+                        "Actual Total Time": 4233.126,
+                        "Actual Rows": 4,
+                        "Actual Loops": 1,
+                        "Inner Unique": true,
+                        "Shared Hit Blocks": 381228,
+                        "Shared Read Blocks": 40661,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 26,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 314,
+                        "Temp Written Blocks": 831,
+                        "Plans": [
+                          {
+                            "Node Type": "Limit",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Startup Cost": 500.31,
+                            "Total Cost": 500.31,
+                            "Plan Rows": 1,
+                            "Plan Width": 36,
+                            "Actual Startup Time": 4232.806,
+                            "Actual Total Time": 4232.812,
+                            "Actual Rows": 4,
+                            "Actual Loops": 1,
+                            "Shared Hit Blocks": 381218,
+                            "Shared Read Blocks": 40655,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 26,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 314,
+                            "Temp Written Blocks": 831,
+                            "Plans": [
+                              {
+                                "Node Type": "Sort",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Startup Cost": 500.31,
+                                "Total Cost": 500.31,
+                                "Plan Rows": 1,
+                                "Plan Width": 36,
+                                "Actual Startup Time": 4232.804,
+                                "Actual Total Time": 4232.809,
+                                "Actual Rows": 4,
+                                "Actual Loops": 1,
+                                "Sort Key": [
+                                  "shortlisted.score DESC",
+                                  "shortlisted.chunk_id"
+                                ],
+                                "Sort Method": "top-N heapsort",
+                                "Sort Space Used": 25,
+                                "Sort Space Type": "Memory",
+                                "Shared Hit Blocks": 381218,
+                                "Shared Read Blocks": 40655,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 26,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 314,
+                                "Temp Written Blocks": 831,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Outer",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "shortlisted",
+                                    "Startup Cost": 500.28,
+                                    "Total Cost": 500.3,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 36,
+                                    "Actual Startup Time": 4171.908,
+                                    "Actual Total Time": 4213.152,
+                                    "Actual Rows": 53445,
+                                    "Actual Loops": 1,
+                                    "Shared Hit Blocks": 381218,
+                                    "Shared Read Blocks": 40655,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 26,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 314,
+                                    "Temp Written Blocks": 831,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Unique",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 500.28,
+                                        "Total Cost": 500.29,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 70,
+                                        "Actual Startup Time": 4171.905,
+                                        "Actual Total Time": 4205.049,
+                                        "Actual Rows": 53445,
+                                        "Actual Loops": 1,
+                                        "Shared Hit Blocks": 381218,
+                                        "Shared Read Blocks": 40655,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 26,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 314,
+                                        "Temp Written Blocks": 831,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Sort",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Startup Cost": 500.28,
+                                            "Total Cost": 500.28,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 70,
+                                            "Actual Startup Time": 4171.903,
+                                            "Actual Total Time": 4193.211,
+                                            "Actual Rows": 53445,
+                                            "Actual Loops": 1,
+                                            "Sort Key": [
+                                              "m_1.document_id",
+                                              "m_1.score DESC",
+                                              "((m_1.page_number IS NULL))",
+                                              "m_1.is_parent",
+                                              "m_1.chunk_id"
+                                            ],
+                                            "Sort Method": "external merge",
+                                            "Sort Space Used": 2512,
+                                            "Sort Space Type": "Disk",
+                                            "Shared Hit Blocks": 381218,
+                                            "Shared Read Blocks": 40655,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 26,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 314,
+                                            "Temp Written Blocks": 831,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Nested Loop",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Join Type": "Inner",
+                                                "Startup Cost": 0.71,
+                                                "Total Cost": 500.27,
+                                                "Plan Rows": 1,
+                                                "Plan Width": 70,
+                                                "Actual Startup Time": 0.977,
+                                                "Actual Total Time": 3875.775,
+                                                "Actual Rows": 53445,
+                                                "Actual Loops": 1,
+                                                "Inner Unique": true,
+                                                "Shared Hit Blocks": 381218,
+                                                "Shared Read Blocks": 40655,
+                                                "Shared Dirtied Blocks": 0,
+                                                "Shared Written Blocks": 26,
+                                                "Local Hit Blocks": 0,
+                                                "Local Read Blocks": 0,
+                                                "Local Dirtied Blocks": 0,
+                                                "Local Written Blocks": 0,
+                                                "Temp Read Blocks": 0,
+                                                "Temp Written Blocks": 516,
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Nested Loop",
+                                                    "Parent Relationship": "Outer",
+                                                    "Parallel Aware": false,
+                                                    "Async Capable": false,
+                                                    "Join Type": "Inner",
+                                                    "Startup Cost": 0.42,
+                                                    "Total Cost": 493.87,
+                                                    "Plan Rows": 1,
+                                                    "Plan Width": 105,
+                                                    "Actual Startup Time": 0.96,
+                                                    "Actual Total Time": 3297.837,
+                                                    "Actual Rows": 59383,
+                                                    "Actual Loops": 1,
+                                                    "Inner Unique": true,
+                                                    "Shared Hit Blocks": 203126,
+                                                    "Shared Read Blocks": 40598,
+                                                    "Shared Dirtied Blocks": 0,
+                                                    "Shared Written Blocks": 26,
+                                                    "Local Hit Blocks": 0,
+                                                    "Local Read Blocks": 0,
+                                                    "Local Dirtied Blocks": 0,
+                                                    "Local Written Blocks": 0,
+                                                    "Temp Read Blocks": 0,
+                                                    "Temp Written Blocks": 516,
+                                                    "Plans": [
+                                                      {
+                                                        "Node Type": "CTE Scan",
+                                                        "Parent Relationship": "Outer",
+                                                        "Parallel Aware": false,
+                                                        "Async Capable": false,
+                                                        "CTE Name": "matched",
+                                                        "Alias": "m_1",
+                                                        "Startup Cost": 0.0,
+                                                        "Total Cost": 1.16,
+                                                        "Plan Rows": 58,
+                                                        "Plan Width": 106,
+                                                        "Actual Startup Time": 0.809,
+                                                        "Actual Total Time": 125.796,
+                                                        "Actual Rows": 60003,
+                                                        "Actual Loops": 1,
+                                                        "Shared Hit Blocks": 0,
+                                                        "Shared Read Blocks": 3712,
+                                                        "Shared Dirtied Blocks": 0,
+                                                        "Shared Written Blocks": 3,
+                                                        "Local Hit Blocks": 0,
+                                                        "Local Read Blocks": 0,
+                                                        "Local Dirtied Blocks": 0,
+                                                        "Local Written Blocks": 0,
+                                                        "Temp Read Blocks": 0,
+                                                        "Temp Written Blocks": 516
+                                                      },
+                                                      {
+                                                        "Node Type": "Index Scan",
+                                                        "Parent Relationship": "Inner",
+                                                        "Parallel Aware": false,
+                                                        "Async Capable": false,
+                                                        "Scan Direction": "Forward",
+                                                        "Index Name": "documents_pkey",
+                                                        "Relation Name": "documents",
+                                                        "Alias": "d_1",
+                                                        "Startup Cost": 0.42,
+                                                        "Total Cost": 8.49,
+                                                        "Plan Rows": 1,
+                                                        "Plan Width": 28,
+                                                        "Actual Startup Time": 0.052,
+                                                        "Actual Total Time": 0.052,
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 60003,
+                                                        "Index Cond": "(document_id = m_1.document_id)",
+                                                        "Rows Removed by Index Recheck": 0,
+                                                        "Filter": "((archived_at IS NULL) AND (firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text)) AND ((visible_to IS NULL) OR ('MEM-92001'::text = ANY (visible_to))) AND (lower(COALESCE(status, ''::text)) <> 'draft'::text) AND (lower(document_type) !~ '\\m(draft|proposed|summary|notes?|memo|memorandum|claim|defen[cs]e|pleadings?|submissions?|petitions?|affidavits?|arguments?|reply|letters?|email|transcript)\\M'::text) AND ((lower(document_type) ~ '(^|[ -])(judg(e)?ment|award|order|decision|ruling)$'::text) OR m_1.has_decider) AND (firm_id = COALESCE(NULLIF(current_setting('app.firm_id'::text, true), ''::text), firm_id)))",
+                                                        "Rows Removed by Filter": 0,
+                                                        "Shared Hit Blocks": 203126,
+                                                        "Shared Read Blocks": 36886,
+                                                        "Shared Dirtied Blocks": 0,
+                                                        "Shared Written Blocks": 23,
+                                                        "Local Hit Blocks": 0,
+                                                        "Local Read Blocks": 0,
+                                                        "Local Dirtied Blocks": 0,
+                                                        "Local Written Blocks": 0,
+                                                        "Temp Read Blocks": 0,
+                                                        "Temp Written Blocks": 0
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "Node Type": "Index Scan",
+                                                    "Parent Relationship": "Inner",
+                                                    "Parallel Aware": false,
+                                                    "Async Capable": false,
+                                                    "Scan Direction": "Forward",
+                                                    "Index Name": "permissions_pkey",
+                                                    "Relation Name": "permissions",
+                                                    "Alias": "p_1",
+                                                    "Startup Cost": 0.29,
+                                                    "Total Cost": 6.4,
+                                                    "Plan Rows": 1,
+                                                    "Plan Width": 12,
+                                                    "Actual Startup Time": 0.008,
+                                                    "Actual Total Time": 0.008,
+                                                    "Actual Rows": 1,
+                                                    "Actual Loops": 59383,
+                                                    "Index Cond": "(matter_id = m_1.matter_id)",
+                                                    "Rows Removed by Index Recheck": 0,
+                                                    "Filter": "(((NOT restricted) OR ('MEM-92001'::text = ANY (allowed_members))) AND ('MEM-92001'::text <> ALL (denied_members)))",
+                                                    "Rows Removed by Filter": 0,
+                                                    "Shared Hit Blocks": 178092,
+                                                    "Shared Read Blocks": 57,
+                                                    "Shared Dirtied Blocks": 0,
+                                                    "Shared Written Blocks": 0,
+                                                    "Local Hit Blocks": 0,
+                                                    "Local Read Blocks": 0,
+                                                    "Local Dirtied Blocks": 0,
+                                                    "Local Written Blocks": 0,
+                                                    "Temp Read Blocks": 0,
+                                                    "Temp Written Blocks": 0
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Parent Relationship": "Inner",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Scan Direction": "Forward",
+                            "Index Name": "scale_chunks_id",
+                            "Relation Name": "chunks",
+                            "Alias": "c",
+                            "Startup Cost": 0.43,
+                            "Total Cost": 8.46,
+                            "Plan Rows": 1,
+                            "Plan Width": 209,
+                            "Actual Startup Time": 0.066,
+                            "Actual Total Time": 0.067,
+                            "Actual Rows": 1,
+                            "Actual Loops": 4,
+                            "Index Cond": "(chunk_id = shortlisted.chunk_id)",
+                            "Rows Removed by Index Recheck": 0,
+                            "Filter": "(firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text))",
+                            "Rows Removed by Filter": 0,
+                            "Shared Hit Blocks": 10,
+                            "Shared Read Blocks": 6,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 0,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Scan Direction": "Forward",
+                        "Index Name": "documents_pkey",
+                        "Relation Name": "documents",
+                        "Alias": "d",
+                        "Startup Cost": 0.42,
+                        "Total Cost": 0.48,
+                        "Plan Rows": 1,
+                        "Plan Width": 119,
+                        "Actual Startup Time": 0.014,
+                        "Actual Total Time": 0.014,
+                        "Actual Rows": 1,
+                        "Actual Loops": 4,
+                        "Index Cond": "(document_id = c.document_id)",
+                        "Rows Removed by Index Recheck": 0,
+                        "Filter": "(firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text))",
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 16,
+                        "Shared Read Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Index Only Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "permissions_pkey",
+                    "Relation Name": "permissions",
+                    "Alias": "p",
+                    "Startup Cost": 0.29,
+                    "Total Cost": 0.3,
+                    "Plan Rows": 1,
+                    "Plan Width": 12,
+                    "Actual Startup Time": 0.023,
+                    "Actual Total Time": 0.023,
+                    "Actual Rows": 1,
+                    "Actual Loops": 4,
+                    "Index Cond": "(matter_id = c.matter_id)",
+                    "Rows Removed by Index Recheck": 0,
+                    "Heap Fetches": 0,
+                    "Shared Hit Blocks": 8,
+                    "Shared Read Blocks": 1,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              },
+              {
+                "Node Type": "Index Scan",
+                "Parent Relationship": "Inner",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Scan Direction": "Forward",
+                "Index Name": "matters_pkey",
+                "Relation Name": "matters",
+                "Alias": "m",
+                "Startup Cost": 0.29,
+                "Total Cost": 0.3,
+                "Plan Rows": 1,
+                "Plan Width": 62,
+                "Actual Startup Time": 0.041,
+                "Actual Total Time": 0.041,
+                "Actual Rows": 1,
+                "Actual Loops": 4,
+                "Index Cond": "(matter_id = c.matter_id)",
+                "Rows Removed by Index Recheck": 0,
+                "Shared Hit Blocks": 9,
+                "Shared Read Blocks": 3,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0
+              }
+            ]
+          },
+          {
+            "Node Type": "Index Scan",
+            "Parent Relationship": "Inner",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Scan Direction": "Forward",
+            "Index Name": "clients_pkey",
+            "Relation Name": "clients",
+            "Alias": "cl",
+            "Startup Cost": 0.15,
+            "Total Cost": 0.17,
+            "Plan Rows": 1,
+            "Plan Width": 64,
+            "Actual Startup Time": 0.025,
+            "Actual Total Time": 0.025,
+            "Actual Rows": 1,
+            "Actual Loops": 4,
+            "Index Cond": "(client_id = m.client_id)",
+            "Rows Removed by Index Recheck": 0,
+            "Shared Hit Blocks": 6,
+            "Shared Read Blocks": 2,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 59,
+        "Shared Read Blocks": 17,
+        "Shared Dirtied Blocks": 2,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 3.817,
+      "Triggers": [],
+      "Execution Time": 4235.623
+    },
+    "indexed-author-first": {
+      "Plan": {
+        "Node Type": "Nested Loop",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Join Type": "Inner",
+        "Startup Cost": 6594.83,
+        "Total Cost": 6602.99,
+        "Plan Rows": 1,
+        "Plan Width": 388,
+        "Actual Startup Time": 3224.372,
+        "Actual Total Time": 3224.814,
+        "Actual Rows": 4,
+        "Actual Loops": 1,
+        "Inner Unique": true,
+        "Shared Hit Blocks": 383095,
+        "Shared Read Blocks": 38839,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 321,
+        "Temp Written Blocks": 838,
+        "Plans": [
+          {
+            "Node Type": "Gather",
+            "Parent Relationship": "InitPlan",
+            "Subplan Name": "CTE matched",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 1000.0,
+            "Total Cost": 6092.95,
+            "Plan Rows": 58,
+            "Plan Width": 52,
+            "Actual Startup Time": 0.716,
+            "Actual Total Time": 43.502,
+            "Actual Rows": 60003,
+            "Actual Loops": 1,
+            "Workers Planned": 2,
+            "Workers Launched": 2,
+            "Single Copy": false,
+            "Shared Hit Blocks": 2,
+            "Shared Read Blocks": 3710,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": true,
+                "Async Capable": false,
+                "Relation Name": "decision_candidates",
+                "Alias": "c_1",
+                "Startup Cost": 0.0,
+                "Total Cost": 5087.15,
+                "Plan Rows": 24,
+                "Plan Width": 52,
+                "Actual Startup Time": 0.172,
+                "Actual Total Time": 190.7,
+                "Actual Rows": 20001,
+                "Actual Loops": 3,
+                "Filter": "((firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text)) AND (tsv @@ '''flood'' & ''forc'' & ''majeur'' & ( ''hold'' | ''held'' | ''find'' | ''found'' | ''conclud'' | ''rule'' | ''decid'' | ''determin'' | ''dismiss'' | ''grant'' | ''uphold'' | ''order'' )'::tsquery) AND (firm_id = COALESCE(NULLIF(current_setting('app.firm_id'::text, true), ''::text), firm_id)))",
+                "Rows Removed by Filter": 20000,
+                "Shared Hit Blocks": 2,
+                "Shared Read Blocks": 3710,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Workers": []
+              }
+            ]
+          },
+          {
+            "Node Type": "Nested Loop",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Join Type": "Inner",
+            "Startup Cost": 501.73,
+            "Total Cost": 509.86,
+            "Plan Rows": 1,
+            "Plan Width": 369,
+            "Actual Startup Time": 3224.248,
+            "Actual Total Time": 3224.494,
+            "Actual Rows": 4,
+            "Actual Loops": 1,
+            "Inner Unique": true,
+            "Shared Hit Blocks": 383089,
+            "Shared Read Blocks": 38837,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 321,
+            "Temp Written Blocks": 838,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Inner",
+                "Startup Cost": 501.45,
+                "Total Cost": 509.56,
+                "Plan Rows": 1,
+                "Plan Width": 331,
+                "Actual Startup Time": 3224.133,
+                "Actual Total Time": 3224.306,
+                "Actual Rows": 4,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Shared Hit Blocks": 383081,
+                "Shared Read Blocks": 38833,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 321,
+                "Temp Written Blocks": 838,
+                "Plans": [
+                  {
+                    "Node Type": "Nested Loop",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Join Type": "Inner",
+                    "Startup Cost": 501.16,
+                    "Total Cost": 509.25,
+                    "Plan Rows": 1,
+                    "Plan Width": 319,
+                    "Actual Startup Time": 3224.065,
+                    "Actual Total Time": 3224.216,
+                    "Actual Rows": 4,
+                    "Actual Loops": 1,
+                    "Inner Unique": true,
+                    "Shared Hit Blocks": 383073,
+                    "Shared Read Blocks": 38832,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 321,
+                    "Temp Written Blocks": 838,
+                    "Plans": [
+                      {
+                        "Node Type": "Nested Loop",
+                        "Parent Relationship": "Outer",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Join Type": "Inner",
+                        "Startup Cost": 500.74,
+                        "Total Cost": 508.78,
+                        "Plan Rows": 1,
+                        "Plan Width": 214,
+                        "Actual Startup Time": 3223.972,
+                        "Actual Total Time": 3224.069,
+                        "Actual Rows": 4,
+                        "Actual Loops": 1,
+                        "Inner Unique": true,
+                        "Shared Hit Blocks": 383058,
+                        "Shared Read Blocks": 38831,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 321,
+                        "Temp Written Blocks": 838,
+                        "Plans": [
+                          {
+                            "Node Type": "Limit",
+                            "Parent Relationship": "Outer",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Startup Cost": 500.31,
+                            "Total Cost": 500.31,
+                            "Plan Rows": 1,
+                            "Plan Width": 37,
+                            "Actual Startup Time": 3223.634,
+                            "Actual Total Time": 3223.639,
+                            "Actual Rows": 4,
+                            "Actual Loops": 1,
+                            "Shared Hit Blocks": 383047,
+                            "Shared Read Blocks": 38826,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 0,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 321,
+                            "Temp Written Blocks": 838,
+                            "Plans": [
+                              {
+                                "Node Type": "Sort",
+                                "Parent Relationship": "Outer",
+                                "Parallel Aware": false,
+                                "Async Capable": false,
+                                "Startup Cost": 500.31,
+                                "Total Cost": 500.31,
+                                "Plan Rows": 1,
+                                "Plan Width": 37,
+                                "Actual Startup Time": 3223.632,
+                                "Actual Total Time": 3223.636,
+                                "Actual Rows": 4,
+                                "Actual Loops": 1,
+                                "Sort Key": [
+                                  "shortlisted.has_decider DESC",
+                                  "shortlisted.score DESC",
+                                  "shortlisted.chunk_id"
+                                ],
+                                "Sort Method": "top-N heapsort",
+                                "Sort Space Used": 25,
+                                "Sort Space Type": "Memory",
+                                "Shared Hit Blocks": 383047,
+                                "Shared Read Blocks": 38826,
+                                "Shared Dirtied Blocks": 0,
+                                "Shared Written Blocks": 0,
+                                "Local Hit Blocks": 0,
+                                "Local Read Blocks": 0,
+                                "Local Dirtied Blocks": 0,
+                                "Local Written Blocks": 0,
+                                "Temp Read Blocks": 321,
+                                "Temp Written Blocks": 838,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Parent Relationship": "Outer",
+                                    "Parallel Aware": false,
+                                    "Async Capable": false,
+                                    "Alias": "shortlisted",
+                                    "Startup Cost": 500.28,
+                                    "Total Cost": 500.3,
+                                    "Plan Rows": 1,
+                                    "Plan Width": 37,
+                                    "Actual Startup Time": 3138.879,
+                                    "Actual Total Time": 3189.364,
+                                    "Actual Rows": 53445,
+                                    "Actual Loops": 1,
+                                    "Shared Hit Blocks": 383047,
+                                    "Shared Read Blocks": 38826,
+                                    "Shared Dirtied Blocks": 0,
+                                    "Shared Written Blocks": 0,
+                                    "Local Hit Blocks": 0,
+                                    "Local Read Blocks": 0,
+                                    "Local Dirtied Blocks": 0,
+                                    "Local Written Blocks": 0,
+                                    "Temp Read Blocks": 321,
+                                    "Temp Written Blocks": 838,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Unique",
+                                        "Parent Relationship": "Subquery",
+                                        "Parallel Aware": false,
+                                        "Async Capable": false,
+                                        "Startup Cost": 500.28,
+                                        "Total Cost": 500.29,
+                                        "Plan Rows": 1,
+                                        "Plan Width": 71,
+                                        "Actual Startup Time": 3138.875,
+                                        "Actual Total Time": 3178.903,
+                                        "Actual Rows": 53445,
+                                        "Actual Loops": 1,
+                                        "Shared Hit Blocks": 383047,
+                                        "Shared Read Blocks": 38826,
+                                        "Shared Dirtied Blocks": 0,
+                                        "Shared Written Blocks": 0,
+                                        "Local Hit Blocks": 0,
+                                        "Local Read Blocks": 0,
+                                        "Local Dirtied Blocks": 0,
+                                        "Local Written Blocks": 0,
+                                        "Temp Read Blocks": 321,
+                                        "Temp Written Blocks": 838,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Sort",
+                                            "Parent Relationship": "Outer",
+                                            "Parallel Aware": false,
+                                            "Async Capable": false,
+                                            "Startup Cost": 500.28,
+                                            "Total Cost": 500.28,
+                                            "Plan Rows": 1,
+                                            "Plan Width": 71,
+                                            "Actual Startup Time": 3138.874,
+                                            "Actual Total Time": 3164.369,
+                                            "Actual Rows": 53445,
+                                            "Actual Loops": 1,
+                                            "Sort Key": [
+                                              "m_1.document_id",
+                                              "m_1.has_decider DESC",
+                                              "m_1.score DESC",
+                                              "((m_1.page_number IS NULL))",
+                                              "m_1.is_parent",
+                                              "m_1.chunk_id"
+                                            ],
+                                            "Sort Method": "external merge",
+                                            "Sort Space Used": 2568,
+                                            "Sort Space Type": "Disk",
+                                            "Shared Hit Blocks": 383047,
+                                            "Shared Read Blocks": 38826,
+                                            "Shared Dirtied Blocks": 0,
+                                            "Shared Written Blocks": 0,
+                                            "Local Hit Blocks": 0,
+                                            "Local Read Blocks": 0,
+                                            "Local Dirtied Blocks": 0,
+                                            "Local Written Blocks": 0,
+                                            "Temp Read Blocks": 321,
+                                            "Temp Written Blocks": 838,
+                                            "Plans": [
+                                              {
+                                                "Node Type": "Nested Loop",
+                                                "Parent Relationship": "Outer",
+                                                "Parallel Aware": false,
+                                                "Async Capable": false,
+                                                "Join Type": "Inner",
+                                                "Startup Cost": 0.71,
+                                                "Total Cost": 500.27,
+                                                "Plan Rows": 1,
+                                                "Plan Width": 71,
+                                                "Actual Startup Time": 0.809,
+                                                "Actual Total Time": 2808.07,
+                                                "Actual Rows": 53445,
+                                                "Actual Loops": 1,
+                                                "Inner Unique": true,
+                                                "Shared Hit Blocks": 383047,
+                                                "Shared Read Blocks": 38826,
+                                                "Shared Dirtied Blocks": 0,
+                                                "Shared Written Blocks": 0,
+                                                "Local Hit Blocks": 0,
+                                                "Local Read Blocks": 0,
+                                                "Local Dirtied Blocks": 0,
+                                                "Local Written Blocks": 0,
+                                                "Temp Read Blocks": 0,
+                                                "Temp Written Blocks": 516,
+                                                "Plans": [
+                                                  {
+                                                    "Node Type": "Nested Loop",
+                                                    "Parent Relationship": "Outer",
+                                                    "Parallel Aware": false,
+                                                    "Async Capable": false,
+                                                    "Join Type": "Inner",
+                                                    "Startup Cost": 0.42,
+                                                    "Total Cost": 493.87,
+                                                    "Plan Rows": 1,
+                                                    "Plan Width": 106,
+                                                    "Actual Startup Time": 0.794,
+                                                    "Actual Total Time": 2304.157,
+                                                    "Actual Rows": 59383,
+                                                    "Actual Loops": 1,
+                                                    "Inner Unique": true,
+                                                    "Shared Hit Blocks": 204898,
+                                                    "Shared Read Blocks": 38826,
+                                                    "Shared Dirtied Blocks": 0,
+                                                    "Shared Written Blocks": 0,
+                                                    "Local Hit Blocks": 0,
+                                                    "Local Read Blocks": 0,
+                                                    "Local Dirtied Blocks": 0,
+                                                    "Local Written Blocks": 0,
+                                                    "Temp Read Blocks": 0,
+                                                    "Temp Written Blocks": 516,
+                                                    "Plans": [
+                                                      {
+                                                        "Node Type": "CTE Scan",
+                                                        "Parent Relationship": "Outer",
+                                                        "Parallel Aware": false,
+                                                        "Async Capable": false,
+                                                        "CTE Name": "matched",
+                                                        "Alias": "m_1",
+                                                        "Startup Cost": 0.0,
+                                                        "Total Cost": 1.16,
+                                                        "Plan Rows": 58,
+                                                        "Plan Width": 106,
+                                                        "Actual Startup Time": 0.719,
+                                                        "Actual Total Time": 117.856,
+                                                        "Actual Rows": 60003,
+                                                        "Actual Loops": 1,
+                                                        "Shared Hit Blocks": 2,
+                                                        "Shared Read Blocks": 3710,
+                                                        "Shared Dirtied Blocks": 0,
+                                                        "Shared Written Blocks": 0,
+                                                        "Local Hit Blocks": 0,
+                                                        "Local Read Blocks": 0,
+                                                        "Local Dirtied Blocks": 0,
+                                                        "Local Written Blocks": 0,
+                                                        "Temp Read Blocks": 0,
+                                                        "Temp Written Blocks": 516
+                                                      },
+                                                      {
+                                                        "Node Type": "Index Scan",
+                                                        "Parent Relationship": "Inner",
+                                                        "Parallel Aware": false,
+                                                        "Async Capable": false,
+                                                        "Scan Direction": "Forward",
+                                                        "Index Name": "documents_pkey",
+                                                        "Relation Name": "documents",
+                                                        "Alias": "d_1",
+                                                        "Startup Cost": 0.42,
+                                                        "Total Cost": 8.49,
+                                                        "Plan Rows": 1,
+                                                        "Plan Width": 28,
+                                                        "Actual Startup Time": 0.035,
+                                                        "Actual Total Time": 0.035,
+                                                        "Actual Rows": 1,
+                                                        "Actual Loops": 60003,
+                                                        "Index Cond": "(document_id = m_1.document_id)",
+                                                        "Rows Removed by Index Recheck": 0,
+                                                        "Filter": "((archived_at IS NULL) AND (firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text)) AND ((visible_to IS NULL) OR ('MEM-92001'::text = ANY (visible_to))) AND (lower(COALESCE(status, ''::text)) <> 'draft'::text) AND (lower(document_type) !~ '\\m(draft|proposed|summary|notes?|memo|memorandum|claim|defen[cs]e|pleadings?|submissions?|petitions?|affidavits?|arguments?|reply|letters?|email|transcript)\\M'::text) AND ((lower(document_type) ~ '(^|[ -])(judg(e)?ment|award|order|decision|ruling)$'::text) OR m_1.has_decider) AND (firm_id = COALESCE(NULLIF(current_setting('app.firm_id'::text, true), ''::text), firm_id)))",
+                                                        "Rows Removed by Filter": 0,
+                                                        "Shared Hit Blocks": 204896,
+                                                        "Shared Read Blocks": 35116,
+                                                        "Shared Dirtied Blocks": 0,
+                                                        "Shared Written Blocks": 0,
+                                                        "Local Hit Blocks": 0,
+                                                        "Local Read Blocks": 0,
+                                                        "Local Dirtied Blocks": 0,
+                                                        "Local Written Blocks": 0,
+                                                        "Temp Read Blocks": 0,
+                                                        "Temp Written Blocks": 0
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "Node Type": "Index Scan",
+                                                    "Parent Relationship": "Inner",
+                                                    "Parallel Aware": false,
+                                                    "Async Capable": false,
+                                                    "Scan Direction": "Forward",
+                                                    "Index Name": "permissions_pkey",
+                                                    "Relation Name": "permissions",
+                                                    "Alias": "p_1",
+                                                    "Startup Cost": 0.29,
+                                                    "Total Cost": 6.4,
+                                                    "Plan Rows": 1,
+                                                    "Plan Width": 12,
+                                                    "Actual Startup Time": 0.007,
+                                                    "Actual Total Time": 0.007,
+                                                    "Actual Rows": 1,
+                                                    "Actual Loops": 59383,
+                                                    "Index Cond": "(matter_id = m_1.matter_id)",
+                                                    "Rows Removed by Index Recheck": 0,
+                                                    "Filter": "(((NOT restricted) OR ('MEM-92001'::text = ANY (allowed_members))) AND ('MEM-92001'::text <> ALL (denied_members)))",
+                                                    "Rows Removed by Filter": 0,
+                                                    "Shared Hit Blocks": 178149,
+                                                    "Shared Read Blocks": 0,
+                                                    "Shared Dirtied Blocks": 0,
+                                                    "Shared Written Blocks": 0,
+                                                    "Local Hit Blocks": 0,
+                                                    "Local Read Blocks": 0,
+                                                    "Local Dirtied Blocks": 0,
+                                                    "Local Written Blocks": 0,
+                                                    "Temp Read Blocks": 0,
+                                                    "Temp Written Blocks": 0
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Index Scan",
+                            "Parent Relationship": "Inner",
+                            "Parallel Aware": false,
+                            "Async Capable": false,
+                            "Scan Direction": "Forward",
+                            "Index Name": "scale_chunks_id",
+                            "Relation Name": "chunks",
+                            "Alias": "c",
+                            "Startup Cost": 0.43,
+                            "Total Cost": 8.46,
+                            "Plan Rows": 1,
+                            "Plan Width": 209,
+                            "Actual Startup Time": 0.098,
+                            "Actual Total Time": 0.098,
+                            "Actual Rows": 1,
+                            "Actual Loops": 4,
+                            "Index Cond": "(chunk_id = shortlisted.chunk_id)",
+                            "Rows Removed by Index Recheck": 0,
+                            "Filter": "(firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text))",
+                            "Rows Removed by Filter": 0,
+                            "Shared Hit Blocks": 11,
+                            "Shared Read Blocks": 5,
+                            "Shared Dirtied Blocks": 0,
+                            "Shared Written Blocks": 0,
+                            "Local Hit Blocks": 0,
+                            "Local Read Blocks": 0,
+                            "Local Dirtied Blocks": 0,
+                            "Local Written Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Parent Relationship": "Inner",
+                        "Parallel Aware": false,
+                        "Async Capable": false,
+                        "Scan Direction": "Forward",
+                        "Index Name": "documents_pkey",
+                        "Relation Name": "documents",
+                        "Alias": "d",
+                        "Startup Cost": 0.42,
+                        "Total Cost": 0.48,
+                        "Plan Rows": 1,
+                        "Plan Width": 119,
+                        "Actual Startup Time": 0.03,
+                        "Actual Total Time": 0.03,
+                        "Actual Rows": 1,
+                        "Actual Loops": 4,
+                        "Index Cond": "(document_id = c.document_id)",
+                        "Rows Removed by Index Recheck": 0,
+                        "Filter": "(firm_id = NULLIF(current_setting('app.firm_id'::text, true), ''::text))",
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 15,
+                        "Shared Read Blocks": 1,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared Written Blocks": 0,
+                        "Local Hit Blocks": 0,
+                        "Local Read Blocks": 0,
+                        "Local Dirtied Blocks": 0,
+                        "Local Written Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Index Only Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "permissions_pkey",
+                    "Relation Name": "permissions",
+                    "Alias": "p",
+                    "Startup Cost": 0.29,
+                    "Total Cost": 0.3,
+                    "Plan Rows": 1,
+                    "Plan Width": 12,
+                    "Actual Startup Time": 0.017,
+                    "Actual Total Time": 0.017,
+                    "Actual Rows": 1,
+                    "Actual Loops": 4,
+                    "Index Cond": "(matter_id = c.matter_id)",
+                    "Rows Removed by Index Recheck": 0,
+                    "Heap Fetches": 0,
+                    "Shared Hit Blocks": 8,
+                    "Shared Read Blocks": 1,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              },
+              {
+                "Node Type": "Index Scan",
+                "Parent Relationship": "Inner",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Scan Direction": "Forward",
+                "Index Name": "matters_pkey",
+                "Relation Name": "matters",
+                "Alias": "m",
+                "Startup Cost": 0.29,
+                "Total Cost": 0.3,
+                "Plan Rows": 1,
+                "Plan Width": 62,
+                "Actual Startup Time": 0.04,
+                "Actual Total Time": 0.041,
+                "Actual Rows": 1,
+                "Actual Loops": 4,
+                "Index Cond": "(matter_id = c.matter_id)",
+                "Rows Removed by Index Recheck": 0,
+                "Shared Hit Blocks": 8,
+                "Shared Read Blocks": 4,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0
+              }
+            ]
+          },
+          {
+            "Node Type": "Index Scan",
+            "Parent Relationship": "Inner",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Scan Direction": "Forward",
+            "Index Name": "clients_pkey",
+            "Relation Name": "clients",
+            "Alias": "cl",
+            "Startup Cost": 0.15,
+            "Total Cost": 0.17,
+            "Plan Rows": 1,
+            "Plan Width": 64,
+            "Actual Startup Time": 0.022,
+            "Actual Total Time": 0.022,
+            "Actual Rows": 1,
+            "Actual Loops": 4,
+            "Index Cond": "(client_id = m.client_id)",
+            "Rows Removed by Index Recheck": 0,
+            "Shared Hit Blocks": 6,
+            "Shared Read Blocks": 2,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 41,
+        "Shared Read Blocks": 18,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 2.726,
+      "Triggers": [],
+      "Execution Time": 3226.951
+    }
+  },
+  "results": [
+    {
+      "mode": "current",
+      "workers": 1,
+      "wall_seconds": 74.19,
+      "all": {
+        "n": 20,
+        "p50_ms": 1463.5,
+        "p95_ms": 12703.3
+      },
+      "by_query": {
+        "common": {
+          "n": 5,
+          "p50_ms": 10564.9,
+          "p95_ms": 13683.3
+        },
+        "specific": {
+          "n": 5,
+          "p50_ms": 1353.2,
+          "p95_ms": 2362.9
+        },
+        "no_hit": {
+          "n": 5,
+          "p50_ms": 2245.7,
+          "p95_ms": 2621.3
+        },
+        "matter": {
+          "n": 5,
+          "p50_ms": 102.8,
+          "p95_ms": 133.9
+        }
+      },
+      "rows": [
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 9697.57,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 1119.49,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 1084.93,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 102.78,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 10564.91,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 992.82,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 902.99,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 38.45,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 10279.91,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 1353.22,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 2621.32,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 133.93,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 13683.26,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 2362.91,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 2541.36,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 121.34,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 12703.33,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 1573.78,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 2245.66,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 51.42,
+          "relevant_holdings": []
+        }
+      ]
+    },
+    {
+      "mode": "indexed-candidates",
+      "workers": 1,
+      "wall_seconds": 28.74,
+      "all": {
+        "n": 20,
+        "p50_ms": 300.6,
+        "p95_ms": 5516.6
+      },
+      "by_query": {
+        "common": {
+          "n": 5,
+          "p50_ms": 4670.7,
+          "p95_ms": 6131.5
+        },
+        "specific": {
+          "n": 5,
+          "p50_ms": 306.4,
+          "p95_ms": 479.5
+        },
+        "no_hit": {
+          "n": 5,
+          "p50_ms": 257.3,
+          "p95_ms": 411.9
+        },
+        "matter": {
+          "n": 5,
+          "p50_ms": 69.0,
+          "p95_ms": 148.9
+        }
+      },
+      "rows": [
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 6131.5,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 479.49,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 411.88,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 69.04,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 4401.8,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 214.21,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 188.94,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 69.9,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 5516.58,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 458.81,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 257.34,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 148.93,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 4670.7,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 306.41,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 318.75,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 66.35,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 4548.33,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 294.78,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 110.39,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 16.02,
+          "relevant_holdings": []
+        }
+      ]
+    },
+    {
+      "mode": "indexed-author-first",
+      "workers": 1,
+      "wall_seconds": 23.65,
+      "all": {
+        "n": 20,
+        "p50_ms": 147.0,
+        "p95_ms": 4914.4
+      },
+      "by_query": {
+        "common": {
+          "n": 5,
+          "p50_ms": 4710.1,
+          "p95_ms": 5317.5
+        },
+        "specific": {
+          "n": 5,
+          "p50_ms": 223.6,
+          "p95_ms": 249.1
+        },
+        "no_hit": {
+          "n": 5,
+          "p50_ms": 117.7,
+          "p95_ms": 160.7
+        },
+        "matter": {
+          "n": 5,
+          "p50_ms": 56.5,
+          "p95_ms": 102.6
+        }
+      },
+      "rows": [
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 4914.45,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 249.14,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 133.3,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 102.64,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 3882.88,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 223.58,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 160.7,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 56.49,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 5317.48,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 165.44,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 101.66,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 62.14,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 4710.11,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 240.97,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 117.72,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 27.7,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 2916.28,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 133.26,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 115.0,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 18.39,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "current",
+      "workers": 4,
+      "wall_seconds": 25.65,
+      "all": {
+        "n": 20,
+        "p50_ms": 2225.7,
+        "p95_ms": 13821.6
+      },
+      "by_query": {
+        "common": {
+          "n": 5,
+          "p50_ms": 11533.6,
+          "p95_ms": 13995.2
+        },
+        "specific": {
+          "n": 5,
+          "p50_ms": 2452.7,
+          "p95_ms": 3672.2
+        },
+        "no_hit": {
+          "n": 5,
+          "p50_ms": 1537.0,
+          "p95_ms": 3677.8
+        },
+        "matter": {
+          "n": 5,
+          "p50_ms": 64.5,
+          "p95_ms": 123.8
+        }
+      },
+      "rows": [
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 13821.62,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 3672.19,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 3677.75,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 123.75,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 13995.16,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 2568.74,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 2565.4,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 64.46,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 11533.59,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 1998.8,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 1517.72,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 40.77,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 10601.41,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 1270.48,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 1536.96,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 49.04,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 10505.37,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 2452.66,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 1400.57,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 110.36,
+          "relevant_holdings": []
+        }
+      ]
+    },
+    {
+      "mode": "indexed-candidates",
+      "workers": 4,
+      "wall_seconds": 8.01,
+      "all": {
+        "n": 20,
+        "p50_ms": 198.9,
+        "p95_ms": 4015.8
+      },
+      "by_query": {
+        "common": {
+          "n": 5,
+          "p50_ms": 3808.3,
+          "p95_ms": 4121.8
+        },
+        "specific": {
+          "n": 5,
+          "p50_ms": 203.8,
+          "p95_ms": 506.1
+        },
+        "no_hit": {
+          "n": 5,
+          "p50_ms": 193.9,
+          "p95_ms": 510.4
+        },
+        "matter": {
+          "n": 5,
+          "p50_ms": 75.0,
+          "p95_ms": 112.8
+        }
+      },
+      "rows": [
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 4121.79,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 506.14,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 510.44,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 91.78,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 4015.83,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 203.85,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 193.91,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 60.66,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 3410.02,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 171.64,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 133.98,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 24.89,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 3639.78,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 156.08,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 152.17,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 75.0,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 3808.26,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 228.07,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 206.12,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 112.84,
+          "relevant_holdings": []
+        }
+      ]
+    },
+    {
+      "mode": "indexed-author-first",
+      "workers": 4,
+      "wall_seconds": 8.23,
+      "all": {
+        "n": 20,
+        "p50_ms": 230.9,
+        "p95_ms": 4970.0
+      },
+      "by_query": {
+        "common": {
+          "n": 5,
+          "p50_ms": 4852.3,
+          "p95_ms": 4993.7
+        },
+        "specific": {
+          "n": 5,
+          "p50_ms": 229.7,
+          "p95_ms": 290.0
+        },
+        "no_hit": {
+          "n": 5,
+          "p50_ms": 232.1,
+          "p95_ms": 255.8
+        },
+        "matter": {
+          "n": 5,
+          "p50_ms": 110.0,
+          "p95_ms": 119.6
+        }
+      },
+      "rows": [
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 4993.67,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 290.02,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 255.84,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 119.61,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 4852.32,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 219.9,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 243.71,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 109.96,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 4474.69,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 269.09,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 232.06,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 108.36,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 4969.97,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 229.68,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 200.05,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 111.21,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 3104.46,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 213.7,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 153.61,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 84.04,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "current",
+      "workers": 12,
+      "wall_seconds": 30.16,
+      "all": {
+        "n": 20,
+        "p50_ms": 10726.0,
+        "p95_ms": 29011.4
+      },
+      "by_query": {
+        "common": {
+          "n": 5,
+          "p50_ms": 24452.7,
+          "p95_ms": 30072.2
+        },
+        "specific": {
+          "n": 5,
+          "p50_ms": 11347.6,
+          "p95_ms": 12458.2
+        },
+        "no_hit": {
+          "n": 5,
+          "p50_ms": 10492.6,
+          "p95_ms": 11063.1
+        },
+        "matter": {
+          "n": 5,
+          "p50_ms": 331.2,
+          "p95_ms": 583.8
+        }
+      },
+      "rows": [
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 24442.54,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 5874.0,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 10111.45,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 79.54,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 24452.69,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 5433.79,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 10492.57,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 399.27,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 29011.38,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 11942.18,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 10959.37,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 583.84,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 30072.18,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 12458.17,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 11063.1,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 134.83,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 21254.12,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 11347.63,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 6544.19,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 331.24,
+          "relevant_holdings": []
+        }
+      ]
+    },
+    {
+      "mode": "indexed-candidates",
+      "workers": 12,
+      "wall_seconds": 5.34,
+      "all": {
+        "n": 20,
+        "p50_ms": 509.1,
+        "p95_ms": 5255.0
+      },
+      "by_query": {
+        "common": {
+          "n": 5,
+          "p50_ms": 5231.5,
+          "p95_ms": 5291.7
+        },
+        "specific": {
+          "n": 5,
+          "p50_ms": 506.7,
+          "p95_ms": 629.6
+        },
+        "no_hit": {
+          "n": 5,
+          "p50_ms": 511.4,
+          "p95_ms": 555.1
+        },
+        "matter": {
+          "n": 5,
+          "p50_ms": 203.5,
+          "p95_ms": 207.0
+        }
+      },
+      "rows": [
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 5255.03,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 629.64,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 523.43,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 203.5,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 5291.66,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 520.22,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 555.09,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 203.65,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 5231.47,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 506.73,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 511.45,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 206.98,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 5042.14,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 419.83,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 414.6,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 127.34,
+          "relevant_holdings": []
+        },
+        {
+          "query": "common",
+          "hits": [
+            "SCALE-D-100020",
+            "SCALE-D-100028",
+            "SCALE-D-100029",
+            "SCALE-D-100070"
+          ],
+          "ms": 4810.66,
+          "relevant_holdings": []
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 248.06,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 252.14,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "SCALE-D-20",
+            "SCALE-D-28",
+            "SCALE-D-29",
+            "SCALE-D-70"
+          ],
+          "ms": 164.03,
+          "relevant_holdings": []
+        }
+      ]
+    },
+    {
+      "mode": "indexed-author-first",
+      "workers": 12,
+      "wall_seconds": 4.11,
+      "all": {
+        "n": 20,
+        "p50_ms": 535.1,
+        "p95_ms": 3986.8
+      },
+      "by_query": {
+        "common": {
+          "n": 5,
+          "p50_ms": 3974.1,
+          "p95_ms": 4086.1
+        },
+        "specific": {
+          "n": 5,
+          "p50_ms": 521.0,
+          "p95_ms": 649.3
+        },
+        "no_hit": {
+          "n": 5,
+          "p50_ms": 549.3,
+          "p95_ms": 623.4
+        },
+        "matter": {
+          "n": 5,
+          "p50_ms": 220.9,
+          "p95_ms": 284.1
+        }
+      },
+      "rows": [
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 3986.83,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 631.81,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 623.35,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 220.88,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 4086.12,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 649.34,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 599.9,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 284.14,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 3974.1,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 520.96,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 549.28,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 265.75,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 3835.55,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 513.11,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 307.34,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 115.32,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "common",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-100020",
+            "SCALE-D-100028"
+          ],
+          "ms": 3362.72,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        },
+        {
+          "query": "specific",
+          "hits": [
+            "DOC-92001"
+          ],
+          "ms": 246.48,
+          "relevant_holdings": [
+            "DOC-92001"
+          ]
+        },
+        {
+          "query": "no_hit",
+          "hits": [],
+          "ms": 370.26,
+          "relevant_holdings": []
+        },
+        {
+          "query": "matter",
+          "hits": [
+            "DOC-92003",
+            "DOC-92001",
+            "SCALE-D-20",
+            "SCALE-D-28"
+          ],
+          "ms": 184.92,
+          "relevant_holdings": [
+            "DOC-92001",
+            "DOC-92003"
+          ]
+        }
+      ]
+    }
+  ]
+}

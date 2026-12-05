@@ -7,6 +7,19 @@ export type BatchFile = {
   status: string
   document_id: string | null
   error?: string | null
+  /** Plan 40 V6: the stored document this file was recognised as a version of (or is likely one of). */
+  version_match?: VersionMatch | null
+}
+
+/** What the returning-file check decided: added as the next version, the same text as one, or a suggestion. */
+export type VersionMatch = {
+  action: 'added_as_version' | 'same_text' | 'suggested'
+  document_id: string
+  version_id: string | null
+  title: string
+  reason: string
+  own_kept: number
+  why_not_added?: string
 }
 
 /** One per stored file. `path` is the name it was filed under; a zip gives one outcome per file inside it. */
@@ -16,6 +29,16 @@ export type UploadOutcome = {
   archived?: boolean
   /** Taken back out after filing (the undo). */
   withdrawn?: boolean
+  versionMatch?: VersionMatch | null
+  batchId?: string
+}
+
+/** Accept "this looks like a new version of …": the file becomes that document's next version and the separate copy
+ * filed from it is taken back out. */
+export function confirmVersionOf(batchId: string, relativePath: string) {
+  return apiFetch<{ document_id: string; version_id: string; version_number: number | null; separate_copy: string | null }>(
+    `/api/uploads/batches/${encodeURIComponent(batchId)}/files/version-of`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ relative_path: relativePath }) })
 }
 
 /** Accepted file types (the server also checks the file's signature). */
@@ -61,7 +84,40 @@ type Batch = { batch_id: string; files?: BatchFile[]; left_out?: { path: string;
 type Session = { session_id: string; status: string; part_size: number; parts: number; missing: number[] }
 type Where = { kind: 'matter' | 'project' | 'library' | 'firm'; containerId: string; folderPrefix?: string; profile?: Record<string, unknown> }
 /** Files larger than this are sent in parts. */
-const IN_PARTS_ABOVE = MAX_FILE_MB * 1024 * 1024
+export const IN_PARTS_ABOVE = MAX_FILE_MB * 1024 * 1024
+/** The label onSending reports for the files sent together in one request (larger files report their own path). */
+export const TOGETHER = '__together__'
+/** How long a page in front of the person waits for the worker; an upload in the background waits much longer. */
+const WAIT_IN_FRONT_MS = 5 * 60 * 1000
+
+/** POST a form with upload progress (fetch cannot report how much of the body has been sent). */
+function postForm(url: string, body: FormData, opts: { signal?: AbortSignal; onUp?: (sent: number, total: number) => void }): Promise<{ ok: boolean; status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', url)
+    xhr.withCredentials = true
+    for (const [k, v] of Object.entries(authHeaders())) xhr.setRequestHeader(k, v)
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) opts.onUp?.(e.loaded, e.total) }
+    xhr.onload = () => resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, text: xhr.responseText })
+    xhr.onerror = () => reject(new TypeError('The connection was lost'))
+    xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'))
+    if (opts.signal) {
+      if (opts.signal.aborted) { reject(new DOMException('Upload cancelled', 'AbortError')); return }
+      opts.signal.addEventListener('abort', () => xhr.abort(), { once: true })
+    }
+    xhr.send(body)
+  })
+}
+
+function errorText(text: string, status: number): string {
+  try {
+    const detail = (JSON.parse(text) as { detail?: unknown }).detail
+    if (typeof detail === 'string') return detail
+  } catch {
+    // not JSON
+  }
+  return text || `Upload failed (HTTP ${status})`
+}
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const remembered = {
@@ -168,6 +224,10 @@ export async function uploadToWorkspace(
     signal?: AbortSignal; onProgress?: (done: number, total: number) => void; folderPrefix?: string; profile?: Record<string, unknown>
     /** A large file is on its way: how much of it has been sent. */
     onSending?: (path: string, sent: number, total: number) => void
+    /** The server has the files of this batch (sending is over for them; reading and indexing start). */
+    onStored?: (batchId: string) => void
+    /** How long to wait for the worker to read them (default 5 minutes; a background upload waits longer). */
+    patienceMs?: number
   } = {},
 ): Promise<UploadOutcome[]> {
   const large = files.filter((f) => f.size > IN_PARTS_ABOVE)
@@ -178,7 +238,8 @@ export async function uploadToWorkspace(
     for (const file of large) {
       try {
         const batch = await sendInParts(where, file, opts)
-        out.push(...(await settle(batch, [file], { signal: opts.signal })))
+        opts.onStored?.(batch.batch_id)
+        out.push(...(await settle(batch, [file], { signal: opts.signal, patienceMs: opts.patienceMs })))
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') throw err
         out.push({ file, path: pathOf(file), status: 'failed', documentId: null, error: err instanceof Error ? err.message : 'The upload failed.' })
@@ -197,13 +258,15 @@ export async function uploadToWorkspace(
     body.append('files', f)
     body.append('relative_paths', pathOf(f))
   }
-  const created = await fetch('/api/uploads/batches', { method: 'POST', headers: authHeaders(), body, signal: opts.signal, credentials: 'same-origin' })
-  if (!created.ok) throw new Error(await readError(created))
-  return settle((await created.json()) as Batch, files, opts)
+  const created = await postForm('/api/uploads/batches', body, { signal: opts.signal, onUp: (sent, total) => opts.onSending?.(TOGETHER, sent, total) })
+  if (!created.ok) throw new Error(errorText(created.text, created.status))
+  const batch = JSON.parse(created.text) as Batch
+  opts.onStored?.(batch.batch_id)
+  return settle(batch, files, opts)
 }
 
 /** Run a stored batch and wait until every file in it is indexed, skipped as a duplicate or failed. */
-async function settle(batch: Batch, files: File[], opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void }): Promise<UploadOutcome[]> {
+async function settle(batch: Batch, files: File[], opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void; patienceMs?: number }): Promise<UploadOutcome[]> {
   const ran = await fetch(`/api/uploads/batches/${encodeURIComponent(batch.batch_id)}/run`, {
     method: 'POST',
     headers: authHeaders(),
@@ -213,10 +276,12 @@ async function settle(batch: Batch, files: File[], opts: { signal?: AbortSignal;
   if (!ran.ok && ran.status !== 202) throw new Error(await readError(ran))
 
   let rows: BatchFile[] = ran.status === 202 ? [] : (((await ran.json()) as { batch?: { files?: BatchFile[] }; files?: BatchFile[] }).batch?.files ?? [])
-  // Queue mode (and some responses) return no files: poll until the worker is done.
-  for (let i = 0; i < 150 && (rows.length === 0 || rows.some((f) => WAITING.has(f.status))); i++) {
+  // Queue mode (and some responses) return no files: poll until the worker is done. Every 2 s at first, then less
+  // often, so a long background upload (scans read page by page) costs the server little.
+  const until = Date.now() + (opts.patienceMs ?? WAIT_IN_FRONT_MS)
+  for (let i = 0; Date.now() < until && (rows.length === 0 || rows.some((f) => WAITING.has(f.status))); i++) {
     if (opts.signal?.aborted) throw new DOMException('Upload cancelled', 'AbortError')
-    await new Promise((r) => setTimeout(r, 2000))
+    await new Promise((r) => setTimeout(r, i < 30 ? 2000 : i < 90 ? 5000 : 10000))
     const polled = await apiFetch<{ batch: { files: BatchFile[] } }>(`/api/uploads/batches/${encodeURIComponent(batch.batch_id)}`, { signal: opts.signal })
     rows = polled.batch.files
     opts.onProgress?.(rows.filter((f) => !WAITING.has(f.status)).length, files.length)
@@ -225,8 +290,10 @@ async function settle(batch: Batch, files: File[], opts: { signal?: AbortSignal;
 
   const outcome = (file: File, path: string, row: BatchFile | undefined): UploadOutcome => {
     if (!row) return { file, path, status: 'failed', documentId: null, error: 'No result was reported for this file.' }
-    if (row.status === 'indexed') return { file, path, status: 'indexed', documentId: row.document_id }
-    if (row.status === 'skipped') return { file, path, status: 'duplicate', documentId: row.document_id, archived: /archived/.test(row.error ?? '') }
+    if (WAITING.has(row.status)) return { file, path, status: 'failed', documentId: row.document_id, error: 'Still being read; it will appear when it is ready.' }
+    const vm = { versionMatch: row.version_match ?? null, batchId: batch.batch_id }
+    if (row.status === 'indexed') return { file, path, status: 'indexed', documentId: row.document_id, ...vm }
+    if (row.status === 'skipped') return { file, path, status: 'duplicate', documentId: row.document_id, archived: /archived/.test(row.error ?? ''), ...vm }
     return { file, path, status: 'failed', documentId: row.document_id, error: row.error || 'The file could not be indexed.' }
   }
   const anyZip = files.some(isZip)
@@ -256,3 +323,26 @@ export const useRecentUploads = () =>
 /** Process a batch again: files already indexed are skipped, failed ones are tried once more. */
 export const retryBatch = (batchId: string) =>
   apiFetch(`/api/uploads/batches/${encodeURIComponent(batchId)}/run`, { method: 'POST' })
+
+/** A batch's progress as the server reports it (for an upload that was already on its way before a reload). */
+export type BatchProgress = { status: string; total: number; done: number; indexed: number; duplicates: number; failed: number }
+
+/** Follow a stored batch until the worker has read every file in it. */
+export async function watchBatch(batchId: string, onProgress: (p: BatchProgress) => void, opts: { signal?: AbortSignal; patienceMs?: number } = {}): Promise<BatchProgress> {
+  const until = Date.now() + (opts.patienceMs ?? 3 * 60 * 60 * 1000)
+  let last: BatchProgress = { status: 'queued', total: 0, done: 0, indexed: 0, duplicates: 0, failed: 0 }
+  for (let i = 0; Date.now() < until; i++) {
+    if (opts.signal?.aborted) throw new DOMException('Stopped', 'AbortError')
+    const { batch } = await apiFetch<{ batch: { status: string; files?: BatchFile[]; total_files?: number } }>(`/api/uploads/batches/${encodeURIComponent(batchId)}`, { signal: opts.signal })
+    const files = batch.files ?? []
+    const count = (s: string) => files.filter((f) => f.status === s).length
+    last = {
+      status: batch.status, total: batch.total_files ?? files.length, done: files.filter((f) => !WAITING.has(f.status)).length,
+      indexed: count('indexed'), duplicates: count('skipped'), failed: count('failed'),
+    }
+    onProgress(last)
+    if (!WAITING.has(batch.status) && batch.status !== 'pending') return last
+    await new Promise((r) => setTimeout(r, i < 30 ? 3000 : 10000))
+  }
+  return last
+}

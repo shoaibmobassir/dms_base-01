@@ -84,9 +84,8 @@ export function citedSources(result: AskResult): CitedSource[] {
   return out;
 }
 
-// Evidence ids the Ask-the-Firm answer cites: documents (numeric corpus ids or hex
-// ids for uploads), matter records (MTR-2026-00901 or MTR-CI-OPEN-001) and people.
-const EVIDENCE_ID = String.raw`DOC-(?:\d+|[0-9A-F]{8,})|MTR-(?:\d{4}-\d+|[A-Z]+(?:-[A-Z]+)*-\d+)|MEM-\d+`;
+// Keep the identifier shape in sync with app/citation_ids.py.
+const EVIDENCE_ID = String.raw`(?<![\w-])(?:DOC-(?:[0-9A-F]{3,}|(?=[A-Z0-9_-]*\d)[A-Z0-9]+(?:[-_][A-Z0-9]+)*)|MTR-(?:\d{4}-\d+|[A-Z]+(?:-[A-Z]+)*-\d+)|MEM-\d+)(?![\w-])`;
 const CITE_GROUP_RE = new RegExp(String.raw`[(\[]\s*((?:${EVIDENCE_ID})(?:\s*[,;]\s*(?:${EVIDENCE_ID}))*)\s*[)\]]|(${EVIDENCE_ID})`, "gi");
 const EVIDENCE_ID_RE = new RegExp(EVIDENCE_ID, "gi");
 
@@ -212,7 +211,6 @@ export function withCitationChips(
 
 /** The answer text: the same Markdown as the Assistant (lists, tables, bold), with record ids and [n] markers as chips. */
 export function AnswerBody({ text, onCite, spans }: { text: string; onCite: (documentId: string) => void; spans?: SpanCites }) {
-  const seenMatters = new Set<string>();
   return (
     <Markdown
       text={text}
@@ -222,7 +220,10 @@ export function AnswerBody({ text, onCite, spans }: { text: string; onCite: (doc
         const citation = spans?.byRef.get(n);
         return citation ? <SpanChip num={n} citation={citation} onOpen={() => spans!.open(citation)} /> : <>[{n}]</>;
       }}
-      renderText={(t) => withCitationChips(t, onCite, undefined, seenMatters)}
+      createRenderText={() => {
+        const seenMatters = new Set<string>();
+        return (line) => withCitationChips(line, onCite, undefined, seenMatters);
+      }}
     />
   );
 }
@@ -257,7 +258,9 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
     // They stay as text: a chip would open the file and highlight a passage that does not support the question.
     return (
       <div className="space-y-4 rounded-lg border border-border bg-card p-6" data-testid="ai-not-found">
-        <div className="eyebrow text-muted-foreground">No matching matter</div>
+        <div className="eyebrow text-muted-foreground">
+          {result.reason === "scope_not_found" || result.reason === "no_matching_matter" ? "No matching matter" : "No supporting records found"}
+        </div>
         <Markdown
           text={answer}
           preserveLineBreaks
@@ -273,8 +276,7 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
       <div className="rounded-lg border border-border bg-card p-6" data-testid="ai-unverified">
         <div className="eyebrow text-muted-foreground">Answer not checked</div>
         <p className="mt-2 text-[15px] leading-relaxed">
-          An answer was written, but it could not be checked against the sources just now, so it is not shown.
-          The documents found for your question are listed below; try again in a few minutes.
+          We could not check the answer against its sources. Try again in a few minutes or search the documents directly.
         </p>
         {onRetry && (
           <button type="button" onClick={onRetry} data-testid="ai-unverified-retry"
@@ -289,10 +291,9 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
   if (result.abstained) {
     return (
       <div className="rounded-lg border border-border bg-card p-6" data-testid="ai-abstained">
-        <div className="eyebrow text-muted-foreground">No grounded answer</div>
+        <div className="eyebrow text-muted-foreground">No verified answer</div>
         <p className="mt-2 text-[15px] leading-relaxed">
-          The firm's records you can access don't support an answer to this question
-          {result.reason ? ` (${String(result.reason).replace(/_/g, " ")})` : ""}. Try naming the matter, party or forum.
+          We couldn't verify an answer from the records you can access. Try adding a matter name, party name or case number.
         </p>
       </div>
     );
@@ -318,6 +319,11 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
   return (
     <DocTitles.Provider value={titles}>
     <div className="space-y-8" data-testid="ai-answer">
+      {spanList.some((citation) => citation.support === "partial") && (
+        <p className="rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-foreground">
+          Some sources support only part of a statement. Open the citations to check what the records say.
+        </p>
+      )}
       {result.key_finding && (
         <div className="rounded-lg border border-wine/30 bg-wine-soft/40 p-5">
           <div className="mb-1 text-sm font-semibold text-wine">In short</div>
@@ -326,7 +332,9 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
       )}
       {status === "insufficient" && (
         <p className="rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="ai-partial">
-          The records found concern this matter but do not fully answer the question.
+          {result.reason === "deciding_excerpt"
+            ? "Verified excerpt from the deciding passage."
+            : "The records found concern this matter but do not fully answer the question."}
         </p>
       )}
       {answer && <AnswerBody text={answer} onCite={openDoc} spans={spans} />}
@@ -402,11 +410,11 @@ export function AnswerActions({ result, question }: { result: AskResult; questio
  */
 export function AIStreaming({ text, verifying = false }: { keyFinding: string; text: string; verifying?: boolean }) {
   const step = verifying ? 2 : text ? 1 : 0;
-  const steps = ["Finding the firm's documents on this", "Writing the answer", "Checking each statement against its source"];
+  const steps = ["Finding relevant records", "Writing the answer", "Checking the citations"];
   return (
     <div className="space-y-4 rounded-lg border border-border bg-card p-5" data-testid="ai-streaming" aria-busy="true">
       <p className="text-sm text-muted-foreground" role="status" data-testid="ai-draft-banner">
-        The answer is shown once every statement in it has been checked against the document it comes from.
+        Your answer will appear after the source check.
       </p>
       <ol className="space-y-2 text-sm">
         {steps.map((label, i) => (

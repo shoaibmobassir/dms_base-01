@@ -39,7 +39,6 @@ import time
 from typing import Any
 
 from app.db.pool import acquire
-from app.embeddings.minilm import MiniLMEmbedder
 from app.observability.tracing import span
 from app.query.understand import understand
 from app.retrieval.contracts import Candidate, RetrievalContext

@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     # Supabase Auth as the sign-in provider (plan 36): its project URL lets the sign-in approval page (/ui/oauth/consent)
     # talk to Supabase under the page's security policy. The provider itself is configured as the firm's OIDC issuer.
     supabase_url: str = ""
+    # Its secret key (server only): sends and checks the one-time codes of email sign-in (app/auth/email_code.py).
+    supabase_secret_key: str = ""
     # The access refresher and the webhooks loop run inside the API process unless this is false (then run
     # `python -m app.workers.jobs` once per deployment).
     run_background_jobs: bool = True
@@ -79,6 +81,13 @@ class Settings(BaseSettings):
     # ── Integrations ─────────────────────────────────────────────────────
     # Webhooks go to public HTTPS addresses only. True (development, tests) also allows http and private addresses.
     webhooks_allow_private: bool = False
+    # Firm tool connectors (plan 38 R7.2) may call private addresses: development and tests only.
+    connectors_allow_private: bool = False
+    # US case law from CourtListener (plan 38 R7.3). Empty: the provider answers that it is not configured.
+    courtlistener_api_key: str = ""
+    courtlistener_calls_per_turn: int = 8
+    # A short rate-limit wait (Retry-After up to this many seconds) is waited out once inside a request; longer is reported.
+    courtlistener_max_wait_seconds: int = 15
     webhooks_legacy_signature: bool = True   # X-Precentis-Signature beside the Standard Webhooks headers, for one release (plan 35 R4)
     max_upload_batch_mb: int = 1024
     max_upload_files: int = 500
@@ -148,6 +157,8 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = "Precentis <no-reply@localhost>"
+    # Where messages from the in-app feedback form go (plan 38 R8.5). Empty: stored for administrators only.
+    feedback_email: str = ""
     public_base_url: str = "http://localhost:8000"
     # The firm scripts act for when they do not name one (seeding, re-indexing a single-firm install).
     default_firm_id: str = "FIRM-00001"
@@ -160,6 +171,17 @@ class Settings(BaseSettings):
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     rerank_candidates: int = 100
     rerank_ce_weight: float = 0.55
+    # Rerankers in order of preference; the first that answers scores the candidates and "local" is the
+    # in-process cross-encoder above. "azure_cohere" sends the query and the candidate passages to the same
+    # Azure resource that serves the answer model; without an Azure key it is skipped.
+    rerank_providers: str = "azure_cohere,local"
+    azure_rerank_deployment: str = "Cohere-rerank-v5-pro"
+    azure_rerank_url: str = ""  # default: https://<resource>.services.ai.azure.com/providers/cohere/v2/rerank
+    rerank_timeout_seconds: float = 6.0
+    # After this many failures in a row the hosted reranker is skipped for the cool-down; after it, one request
+    # probes it, so an outage costs a slow request or two, not one per question.
+    rerank_breaker_failures: int = 2
+    rerank_breaker_cooldown_seconds: float = 60.0
     groq_api_key: str = ""
     gemini_api_key: str = ""
     answer_provider: str = "auto"
@@ -178,12 +200,65 @@ class Settings(BaseSettings):
     # Claim-level grounding: every displayed sentence is checked against its cited text
     # by a model other than the answer generator (see app/grounding).
     grounding_enabled: bool = True
+    ask_deciding_passages_enabled: bool = False
+    ask_document_navigation_enabled: bool = False
+    # A model reads short previews of every candidate passage in the requested opinions and
+    # puts the ones holding the deciding words first. Off until the judgment gates pass.
+    ask_passage_select_enabled: bool = False
     grounding_verifier_model: str = "DeepSeek-V4-Pro"
     # Comma-separated extra verifiers; a sentence counts as supported only if all agree.
     grounding_consensus_models: str = ""
     # Units per verifier call; larger answers are split into parallel calls (0 = one call).
     grounding_verify_batch: int = 6
+    # Plan 38 phase 2: the Assistant works out scope, mode and forum before answering (app/chat/turn_plan.py).
+    turn_plan_enabled: bool = True
+    # A small model settles mode and deliverable only when the wording leaves them open ("" = off).
+    turn_plan_model: str = ""
+    turn_plan_model_timeout: float = 1.5
+    # Refuse to stream a chat event type not declared in app/chat/events.py (on in the test suite).
+    chat_event_contract_strict: bool = False
+    # A .pptx whose theme, fonts and master the Assistant's slide decks use (else a .pptx in the firm's template
+    # library titled "...template...", else the standard layout).
+    presentation_template_path: str = ""
+    # Web research (plan 38, phase 4): the provider and its secret are the deployment's, not the firm settings'.
+    web_provider: str = "auto"               # auto (LangSearch search + Firecrawl reading, whichever keys are set) | langsearch | firecrawl | fake
+    langsearch_api_key: str = ""
+    langsearch_base_url: str = "https://api.langsearch.com"
+    firecrawl_api_key: str = ""
+    firecrawl_base_url: str = "https://api.firecrawl.dev"   # or the firm's own Firecrawl service
+    web_search_timeout: float = 12.0
+    web_fetch_timeout: float = 15.0
+    web_pdf_fetch_timeout: float = 45.0      # long judgments as PDF (Firecrawl takes about 0.2 s a page)
+    web_pdf_fetch_timeout_cap: float = 90.0  # the most a read waits when Firecrawl says it needs longer
+    web_searches_per_turn: int = 3
+    web_reads_per_turn: int = 5
     embedding_provider: str = "minilm"
+    # With several active firms, sign-in finds a person's firm by email domain or the ?firm= link; anyone else goes to
+    # this firm (the server's original firm, whose people use personal addresses). Empty: nobody else is let in.
+    sign_in_fallback_firm: str = ""
+    # Each firm's embedding model is firms.embedding_profile (app/embeddings/profiles.py). This is the profile of a new
+    # firm, and of code acting for no firm. A deployment whose firms all use BGE-M3 sets it to "bge-m3-1024".
+    default_embedding_profile: str = "minilm-384"
+    # Cohere Embed on the Azure resource (profile cohere-v5-2048). Empty: the embed route on the AZURE_OPENAI_ENDPOINT
+    # resource's AI Services host, with the same key.
+    azure_cohere_embed_url: str = ""
+    # The hosted embedding service for "remote" profiles: any OpenAI-style /embeddings API. OpenRouter by default;
+    # NVIDIA's catalogue is https://integrate.api.nvidia.com/v1, a self-hosted NIM is its own address.
+    embedding_api_base: str = "https://openrouter.ai/api/v1"
+    embedding_api_key: str = ""
+    embedding_api_model: str = ""   # overrides the profile's model name where a provider names it differently
+    embedding_api_timeout: float = 60.0
+    # How PDFs are read. "text": the PDF's own text layer, with OCR for scanned pages. "nvidia": each page is
+    # read by NVIDIA's document parsing model (tables, columns, scans), falling back to "text" for a page it fails.
+    pdf_parser: str = "text"
+    nvidia_api_base: str = "https://integrate.api.nvidia.com/v1"
+    nvidia_api_key: str = ""  # one key, or several comma-separated (requests take turns)
+    # nvidia/nemotron-3.5-parse goes through the retrieval API below; older parse models through chat completions.
+    nvidia_parse_model: str = "nvidia/nemotron-3.5-parse"
+    nvidia_retrieval_base: str = "https://ai.api.nvidia.com/v1/retrieval"
+    nvidia_rpm_per_key: float = 38.0  # hosted keys allow 40 requests a minute each; a little under, to stay clear
+    nvidia_parse_timeout: float = 120.0
+    nvidia_parse_max_pages: int = 2000  # pages past this keep the PDF's own text
     redis_url: str = "redis://localhost:6380"
     cache_ttl_seconds: int = 300
 
@@ -230,6 +305,46 @@ class Settings(BaseSettings):
     # Wall-clock budget for one Assistant turn (all LLM rounds and tools), then a short tool-free wrap-up.
     chat_turn_deadline_seconds: float = 180.0
     chat_wrap_up_seconds: float = 60.0
+    # Plan 41 (A5): a turn over attached documents that is not open research is written in one call by the composer
+    # (app/chat/composer.py): Flash picks the task type, Pro writes under a short contract for it over the full
+    # documents, code checks the draft (quotes, figures, standard terms, superseded figures, edits, chatter) and asks
+    # for one repair. Off = every turn uses the agent loop.
+    chat_composer_enabled: bool = True
+    chat_composer_router_model: str = "DeepSeek-V4-Flash"
+    chat_composer_writer_model: str = "DeepSeek-V4-Pro"
+    chat_composer_max_tokens: int = 2000
+    # Plan 43: a precedent draft is written from the precedent sentence code finds, and a clause draft may add no
+    # wording beyond the request and that sentence (repair otherwise).
+    chat_composer_precedent_anchor: bool = True
+    # Plan 43 (2): letters, chronologies and precedent drafts written the way the judges' remaining reasons asked
+    # (records' own verbs, no citations inside a draft, the executed clause cited, request set against decision).
+    chat_composer_contracts_v2: bool = True
+    # Attached text above this goes to the agent loop, which reads long documents by section.
+    chat_composer_max_chars: int = 120000
+    # Model verification of the composer's unquoted claims (quotations are always checked by code).
+    chat_composer_model_verifier: bool = False
+    # Plan 40 (S4, E3b): a mechanical edit instruction is classified by one small call and carried out by code;
+    # judgement edits use the plan/verify engine.
+    edit_structured_first: bool = True
+    # Plan 40 (S1, V6): an uploaded file that is a version of a stored document in the same matter is added as its
+    # next version (certain) or filed with a suggestion the lawyer can accept (likely).
+    upload_version_match: bool = True
+    # Plan 40 (S6): when the lawyer chose no playbook, one call picks the firm's playbook for the request (or none).
+    skill_router_enabled: bool = False   # plan 42: on, e2e384 holdout 96.9% → 94.5% (procedures add content)
+    skill_router_model: str = "DeepSeek-V4-Pro"
+    skill_router_timeout: float = 8.0
+    # Largest reply an agent round may ask for (the provider reserves it against the per-minute token quota).
+    chat_agent_max_tokens: int = 4096
+    # Plan 41 (X14): one token-and-request budget per deployment in this process; calls wait for room instead of
+    # hitting 429, honour Retry-After within llm_queue_deadline_seconds, and a Flash call that would wait longer than
+    # llm_overflow_after_seconds goes to the overflow model when that is sooner.
+    llm_scheduler_enabled: bool = True
+    llm_limits: str = "DeepSeek-V4-Flash=250000/250,DeepSeek-V4-Pro=600000/600"
+    llm_limit_fraction: float = 0.9
+    llm_queue_deadline_seconds: float = 60.0
+    llm_overflow_from: str = "DeepSeek-V4-Flash"
+    llm_overflow_to: str = "DeepSeek-V4-Pro"
+    llm_overflow_after_seconds: float = 4.0
     # Batch review (app/review/batch.py): one model call per document, many in parallel.
     review_map_model: str = "DeepSeek-V4-Flash"
     review_concurrency: int = 24
@@ -325,6 +440,16 @@ class Settings(BaseSettings):
             problems.append("INGEST_MODE must be 'queue' (parsing and embedding off the API process)")
         if self.malware_scanner == "off":
             problems.append("MALWARE_SCANNER is off (uploads would be ingested unscanned)")
+        from app.embeddings.profiles import PROFILES
+
+        if self.default_embedding_profile not in PROFILES:
+            problems.append(f"DEFAULT_EMBEDDING_PROFILE must be one of {', '.join(sorted(PROFILES))}")
+        elif PROFILES[self.default_embedding_profile].provider == "remote" and not self.embedding_api_key:
+            problems.append("EMBEDDING_API_KEY is unset but the default embedding profile uses a hosted model")
+        if self.pdf_parser not in ("text", "nvidia"):
+            problems.append("PDF_PARSER must be 'text' or 'nvidia'")
+        elif self.pdf_parser == "nvidia" and not self.nvidia_api_key:
+            problems.append("NVIDIA_API_KEY is unset but PDF_PARSER is 'nvidia'")
         return problems
 
 

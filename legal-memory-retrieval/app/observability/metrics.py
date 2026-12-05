@@ -107,6 +107,20 @@ CHAT_TOOL_CALLS = Counter(
     ["tool"],
 )
 
+CHAT_STAGE_LATENCY = Histogram(
+    "assistant_stage_seconds",
+    "Assistant wall time for each stage",
+    ["entry", "stage"],
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120),
+)
+
+WORKFLOW_STEP_LATENCY = Histogram(
+    "assistant_workflow_step_seconds",
+    "Time taken by a workflow step",
+    ["type", "outcome"],
+    buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120),
+)
+
 CHAT_TOOL_TIMEOUTS = Counter(
     "chat_tool_timeouts_total",
     "Chat tool calls that hit the wall clock",

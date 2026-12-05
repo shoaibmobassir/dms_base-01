@@ -1,10 +1,16 @@
 import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { firmError } from "@/api/firm";
-import { ACCEPTED_TYPES, MAX_FILE_MB, fileProblem, pathOf, uploadToWorkspace } from "@/api/uploads";
+import { ACCEPTED_TYPES, MAX_FILE_MB, fileProblem, pathOf } from "@/api/uploads";
+import { startUpload } from "@/lib/uploadCenter";
 import { checkDuplicates, linkDocument, sha256Hex, type DuplicateMatch, type WorkspaceKind } from "@/api/workspaces";
 import { useApp } from "@/context/AppContext";
 import { DuplicatesDialog, type DuplicateDecision } from "./dialogs";
+
+const WHERE: Record<WorkspaceKind, string> = { matter: "Matter", project: "Project", library: "My library", firm: "Firm templates" };
+const HREF: Record<WorkspaceKind, (id: string) => string> = {
+  matter: (id) => `/matters/${id}`, project: (id) => `/projects/${id}`, library: () => "/library", firm: () => "/templates",
+};
 
 type Pending = { files: File[]; folder: string; dupes: { name: string; sha: string; matches: DuplicateMatch[]; file: File }[] };
 
@@ -30,44 +36,30 @@ export function useWorkspaceUpload(kind: WorkspaceKind, id: string, onDone?: (do
 
   const finish = useCallback(
     async (files: File[], folder: string, links: DuplicateMatch[]) => {
-      setProgress({ phase: "uploading", done: 0, total: files.length + links.length });
       try {
         const ids: string[] = [];
-        for (const m of links) {
-          await linkDocument(m.document_id, { kind, id, folder });
-          ids.push(m.document_id);
-        }
-        const failures: string[] = [];
-        let duplicates = 0;
-        let stored = files.length; // a zip gives one result per file inside it
-        if (files.length) {
-          const outcomes = await uploadToWorkspace(kind, id, files, {
-            folderPrefix: folder,
-            onProgress: (done, total) => setProgress({ phase: "uploading", done: done + links.length, total: total + links.length }),
-            onSending: (path, sent, total) => setProgress((p) => (p ? { ...p, phase: "uploading", sending: `${path.split("/").pop()}: ${Math.floor((sent / total) * 100)}%` } : p)),
-          });
-          stored = outcomes.length;
-          for (const o of outcomes) {
-            if (o.status === "failed") failures.push(`${o.path}: ${o.error ?? "could not be read"}`);
-            if (o.status === "duplicate") duplicates += 1;
-            if (o.documentId) ids.push(o.documentId);
+        if (links.length) {
+          setProgress({ phase: "uploading", done: 0, total: links.length });
+          for (const m of links) {
+            await linkDocument(m.document_id, { kind, id, folder });
+            ids.push(m.document_id);
           }
+          await refresh();
+          toast(`${links.length} added from where ${links.length === 1 ? "it lives" : "they live"}`);
         }
-        await refresh();
-        const uploaded = stored - failures.length - duplicates;
-        const where = folder ? ` to ${folder.split("/").pop()}` : "";
-        const firstName = (files.find((f) => !failures.some((x) => x.startsWith(f.name)))?.name) ?? "";
-        const parts = [
-          // Name the file when there is one, so the person knows which went in and where.
-          uploaded === 1 && firstName ? `“${firstName}” uploaded${where}` : uploaded > 0 ? `${uploaded} files uploaded${where}` : null,
-          links.length ? `${links.length} added from where ${links.length === 1 ? "it lives" : "they live"}` : null,
-          duplicates ? `${duplicates} already here` : null,
-        ].filter(Boolean);
-        if (failures.length) {
-          toast(`${failures.length} ${failures.length === 1 ? "file" : "files"} not uploaded — ${failures.slice(0, 2).join("; ")}${failures.length > 2 ? "; …" : ""}`);
+        if (!files.length) {
+          onDone?.(ids);
+          return;
         }
-        if (parts.length) toast(parts.join(" · "));
-        onDone?.(ids);
+        // Sending, reading (OCR) and indexing run in the upload center; the tray shows them, and nothing here waits.
+        const where = folder ? folder.split("/").pop() ?? folder : WHERE[kind];
+        startUpload({
+          kind, containerId: id, files, folderPrefix: folder, title: where, href: HREF[kind](id),
+          onDone: (outcomes) => {
+            void refresh();
+            onDone?.([...ids, ...outcomes.flatMap((o) => (o.documentId && o.status !== "failed" ? [o.documentId] : []))]);
+          },
+        });
       } catch (err) {
         toast(firmError(err));
       } finally {

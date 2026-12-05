@@ -27,6 +27,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/opt/models \
     ENV=production
 
+# OCR for scanned filings and photographed pages: Tesseract (Apache-2.0) with the firm default languages (eng+hin);
+# pages are rendered in-process by PDFium (pypdfium2), so no Poppler. Without these, scanned PDFs get no text.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-hin \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY requirements.lock ./
 # Locked, hash-checked dependencies (regenerate: see docs/runbooks/release.md).

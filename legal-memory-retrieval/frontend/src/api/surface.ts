@@ -7,6 +7,8 @@ export type Surface = {
   ai_review: boolean
   research: boolean
   word_editor: boolean
+  /** the Word editor is on (always GenOffice's Docs editor, src/genoffice); the same as word_editor */
+  genoffice_editor: boolean
   projects: boolean
   knowledge: boolean
   mcp: boolean
@@ -29,6 +31,7 @@ export const MVP_SURFACE: Surface = {
   ai_review: false,
   research: false,
   word_editor: false,
+  genoffice_editor: false,
   projects: false,
   knowledge: false,
   mcp: false,

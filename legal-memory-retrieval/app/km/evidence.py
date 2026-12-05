@@ -5,10 +5,11 @@ people by MEM id, passages by DOC id.
 """
 from __future__ import annotations
 
-import re
 from typing import Any
 
-EVIDENCE_ID_RE = re.compile(r"\b(DOC-[0-9A-F]{3,}|MTR-\d{4}-\d+|MEM-\d+)\b", re.I)
+from app.citation_ids import EVIDENCE_ID_RE
+
+DECISION_CONTEXT_CHARS = 16000
 
 
 def evidence_ids(text: str) -> list[str]:

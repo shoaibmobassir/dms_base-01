@@ -30,7 +30,11 @@ def workbook(view: dict[str, Any]) -> bytes:
     ws.title = "Review"
     cols = view["columns"]
     cells = {(c["row_id"], c["column_id"]): c for c in view["cells"]}
-    headers = ["Document" if view["group_by"] == "document" else "Folder", "Document ID"] + [c["label"] for c in cols]
+    headers = ["Document" if view["group_by"] == "document" else "Folder", "Document ID"]
+    for c in cols:
+        headers.append(c["label"])
+        if c.get("assess") == "risk":  # flag and reason beside the answer, with what it was judged against
+            headers += [f"{c['label']} — flag", f"{c['label']} — reason (against: {c.get('risk_position') or ''})"]
     ws.append(headers)
     for i in range(1, len(headers) + 1):
         h = ws.cell(row=1, column=i)
@@ -38,7 +42,14 @@ def workbook(view: dict[str, Any]) -> bytes:
     for r in view["rows"]:
         label = "Restricted document" if r["restricted"] else (r["title"] or r["folder_path"] or "")
         values = [label, r["document_id"] or ""]
-        values += [_cell_text(cells.get((r["row_id"], c["column_id"]), {"status": "pending"})) for c in cols]
+        for c in cols:
+            cell = cells.get((r["row_id"], c["column_id"]), {"status": "pending"})
+            values.append(_cell_text(cell))
+            if c.get("assess") == "risk":
+                shown = not cell.get("restricted")
+                by = {"lawyer": " (lawyer)", "model": " (AI assessment)"}.get(cell.get("flag_by") or "", "")
+                values += [(cell.get("flag") or "") + (by if cell.get("flag") else "") if shown else "",
+                           (cell.get("flag_reason") or "") if shown else ""]
         ws.append(values)
     for i in range(1, len(headers) + 1):
         ws.column_dimensions[get_column_letter(i)].width = 40 if i > 2 else (36 if i == 1 else 18)
@@ -73,6 +84,17 @@ def workbook(view: dict[str, Any]) -> bytes:
     for row in src.iter_rows(min_row=2):
         for c in row:
             c.alignment = _WRAP
+    _text_only(wb)
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()
+
+
+def _text_only(wb: Workbook) -> None:
+    """No cell is a formula. openpyxl stores any text starting with ``=`` as one, and answers and titles come from
+    documents and the model, so an answer like ``=HYPERLINK(…)`` would run when the workbook is opened."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if c.data_type == "f":
+                    c.data_type = "s"

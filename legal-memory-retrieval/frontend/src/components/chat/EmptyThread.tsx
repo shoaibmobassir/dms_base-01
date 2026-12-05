@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { Attachment, DocumentItem } from "@/api/types";
 import { can, useMyAccess } from "@/api/access";
 import { useDocuments, useMatter } from "@/api/resources";
-import { CalendarClock, FileEdit, FileSearch, GitCompare, ReceiptText, Scale, Search } from "lucide-react";
+import { BookOpen, CalendarClock, FileEdit, FileSearch, GitCompare, ReceiptText, Scale, Search } from "lucide-react";
+import { type QuickAction, useQuickActions } from "@/api/playbooks";
 import { useSurface } from "@/api/surface";
 
 /** Open-matter suggestions are whole questions and send at once; task cards drop a starting prompt into the box. */
@@ -33,6 +34,7 @@ export function EmptyThread({
   composer,
   matterId,
   onInsert,
+  onQuickAction,
 }: {
   /** The message box, shown under the greeting. */
   composer: ReactNode;
@@ -41,7 +43,10 @@ export function EmptyThread({
   matterId?: string | null;
   onPick?: (s: string) => void;
   onInsert: (text: string, file?: Attachment) => void;
+  /** A quick action: the firm's or a pinned playbook, with what it asks (plan 38). */
+  onQuickAction?: (q: QuickAction) => void;
 }) {
+  const quick = useQuickActions();
   const matter = useMatter(matterId ?? "");
   const matterDocs = useDocuments({ matter_id: matterId ?? undefined, limit: 4, enabled: !!matterId });
   const scoped = matterId && matter.data ? matterCards(matter.data.matter, matterDocs.data?.items ?? []) : null;
@@ -82,6 +87,27 @@ export function EmptyThread({
       {composer}
 
       <div className="mt-6 w-full max-w-3xl px-4">
+        {onQuickAction && (quick.data ?? []).length > 0 && (
+          <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="quick-actions">
+            {(quick.data ?? []).slice(0, 6).map((q) => (
+              <button
+                key={q.playbook_id}
+                type="button"
+                onClick={() => onQuickAction(q)}
+                data-testid="quick-action"
+                className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-left transition-colors hover:border-wine/40 hover:bg-wine-soft"
+              >
+                <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-wine" />
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-medium text-foreground">{q.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {q.origin === "firm" ? "Firm playbook" : "Pinned"}{q.needs_documents ? " · choose documents first" : ""}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="sr-only" data-testid="chat-starters-label">
           {scoped && matter.data ? `Start on ${matter.data.matter.title}` : "Start from a task"}
         </div>

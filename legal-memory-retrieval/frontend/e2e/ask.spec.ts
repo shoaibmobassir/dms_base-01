@@ -50,6 +50,68 @@ test("matter page asks with a structured matter scope", async ({ page, request }
   expect(body.scope).toEqual({ type: "matter", value: matter.matter_number || matter.matter_code });
 });
 
+test("exact title finds a live file and reopens the saved result", async ({ page, request }) => {
+  const matter = await firstOpenMatter(request);
+  const files = await request.get(`/api/documents?matter_id=${encodeURIComponent(matter.matter_id)}&limit=10`);
+  expect(files.ok()).toBeTruthy();
+  const { items } = (await files.json()) as { items: { document_id: string; title: string }[] };
+  expect(items.length).toBeGreaterThan(0);
+  const file = items[0]!;
+  const query = `Find the document called "${file.title}"`;
+  const scope = { type: "matter", value: matter.matter_number || matter.matter_code };
+  const search = new URLSearchParams({ q: query, scopeType: scope.type, scope: scope.value });
+  const stream = page.waitForResponse((res) => res.url().endsWith("/api/answers/stream") && res.request().method() === "POST");
+  await page.goto(`/ui/ask?${search}`);
+  const response = await stream;
+  expect(response.ok()).toBeTruthy();
+  const events = (await response.text()).split("\n").filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice(6)));
+  const final = events.find((event) => event.type === "final")?.result;
+  expect(final).toMatchObject({ reason: "exact_document", provider: "records", citations: [] });
+  expect(final.panel.documents).toEqual(expect.arrayContaining([expect.objectContaining({ document_id: file.document_id })]));
+  const row = page.getByTestId("ask-document").filter({ hasText: file.title }).first();
+  await expect(row).toBeVisible();
+  const documentPath = `/documents/${encodeURIComponent(file.document_id)}`;
+  const openFile = row.getByRole("link", { name: `Open ${file.title}` });
+  await expect(openFile).toHaveAttribute("href", `/ui${documentPath}`);
+  const fetchedFile = page.waitForResponse((res) => new URL(res.url()).pathname === `/api${documentPath}`);
+  await openFile.click();
+  await expect(page).toHaveURL(new RegExp(`/ui${documentPath}(?:[?#].*)?$`));
+  expect((await fetchedFile).ok()).toBeTruthy();
+
+  expect(final.saved_id).toBeTruthy();
+  await page.goto(`/ui/ask/${encodeURIComponent(final.saved_id)}`);
+  await expect(page.getByTestId("ask-from-cache")).toBeVisible();
+  await expect(page.getByTestId("ask-document").filter({ hasText: file.title }).first()).toBeVisible();
+});
+
+test("an unverified answer offers refinement without implying candidate support", async ({ page }) => {
+  const scope = { type: "matter", value: "CORP/BLR/0901/2026" };
+  const original = "What did the tribunal decide?";
+  await page.route("**/api/answers/stream", (route) =>
+    route.fulfill(sse({
+      status: "insufficient",
+      abstained: true,
+      reason: "no_evidence",
+      sources: [{ document_id: "DOC-E9058749C1", title: "Unverified candidate" }],
+    })),
+  );
+  const params = new URLSearchParams({ q: original, scope: scope.value, scopeType: scope.type });
+  await page.goto(`/ui/ask?${params}`);
+  await expect(page.getByTestId("ai-abstained")).toBeVisible();
+  await expect(page.getByTestId("ask-documents")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Search documents" })).toHaveAttribute("href", /search\?kind=document$/);
+
+  await page.getByRole("button", { name: "Edit question" }).click();
+  const input = page.locator("#ask-edit-question").getByRole("textbox", { name: "Question" });
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue(original);
+  const sent = page.waitForRequest((request) => request.url().endsWith("/api/answers/stream") && request.method() === "POST");
+  await input.fill("What did the final order decide?");
+  await input.press("Enter");
+  expect((await sent).postDataJSON()).toMatchObject({ query: "What did the final order decide?", scope });
+});
+
 test("answer renders evidence chips, people and not-found states", async ({ page }) => {
   await page.route("**/api/answers/stream", (route) =>
     route.fulfill(sse({
@@ -260,6 +322,34 @@ test("verified answers cite exact spans and report removed statements", async ({
   await expect(page.getByTestId("panel-quote")).toContainText("accorded to the transfer");
 });
 
+test("a mobile citation moves keyboard focus into the preview and back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/answers/stream", (route) => route.fulfill(sse({
+    status: "insufficient",
+    reason: "deciding_excerpt",
+    abstained: false,
+    answer: "> The appeal is hereby dismissed. [1]",
+    span_citations: [{
+      ref: 1, document_id: "DOC-06D46C4AD1", title: "Decision.pdf", page: 9,
+      quote: "The appeal is hereby dismissed.", support: "supported", verified: true,
+    }],
+  })));
+  await page.goto("/ui/ask?q=How%20did%20the%20court%20rule");
+  const citation = page.getByTestId("span-citation-1");
+  await expect(page.getByTestId("ai-partial")).toContainText("Verified excerpt");
+  await citation.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Document preview" });
+  await expect(dialog.getByRole("button", { name: "Close document" })).toBeFocused();
+  await expect(dialog.getByTestId("panel-quote")).toContainText("The appeal is hereby dismissed.");
+  for (let i = 0; i < 14; i++) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(citation).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("saved answer opens by id and does not POST the stream", async ({ page }) => {
   const answerId = `ask-${Date.now()}`;
   let streamPosts = 0;
@@ -301,6 +391,9 @@ test.describe("Ask the Firm with the language model", () => {
   test("a scoped question gets a grounded answer, not the extractive fallback", async ({ page, request }) => {
     test.setTimeout(150_000);
     const matter = await firstOpenMatter(request);
+    await page.route("**/api/answers/stream", (route) =>
+      route.continue({ postData: { ...route.request().postDataJSON(), refresh: true } }),
+    );
     await page.goto(`/ui/ask?q=${encodeURIComponent("explain this")}&scope=${encodeURIComponent(matter.matter_code)}&scopeType=matter`);
     await expect(page.getByTestId("ai-answer")).toBeVisible({ timeout: 120_000 });
     await expect(page.getByTestId("ai-provider")).not.toContainText("Assembled from retrieved passages");

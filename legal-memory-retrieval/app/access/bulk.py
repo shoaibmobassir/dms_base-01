@@ -29,9 +29,9 @@ def set_view_only(conn, actor: str | None, matter_id: str, on: bool) -> dict[str
         raise AccessError(404, "Matter not found")
     conn.execute("UPDATE matter_access SET readers_view_only = %s, updated_by = %s, updated_at = now(), row_version = row_version + 1 "
                  "WHERE matter_id = %s", (bool(on), actor, matter_id))
+    audit.record_in(conn, "access.view_only", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                          detail={"from": before["readers_view_only"], "to": bool(on)})
     conn.commit()
-    audit.record("access.view_only", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
-                 detail={"from": before["readers_view_only"], "to": bool(on)})
     return {"matter_id": matter_id, "readers_view_only": bool(on)}
 
 
@@ -83,9 +83,9 @@ def reset_documents(conn, actor: str | None, matter_id: str, reason: str, includ
     if docs:
         conn.execute("DELETE FROM document_shares WHERE document_id = ANY(%s)", (docs,))
         conn.execute("DELETE FROM document_access WHERE document_id = ANY(%s)", (docs,))
+    audit.record_in(conn, "access.documents_reset", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                          detail={"documents": docs[:200], "count": len(docs), "include_private": include_private, "reason": why[:500]})
     conn.commit()
-    audit.record("access.documents_reset", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
-                 detail={"documents": docs[:200], "count": len(docs), "include_private": include_private, "reason": why[:500]})
     if docs:
         from app.documents.privacy import _refresh_matter_profile
 
@@ -209,9 +209,9 @@ def handover(conn, actor: str | None, from_member: str, to_member: str, reason: 
                 (f"GRT-{__import__('uuid').uuid4().hex[:12].upper()}", mid, to_member, row["grant_level"], f"Handed over: {why}"[:500], actor))
         if row["grant_id"] and not keep_from:
             conn.execute("DELETE FROM matter_grants WHERE grant_id = %s", (row["grant_id"],))
+        audit.record_in(conn, "access.handover", member_id=actor, object_type="matter", object_id=mid, matter_id=mid,
+                              detail={"from": from_member, "to": to_member, "team_role": row["team_role"], "grant_level": row["grant_level"],
+                                      "kept": keep_from, "reason": why[:500]})
         conn.commit()
-        audit.record("access.handover", member_id=actor, object_type="matter", object_id=mid, matter_id=mid,
-                     detail={"from": from_member, "to": to_member, "team_role": row["team_role"], "grant_level": row["grant_level"],
-                             "kept": keep_from, "reason": why[:500]})
         moved.append(mid)
     return {"from": from_member, "to": to_member, "moved": len(moved), "skipped": skipped, "matters": moved}

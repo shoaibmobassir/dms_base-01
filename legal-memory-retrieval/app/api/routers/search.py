@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from psycopg.rows import dict_row
 
 from app.documents import numbers
+from app.documents.exact_search import find_exact_documents
 from app.api.acl import ACL_CLAUSE, doc_acl
 from app.auth.deps import resolve_member
 from app.db.connection import connect
@@ -95,6 +96,7 @@ def search(
                 )
                 by_kind["matter"] = cur.fetchall()
             if kind in ("all", "document"):
+                exact = find_exact_documents(conn, q, member_id, limit=fetch)
                 # Title and type first, then words inside the document. Content is matched on the
                 # indexed chunk text (chunks.tsv_full), the best chunk per document, and a short
                 # highlighted snippet is returned so the user can see why it matched.
@@ -136,7 +138,14 @@ def search(
                     {"like": like, "q": q, "member_id": member_id, "limit": fetch,
                      "number": (numbers.parse(q) or (None,))[0]},
                 )
-                by_kind["document"] = cur.fetchall()
+                broad = cur.fetchall()
+                found = {row["document_id"] for row in exact}
+                by_kind["document"] = [
+                    {"kind": "document", "id": row["document_id"], "code": str(row["doc_number"]),
+                     "title": row["title"], "subtitle": row["document_type"], "meta": row["matter_label"],
+                     "status": row["status"], "match_kind": row["match_kind"], "snippet": None}
+                    for row in exact
+                ] + [row for row in broad if row["id"] not in found]
             if kind in ("all", "client"):
                 cur.execute(
                     "SELECT 'client' AS kind, client_id AS id, coalesce(client_number, client_id) AS code,"

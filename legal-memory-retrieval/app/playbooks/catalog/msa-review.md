@@ -4,6 +4,24 @@ summary: Review an MSA clause by clause for the client's side, with a risk ratin
 kind: instructions
 practice_area: Commercial
 language: English
+asks:
+  - id: client_side
+    question: "Does the firm act for the customer or the supplier?"
+    kind: choice
+    options: ["Customer", "Supplier"]
+positions:
+  - topic: Liability cap
+    standard: "Capped at 100% of the fees paid in the prior 12 months"
+    fallback: "Up to 150% of annual fees"
+    walk_away: "Uncapped liability for our client, other than for fraud or wilful misconduct"
+  - topic: Termination for convenience
+    standard: "Either party on 90 days' notice"
+    fallback: "Customer only, on 60 days' notice"
+    walk_away: "No termination for convenience in a term over three years"
+  - topic: Price changes
+    standard: "Only by written agreement"
+    fallback: "Once a year, capped at CPI"
+    walk_away: "Unilateral increases by the supplier"
 ---
 You are reviewing a master services agreement for the firm's client.
 

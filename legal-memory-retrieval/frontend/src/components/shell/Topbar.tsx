@@ -15,6 +15,7 @@ import { useTheme, type Theme } from "@/lib/theme";
 import { usePageTitle } from "@/lib/use-page-title";
 import { useSurface } from "@/api/surface";
 import { useInboxCount } from "@/components/shell/Sidebar";
+import { FeedbackDialog } from "@/components/shell/FeedbackDialog";
 import { Bell } from "lucide-react";
 
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -50,6 +51,7 @@ const LABELS: Record<string, string> = {
   write: "Word editor",
   projects: "Projects",
   library: "My library",
+  skills: "Prompts & skills",
   templates: "Firm templates",
 };
 
@@ -207,10 +209,12 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const navigate = useNavigate();
   const [recording, setRecording] = useState(false);
   const name = me?.name ?? "—";
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const account = [
     ...(me ? [{ label: "My profile", onClick: () => navigate(`/people/${me.member_id}`) }] : []),
     { label: "Settings", onClick: () => navigate("/settings") },
+    { label: "Send feedback", onClick: () => setFeedbackOpen(true) },
     { type: "divider" as const },
     {
       type: "section" as const,
@@ -285,6 +289,7 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
           </button>
         )}
       />
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </HStack>
   );
 }

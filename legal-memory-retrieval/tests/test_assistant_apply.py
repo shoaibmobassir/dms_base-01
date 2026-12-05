@@ -212,24 +212,32 @@ def test_a_page_dragged_in_pages_mode_is_the_rendered_page(doc, people):
     assert refs[0]["text"] == text[:6000]
 
 
-def test_edits_accepted_one_by_one_from_one_turn_make_one_version(client, doc, people):
-    """Plan 22 W-R9: one Assistant turn makes one version, however its cards are accepted."""
+def test_edits_accepted_one_by_one_from_one_turn_make_grouped_versions(client, doc, people):
+    """Plan 38: a version is never rewritten. Each accepted card makes a new version; the turn groups them."""
     edits = [_edit("e1", "forty-five (45) days", "sixty (60) days"), _edit("e2", "thirty (30) days", "ninety (90) days")]
     url, h = _message(client, doc, people["editor"], edits)
     first = client.patch(f"{url}/e1", json={"status": "accepted"}, headers=h).json()
+    with connect() as conn:
+        before = conn.execute("SELECT body, content_sha256, file_sha256, storage_uri FROM document_versions "
+                              "WHERE version_id = %s", (first["applied_version_id"],)).fetchone()
     second = client.patch(f"{url}/e2", json={"status": "accepted"}, headers=h).json()
-    assert first["applied_version_number"] == second["applied_version_number"] == 2
-    assert first["applied_version_id"] == second["applied_version_id"]
+    assert (first["applied_version_number"], second["applied_version_number"]) == (2, 3)
     text = _text(_file(doc))
     assert "sixty (60) days" in text and "ninety (90) days" in text
     items = client.get(f"/api/editor/documents/{doc}/commits", headers=h).json()["items"]
-    assert len(items) == 2  # the upload and this one turn
+    assert [i["version_number"] for i in items] == [3, 2, 1]
+    assert items[0]["revision_group"] and items[0]["revision_group"] == items[1]["revision_group"]
+    assert items[2]["revision_group"] is None  # the upload is not part of the turn
     with connect() as conn:
+        after = conn.execute("SELECT body, content_sha256, file_sha256, storage_uri FROM document_versions "
+                             "WHERE version_id = %s", (first["applied_version_id"],)).fetchone()
         v = conn.execute("SELECT origin, source_turn_id FROM document_versions WHERE version_id = %s",
                          (second["applied_version_id"],)).fetchone()
         chunks = conn.execute("SELECT string_agg(text, ' ') AS t FROM chunks WHERE document_id = %s", (doc,)).fetchone()
+    assert after == before and before["file_sha256"]  # the first version is exactly as it was
+    assert "ninety (90) days" not in before["body"]
     assert v["origin"] == "assistant" and v["source_turn_id"]
-    assert "ninety (90) days" in chunks["t"]  # the index follows the amended text
+    assert "ninety (90) days" in chunks["t"]  # the index follows the newest version
 
 
 def test_a_new_turn_or_someone_elses_save_makes_a_new_version(client, doc, people):
@@ -240,3 +248,34 @@ def test_a_new_turn_or_someone_elses_save_makes_a_new_version(client, doc, peopl
     assert client.patch(f"{other_url}/e9", json={"status": "accepted"}, headers=h).json()["applied_version_number"] == 3
     # back to the first turn: its version is no longer the newest, so this is a new version too
     assert client.patch(f"{url}/e2", json={"status": "accepted"}, headers=h).json()["applied_version_number"] == 4
+
+
+def test_versioned_cards_refuse_unrelated_saves_even_when_passage_still_exists(client, doc, people):
+    who = people["editor"]
+    v1 = _model(client, doc, who)["base_version_id"]
+    url, headers = _message(
+        client, doc, who, [_edit("e1", "forty-five (45) days", "sixty (60) days")], version_id=v1,
+    )
+    later = client.post(f"/api/editor/documents/{doc}/save", headers=headers, json={
+        "base_version_id": v1, "ops": [{"op": "insert_after", "pid": 0, "text": "Review draft"}],
+    })
+    assert later.status_code == 201, later.text
+    refused = client.patch(f"{url}/e1", json={"status": "accepted"}, headers=headers)
+    assert refused.status_code == 409
+    assert "earlier version" in refused.json()["detail"]
+    assert _model(client, doc, who)["version_number"] == 2
+    assert "forty-five (45) days" in _text(_file(doc))
+
+
+def test_versioned_cards_can_continue_their_own_turn_after_paragraphs_move(client, doc, people):
+    who = people["editor"]
+    model = _model(client, doc, who)
+    url, headers = _message(client, doc, who, [
+        _edit("e1", "", "Review draft", op="insert_after", pid=0, anchor=model["paragraphs"][0]["text"]),
+        _edit("e2", FEES, FEES.replace("forty-five (45)", "sixty (60)"), op="replace", pid=FEES_PID),
+    ], version_id=model["base_version_id"])
+    assert client.patch(f"{url}/e1", json={"status": "accepted"}, headers=headers).status_code == 200
+    second = client.patch(f"{url}/e2", json={"status": "accepted"}, headers=headers)
+    assert second.status_code == 200, second.text
+    assert second.json()["applied_version_number"] == 3
+    assert "sixty (60) days" in _text(_file(doc))

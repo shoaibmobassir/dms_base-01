@@ -6,7 +6,6 @@ For holders of ``audit.read``. Looking at the trail is itself recorded.
 """
 from __future__ import annotations
 
-import csv
 import io
 from datetime import date
 from typing import Literal
@@ -15,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import Response
 
-from app import access
+from app import access, csv_safe
 from app.audit import events as audit
 from app.auth.deps import resolve_member
 from app.db.connection import connect
@@ -107,7 +106,7 @@ def audit_log(
         r["area"] = AREAS.get(r["action"].split(".", 1)[0], r["action"].split(".", 1)[0].title())
     if format == "csv":
         out = io.StringIO()
-        w = csv.writer(out)
+        w = csv_safe.writer(out)
         w.writerow(["Sequence", "When", "Who", "Action", "Outcome", "On", "Matter", "From", "Detail"])
         for r in rows:
             w.writerow([r["seq"], r["occurred_at"], r["member_name"] or r["member_id"] or "", r["action"], r["outcome"],

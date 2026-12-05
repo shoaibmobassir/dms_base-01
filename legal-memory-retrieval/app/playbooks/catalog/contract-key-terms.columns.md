@@ -20,12 +20,16 @@ columns:
   - label: "Liability cap"
     question: "Is liability capped, and at what amount?"
     answer_format: money
+    assess: risk
+    risk_position: "Each party's liability capped at no more than 100% of the fees paid in the prior 12 months, with carve-outs only for fraud, wilful misconduct and confidentiality"
   - label: "Indemnities"
     question: "Who indemnifies whom, and for what?"
     answer_format: text
   - label: "Change of control"
     question: "Does a change of control give the other party a right to terminate or consent?"
     answer_format: yes_no
+    assess: risk
+    risk_position: "No termination or consent right on a change of control of our client"
   - label: "Assignment"
     question: "Can the contract be assigned without consent?"
     answer_format: yes_no

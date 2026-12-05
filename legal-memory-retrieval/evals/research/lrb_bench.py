@@ -34,7 +34,6 @@ import statistics
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -47,12 +46,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bench_questions import QUESTIONS  # noqa: E402
 
 from app.db.connection import connect  # noqa: E402
+from app.db.firm_context import ContextThreadPoolExecutor, set_firm  # noqa: E402
 from app.llm.azure_openai_client import chat_complete  # noqa: E402
 from app.research.citations import extract_citations  # noqa: E402
 from app.research.legal_systems import Forum  # noqa: E402
 from app.research.verify import verify_citations  # noqa: E402
 
 MEMBER = "MEM-00001"
+# The member's firm. Every read is filtered to a firm (row-level security): without it the bench sees no documents at
+# all, so retrieval, authority search and the source check all come back empty.
+FIRM = os.environ.get("BENCH_FIRM", "FIRM-00001")
+ATTEMPTS = 4  # a rate-limited turn ends empty; wait and try again rather than score it
 GENERATOR = os.environ.get("BENCH_MODEL", "zai.glm-5")
 JUDGE = os.environ.get("BENCH_JUDGE_MODEL", "deepseek.v3.2")  # differs from the generator and the in-product verifier
 ARMS = ("none", "before", "now")
@@ -99,7 +103,9 @@ class _ArmPatch:
 def run_question(arm: str, q: dict) -> dict[str, Any]:
     t = time.perf_counter()
     last_err = None
-    for attempt in range(2):
+    for attempt in range(ATTEMPTS):
+        if attempt:
+            time.sleep(30 * attempt)  # the model's per-minute token budget refills
         try:
             if arm == "none":
                 r = chat_complete([{"role": "system", "content": NO_TOOLS_SYSTEM}, {"role": "user", "content": q["question"]}],
@@ -276,7 +282,7 @@ def calibrate(questions: list[dict], workers: int) -> dict[str, Any]:
                 "gold_failed": [r["text"][:70] + " | " + r["reason"] for r, it in zip(gold["items"], q["rubric"]) if it["kind"] == "judge" and not r["pass"]],
                 "reversed_text": rev[:300], "reversed_caught": any(not r["pass"] for r in judge_central) if judge_central else None,
                 "reversed_failed": [r["text"][:70] for r in judge_central if not r["pass"]]}
-    with ThreadPoolExecutor(workers) as pool:
+    with ContextThreadPoolExecutor(workers) as pool:
         rows = list(pool.map(one, questions))
     caught = [r["reversed_caught"] for r in rows if r["reversed_caught"] is not None]
     return {"judge": JUDGE, "generator": GENERATOR, "n": len(rows),
@@ -294,6 +300,7 @@ def main() -> None:
     ap.add_argument("--tag", default="run")
     ap.add_argument("--calibrate", action="store_true")
     args = ap.parse_args()
+    set_firm(FIRM)
     questions = [q for q in QUESTIONS if not args.only or q["id"] in args.only.split(",")]
     with connect() as conn:  # open the pool and load the models once; workers racing to do it hang or time out
         from app.km.passages import _cross_encode
@@ -317,7 +324,7 @@ def main() -> None:
     for arm in [a for a in args.arms.split(",") if a in ARMS]:
         t0 = time.perf_counter()
         with _ArmPatch(arm):
-            with ThreadPoolExecutor(args.workers) as pool:
+            with ContextThreadPoolExecutor(args.workers) as pool:
                 runs = list(pool.map(lambda q: run_question(arm, q), questions))
         rows = []
         with connect() as conn:

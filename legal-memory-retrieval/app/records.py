@@ -15,7 +15,6 @@ anyone who can edit it; undeclaring is records management.
 """
 from __future__ import annotations
 
-import csv
 import hashlib
 import io
 import json
@@ -24,7 +23,7 @@ import zipfile
 from datetime import date
 from typing import Any
 
-from app import access
+from app import access, csv_safe
 from app.audit import events as audit
 from app import clock
 
@@ -127,10 +126,10 @@ def save_schedule(conn, actor: str | None, data: dict, schedule_id: str | None =
            WHERE m.retention_schedule_id = %(id)s AND NOT m.retention_fixed AND m.status IN ('Closed', 'Archived')
              AND coalesce(m.disposition_status, 'none') NOT IN ('destroyed')""",
         {"id": sid, "years": s["years"], "starts": s["starts_from"]})
+    audit.record_in(conn, "records.schedule.save", member_id=actor, object_type="retention_schedule", object_id=sid,
+                          detail={"before": {k: current[k] for k in ("name", "years", "starts_from", "action", "matter_types", "is_default", "active")} if current else None,
+                                  "after": s})
     conn.commit()
-    audit.record("records.schedule.save", member_id=actor, object_type="retention_schedule", object_id=sid,
-                 detail={"before": {k: current[k] for k in ("name", "years", "starts_from", "action", "matter_types", "is_default", "active")} if current else None,
-                         "after": s})
     return _one(conn, "SELECT * FROM retention_schedules WHERE schedule_id = %s", (sid,))
 
 
@@ -145,8 +144,8 @@ def delete_schedule(conn, actor: str | None, schedule_id: str) -> None:
     if row["n"]:
         raise RecordsError(409, f"{row['n']} matters are kept under this schedule; retire it instead")
     conn.execute("DELETE FROM retention_schedules WHERE schedule_id = %s", (schedule_id,))
+    audit.record_in(conn, "records.schedule.delete", member_id=actor, object_type="retention_schedule", object_id=schedule_id)
     conn.commit()
-    audit.record("records.schedule.delete", member_id=actor, object_type="retention_schedule", object_id=schedule_id)
 
 
 def schedule_for(conn, matter_type: str | None) -> dict | None:
@@ -198,9 +197,9 @@ def set_due(conn, actor: str | None, matter_id: str, due: str | None, reason: st
         except ValueError as exc:
             raise RecordsError(422, "Dates are written YYYY-MM-DD") from exc
         conn.execute("UPDATE matters SET retention_due = %s, retention_fixed = true WHERE matter_id = %s", (when, matter_id))
+    audit.record_in(conn, "records.retention.set", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                          detail={"from": str(m["retention_due"]) if m["retention_due"] else None, "to": due, "reason": why})
     conn.commit()
-    audit.record("records.retention.set", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
-                 detail={"from": str(m["retention_due"]) if m["retention_due"] else None, "to": due, "reason": why})
     return matter_record(conn, actor, matter_id)
 
 
@@ -255,8 +254,8 @@ def create_hold(conn, actor: str | None, name: str, reason: str, matter_ids: lis
     why = _reason(reason, "these matters are being held")
     hid = "HLD-" + uuid.uuid4().hex[:10].upper()
     conn.execute("INSERT INTO legal_holds (hold_id, name, reason, created_by) VALUES (%s, %s, %s, %s)", (hid, name, why, actor))
+    audit.record_in(conn, "records.hold.create", member_id=actor, object_type="legal_hold", object_id=hid, detail={"name": name, "reason": why})
     conn.commit()
-    audit.record("records.hold.create", member_id=actor, object_type="legal_hold", object_id=hid, detail={"name": name, "reason": why})
     if matter_ids:
         add_to_hold(conn, actor, hid, matter_ids)
     return hold_detail(conn, actor, hid)
@@ -280,9 +279,10 @@ def add_to_hold(conn, actor: str | None, hold_id: str, matter_ids: list[str]) ->
         conn.execute("UPDATE dispositions SET status = 'withdrawn', decided_at = now(), note = 'The matter was put under a legal hold' "
                      "WHERE matter_id = %s AND status = 'proposed'", (mid,))
         conn.execute("UPDATE matters SET disposition_status = 'none' WHERE matter_id = %s AND disposition_status = 'proposed'", (mid,))
-    conn.commit()
     for mid in ids:
-        audit.record("records.hold.add", member_id=actor, object_type="matter", object_id=mid, matter_id=mid, detail={"hold_id": hold_id})
+        audit.record_in(conn, "records.hold.add", member_id=actor, object_type="matter", object_id=mid, matter_id=mid,
+                        detail={"hold_id": hold_id})
+    conn.commit()
     return hold_detail(conn, actor, hold_id)
 
 
@@ -292,9 +292,9 @@ def remove_from_hold(conn, actor: str | None, hold_id: str, matter_id: str, reas
     gone = conn.execute("DELETE FROM legal_hold_matters WHERE hold_id = %s AND matter_id = %s RETURNING matter_id", (hold_id, matter_id)).fetchone()
     if gone is None:
         raise RecordsError(404, "That matter is not under this hold")
+    audit.record_in(conn, "records.hold.remove", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                          detail={"hold_id": hold_id, "reason": why})
     conn.commit()
-    audit.record("records.hold.remove", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
-                 detail={"hold_id": hold_id, "reason": why})
     return hold_detail(conn, actor, hold_id)
 
 
@@ -308,8 +308,8 @@ def release_hold(conn, actor: str | None, hold_id: str, reason: str) -> dict:
     if hold["released_at"] is not None:
         raise RecordsError(409, "This hold was already released")
     conn.execute("UPDATE legal_holds SET released_at = now(), released_by = %s, release_reason = %s WHERE hold_id = %s", (actor, why, hold_id))
+    audit.record_in(conn, "records.hold.release", member_id=actor, object_type="legal_hold", object_id=hold_id, detail={"reason": why})
     conn.commit()
-    audit.record("records.hold.release", member_id=actor, object_type="legal_hold", object_id=hold_id, detail={"reason": why})
     return hold_detail(conn, actor, hold_id)
 
 
@@ -336,8 +336,8 @@ def declare(conn, actor: str | None, document_id: str, reason: str = "") -> dict
     conn.execute("UPDATE documents SET record_at = now(), record_by = %s, record_reason = %s WHERE document_id = %s", (actor, why, document_id))
     conn.execute("INSERT INTO document_events (document_id, member_id, action, detail) VALUES (%s, %s, 'record.declare', %s::jsonb)",
                  (document_id, actor, json.dumps({"reason": why})))
+    audit.record_in(conn, "records.declare", member_id=actor, object_type="document", object_id=document_id, matter_id=doc["matter_id"], detail={"reason": why})
     conn.commit()
-    audit.record("records.declare", member_id=actor, object_type="document", object_id=document_id, matter_id=doc["matter_id"], detail={"reason": why})
     return document_record(conn, actor, document_id)
 
 
@@ -353,8 +353,8 @@ def undeclare(conn, actor: str | None, document_id: str, reason: str) -> dict:
     conn.execute("UPDATE documents SET record_at = NULL, record_by = NULL, record_reason = NULL WHERE document_id = %s", (document_id,))
     conn.execute("INSERT INTO document_events (document_id, member_id, action, detail) VALUES (%s, %s, 'record.undeclare', %s::jsonb)",
                  (document_id, actor, json.dumps({"reason": why})))
+    audit.record_in(conn, "records.undeclare", member_id=actor, object_type="document", object_id=document_id, matter_id=doc["matter_id"], detail={"reason": why})
     conn.commit()
-    audit.record("records.undeclare", member_id=actor, object_type="document", object_id=document_id, matter_id=doc["matter_id"], detail={"reason": why})
     return document_record(conn, actor, document_id)
 
 
@@ -430,9 +430,9 @@ def propose(conn, actor: str | None, matter_id: str, action: str, note: str = ""
     conn.execute("INSERT INTO dispositions (disposition_id, matter_id, action, proposed_by, note) VALUES (%s, %s, %s, %s, %s)",
                  (did, matter_id, action, actor, (note or "").strip()[:1000]))
     conn.execute("UPDATE matters SET disposition_status = 'proposed' WHERE matter_id = %s", (matter_id,))
+    audit.record_in(conn, "records.disposition.propose", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
+                          detail={"disposition_id": did, "action": action})
     conn.commit()
-    audit.record("records.disposition.propose", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
-                 detail={"disposition_id": did, "action": action})
     return disposition(conn, actor, did)
 
 
@@ -476,11 +476,11 @@ def decide(conn, actor: str | None, disposition_id: str, approve: bool, note: st
                      "retention_due = (current_date + make_interval(years => %s))::date WHERE matter_id = %s", (years, matter_id))
     conn.execute("UPDATE dispositions SET status = %s, decided_by = %s, decided_at = now(), decision_note = %s, certificate = %s::jsonb WHERE disposition_id = %s",
                  ("approved" if approve else "refused", actor, (note or "").strip()[:1000], json.dumps(certificate, default=str) if certificate else None, disposition_id))
+    audit.record_in(conn, "records.disposition.approve" if approve else "records.disposition.refuse", member_id=actor, object_type="matter", object_id=matter_id,
+                          matter_id=matter_id, detail={"disposition_id": disposition_id, "action": row["action"], "proposed_by": row["proposed_by"],
+                                                       "documents": certificate["documents"] if certificate else None,
+                                                       "certificate_sha256": certificate["sha256"] if certificate else None})
     conn.commit()
-    audit.record("records.disposition.approve" if approve else "records.disposition.refuse", member_id=actor, object_type="matter", object_id=matter_id,
-                 matter_id=matter_id, detail={"disposition_id": disposition_id, "action": row["action"], "proposed_by": row["proposed_by"],
-                                              "documents": certificate["documents"] if certificate else None,
-                                              "certificate_sha256": certificate["sha256"] if certificate else None})
     return disposition(conn, actor, disposition_id)
 
 
@@ -512,9 +512,14 @@ def _destroy(conn, actor: str, matter_id: str, row: dict) -> dict:
 
 # ── client-file export ───────────────────────────────────────────────────────
 
-def export_matter(conn, actor: str | None, matter_id: str) -> tuple[bytes, str]:
+def export_matter(conn, actor: str | None, matter_id: str, all_versions: bool = False) -> tuple[bytes, str]:
     """The matter's whole file as one zip: every document the person may read (its current version, as filed,
-    under its folder), and an index. For those who manage the matter, and records management."""
+    under its folder), and an index. For those who manage the matter, and records management.
+
+    ``all_versions`` (plan 38) is for hand-over and disputes: every earlier version too (under ``versions/``), the
+    audit trail of the matter and its documents (``audit.csv``, with the chain hashes), and a signed
+    ``MANIFEST.json`` naming every version with the hash of the exported bytes beside the hashes recorded when the
+    version was made. A deleted version is listed with its reason and original hashes; its content is gone."""
     from app.api.acl import ACL_CLAUSE, doc_acl
     from app.storage.object_store import get_object_store
 
@@ -529,7 +534,9 @@ def export_matter(conn, actor: str | None, matter_id: str) -> tuple[bytes, str]:
     readable = "TRUE" if access.has_permission(conn, actor, PERMISSION) else f"({ACL_CLAUSE} AND {doc_acl('d')})"
     docs = _rows(conn, f"""
         SELECT d.document_id, d.doc_number, d.title, d.document_type, d.status, d.doc_date, d.author_name, coalesce(d.folder_path, '') AS folder_path,
-               v.version_number, v.storage_uri, d.source_uri, d.body, d.record_at IS NOT NULL AS is_record
+               v.version_number, v.storage_uri, d.source_uri, d.body, d.record_at IS NOT NULL AS is_record,
+               d.current_version_id, v.file_sha256, v.content_sha256, v.created_at AS version_created_at,
+               v.author_name AS version_author
         FROM documents d LEFT JOIN permissions p ON p.matter_id = d.matter_id
         LEFT JOIN document_versions v ON v.version_id = d.current_version_id
         WHERE d.matter_id = %(m)s AND d.archived_at IS NULL AND {readable}
@@ -537,10 +544,11 @@ def export_matter(conn, actor: str | None, matter_id: str) -> tuple[bytes, str]:
     store = get_object_store()
     out = io.BytesIO()
     index = io.StringIO()
-    w = csv.writer(index)
+    w = csv_safe.writer(index)
     w.writerow(["Number", "Version", "Name", "Class", "Status", "Date", "Author", "Folder", "File in this export", "Record"])
     used: set[str] = set()
     total = 0
+    manifest: list[dict[str, Any]] = []
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for d in docs:
             uri = d["storage_uri"] or d["source_uri"]
@@ -550,6 +558,7 @@ def export_matter(conn, actor: str | None, matter_id: str) -> tuple[bytes, str]:
                     data = store.get(uri)
                 except Exception:  # noqa: BLE001 - a missing file is noted in the index, not a failed export
                     data = None
+            from_file = data is not None
             name = _safe(d["title"] or d["document_id"])
             if data is None:
                 data, name = (d["body"] or "").encode(), name + ("" if name.lower().endswith(".txt") else ".txt")
@@ -566,14 +575,101 @@ def export_matter(conn, actor: str | None, matter_id: str) -> tuple[bytes, str]:
             z.writestr(path, data)
             w.writerow([d["doc_number"] or "", d["version_number"] or 1, d["title"], d["document_type"], d["status"] or "",
                         d["doc_date"] or "", d["author_name"] or "", d["folder_path"], path, "yes" if d["is_record"] else ""])
+            if all_versions and d["current_version_id"]:
+                manifest.append(_manifest_entry(d, {"version_id": d["current_version_id"], "version_number": d["version_number"],
+                                                    "file_sha256": d["file_sha256"], "content_sha256": d["content_sha256"],
+                                                    "created_at": d["version_created_at"], "author_name": d["version_author"]},
+                                                path, data, current=True, from_file=from_file))
+        if all_versions:
+            total = _export_earlier_versions(conn, z, store, docs, manifest, total)
+            z.writestr("audit.csv", _audit_extract(conn, matter_id, [d["document_id"] for d in docs]))
+            from app.audit.events import verify_chain
+            from app.audit.manifest_signer import get_manifest_signer
+
+            signed = get_manifest_signer().sign({
+                "title": f"Client file {matter['matter_number'] or matter['matter_code']}: every version",
+                "matter_id": matter_id, "exported_by": actor, "exported_on": clock.today().isoformat(),
+                "audit_chain": verify_chain(conn), "versions": manifest})
+            z.writestr("MANIFEST.json", json.dumps(signed, indent=2))
         z.writestr("index.csv", index.getvalue())
         z.writestr("README.txt", f"Client file export\nMatter: {matter['matter_number'] or matter['matter_code']} {matter['title']}\n"
                                  f"Client: {matter['client_name'] or ''}\nDocuments: {len(docs)}\nExported on: {clock.today().isoformat()}\n"
                                  "index.csv lists every document with its number, class, date and where it is in this export.\n")
     audit.record("records.export", member_id=actor, object_type="matter", object_id=matter_id, matter_id=matter_id,
-                 detail={"documents": len(docs), "bytes": total})
+                 detail={"documents": len(docs), "bytes": total, "all_versions": all_versions,
+                         "versions": len(manifest) if all_versions else None})
     label = _safe(str(matter["matter_number"] or matter["matter_code"] or matter_id))
-    return out.getvalue(), f"client-file-{label}-{clock.today().isoformat()}.zip"
+    suffix = "-all-versions" if all_versions else ""
+    return out.getvalue(), f"client-file-{label}{suffix}-{clock.today().isoformat()}.zip"
+
+
+def _manifest_entry(d: dict, v: dict, path: str | None, data: bytes | None, *, current: bool, from_file: bool,
+                    deleted: dict | None = None) -> dict[str, Any]:
+    """One version in MANIFEST.json: what was exported and whether it is still the file recorded at the time."""
+    exported = hashlib.sha256(data).hexdigest() if data is not None else None
+    recorded = v.get("file_sha256")
+    return {
+        "document_id": d["document_id"], "number": d["doc_number"], "title": d["title"],
+        "version_id": v["version_id"], "version_number": v["version_number"], "current": current,
+        "created_at": v["created_at"].isoformat() if v.get("created_at") else None, "author": v.get("author_name"),
+        "path": path, "exported_sha256": exported,
+        "recorded_file_sha256": recorded, "recorded_text_sha256": v.get("content_sha256"),
+        # True: the bytes are the ones hashed when the version was made. None: no file hash was recorded then
+        # (an older version), or only the text could be exported.
+        "matches_record": (exported == recorded) if (recorded and from_file and exported) else None,
+        "exported_as": "file" if from_file else ("text" if data is not None else None),
+        **({"deleted": True, **deleted} if deleted else {}),
+    }
+
+
+def _export_earlier_versions(conn, z, store, docs: list[dict], manifest: list[dict], total: int) -> int:
+    """Every non-current version of ``docs`` into ``versions/``; deleted ones only in the manifest. Returns bytes so far."""
+    by_id = {d["document_id"]: d for d in docs}
+    rows = _rows(conn, """
+        SELECT v.version_id, v.document_id, v.version_number, v.storage_uri, v.body, v.file_sha256, v.content_sha256,
+               v.created_at, v.author_name, v.deleted_at, v.delete_reason
+        FROM document_versions v JOIN documents d ON d.document_id = v.document_id
+        WHERE v.document_id = ANY(%s) AND v.version_id IS DISTINCT FROM d.current_version_id
+        ORDER BY v.document_id, v.version_number""", (list(by_id),))
+    for v in rows:
+        d = by_id[v["document_id"]]
+        if v["deleted_at"] is not None:
+            manifest.append(_manifest_entry(d, v, None, None, current=False, from_file=False,
+                                            deleted={"deleted_at": v["deleted_at"].isoformat(), "reason": v["delete_reason"]}))
+            continue
+        data, from_file = None, False
+        if v["storage_uri"]:
+            try:
+                data, from_file = store.get(v["storage_uri"]), True
+            except Exception:  # noqa: BLE001 - noted in the manifest as text only
+                data = None
+        name = _safe(d["title"] or d["document_id"])
+        if data is None:
+            data, name = (v["body"] or "").encode(), name + ("" if name.lower().endswith(".txt") else ".txt")
+        total += len(data)
+        if total > EXPORT_MAX_BYTES:
+            raise RecordsError(413, "Every version of this file is too large to export in one piece; ask an administrator for a staged export")
+        path = f"versions/{_safe(str(d['doc_number'] or d['document_id']))}/v{v['version_number']:03d} - {name}"
+        z.writestr(path, data)
+        manifest.append(_manifest_entry(d, v, path, data, current=False, from_file=from_file))
+    return total
+
+
+def _audit_extract(conn, matter_id: str, document_ids: list[str]) -> str:
+    """The audit trail of the matter and its documents as CSV, with each event's chain hashes for checking."""
+    rows = _rows(conn, """
+        SELECT seq, occurred_at, member_id, action, outcome, object_type, object_id, matter_id, detail, prev_hash, hash
+        FROM audit_events WHERE matter_id = %s OR (object_type = 'document' AND object_id = ANY(%s)) ORDER BY seq""",
+        (matter_id, document_ids))
+    buf = io.StringIO()
+    w = csv_safe.writer(buf)
+    w.writerow(["seq", "occurred_at", "member_id", "action", "outcome", "object_type", "object_id", "matter_id", "detail",
+                "prev_hash", "hash"])
+    for r in rows:
+        w.writerow([r["seq"], r["occurred_at"].isoformat() if r["occurred_at"] else "", r["member_id"] or "", r["action"],
+                    r["outcome"], r["object_type"] or "", r["object_id"] or "", r["matter_id"] or "",
+                    json.dumps(r["detail"], default=str), r["prev_hash"] or "", r["hash"]])
+    return buf.getvalue()
 
 
 def _safe(name: str) -> str:

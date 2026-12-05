@@ -15,7 +15,7 @@ from app.config import Settings
 # Feature flag -> the service names (URL prefix /api/<name>) it owns outright.
 FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "ask": ("answers",),
-    "assistant": ("chat", "drafting", "workflows", "playbooks"),
+    "assistant": ("chat", "drafting", "workflows", "playbooks", "web", "ai", "word", "tool-servers"),
     "ai_review": ("reviews", "tabular"),
     "research": ("caselaw",),
     "projects": ("projects",),
@@ -52,6 +52,7 @@ def surface(s: Settings) -> dict[str, bool]:
         "ai_review": s.feature_ai_review,
         "research": s.feature_research,
         "word_editor": s.feature_word_editor,
+        "genoffice_editor": s.feature_word_editor,  # the Word editor is GenOffice's (Folio was removed); kept for older clients
         "projects": s.feature_projects and s.workbench_enabled,
         "knowledge": s.feature_knowledge,
         "mcp": s.feature_mcp,
@@ -98,6 +99,8 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
         auth_router,
         caselaw_router,
         chat_router,
+        web_router,
+        ai_models,
         clients,
         documents_router,
         drafting_router,
@@ -142,6 +145,10 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     mount("system", system.router, authed=False, extra=[Depends(_public_firm.branding_firm)])
     # Sign-in endpoints create identity, so they can't require it (revocation checks the caller itself).
     mount("auth", auth_router.router, authed=False, listed=False)
+    # The Word pane trades its one-time ticket for a session here, before it has an identity (plan 38, phase 6).
+    from app.api.routers import word_router
+
+    mount("word", word_router.public_router, authed=False, listed=False)
 
     # Everything else requires an identity: with AUTH_ENABLED=true that means a valid API
     # key, even on routers whose handlers don't read the member themselves.
@@ -163,16 +170,24 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
         ("tabular", tabular.router),
         ("workflows", workflows_router.router),
         ("drafting", drafting_router.router),
+        ("word", word_router.router),
         ("caselaw", caselaw_router.router),
         ("audit", audit_router.router),
         ("access", access.router),
         ("admin", admin.router),
         ("editor", editor_router),
         ("chat", chat_router.router),
+        ("web", web_router.router),
+        ("ai", ai_models.router),
         ("sources", sources.router),
         ("activity", activity.router),
     ):
         mount(name, router)
+    if s.feature_word_editor:
+        # The GenOffice Word editor's model calls (its agent edits the document in the browser).
+        from app.api.routers import editor_ai
+
+        mount("editor", editor_ai.router, listed=False)
 
     # Write layer (plan 17, P2), beside the read routers.
     for name, router in (
@@ -234,6 +249,17 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import keys as key_routes
 
     mount("keys", key_routes.router)
+    from app.api.routers import feedback as feedback_routes
+
+    mount("feedback", feedback_routes.router)
+    from app.api.routers import privacy as privacy_routes
+
+    mount("privacy", privacy_routes.router)
+    from app.api.routers import connectors as connector_routes
+
+    # External tool servers for the Assistant (plan 38 R7.2): only with the Assistant. Not the mailbox/connector hub
+    # the MVP removed (plan 32), hence its own name.
+    mount("tool-servers", connector_routes.router)
     from app.agents import runtime as agent_runtime
     from app.api.routers import context as context_routes
 

@@ -24,6 +24,7 @@ PUBLIC = {
     "/api/calendar-feed/": "the feed token is the credential",
     "/api/ops-hooks/": "intake relays (email, WhatsApp) send the firm's shared secret, checked before the body is read; "
                        "the sender must then be a member (plan 48)",
+    "/api/word/handoff/exchange": "the Word pane's one-time ticket is the credential (five minutes, one use, throttled)",
 }
 HTTP = ("get", "post", "put", "patch", "delete")
 

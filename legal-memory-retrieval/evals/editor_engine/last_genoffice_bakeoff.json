@@ -1,0 +1,87 @@
+{
+ "date": "2026-11-11",
+ "genoffice_commit": "1738aecba0b40c7806485104101405033ded7601",
+ "folio": "@stll/folio-core 0.25.0",
+ "corpora": {
+  "precentis_9": {
+   "folio": {
+    "roundtrip_text_equal": "9/9",
+    "roundtrip_counts_equal": "9/9",
+    "reject_ok": "9/9",
+    "accept_ok": "9/9",
+    "others_revisions_kept": "9/9",
+    "tables_kept": "9/9",
+    "bench_errors": [],
+    "skipped_edits": 0
+   },
+   "genoffice": {
+    "roundtrip_text_equal": "9/9",
+    "roundtrip_counts_equal": "9/9",
+    "reject_ok": "9/9",
+    "accept_ok": "9/9",
+    "others_revisions_kept": "9/9",
+    "tables_kept": "9/9",
+    "bench_errors": [],
+    "skipped_edits": 0
+   }
+  },
+  "genoffice_fixtures_201": {
+   "folio": {
+    "roundtrip_text_equal": "199/199",
+    "roundtrip_counts_equal": "199/199",
+    "reject_ok": "198/199",
+    "accept_ok": "177/199",
+    "others_revisions_kept": "199/199",
+    "tables_kept": "199/199",
+    "bench_errors": [
+     "encrypted-fixtures__office-agile-password.docx",
+     "encrypted-fixtures__office-standard-password.docx"
+    ],
+    "skipped_edits": 25
+   },
+   "genoffice": {
+    "roundtrip_text_equal": "199/199",
+    "roundtrip_counts_equal": "199/199",
+    "reject_ok": "198/199",
+    "accept_ok": "199/199",
+    "others_revisions_kept": "199/199",
+    "tables_kept": "199/199",
+    "bench_errors": [
+     "encrypted-fixtures__office-agile-password.docx",
+     "encrypted-fixtures__office-standard-password.docx"
+    ],
+    "skipped_edits": 0
+   }
+  }
+ },
+ "byte_preservation_precentis_9": {
+  "folio": {
+   "noop_save_identical": "0/9",
+   "other_parts_identical": "180/192",
+   "body_paragraph_xml_kept": 0.9843
+  },
+  "genoffice": {
+   "noop_save_identical": "9/9",
+   "other_parts_identical": "184/192",
+   "body_paragraph_xml_kept": 0.9635
+  }
+ },
+ "speed_gen400_ms": {
+  "folio": {
+   "open": 376,
+   "roundtrip_save": 114,
+   "edit_save": 662
+  },
+  "genoffice": {
+   "open": 290,
+   "roundtrip_save": 1,
+   "edit_save": 116
+  }
+ },
+ "notes": [
+  "Folio's 22 accept failures on the GenOffice fixtures are all refusals (ambiguousFind: the bench's word occurs more than once in the block); none lost an edit silently.",
+  "Both engines refuse the two password-protected fixtures.",
+  "Render check not run: needs Gotenberg (Docker unavailable on this machine) for both engines alike.",
+  "The fixture corpus is GenOffice's own, which may favour it."
+ ]
+}

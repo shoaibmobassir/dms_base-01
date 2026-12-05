@@ -1,0 +1,22 @@
+{
+  "harbour-snapshot/documents.jsonl": {
+    "rows": 3080,
+    "sha256": "b5e4b47e7d6aa3df78f747e9400c72740fcacf14a3a6b075ed721ad4b2b00c38"
+  },
+  "harbour-snapshot/matters.jsonl": {
+    "rows": 168,
+    "sha256": "0c6a7a844b8fba6cb3f162872fb605664a363ca09fad8050122d62fc3cb48654"
+  },
+  "harbour-snapshot/relationships.jsonl": {
+    "rows": 1261,
+    "sha256": "c6d54d75b6b50af46950927de38d6b6ac69a732735b31dc547ca51a480cf756d"
+  },
+  "aster_sources.jsonl": {
+    "rows": 1122,
+    "sha256": "004a36f04f5739aac3e6f204539bdf575ed09ec867a9949946433879e12b65f2"
+  },
+  "public_sources.jsonl": {
+    "rows": 2,
+    "sha256": "cfb8545d4139126b8624385bf7a6338352f6ace8cec81c861b462cda8b765ee7"
+  }
+}

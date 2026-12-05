@@ -4,7 +4,8 @@ The API starts these itself in development. A deployment with several API worker
 RUN_BACKGROUND_JOBS=false and runs this process once, so each loop runs exactly once:
 
 - the access refresher (staffing that ended and grants that expired lose access on time; sign-in housekeeping);
-- the webhooks loop (the audit trail announced to other systems; old secrets sealed; deliveries retried).
+- the webhooks loop (the audit trail announced to other systems; old secrets sealed; deliveries retried);
+- the version file check (a daily sample of stored files re-hashed against the hash recorded for them, plan 38).
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ def main() -> None:
     from app.access import refresher
     from app.db.connection import init_sync_pool
     from app.integrations import webhooks
+    from app.storage import integrity
 
     try:
         init_sync_pool()
@@ -33,11 +35,13 @@ def main() -> None:
     from app.config import settings
     from app.ops import jobs as ops_jobs
 
+    integrity.start()
     if settings.feature_matter_ops:
         ops_jobs.start()  # payment reminders and escalation (plan 48)
-    log.info("background jobs running: access refresher, webhooks, ops reminders")
+    log.info("background jobs running: access refresher, webhooks, version file check, ops reminders")
     stop.wait()
     webhooks.stop()
+    integrity.stop()
     ops_jobs.stop()
     log.info("background jobs stopped")
 

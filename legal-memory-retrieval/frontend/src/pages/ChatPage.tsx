@@ -1,33 +1,40 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { keys } from "@/lib/keys";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type WorkMode, createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, renameSession, streamMessage, updateSession } from "@/api/chat";
+import { type PlaybookChoice, createSession, deleteSession, getSession, listModels, listSessions, listSuggestions, previewPlan, renameSession, updateSession } from "@/api/chat";
+import type { PlanChoices, PlanForum, PlanMode, TurnPlan } from "@/api/types";
+import { ForumChip, MODES, WebChip } from "@/components/chat/PlanChips";
 import type { Attachment, ChatSession, Citation } from "@/api/types";
 import { CitationDocumentPanel, type PanelSource, sourceFromCitation } from "@/components/chat/CitationDocumentPanel";
 import { HistoryPane } from "@/components/chat/HistoryPane";
-import { type MatterChoice, MatterScopePicker } from "@/components/chat/MatterScopePicker";
+import type { MatterChoice } from "@/components/chat/MatterScopePicker";
+import { ContextChip, ContextPicker, type ContextTab, type ScopePick, visibleContextTabs } from "@/components/chat/ContextPicker";
+import { useSurface } from "@/api/surface";
+import { usePlaybooks } from "@/api/playbooks";
 import type { MatterOption } from "@/components/common/MatterPicker";
 import { fileProblem, isZip, uploadToMatter } from "@/api/uploads";
 import { useMatter } from "@/api/resources";
 import { errorText } from "@/components/chat/MessageParts";
 import { Icon } from "@/components/common/primitives";
 import { downloadFile } from "@/api/client";
-import { attachmentKey, attachmentLabel, pageAttachment } from "@/lib/pageDrag";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { attachmentKey, pageAttachment } from "@/lib/pageDrag";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useApp } from "@/context/AppContext";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { conversationAsMarkdown, downloadText, safeFilename } from "@/lib/exportConversation";
 import { cn } from "@/lib/utils";
-import { FileText, History, Plus, Sparkles, X } from "lucide-react";
+import { Briefcase, Building2, Check, FileText, FolderKanban, Globe2, History, Library, PenLine, Plus, Sparkles, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import type { UiMessage } from "@/components/chat/chatTypes";
 import { ThreadSources } from "@/components/chat/ThreadSources";
 import { EmptyThread } from "@/components/chat/EmptyThread";
-import { AssistantMessage } from "@/components/chat/AssistantMessage";
+import { JumpToLatest, ThreadMessages, useThreadScroll } from "@/components/chat/AssistantThread";
+import { useAssistantTurns } from "@/components/chat/useAssistantTurns";
 import { Composer } from "@/components/chat/Composer";
-import { DocumentPicker } from "@/components/chat/DocumentPicker";
+import { RunPromptDialog, type RunnablePrompt } from "@/components/library/RunDialogs";
+import { apiFetch } from "@/api/client";
+import type { Playbook } from "@/api/playbooks";
 import { MatterForUpload } from "@/components/chat/MatterForUpload";
 
 export function ChatPage() {
@@ -41,18 +48,24 @@ export function ChatPage() {
   const models = useQuery({ queryKey: ["chat-models"], queryFn: listModels, staleTime: Infinity });
   const suggestions = useQuery({ queryKey: [identityKey, "chat-suggestions"], queryFn: listSuggestions, enabled: !!identityKey });
 
-  const [messages, setMessages] = useState<UiMessage[]>([]);
+  const refreshSessions = useCallback(() => queryClient.invalidateQueries({ queryKey: sessionsKey }), [queryClient, sessionsKey]);
+  const turns = useAssistantTurns({ onTitle: () => void refreshSessions(), onSettled: () => void refreshSessions() });
+  const { messages, setMessages, streaming } = turns;
   const [loadedSession, setLoadedSession] = useState<ChatSession | null>(null);
   // Matter chosen before the first message creates the conversation.
   const [pendingMatter, setPendingMatter] = useState<MatterChoice | null>(null);
+  // Chips the lawyer changed since the last message (plan 38). They go with the next message, after which the
+  // server keeps them as the conversation's choices (``plan_choices``) until set back to Auto.
+  const [pendingPlan, setPendingPlan] = useState<PlanChoices>({});
+  // What the Assistant would do with the question being typed, so the chips show it before sending.
+  const [preview, setPreview] = useState<TurnPlan | null>(null);
+  const [typed, setTyped] = useState("");
+  // A playbook chosen with "/" or a quick action, sent with the next message (plan 38).
+  const [chosenPlaybook, setChosenPlaybook] = useState<PlaybookChoice | null>(null);
   const [loadingThread, setLoadingThread] = useState(false);
-  const [streaming, setStreaming] = useState(false);
   const [model, setModel] = useState<string | undefined>(undefined);
-  const abortRef = useRef<AbortController | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scroll = useThreadScroll(messages);
   const skipLoadRef = useRef<string | null>(null);
-
-  const refreshSessions = useCallback(() => queryClient.invalidateQueries({ queryKey: sessionsKey }), [queryClient, sessionsKey]);
 
   useEffect(() => {
     const def = models.data?.models.find((m) => m.default) ?? models.data?.models[0];
@@ -70,7 +83,7 @@ export function ChatPage() {
       return;
     }
     let cancelled = false;
-    stickRef.current = true;
+    scroll.stick();
     setLoadingThread(true);
     getSession(sessionId)
       .then((d) => {
@@ -93,51 +106,26 @@ export function ChatPage() {
     return () => {
       cancelled = true;
     };
-  }, [sessionId, navigate, appToast]);
+  }, [sessionId, navigate, appToast, setMessages]);
 
   // Stop any in-flight answer when leaving the page or switching persona.
-  useEffect(() => () => abortRef.current?.abort(), [identityKey]);
-
-  // Follow the answer only while the reader is at the bottom; scrolling up to read stops it.
-  const stickRef = useRef(true);
-  const [showJump, setShowJump] = useState(false);
-  const onThreadScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    stickRef.current = near;
-    setShowJump(!near);
-  };
-  const jumpToLatest = () => {
-    stickRef.current = true;
-    setShowJump(false);
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  };
-  useLayoutEffect(() => {
-    if (stickRef.current) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [messages]);
+  useEffect(() => () => turns.stop(), [identityKey, turns.stop]);
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
 
-  const patchLast = (fn: (m: UiMessage) => UiMessage) =>
-    setMessages((prev) => {
-      const next = [...prev];
-      const last = next[next.length - 1];
-      if (last?.role === "assistant") next[next.length - 1] = fn(last);
-      return next;
-    });
-
-  const send = async (text: string, files: Attachment[] = attachments) => {
-    const content = text.trim();
+  const send = async (text: string, files: Attachment[] = attachments, choose: PlanChoices = {}) => {
+    const content = text.trim() || (chosenPlaybook ? `Follow the playbook “${chosenPlaybook.title}”.` : "");
     if (!content || streaming) return;
-    const sentFiles = files;
+    const plan = { ...pendingPlan, ...choose };
     if (files === attachments) setAttachments([]);
-    stickRef.current = true;
+    scroll.stick();
 
     let id = sessionId;
     if (!id) {
       try {
-        const created = await createSession(model, pendingMatter?.matter_id);
+        // Only a model the member picked is sent: otherwise the conversation follows the firm's default (plan 38).
+        const firmDefault = models.data?.models.find((m) => m.default)?.id;
+        const created = await createSession(model && model !== firmDefault ? model : undefined, pendingMatter?.matter_id);
         setPendingMatter(null);
         id = created.id;
         skipLoadRef.current = id;
@@ -147,65 +135,58 @@ export function ChatPage() {
         return;
       }
     }
-
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", content, files: sentFiles, created_at: new Date().toISOString() },
-      { role: "assistant", content: "", events: [], citations: [], status: "streaming", prompt: content, promptFiles: sentFiles, created_at: new Date().toISOString() },
-    ]);
-    setStreaming(true);
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    try {
-      await streamMessage(
-        id,
-        content,
-        {
-          onDelta: (t) => patchLast((m) => ({ ...m, content: m.content + t })),
-          // The server re-sends the answer after checking every statement against its source.
-          onFinalText: (t) => patchLast((m) => ({ ...m, content: t, citations: [] })),
-          onEvent: (ev) => patchLast((m) => ({ ...m, events: [...(m.events ?? []), ev] })),
-          onCitation: (c) => patchLast((m) => ({ ...m, citations: [...(m.citations ?? []), c] })),
-          onTitle: () => void refreshSessions(),
-          onError: (message) => patchLast((m) => ({ ...m, status: "error", error: message })),
-          onStart: (messageId) => patchLast((m) => ({ ...m, id: messageId })),
-        },
-        controller.signal,
-        { mode: workMode, files: sentFiles },
-      );
-      patchLast((m) => (m.status === "streaming" ? { ...m, status: undefined } : m));
-    } catch (err) {
-      if (controller.signal.aborted) {
-        patchLast((m) => ({ ...m, status: "stopped" }));
-      } else {
-        patchLast((m) => ({ ...m, status: "error", error: err instanceof Error ? err.message : "The request failed" }));
-      }
-    } finally {
-      abortRef.current = null;
-      setStreaming(false);
-      void refreshSessions();
+    const playbook = chosenPlaybook ?? undefined;
+    setChosenPlaybook(null);
+    if ((await turns.ask(id, content, files, plan, playbook)) === "done") {
+      // The server saved the chips sent with this message: they are now the conversation's choices.
+      setPendingPlan({});
+      setPreview(null);
     }
   };
 
-  const retry = (prompt: string, files: Attachment[] = []) => {
-    setMessages((prev) => prev.slice(0, -2));
-    void send(prompt, files);
-  };
-
-  // Editing the last message: the answer to it is dropped and the new wording is sent.
-  const [editingAt, setEditingAt] = useState<number | null>(null);
-  const [editText, setEditText] = useState("");
-  const resend = (text: string, files: Attachment[]) => {
-    setEditingAt(null);
-    setMessages((prev) => prev.slice(0, -2));
-    void send(text, files);
+  // The answer paused on questions: continue that same answer with the lawyer's answers (plan 38). If it can no
+  // longer continue (a newer message, or already answered elsewhere), the answers go as a new message as before.
+  const continueAnswer = async (messageId: string, answers: Record<string, string | string[]>, asText: string, files: Attachment[]) => {
+    if (!sessionId || streaming) return;
+    scroll.stick();
+    if ((await turns.continueAnswer(sessionId, messageId, answers)) === "conflict") void send(asText, files);
   };
 
   const sessionList = sessions.data ?? [];
   // The history list can lag behind a conversation opened elsewhere (e.g. from a matter page).
   const active = sessionList.find((s) => s.id === sessionId) ?? (loadedSession?.id === sessionId ? loadedSession : undefined);
   const modelOptions = models.data?.models ?? [];
+
+  const savedChoices: PlanChoices = active?.plan_choices ?? {};
+  const choice = <K extends "mode" | "forum" | "web">(key: K) => {
+    const value = key in pendingPlan ? pendingPlan[key] : savedChoices[key];
+    return value && value !== "auto" ? value : null;
+  };
+  const chosenMode = choice("mode") as PlanMode | null;
+  const chosenForum = choice("forum") as PlanForum | null;
+  const chosenWeb = choice("web") as "on" | "off" | null;
+  const scopeChoice = pendingPlan.scope ?? savedChoices.scope;
+  const lastPlan = ([...messages].reverse().find((m) => m.role === "assistant")?.events ?? [])
+    .find((e) => e.type === "turn_plan") as unknown as TurnPlan | undefined;
+  const shownPlan = preview ?? lastPlan ?? null;
+
+  useEffect(() => {
+    const text = typed.trim();
+    if (text.length < 8 || streaming) {
+      setPreview(null);
+      return;
+    }
+    let live = true;
+    const t = setTimeout(() => {
+      previewPlan(text, sessionId, pendingPlan, attachments)
+        .then((plan) => live && setPreview(plan))
+        .catch(() => live && setPreview(null));
+    }, 500);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [typed, sessionId, pendingPlan, attachments, streaming]);
 
   // Every document cited in this thread, with the citations that point at it.
   const threadDocs: { documentId: string; title: string; citations: Citation[] }[] = [];
@@ -266,10 +247,19 @@ export function ChatPage() {
     setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matterParam, linkedMatter.data]);
-  const [workMode, setWorkMode] = useState<WorkMode>("cite");
   const [source, setSource] = useState<PanelSource | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  // The "+" menu's sheet: which list it shows (matters, clients, projects, library, people, documents).
+  const [contextTab, setContextTab] = useState<ContextTab>("documents");
+  const [pickerOpen, setPickerOpenState] = useState(false);
+  const setPickerOpen = (open: boolean, tab: ContextTab = "documents") => {
+    if (open) setContextTab(tab);
+    setPickerOpenState(open);
+  };
+  const surface = useSurface() as unknown as Record<string, boolean>;
+  // Skills: the firm's and the lawyer's playbooks, chosen from "+" (or with "/"). How the answer is written is
+  // always worked out from the question.
+  const skills = usePlaybooks({ kind: "instructions" });
   const [draft, setDraft] = useState<{ text: string; nonce: number }>();
   const nonceRef = useRef(0);
   // The document page hands over the pages the lawyer dragged to the Assistant. With a question sent at once
@@ -332,6 +322,24 @@ export function ChatPage() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handedKey]);
+
+  // The Library hands over a skill to use (?skill=&skillTitle=&skillVersion=): it arrives chosen for the next message.
+  useEffect(() => {
+    const id = searchParams.get("skill");
+    if (!id) return;
+    setChosenPlaybook({ playbook_id: id, title: searchParams.get("skillTitle") || id,
+      version: Number(searchParams.get("skillVersion")) || undefined } as PlaybookChoice);
+    const next = new URLSearchParams(searchParams);
+    ["skill", "skillTitle", "skillVersion"].forEach((k) => next.delete(k));
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+  // A saved prompt chosen with "/": its questions are filled in, then the request goes into the box.
+  const [runPrompt, setRunPrompt] = useState<RunnablePrompt | null>(null);
+  const openPrompt = (id: string) =>
+    void apiFetch<Playbook>(`/api/playbooks/${encodeURIComponent(id)}`)
+      .then((p) => setRunPrompt({ playbook_id: p.playbook_id, title: p.title, summary: p.summary, body_md: p.body_md, asks: p.asks }))
+      .catch((err) => appToast(err instanceof Error ? err.message : "The prompt could not be opened"));
 
   const openSource = (next: Omit<PanelSource, "nonce"> | null) => {
     if (!next) return;
@@ -442,15 +450,29 @@ export function ChatPage() {
     navigate("/chat");
   };
 
-  const changeScope = async (choice: MatterChoice | null) => {
+  const changeScope = async (picked: MatterChoice | null | "auto" | { client: string }) => {
+    if (picked && typeof picked === "object" && "client" in picked) {
+      setPendingMatter(null);
+      setPendingPlan((p) => ({ ...p, scope: { kind: "client", value: picked.client } }));
+      appToast(`Searching only ${picked.client}'s matters`);
+      return;
+    }
+    if (picked === null || picked === "auto") {
+      // Every matter, or back to the Assistant's choice: sent with the next message, which also clears a matter.
+      setPendingMatter(null);
+      setPendingPlan((p) => ({ ...p, scope: { kind: picked === null ? "firm" : "auto" } }));
+      appToast(picked === null ? "Searching every matter you can access" : "The Assistant will work out where to search");
+      return;
+    }
+    setPendingPlan((p) => ({ ...p, scope: { kind: "matter", value: picked.matter_id } }));
     if (!sessionId) {
-      setPendingMatter(choice);
+      setPendingMatter(picked);
       return;
     }
     try {
-      await updateSession(sessionId, { matter_id: choice?.matter_id ?? "" });
+      await updateSession(sessionId, { matter_id: picked.matter_id });
       void refreshSessions();
-      appToast(choice ? `Searching only ${choice.title || choice.matter_number || choice.matter_code}` : "Searching every matter you can access");
+      appToast(`Searching only ${picked.title || picked.matter_number || picked.matter_code}`);
     } catch (err) {
       appToast(err instanceof Error ? err.message : "Could not change the matter");
     }
@@ -493,17 +515,99 @@ export function ChatPage() {
     />
   );
 
+  // What the lawyer added through "+": the matter or client the conversation works in, and the answer style. With
+  // none chosen the Assistant works both out from each question (the answer's steps say what it chose).
+  const scopeMatterId = scopeChoice && scopeChoice.kind !== "matter" ? null : (sessionId ? active?.matter_id : pendingMatter?.matter_id) ?? null;
+  const scopePick = (pick: ScopePick) => {
+    if (pick.kind === "firm") void changeScope(null);
+    else if (pick.kind === "client") void changeScope({ client: pick.name });
+    else void changeScope({ matter_id: pick.matter_id, matter_code: pick.matter_code, matter_number: pick.matter_number, title: pick.title });
+  };
+  const tabIcon: Record<ContextTab, typeof Briefcase> = { matters: Briefcase, clients: Building2, projects: FolderKanban, library: Library, people: Users, documents: FileText };
+  const tabMenuLabel: Record<ContextTab, string> = {
+    matters: "Matter…", clients: "Client…", projects: "Documents from a project…", library: "From my library…",
+    people: "Documents by a person…", documents: "Firm documents…",
+  };
+  const tabs = visibleContextTabs(surface);
+  const menuTab = (t: ContextTab) => {
+    if (!tabs.some((x) => x.id === t)) return null;
+    const I = tabIcon[t];
+    return (
+      <DropdownMenuItem key={t} data-testid={`composer-add-${t}`} onSelect={() => setPickerOpen(true, t)}>
+        <I className="mr-2 h-3.5 w-3.5" />
+        {tabMenuLabel[t]}
+      </DropdownMenuItem>
+    );
+  };
+  const addItems = (
+    <>
+      {menuTab("documents")}
+      {menuTab("library")}
+      {menuTab("projects")}
+      {menuTab("people")}
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Work in</DropdownMenuLabel>
+      {menuTab("matters")}
+      {menuTab("clients")}
+      <DropdownMenuItem data-testid="composer-add-all-matters" onSelect={() => void changeScope(null)}>
+        <Globe2 className="mr-2 h-3.5 w-3.5" />
+        All matters
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger data-testid="composer-add-skills">
+          <Sparkles className="mr-2 h-3.5 w-3.5" />
+          Skills
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className="max-h-[360px] w-72 overflow-y-auto">
+          {skills.isPending && <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Loading skills…</DropdownMenuLabel>}
+          {!skills.isPending && (skills.data ?? []).length === 0 && (
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">No skills yet. Add one under Playbooks.</DropdownMenuLabel>
+          )}
+          {(skills.data ?? []).map((p) => (
+            <DropdownMenuItem key={p.playbook_id} data-testid="composer-skill" className="flex items-start gap-2 py-1.5"
+              onSelect={() => setChosenPlaybook({ playbook_id: p.playbook_id, version: p.version, title: p.title })}>
+              <Check className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", chosenPlaybook?.playbook_id === p.playbook_id ? "text-wine" : "invisible")} />
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium text-foreground">{p.title}</span>
+                {p.summary && <span className="line-clamp-2 block text-xs text-muted-foreground">{p.summary}</span>}
+              </span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+    </>
+  );
+  const scopeChip = scopeChoice?.kind === "firm"
+    ? <ContextChip icon={Globe2} label="All matters" testId="composer-scope" title="Searching every matter you can access" onRemove={() => void changeScope("auto")} />
+    : scopeChoice?.kind === "client" && scopeChoice.value
+      ? <ContextChip icon={Building2} label={`Client · ${scopeChoice.value}`} testId="composer-scope" onRemove={() => void changeScope("auto")} />
+      : scopeMatterId
+        ? <MatterChip matterId={scopeMatterId} pending={sessionId ? null : pendingMatter} onRemove={() => void changeScope("auto")} />
+        : null;
+  const styleChip = chosenMode
+    ? <ContextChip icon={PenLine} label={MODES.find((m) => m.id === chosenMode)?.label ?? chosenMode} testId="composer-style"
+        title="How the answer is written" onRemove={() => setPendingPlan((p) => ({ ...p, mode: "auto" }))} />
+    : null;
+  const contextChips = scopeChip || styleChip ? <>{scopeChip}{styleChip}</> : null;
+
   const empty = !loadingThread && messages.length === 0;
   const composerEl = (
     <Composer
           hero={empty}
           leading={
             <>
-              <MatterScopePicker
-                matterId={active?.matter_id}
-                pending={sessionId ? null : pendingMatter}
-                onChange={(choice) => void changeScope(choice)}
+              <ForumChip
+                chosen={chosenForum}
+                plan={shownPlan}
                 disabled={streaming}
+                onChange={(forum) => setPendingPlan((p) => ({ ...p, forum }))}
+              />
+              <WebChip
+                chosen={chosenWeb}
+                plan={shownPlan}
+                disabled={streaming}
+                onChange={(web) => setPendingPlan((p) => ({ ...p, web }))}
               />
               {modelOptions.length > 1 && !sessionId && (
                 <select
@@ -521,10 +625,14 @@ export function ChatPage() {
               )}
             </>
           }
+          addItems={addItems}
+          context={contextChips}
           streaming={streaming}
           disabled={models.data ? !models.data.configured : false}
-          mode={workMode}
-          onMode={setWorkMode}
+          onDraftChange={setTyped}
+          playbook={chosenPlaybook}
+          onPlaybook={setChosenPlaybook}
+          onPrompt={(p) => openPrompt(p.playbook_id)}
           uploading={uploading}
           attachments={attachments}
           draft={draft}
@@ -534,7 +642,7 @@ export function ChatPage() {
           onUpload={(file) => void uploadDocument(file).then((att) => att && attach(att))}
           onPickDocuments={() => setPickerOpen(true)}
           onSend={(t) => void send(t)}
-          onStop={() => abortRef.current?.abort()}
+          onStop={turns.stop}
         />
   );
 
@@ -587,6 +695,15 @@ export function ChatPage() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {sessionId && messages.length > 0 && surface.assistant && (
+            <button type="button" data-testid="chat-save-prompt"
+              title="Turn this conversation into a reusable prompt, skill or workflow"
+              onClick={() => navigate(`/skills?create=1&session=${encodeURIComponent(sessionId)}`)}
+              className="flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium hover:bg-secondary">
+              <Icon name="bookmark_add" style={{ fontSize: 16 }} />
+              <span className="hidden md:inline">Save as prompt</span>
+            </button>
+          )}
           {sessionId && messages.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -649,7 +766,7 @@ export function ChatPage() {
       <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 
         {/* Chat Thread Messages Area */}
-        <div ref={scrollRef} onScroll={onThreadScroll} className="flex-1 overflow-y-auto px-4 py-5 lg:px-6" data-testid="chat-thread">
+        <div ref={scroll.ref} onScroll={scroll.onScroll} className="flex-1 overflow-y-auto px-4 py-5 lg:px-6" data-testid="chat-thread">
           <div className={cn("mx-auto max-w-3xl", empty ? "flex min-h-full flex-col justify-center" : "space-y-7")}>
             {loadingThread && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground py-10 justify-center">
@@ -668,115 +785,29 @@ export function ChatPage() {
                   if (file) attach(file);
                   setDraft({ text, nonce: Date.now() });
                 }}
+                onQuickAction={(q) => {
+                  setChosenPlaybook({ playbook_id: q.playbook_id, version: q.version, title: q.title });
+                  setDraft({ text: q.prompt, nonce: Date.now() });
+                  if (q.needs_documents) setPickerOpen(true);
+                }}
               />
             )}
 
-            {messages.map((m, i) =>
-              m.role === "user" ? (
-                <div key={m.id ?? i} className="flex flex-col items-end gap-1">
-                  {(m.files ?? []).length > 0 && (
-                    <div className="flex max-w-[85%] flex-wrap justify-end gap-1" data-testid="message-attachments">
-                      {(m.files ?? []).map((f) => (
-                        <button
-                          key={`${f.document_id ?? f.filename}:${f.reference ? `${f.reference.unit}${f.reference.number}` : ""}`}
-                          type="button"
-                          onClick={() =>
-                            f.document_id &&
-                            openSource({ documentId: f.document_id, title: f.filename, label: "Attached document", quotes: [] })
-                          }
-                          className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-xs text-foreground hover:bg-secondary"
-                        >
-                          <FileText className="h-3 w-3 text-muted-foreground" />
-                          <span className="max-w-[220px] truncate">{attachmentLabel(f)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {editingAt === i ? (
-                    <div className="w-full max-w-[85%] space-y-2" data-testid="message-edit">
-                      <textarea
-                        autoFocus
-                        value={editText}
-                        onChange={(e) => setEditText(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && editText.trim()) {
-                            e.preventDefault();
-                            resend(editText, m.files ?? []);
-                          }
-                          if (e.key === "Escape") setEditingAt(null);
-                        }}
-                        rows={3}
-                        aria-label="Edit your message"
-                        className="w-full resize-none rounded-2xl border border-border bg-card px-4 py-3 text-[15px] leading-relaxed focus:outline-none focus-visible:border-wine/50"
-                      />
-                      <div className="flex justify-end gap-2">
-                        <button type="button" onClick={() => setEditingAt(null)} className="rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary">
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!editText.trim()}
-                          onClick={() => resend(editText, m.files ?? [])}
-                          data-testid="message-edit-send"
-                          className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
-                        >
-                          Send
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-secondary px-4 py-2.5 text-[15.5px] leading-relaxed text-foreground">
-                      {m.content}
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
-                    {m.created_at && (
-                      <time dateTime={m.created_at}>
-                        {new Date(m.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                      </time>
-                    )}
-                    {i === messages.length - 2 && !streaming && editingAt !== i && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditText(m.content);
-                          setEditingAt(i);
-                        }}
-                        data-testid="message-edit-open"
-                        className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-secondary hover:text-foreground"
-                      >
-                        <Icon name="edit" style={{ fontSize: 14 }} /> Edit
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <AssistantMessage
-                  key={m.id ?? i}
-                  message={m}
-                  sessionId={sessionId}
-                  isLast={i === messages.length - 1}
-                  onOpenCitation={openCitation}
-                  onOpenSource={openSource}
-                  onAnswer={(text, files) => void send(text, files)}
-                  onUpload={uploadDocument}
-                  onRetry={m.prompt ? () => retry(m.prompt!, m.promptFiles ?? []) : undefined}
-                />
-              ),
-            )}
+            <ThreadMessages
+              messages={messages}
+              setMessages={setMessages}
+              sessionId={sessionId}
+              streaming={streaming}
+              onSend={(text, files, choose) => void send(text, files, choose)}
+              onContinue={(id, answers, text, files) => void continueAnswer(id, answers, text, files)}
+              onUpload={uploadDocument}
+              onOpenCitation={openCitation}
+              onOpenSource={openSource}
+            />
           </div>
         </div>
 
-        {showJump && (
-          <button
-            type="button"
-            onClick={jumpToLatest}
-            data-testid="chat-jump-latest"
-            className="absolute bottom-32 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-md hover:bg-secondary"
-          >
-            <Icon name="arrow_downward" style={{ fontSize: 14 }} /> Jump to latest
-          </button>
-        )}
+        <JumpToLatest show={scroll.showJump} onJump={scroll.jump} />
 
         {!empty && composerEl}
 
@@ -850,13 +881,29 @@ export function ChatPage() {
       </div>
 
       {matterPrompt && <MatterForUpload onChoose={matterPrompt.resolve} />}
+      <RunPromptDialog prompt={runPrompt} open={!!runPrompt} onOpenChange={(o) => !o && setRunPrompt(null)} surface="slash"
+        onFilled={(text, docs) => {
+          docs.forEach((d) => attach({ document_id: d.document_id, filename: d.title }));
+          setDraft({ text, nonce: Date.now() });
+        }} />
 
-      <DocumentPicker
+      <ContextPicker
         open={pickerOpen}
-        onOpenChange={setPickerOpen}
-        selected={attachments.map((a) => a.document_id)}
-        onPick={(doc) => attach({ document_id: doc.document_id, filename: doc.title })}
+        tab={contextTab}
+        onTabChange={setContextTab}
+        onOpenChange={(open) => setPickerOpen(open, contextTab)}
+        attached={attachments.map((a) => a.document_id)}
+        onAttach={(doc) => attach({ document_id: doc.document_id, filename: doc.title })}
+        onScope={scopePick}
       />
     </div>
   );
+}
+
+/** The matter the conversation works in, by its number (the title on hover). */
+function MatterChip({ matterId, pending, onRemove }: { matterId: string; pending: MatterChoice | null; onRemove: () => void }) {
+  const saved = useMatter(pending ? "" : matterId);
+  const m = pending ?? (saved.data ? { matter_code: saved.data.matter.matter_code, matter_number: saved.data.matter.matter_number, title: saved.data.matter.title } : null);
+  const label = m ? `${m.matter_number || m.matter_code} · ${m.title}` : "Matter";
+  return <ContextChip icon={Briefcase} label={label} title={`Searching only ${m?.title ?? "this matter"}`} testId="composer-scope" onRemove={onRemove} />;
 }

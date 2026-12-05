@@ -30,12 +30,9 @@ import base64
 import hashlib
 import hmac
 import http.client
-import ipaddress
 import json
 import logging
 import secrets
-import socket
-import ssl
 import threading
 import time
 import uuid
@@ -47,6 +44,7 @@ from app import access
 from app.audit import events as audit
 from app.config import settings
 from app.db.connection import connect
+from app.integrations import outbound
 
 log = logging.getLogger(__name__)
 
@@ -98,49 +96,22 @@ def matches(patterns: list[str], action: str) -> bool:
 # ── where a delivery may go ──────────────────────────────────────────────────
 
 def _addresses(url: str) -> tuple[str, int, str, bool, list[str]]:
-    """Host, port, path, whether TLS, and the addresses the host resolves to. Refuses what must not be called."""
-    parts = urlsplit((url or "").strip())
-    if parts.scheme not in ("https", "http") or not parts.hostname:
-        raise WebhookError(422, "The address must start with https://")
-    if parts.username or parts.password:
-        raise WebhookError(422, "Do not put a user name or password in the address; the delivery is signed instead")
-    secure = parts.scheme == "https"
-    if not secure and not settings.webhooks_allow_private:
-        raise WebhookError(422, "The address must start with https://")
-    port = parts.port or (443 if secure else 80)
+    """Host, port, path, whether TLS, and the addresses the host resolves to. Refuses what must not be called
+    (the shared outbound guard, app.integrations.outbound)."""
     try:
-        found = sorted({info[4][0] for info in socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM)})
-    except (socket.gaierror, UnicodeError) as exc:
-        raise WebhookError(422, f"{parts.hostname} could not be found") from exc
-    if not settings.webhooks_allow_private:
-        for ip in found:
-            a = ipaddress.ip_address(ip.split("%")[0])
-            if a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast or a.is_unspecified:
-                raise WebhookError(422, "That address is on a private network; a webhook goes to a public HTTPS address")
-    path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
-    return parts.hostname, port, path, secure, found
+        t = outbound.check_url(url, allow_private=settings.webhooks_allow_private)
+    except outbound.OutboundRefused as exc:
+        detail = exc.detail
+        if "user name or password" in detail:
+            detail += "; the delivery is signed instead"
+        elif "private network" in detail:
+            detail = "That address is on a private network; a webhook goes to a public HTTPS address"
+        raise WebhookError(422, detail) from exc
+    return t.host, t.port, t.path, t.secure, t.addresses
 
 
-class _Pinned(http.client.HTTPSConnection):
-    """An HTTPS connection to an address already checked, still verified against the host's own certificate.
-    (Looking the name up again at connect time could give a different, unchecked address.)"""
-
-    def __init__(self, host: str, ip: str, port: int, timeout: float):
-        super().__init__(host, port, timeout=timeout, context=ssl.create_default_context())
-        self._ip = ip
-
-    def connect(self) -> None:
-        sock = socket.create_connection((self._ip, self.port), self.timeout)
-        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
-
-
-class _PinnedPlain(http.client.HTTPConnection):
-    def __init__(self, host: str, ip: str, port: int, timeout: float):
-        super().__init__(host, port, timeout=timeout)
-        self._ip = ip
-
-    def connect(self) -> None:
-        self.sock = socket.create_connection((self._ip, self.port), self.timeout)
+_Pinned = outbound.PinnedHTTPS
+_PinnedPlain = outbound.PinnedHTTP
 
 
 def sign(secret: str, stamp: int, body: bytes) -> str:

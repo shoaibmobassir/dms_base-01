@@ -554,6 +554,377 @@ by Docker Official Images), gotenberg/gotenberg:8 (MIT), clamav/clamav:stable (G
 its network protocol, not linked).
 IP notes: Not legal advice. ClamAV is GPL-2.0 and is used as an unmodified separate container reached over TCP.
 
+### Feature: Plan 38 phase 1 — versions you can trust (locked numbering, files no save can overwrite, file hashes, no rewriting)
+Date: 2026-11-04
+Mike observation (product level only): in Mike, a version's file can be replaced under the same number, accepting
+an edit overwrites the current file, and version numbers are taken without coordination. Observed as product
+weaknesses from the plan-38 dossier's product sections; no Mike code, schema, route or test was used.
+Requirement (technology-independent): once a version exists, what it says never changes; two saves at the same
+moment get distinct consecutive numbers and each keeps exactly its own bytes; every version carries a fingerprint
+of its stored file, not only of its text.
+Our design decisions: `allocate_version_number` in `app/documents/__init__.py` (row lock on the document, held to the
+end of the version's transaction); version files stored under the hash of their bytes through
+`app/storage/blobs.store_file` (extends our plan-22 content-addressed blob store); `file_sha256` and `revision_group`
+on `document_versions` (migration 20261104a); the plan-22 in-place amend removed, edits accepted one by one from an
+Assistant turn become grouped new versions, collapsed in `HistoryPanel.tsx`; `scripts/backfill_file_sha256.py`.
+Prior Precentis basis: plan 22 blobs (W0), commits (C2), restore-as-new-version and purge (W-R8).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 1 (continued) — transactional audit, version-pinned citations, all-versions export, copy lineage, file checks
+Date: 2026-11-04
+Mike observation (product level only): Mike writes its audit events best-effort and swallows failures; its links follow
+whatever bytes are at a path; its exports omit history. Observed as product weaknesses from the plan-38 dossier's
+product sections; no Mike code, schema, route or test was used. Transactional audit, pinned citations and the signed
+all-versions export have no Mike equivalent.
+Requirement (technology-independent): a change to a document or to who may see it never happens without its audit
+record; a citation always shows the words it quoted; a matter can be handed over with every version and proof of what
+each said; a copy says where it came from; damage to stored files is noticed.
+Our design decisions: `audit.record_in` (same transaction, raises) used by `create_version`, purge, holds, records,
+dispositions, version lock/official, privacy, walls, screens and matter access; citations carry `version_id`;
+`/api/documents/{id}/text?version_id=`; `CitationDocumentPanel` pins every request and shows a newer-version notice;
+`records.export_matter(all_versions=True)` with `versions/`, `audit.csv` and a signed `MANIFEST.json`
+(`ManifestSigner.sign`); `copied_from_*` on versions (migration 20261104b); `app/storage/integrity.py` daily sample.
+Prior Precentis basis: hash-chained audit (plan 08), manifest signer, records export (plan 21 S14), workspace copy.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 2 — the Assistant works out scope, mode and forum (turn plan)
+Date: 2026-11-04
+Mike observation (product level only): in Mike the chat's scope comes from where the user is, so nothing has to be set
+before asking. Observed from the plan-38 dossier's product sections only; no Mike code, prompt, schema, route or test
+was used. Mike has no equivalent of a per-turn plan with confidence, asking instead of guessing, forum selection, or
+ethical-wall-aware matter resolution.
+Requirement (technology-independent): a lawyer asks without setting anything first; the system works out which matter
+or client, what kind of answer, and which legal system, shows what it chose and why, lets the lawyer change any of it
+and keeps that change, asks when several matters fit, and never reveals a matter the lawyer cannot see.
+Our design decisions: `app/chat/turn_plan.py` (`plan_turn`, staged: lawyer's choices → codes/numbers/dockets →
+attachments → named clients → case names and case families → resolver → earlier turn; confidence policy; `ask`);
+`turn_plan` SSE event saved with the answer; `chat_sessions.plan_choices` (migration 20261104c);
+`ChatMessageCreate.plan`; `POST /api/chat/plan` preview; composer chips `PlanChips.tsx` and the Auto option in
+`MatterScopePicker.tsx`; `evals/turn_plan_eval.py` with its own dataset builder.
+Prior Precentis basis: Ask-the-Firm scope resolution (`app/km/scope.py`, `app/km/resolver.py`, `app/km/docket.py`),
+`app/km/intent.py`, `app/research/legal_systems.forum_from_matter`, the conversation matter pin (plan 23).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 3 — clarifying questions continue the same answer; one event contract; shared turn engine
+Date: 2026-11-04
+Mike observation (product level only): in Mike, answering a clarifying form continues the paused answer rather than
+starting a new one. Observed from the plan-38 dossier's product sections only; no Mike code, prompt, schema, route,
+event name or test was used. The declared event contract with a strict check and generated client type, and
+one-use claiming of a paused answer, have no Mike equivalent.
+Requirement (technology-independent): when the assistant must ask before it can finish, the lawyer's answers carry
+the same answer on with everything it had already read; answers are checked (only what was asked, documents the
+lawyer may open) and can be used once; every event the assistant sends is declared once and both server and browser
+are held to that list.
+Our design decisions: `agent.pause_state` / `index_from_state` / `resume_messages` and `run_chat_agent(resume=…)`;
+`chat_messages.resume_state` (migration 20261104d) claimed with `store.claim_resume_state`;
+`POST /api/chat/sessions/{id}/messages/{mid}/inputs` with `_checked_answers`; `app/chat/events.py`,
+`scripts/gen_chat_event_types.py`, `CHAT_EVENT_CONTRACT_STRICT`; `frontend/src/components/chat/useAssistantTurns.ts`.
+Prior Precentis basis: the existing ask_inputs step and AskInputsCard, the chat SSE stream (plan 22), the document
+picker, `doc_read` ACL.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 3.2 — slide decks from the Assistant (create_presentation)
+Date: 2026-11-04
+Mike observation (product level only): Mike can produce a basic 16:9 white title-and-bullet .pptx; it has no images,
+charts or speaker notes. The owner pasted a short description of Mike's implementation approach; only these
+product-level facts were used. No Mike code, tool name, function, XML or packaging approach was used: our design was
+already set in plan doc 04 §6 (python-pptx rendering a structured outline) before the paste.
+Requirement (technology-independent): the assistant turns an outline into a deck a lawyer can present and edit, with
+speaker notes, tables, editable charts, a source line and a sources slide naming the firm documents relied on, slide
+numbers, long content continued rather than shrunk, and the firm's own template when it has one.
+Our design decisions: `app/chat/tools/presentation_tools.py` (`create_presentation`, `expand_outline`,
+`render_presentation`, `firm_template`, notes-master listing fix for Keynote/Quick Look); "presentation" deliverable
+in the turn plan; `PRESENTATION_TEMPLATE_PATH`.
+Prior Precentis basis: generated artifacts (`generation_tools._store`), DocIndex document names.
+Mike source used as coding basis: NO
+New dependencies introduced: python-pptx 1.0.2 (MIT), Pillow (MIT-CMU), XlsxWriter (BSD-2-Clause); lxml already present.
+Open action: doc 10 §3 similarity audit of app/chat/tools/schema.py is still recommended before release.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 3.3 — draft from a template or precedent (draft_from_template)
+Date: 2026-11-04
+Mike observation (product level only): Mike lets a user copy a template and fill it. No Mike code, tool name,
+prompt or schema was used.
+Requirement (technology-independent): a new document starts from the firm's form without changing the form; the
+lawyer sees exactly what was filled; nothing missing is invented; the copy records where it came from.
+Our design decisions: `app/chat/tools/template_tools.py` (blank detection, needs_facts / needs_instructions, copy via
+`workspaces.documents.copy_document` with `copied_from_*`, fills as edit cards exported as tracked changes,
+precedent adaptation through `edit_document`).
+Prior Precentis basis: workspace copy (plan 22), version lineage (plan 38 phase 1), edit cards and tracked-change
+export (plan 16/22), resumable questions (plan 38 phase 3.1).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 4 — web research as a governed source (search_web, read_web_page)
+Date: 2026-11-04
+Mike observation (product level only): Mike cannot search the web; its research is one case-law service. No Mike
+equivalent; recorded per doc 10 §1.
+Requirement (technology-independent): the assistant may look at the public web for current outside facts, without
+any confidential name leaving the firm, with every web fact cited to a saved copy of the page and checked, web pages
+treated as untrusted input, and the firm in control.
+Our design decisions: `app/research/web/` (provider interface, Firecrawl over REST, fake, guard, policy, snapshots),
+`app/chat/tools/web_tools.py`, `web_snapshots` / `web_queries` / `matters.no_external_research` (migration
+20261104e), `/api/web/snapshots/{id}`, turn-plan web decision, citation panel snapshot view.
+Prior Precentis basis: turn plan (phase 2), DocIndex and quote checking, spotlight fence, content-addressed blobs,
+firm settings registry, row-level firm isolation.
+Mike source used as coding basis: NO
+New dependencies introduced: none (httpx already used). Firecrawl is an external service: hosted terms or a firm's own
+unmodified deployment (AGPL-3.0 server, not linked or vendored) — counsel to review the hosted terms before release.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.1 — review answers go stale when their sources change; lease-safe writes
+Date: 2026-11-04
+Mike observation (product level only): Mike keeps review answers after their source document changes, and its
+request-bound runs can lose work. Observed as product weaknesses; no Mike equivalent of version-aware staleness.
+Requirement (technology-independent): an answer in a review table says when what it read has changed, and only those
+answers are refreshed; a run that lost its claim on a row never overwrites a later answer.
+Our design decisions: `tab_cells.source_versions` / `stale_reason`, `tab_rows.folder_documents` (migration 20261104f);
+`tabular.mark_source_changed` called from `create_version`; `tabular.refresh_folder_rows`; lease-owner predicate on
+every cell write in `tabular/runner.py`; stale reason shown in `ReviewTable.tsx`.
+Prior Precentis basis: durable leased runs and stale-on-question-change (plan 22 W4), immutable versions (phase 1).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.2 — risk flags against a stated position, with lawyer overrides
+Date: 2026-11-04
+Mike observation (product level only): Mike shows green/yellow/red flags on review cells without saying what they
+were judged against. Observed as a product weakness; no Mike code, prompt, schema or UI was used.
+Requirement (technology-independent): a review column can judge each answer against the firm's stated position; every
+flag says what it was compared with and why, is marked as an AI assessment, and a lawyer can replace it (kept beside
+the model's, audited, and shown in the export).
+Our design decisions: `tab_columns.assess` / `risk_position`, `tab_cells.flag*` (migration 20261104g); POSITION in the
+question and flag fields in `review/batch.MAP_PROMPT`; `runner._flag` (no position → no flag; not found → not_found);
+`tabular.override_flag` + `PUT …/cells/{row}/{col}/flag` (audit in the same transaction); export Flag and Reason
+columns naming the position; grid badge and cell panel in `ReviewTable.tsx`.
+Prior Precentis basis: tabular reviews (plan 22 W4), lawyer cell overrides, verified quotes.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.3 — chat over a review checks citations against the documents
+Date: 2026-11-04
+Mike observation (product level only): Mike's chat over a review reads cells but does not verify citations.
+Requirement (technology-independent): when the assistant relies on a review cell, the citation is checked against the
+document the cell drew on and opens that passage.
+Our design decisions: `cells_for_assistant` returns each cell's source document, quote check and flag; `agent._cite_review_cells`
+registers those documents as doc-N with their full text (up to 20) so citations verify and open the document.
+Prior Precentis basis: `read_review_cells` (plan 22), citation verification and the citation panel.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.4 — playbook versions, copies told of updates, positions / asks / forum
+Date: 2026-11-04
+Mike observation (product level only): Mike's workflows have no edit history and never tell a user their copy is
+out of date. Observed as product weaknesses; no Mike code, prompt, schema or workflow text was used (our catalog is
+our own, doc 10 §4).
+Requirement (technology-independent): every saved playbook version is kept and a review records which it used; a
+copy says when the playbook it came from changed, shows what changed, and can take the change; playbooks can state the
+firm's positions, the facts to ask for first, and the legal systems they apply to.
+Our design decisions: `playbook_versions`, `playbooks.positions/asks/forum/origin_version`, `tab_reviews.playbook_version`
+(migration 20261104h); `app/playbooks` `_snapshot`, `update_diff`, `take_update`; `/api/playbooks/{id}/versions`,
+`/update`; front matter in `catalog/msa-review.md` and risk columns in `contract-key-terms.columns.md`; the Assistant
+receives positions and asks when it reads a playbook; Playbooks dialog banner, diff, positions table, history.
+Prior Precentis basis: playbooks and copies (plan 22 W5), risk flags (phase 5.2), resumable questions (phase 3.1).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 5.5 — "/" playbook commands and quick-action tiles
+Date: 2026-11-04
+Mike observation (product level only): Mike offers quick actions and "/" commands in its composer. No Mike code,
+component, prompt or catalog entry was used.
+Requirement (technology-independent): the lawyer can attach a playbook to a message from the keyboard or a tile; the
+server reads the playbook (its text never comes from the browser), a playbook the lawyer cannot use cannot be
+attached, and the firm and each lawyer choose the tiles.
+Our design decisions: `ChatMessageCreate.playbook`; `agent._attach_playbook` (the playbook enters as a read_workflow
+result fenced with the turn's nonce; `playbook_used` event); `playbooks.quick_action/quick_prompt/needs_documents`,
+`playbook_pins` (migration 20261104i), `/api/playbooks/quick-actions`, `/pin`, `/quick-action` (km.publish);
+Composer "/" menu with keyboard selection, EmptyThread tiles, workbench "/" attaches instead of pasting text.
+Prior Precentis basis: playbooks (plan 22 W5), the workbench "/" menu, workflow fence.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 7.1 — the firm's approved AI models
+Date: 2026-11-05
+Mike observation (product level only): Mike lets each user bring their own provider keys and pick a model per chat,
+and does not substitute an explicit choice. We do not copy per-user keys (firms decide centrally where client data
+goes). No Mike code was used.
+Requirement (technology-independent): a firm approves the models that may handle its data and a default per job;
+members choose among approved writers; a withdrawn choice is said, never swapped; the verifier differs from the writer.
+Our design decisions: `ai_models` (migration 20261105a), `app/llm/approved.py`, `/api/ai/models`, chat `_turn_model`
+and `model_used` event, firm default verifier in `app/grounding`.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 3.4 + 6.1 — one conversation component; the Word pane's shell, sign-in and document identity
+Date: 2026-11-05
+Mike observation (product level only): Mike has a Word task pane that chats about the open document. Its identity for
+a document is its own id per file. No Mike code, manifest, component or prose was used.
+Requirement (technology-independent): a lawyer in Word signs in without retyping a password, sees which firm document
+and matter the open file is and whether a newer version was saved since, and talks to the same Assistant as on the web.
+Our design decisions: `components/chat/AssistantThread.tsx` (`ThreadMessages`, `useThreadScroll`) and a `pane` variant
+of our `Composer`, shared by the Assistant page, the workbench and the pane. Sign-in reuses plan 25's one-time ticket
+(`app/auth/handoff.py`, `auth_handoff_tickets`) brought back at `/api/word/handoff/*`; the pane's bearer session
+reaches `/api/word`, `/api/chat`, `/api/playbooks`, `/api/ai/models` only. The DMS document is the identity: custom
+document properties `PrecentisDocumentId`/`PrecentisVersionId` written on `download?for_word=true`
+(`app/documents/docx_identity.py`) and read by the pane; `/api/word/identify`. Separate Vite entry
+`frontend/addin/word.html` → `src/addin/` (Office.js host and a browser stand-in behind one `WordHost` interface).
+Prior Precentis basis: plan 25 Word sign-in and ticket design; plan 31 Outlook pane; workbench Assistant.
+Mike source used as coding basis: NO
+New dependencies introduced: none (Office.js is loaded from Microsoft's CDN at run time; no typings package added).
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 8 — confirm it is you before a sensitive action (step-up)
+Date: 2026-11-04
+Mike observation (product level only): Mike asks for a fresh second factor before exports, deletion, keys and
+connectors, then retries the blocked action. Observed from the plan-38 dossier's product sections only; no Mike code,
+schema, route or test was used.
+Requirement (technology-independent): a borrowed or hijacked signed-in browser must not be able to export a client's
+file, purge a version, release a hold, make keys or webhooks, or change how people sign in without a recent proof of
+identity; the person should not lose what they were doing when asked.
+Our design decisions: `auth_sessions.verified_at/verified_how` (migration 20261105ra; signing in counts);
+`app/auth/step_up.py` (`required` dependency, `methods`, `confirm`), firm setting `auth.step_up_minutes`;
+`GET/POST /api/auth/step-up` (authenticator or recovery code; password only without an authenticator) and a single
+sign-on round trip (`/api/auth/step-up/sso`, `prompt=login`, `max_age=0`, lookup-only, refreshes the same session,
+`auth_time` checked); `403 {code: "step_up_required"}`; the SPA's one API client shows `StepUpPrompt` and resends the
+request. Browser sessions only; API keys and development sign-in are not asked. Session times compared on the
+database clock only.
+Prior Precentis basis: plan 25 password + TOTP sign-in, recovery codes, OIDC login with browser binding, sessions.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 8 — a person's data export and erasure
+Date: 2026-11-04
+Mike observation (product level only): Mike offers a personal JSON export that misses newer tables and deletions that
+are not atomic. Observed from the dossier's product sections only; no Mike code was used. Mike has no legal holds,
+firm records or completeness check, so nothing here has a Mike equivalent.
+Requirement (technology-independent): a person (or an administrator acting on their request) can download everything
+held about them; an administrator can erase a person's own content and sign-in, keeping the firm's records and
+anything under legal hold, with a report; a new table that names a person cannot be forgotten by either.
+Our design decisions: `app/privacy/registry.py` (every person-referencing column with export/erase rules, legal-hold
+SQL, children), `tests/test_member_data_registry.py` (reads the catalogue: foreign keys to members + person-like
+column names), `app/privacy/member_data.py` (export ZIP with manifest; erasure in one transaction with
+`audit.record_in`, person row pseudonymised, files removed after commit), `member_erasures` job table
+(migration 20261105rc), `/api/privacy/*`, `PersonDataCard.tsx`.
+Prior Precentis basis: legal holds and records (plan 21 S14), transactional audit (plan 38 phase 1), object store.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice; what counts as personal data and how long firm records are kept is the firm's (counsel).
+
+### Feature: Plan 38 phase 8 — outbound address guard, safe spreadsheets, feedback, schema drift, sign-out in every tab
+Date: 2026-11-04
+Mike observation (product level only): Mike guards connector networking against private addresses, has a CSV export
+with formula escaping, a support form whose route does not exist, and a schema-drift CI check. Product level only.
+Requirement (technology-independent): calls to addresses people type reach only the public internet; exports never
+run formulas; a support message actually reaches support; a database built from nothing matches one migrated over
+time and keeps every firm's rows walled off; signing out in one tab signs out all.
+Our design decisions: `app/integrations/outbound.py` (resolve once, `is_public` incl. IPv4-mapped/6to4/Teredo/NAT64,
+pinned connections, no redirects, caps; webhooks moved onto it); `app/csv_safe.py` + text-only cells in
+`app/tabular/export.py`; `feedback_messages` (migration 20261105rb), `app/feedback.py`, `/api/feedback`,
+`FeedbackDialog.tsx`; `scripts/check_schema_drift.py` (empty DB → migrations → re-run → compare catalogue; firm
+tables the request login can read must have row-level security) in CI; BroadcastChannel in `api/client.ts`.
+Prior Precentis basis: webhook address checks (plan 23), RLS (plan 25), mailer, migrate.py.
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 7 — firm tool connectors (MCP client)
+Date: 2026-11-04
+Mike observation (product level only): Mike lets each user add remote tool servers and switches off tools that write.
+Product sections of the dossier only; no Mike code. The client follows the public Model Context Protocol
+specification (JSON-RPC over Streamable HTTP).
+Requirement (technology-independent): a firm administrator connects approved external tool servers; people's
+Assistant may use their read tools; a tool that may change something runs only when the lawyer approves that exact
+call; everything is recorded without storing client details; results are labelled as coming from outside the firm.
+Our design decisions: firm-level `tool_connectors` / `tool_connector_tools` / `tool_connector_calls` (migration
+20261105rd); `app/connectors/mcp_client.py` (initialize, tools/list, tools/call; JSON or event-stream replies; session
+id); `app/connectors/service.py` (tools start off; unknown annotations = write; approval bound to call id + person +
+argument hash, 15 minutes, once; arguments stored as a hash; 60k-char cap); `/api/connectors`; Admin → Integrations.
+Prior Precentis basis: "agents propose, people approve" (plan 34), sealed secrets (plan 35), outbound guard (phase 8).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 7 — US case law from CourtListener as a research provider
+Date: 2026-11-04
+Mike observation (product level only): Mike verifies US reporter citations and quotes against fetched opinions; it
+does not say what binds the forum. Product level only; no Mike code.
+Requirement (technology-independent): a lawyer working in a US forum finds and checks decisions, sees which bind the
+forum and why, is never shown a dissent as the holding, and can check a quotation later against exactly what was read.
+Our design decisions: `us:` section in `legal_systems.yaml` (federal circuits by state, state courts of last resort,
+opinion roles, reasons; marked for US-lawyer review); `legal_systems.us_court_id` / `us_classify` / `_us_label`;
+`app/research/courtlistener_provider.py` (search, citation lookup that never guesses between candidates, read with
+per-opinion snapshots, `verify_quote` naming whose words they are, per-turn budget, outbound guard);
+`authority_snapshots` (migration 20261105re); `/api/caselaw/us/*`; `evals/courtlistener_eval.py` (30 citations).
+Prior Precentis basis: research layer and binding labels (plan 20), OCR-tolerant quote matcher, caselaw client.
+Mike source used as coding basis: NO
+New dependencies introduced: none (CourtListener REST over the outbound guard; Free Law Project terms — counsel).
+IP notes: Not legal advice.
+
+### Feature: Plan 38 phase 7.3 (continued) — US case law in the Assistant's research tools
+Date: 2026-11-05
+Mike observation (product level only): none beyond the R7.3 entry above; this connects our own provider to our own tools.
+Requirement (technology-independent): when the forum is the United States, the Assistant finds, reads and checks US
+decisions from the firm's case-law provider; nothing confidential leaves the firm; a concurring or dissenting opinion
+can never be cited as the court's holding; the lawyer can choose the United States as the forum.
+Our design decisions: `app/chat/tools/us_caselaw.py` (turn forum by nonce, the web outbound guard and `web_queries`
+log for every query, matter opt-out honoured, one doc-N per opinion with its snapshot id, citation strings only for
+lookups); `research_tools` routes search/read/resolve for legal system `us`; turn plan detects US forums (SCOTUS,
+circuits, districts, state law, reporter citations); `forum` passed from the turn plan to the agent; Forum chip
+"United States"; citation panel opens an opinion snapshot (`/api/caselaw/us/snapshots/{id}`). Provider: all opinions
+in one request (combined text dropped when separate opinions exist), duplicate CourtListener records of one decision
+collapsed, short rate-limit waits waited out once.
+Prior Precentis basis: research tools and binding labels (design doc §22.5), web research guard (phase 4).
+Mike source used as coding basis: NO
+New dependencies introduced: none.
+IP notes: Not legal advice.
+
+### Finding (open): verbatim text shared with Mike in the chat tool schema and system prompt
+Date: 2026-11-08
+Found by: `scripts/similarity_scan.py` (mechanical screen; report `docs/legal/similarity_scan_2026-11-08.md`, which shows
+only Precentis text and reference file paths).
+What: 11 tool-description strings in `app/chat/tools/schema.py` (lines ~140–314: fetch_documents, find_in_document,
+generate_docx, generate_excel, ask_inputs descriptions) are identical to strings in Mike's
+`backend/src/lib/chat/tools/toolSchemas.ts`; the "DOCUMENT NAMES IN PROSE" block of `app/chat/system_prompt.py` (line
+~97, and its copy in `evals/research/baseline_system_prompt_bf4eb59.py`) shares 82% of its 8-word sequences with
+Mike's `backend/src/lib/chat/prompts.ts`. All were introduced in `1e346f44` (2026-09-21), before plan 38.
+Status: **stopped for human review** (clean-room protocol stop condition: an implementation that cannot be confirmed as
+independently designed). The engineer who ran the screen has now seen the matching wording and must not write the
+replacement. Required: (1) the independent similarity reviewer confirms the scope (plan 38 doc 10 §3, items 1–2);
+(2) a person who has not read Mike writes the replacement descriptions and prompt text from a written requirement;
+(3) qualified counsel advises on the historical versions. Tool names that mirror Mike's (`ask_inputs`,
+`generate_docx`, `generate_excel`) are part of the same review.
+Mike source used as coding basis: under review for these strings.
+IP notes: Not legal advice. Do not ship a release built from these strings before (2).
+
+### Technical follow-up (not the independent review): 2026-11-11
+
+The comparison in [MIKE_SIMILARITY_TECHNICAL_REVIEW_2026-11-11.md](MIKE_SIMILARITY_TECHNICAL_REVIEW_2026-11-11.md)
+found four consecutive safety-prompt sections, totaling 2,334 characters, are exactly equal to the inspected local
+Mike snapshot. The same range is in the evaluation baseline. The earlier 82% is a shingle score for a larger literal,
+not the matching rate of each section. The 11 reported tool hits are lexical fragments across five tool descriptions
+and one parameter description, not 11 complete descriptions; the report gives exact and punctuation-qualified results.
+Additional structural similarities in citation parsing, quote verification and fenced content are review leads.
+
+The comparison author had previously inspected Mike source, so this is **not** an independently certified review and
+the author cannot be the unexposed writer. The [writer brief](CLEAN_ROOM_WRITER_BRIEF_2026-11-11.md) contains only
+functional requirements and does not authorize remediation of those additional code areas. Independent reviewer,
+unexposed writer and counsel remain outstanding. Preserve the release stop until those steps are complete.
+
 ### Feature: Plan 48 — MatterOps (open a matter, codes, time, billing, invoices, payments, reminders, intake) + OpenUI
 Date: 2026-12-02
 Mike observation (product level only): None. Mike was not opened or consulted.

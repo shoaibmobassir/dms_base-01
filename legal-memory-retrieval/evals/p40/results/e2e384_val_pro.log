@@ -1,0 +1,20 @@
+A0: 128 run in 165s
+A3: 128 run in 220s
+A4: 128 run in 209s
+# X13 e2e384 — split val, writer DeepSeek-V4-Pro (128 cases)
+
+| arm | n | pass % | usable | required % | invented figs | invented terms | superseded in draft | superseded mentioned | edit exact | extra oblig. | chatter | calls/case | tok/case | model s p50 | model s p95 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Codex reference (recorded) | 127 | 96.1 | 127 | 96.1 | 0 | 0 | 0 | 12 | 16/16 | 0 | 3 | - | - | - | - |
+| A0 (Pro) | 127 | 85.0 | 127 | 93.7 | 2 | 11 | 0 | 21 | 16/16 | 4 | 9 | 1.0 | 4040 | 4.0 | 12.7 |
+| A3 (Pro) | 127 | 87.4 | 127 | 88.2 | 0 | 0 | 2 | 13 | 15/16 | 1 | 0 | 3.04 | 1492 | 7.5 | 17.7 |
+| A4 (Pro) | 127 | 96.9 | 127 | 96.9 | 0 | 0 | 1 | 10 | 15/16 | 1 | 0 | 3.09 | 1548 | 7.3 | 11.2 |
+
+## Pass by family
+
+| arm | ask_firm_fac | ask_firm_tim | authority | citation | contract_rev | custom_skill | find_source | fresh_clause | fresh_notice | handoff | litigation | missing_evid | multi_revisi | precedent_dr | revise_claus | workflow |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Codex reference (recorded) | 8/8 | 8/8 | 5/7 | 8/8 | 8/8 | 8/8 | 8/8 | 7/8 | 8/8 | 7/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 7/8 |
+| A0 (Pro) | 8/8 | 8/8 | 4/7 | 7/8 | 8/8 | 8/8 | 8/8 | 3/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 4/8 | 8/8 | 2/8 |
+| A3 (Pro) | 8/8 | 8/8 | 7/7 | 8/8 | 8/8 | 8/8 | 8/8 | 4/8 | 5/8 | 8/8 | 8/8 | 8/8 | 8/8 | 0/8 | 7/8 | 8/8 |
+| A4 (Pro) | 8/8 | 8/8 | 5/7 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 8/8 | 7/8 | 7/8 | 8/8 |

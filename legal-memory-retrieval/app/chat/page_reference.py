@@ -40,7 +40,8 @@ def rendered_page_text(conn, document_id: str, version_id: str | None, number: i
     row = conn.execute(
         """SELECT v.storage_uri, coalesce(v.mime_type, d.mime_type) AS mime, d.title
            FROM documents d JOIN document_versions v ON v.version_id = COALESCE(%s, d.current_version_id)
-           WHERE d.document_id = %s""",
+             AND v.document_id = d.document_id
+           WHERE d.document_id = %s AND v.deleted_at IS NULL""",
         (version_id, document_id),
     ).fetchone()
     if not row or not row["storage_uri"]:
@@ -80,7 +81,7 @@ def resolve_references(conn, files: list[FileAttachment] | None, member_id: str 
         allowed = conn.execute(
             f"""
             SELECT d.document_id, d.title FROM documents d LEFT JOIN permissions p ON p.matter_id = d.matter_id
-            WHERE d.document_id = %(id)s AND {doc_read('d')}
+            WHERE d.document_id = %(id)s AND d.archived_at IS NULL AND {doc_read('d')}
             """,
             {"id": f.document_id, "member_id": member_id},
         ).fetchone()

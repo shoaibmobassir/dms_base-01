@@ -1,6 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError } from "@/api/client";
-import { fetchSignInConfig, forgotPassword, sendCode, setPasswordWithLink, signInWithPassword, type SignInConfig } from "@/api/auth";
+import { fetchSignInConfig, forgotPassword, resetPasswordWithCode, sendCode, setPasswordWithLink, signInWithEmailLink, signInWithPassword, type SignInConfig } from "@/api/auth";
 import { Icon } from "@/components/common/primitives";
 import { useApp } from "@/context/AppContext";
 
@@ -56,10 +56,25 @@ function groups(secret: string) {
 
 type Step =
   | { kind: "start" }
-  | { kind: "code"; challenge: string; enroll: { secret: string; uri: string } | null }
+  | { kind: "code"; challenge: string; enroll: { secret: string; uri: string } | null; method: "totp" | "email"; sentTo?: string | null; notice?: string | null }
   | { kind: "recovery"; codes: string[] }
   | { kind: "forgot" }
-  | { kind: "forgot-sent"; text: string };
+  | { kind: "forgot-sent"; text: string }
+  | { kind: "forgot-code"; challenge: string; text: string }
+  | { kind: "reset-done" };
+
+/** The emailed sign-in step, remembered so the link in the email (opened in a new tab) can finish it. */
+const EMAIL_STEP = "precentis.emailSignIn";
+const remember = {
+  set(challenge: string) { try { localStorage.setItem(EMAIL_STEP, JSON.stringify({ challenge, at: Date.now() })) } catch { /* private window: the code still works */ } },
+  get(): string | null {
+    try {
+      const v = JSON.parse(localStorage.getItem(EMAIL_STEP) ?? "null") as { challenge: string; at: number } | null;
+      return v && Date.now() - v.at < 15 * 60 * 1000 ? v.challenge : null;
+    } catch { return null }
+  },
+  clear() { try { localStorage.removeItem(EMAIL_STEP) } catch { /* nothing to clear */ } },
+};
 
 export function SignIn({ error }: { error?: string }) {
   const { signIn, adoptSession, firm, authOptions } = useApp();
@@ -72,6 +87,22 @@ export function SignIn({ error }: { error?: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   // The organization the typed email belongs to, and how it signs in (step two of the start screen).
   const [org, setOrg] = useState<SignInConfig | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+
+  // Back from the link in the emailed code's message: Supabase put an access token in the address.
+  useEffect(() => {
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const token = hash.get("access_token");
+    const challenge = remember.get();
+    if (!token || !challenge) return;
+    history.replaceState(null, "", window.location.pathname + window.location.search.replace(/[?&]email_sign_in=1/, ""));
+    void attempt(async () => {
+      await signInWithEmailLink(challenge, token);
+      remember.clear();
+      await adoptSession();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Sign-in returns to the page the lawyer was trying to open.
   const here = window.location.pathname + window.location.search.replace(/[?&]signin=failed/, "");
@@ -114,7 +145,10 @@ export function SignIn({ error }: { error?: string }) {
       const out = await signInWithPassword({ email: email.trim(), password, firm: org?.firm?.slug ?? authOptions.firmSlug, next: here });
       setPassword("");
       if (out.signed_in) await adoptSession();
-      else setStep({ kind: "code", challenge: out.challenge, enroll: out.enroll });
+      else {
+        if (out.method === "email") remember.set(out.challenge);
+        setStep({ kind: "code", challenge: out.challenge, enroll: out.enroll, method: out.method ?? "totp", sentTo: out.sent_to, notice: out.notice });
+      }
     });
   };
 
@@ -122,8 +156,9 @@ export function SignIn({ error }: { error?: string }) {
     e.preventDefault();
     if (step.kind !== "code") return;
     void attempt(async () => {
-      const out = await sendCode(step.challenge, code.trim());
+      const out = await sendCode(step.challenge, code.replace(/\s/g, ""));
       setCode("");
+      remember.clear();
       if (out.recovery_codes.length) setStep({ kind: "recovery", codes: out.recovery_codes });
       else await adoptSession();
     });
@@ -133,7 +168,19 @@ export function SignIn({ error }: { error?: string }) {
     e.preventDefault();
     void attempt(async () => {
       const out = await forgotPassword(email.trim(), authOptions.firmSlug);
-      setStep({ kind: "forgot-sent", text: out.sent });
+      if (out.method === "code" && out.challenge) setStep({ kind: "forgot-code", challenge: out.challenge, text: out.sent });
+      else setStep({ kind: "forgot-sent", text: out.sent });
+    });
+  };
+
+  const submitReset = (e: FormEvent) => {
+    e.preventDefault();
+    if (step.kind !== "forgot-code") return;
+    void attempt(async () => {
+      await resetPasswordWithCode(step.challenge, code.replace(/\s/g, ""), newPassword);
+      setCode("");
+      setNewPassword("");
+      setStep({ kind: "reset-done" });
     });
   };
 
@@ -146,9 +193,15 @@ export function SignIn({ error }: { error?: string }) {
   if (step.kind === "code") {
     return (
       <Centered>
-        <Frame title={step.enroll ? "Set up your authenticator" : "Enter your code"} subtitle={email.trim() || firm?.name}>
+        <Frame title={step.method === "email" ? "Check your email" : step.enroll ? "Set up your authenticator" : "Enter your code"} subtitle={email.trim() || firm?.name}>
           {problem && <Alert>{problem}</Alert>}
-          {step.enroll ? (
+          {step.notice && <p className="rounded-md border border-border bg-secondary/40 px-3 py-2 text-sm" data-testid="sign-in-notice">{step.notice}</p>}
+          {step.method === "email" ? (
+            <p className="text-sm text-muted-foreground" data-testid="sign-in-email-code">
+              We sent a sign-in code to <span className="font-medium text-foreground">{step.sentTo ?? "your email"}</span>. Type it
+              here, or open the link in that email on this device. It works once, for 15 minutes; check spam if it has not arrived.
+            </p>
+          ) : step.enroll ? (
             <div className="space-y-3 text-sm" data-testid="sign-in-enroll">
               <p className="text-muted-foreground">
                 Your firm asks for a code from an authenticator app (Microsoft Authenticator, Google Authenticator, 1Password or
@@ -176,7 +229,7 @@ export function SignIn({ error }: { error?: string }) {
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="123 456"
-              aria-label="Authenticator code"
+              aria-label={step.method === "email" ? "Code from the email" : "Authenticator code"}
               className={inputClass}
               data-testid="sign-in-code"
             />
@@ -214,6 +267,42 @@ export function SignIn({ error }: { error?: string }) {
     );
   }
 
+  if (step.kind === "forgot-code") {
+    return (
+      <Centered>
+        <Frame title="Choose a new password" subtitle={email.trim() || firm?.name}>
+          {problem && <Alert>{problem}</Alert>}
+          <p className="text-sm text-muted-foreground" data-testid="forgot-code-sent">{step.text} Type the code from the email and a new password.</p>
+          <form onSubmit={submitReset} className="space-y-3">
+            <input inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(e.target.value)}
+              placeholder="Code from the email" aria-label="Code from the email" className={inputClass} data-testid="reset-code" />
+            <input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="New password (at least 12 characters)" aria-label="New password" className={inputClass} data-testid="reset-password" />
+            <button type="submit" disabled={busy || code.trim().length < 6 || newPassword.length < 10} className={primaryClass}>
+              {busy ? "Saving…" : "Save the new password"}
+            </button>
+          </form>
+          <button type="button" className="text-sm text-muted-foreground hover:text-ink" onClick={() => setStep({ kind: "forgot" })}>
+            Send a new code
+          </button>
+        </Frame>
+      </Centered>
+    );
+  }
+
+  if (step.kind === "reset-done") {
+    return (
+      <Centered>
+        <Frame title="Password changed" subtitle={email.trim() || firm?.name}>
+          <p className="text-sm text-muted-foreground" data-testid="reset-done">Your new password is set, and you were signed out everywhere else. Sign in with it now.</p>
+          <button type="button" className={primaryClass} onClick={() => { setStep({ kind: "start" }); setOrg(null); }}>
+            Back to sign in
+          </button>
+        </Frame>
+      </Centered>
+    );
+  }
+
   if (step.kind === "forgot" || step.kind === "forgot-sent") {
     return (
       <Centered>
@@ -226,7 +315,7 @@ export function SignIn({ error }: { error?: string }) {
               <input type="text" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work email"
                 aria-label="Work email" className={inputClass} />
               <button type="submit" disabled={busy || !email.includes("@")} className={primaryClass}>
-                {busy ? "Sending…" : "Send me a link"}
+                {busy ? "Sending…" : "Email me a code"}
               </button>
             </form>
           )}

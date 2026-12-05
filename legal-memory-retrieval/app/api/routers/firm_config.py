@@ -7,10 +7,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.auth import step_up
 from app.auth.deps import resolve_member
 from app.db.connection import connect
 from app.firm import FirmError, lookups, profile_fields, settings as firm_settings, templates
@@ -53,14 +54,23 @@ def setting_values(member_id: str | None = Depends(resolve_member)) -> dict:
     return _run(firm_settings.values)
 
 
+def _confirm_if_sign_in(request: Request, member_id: str | None, key: str) -> None:
+    """How people sign in is a security decision: changing it asks the person to confirm it is them (plan 38 R8.3)."""
+    s = firm_settings.BY_KEY.get(key)
+    if s is not None and s.group == firm_settings.SIGN_IN_GROUP:
+        step_up.required(request, member_id)
+
+
 @settings_router.put("/{key}")
-def put_setting(key: str, body: SettingValue, member_id: str | None = Depends(resolve_member)) -> dict:
+def put_setting(key: str, body: SettingValue, request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
+    _confirm_if_sign_in(request, member_id, key)
     return _run(firm_settings.set_value, member_id, key, body.value)
 
 
 @settings_router.delete("/{key}")
-def reset_setting(key: str, member_id: str | None = Depends(resolve_member)) -> dict:
+def reset_setting(key: str, request: Request, member_id: str | None = Depends(resolve_member)) -> dict:
     """Put a setting back to its default."""
+    _confirm_if_sign_in(request, member_id, key)
     return _run(firm_settings.reset, member_id, key)
 
 

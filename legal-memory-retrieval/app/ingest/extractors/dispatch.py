@@ -43,7 +43,7 @@ def _other(filename: str, ext: str, data: bytes, ocr_languages: str | None) -> E
 def extract_from_bytes(filename: str, data: bytes, ocr_languages: str | None = None) -> ExtractedDocument:
     ext = Path(filename).suffix.lower()
     if ext in PDF_EXT:
-        return PdfExtractor().extract_bytes(data)
+        return PdfExtractor(ocr_languages).extract_bytes(data)
     if ext in DOCX_EXT:
         return DocxExtractor().extract_bytes(data)
     other = _other(filename, ext, data, ocr_languages)

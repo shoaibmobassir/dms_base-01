@@ -1,0 +1,448 @@
+{
+  "flood-reported": {
+    "failures": [],
+    "ms": 6196.1,
+    "status": "answered",
+    "reason": null,
+    "key_finding": "The tribunal in the Northbank Works matter held that exceptional flooding of the access road constituted a force majeure event under clause 18 [1]. However, the court in the Eastmere Road matter held that seasonal flooding did not constitute force majeure under the same clause [2].",
+    "answer": "- Northbank Works: The Tribunal found that the exceptional flooding of the access road constituted force majeure under clause 18 and extended the completion deadline by 42 days [3].\n- Eastmere Road: The Court held that seasonal flooding did not constitute force majeure under clause 18, and the contractor was required to protect the access road [4].",
+    "citations": [
+      "DOC-92001",
+      "DOC-92003"
+    ],
+    "span_citations": [
+      {
+        "ref": 1,
+        "doc_id": "DOC-92001",
+        "document_id": "DOC-92001",
+        "title": "Final Award \u2014 Northbank Works",
+        "chunk_id": "DOC-92001-C000",
+        "page": 3,
+        "quote": "The Tribunal finds that the exceptional flooding of the access road constituted force majeure under clause 18.",
+        "quotes": [
+          {
+            "page": 3,
+            "quote": "The Tribunal finds that the exceptional flooding of the access road constituted force majeure under clause 18.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 110
+            }
+          }
+        ],
+        "verified": true,
+        "support": "supported"
+      },
+      {
+        "ref": 2,
+        "doc_id": "DOC-92003",
+        "document_id": "DOC-92003",
+        "title": "Judgment \u2014 Eastmere Road",
+        "chunk_id": "DOC-92003-C000",
+        "page": 3,
+        "quote": "The Court holds that seasonal flooding did not constitute force majeure under clause 18.",
+        "quotes": [
+          {
+            "page": 3,
+            "quote": "The Court holds that seasonal flooding did not constitute force majeure under clause 18.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 88
+            }
+          }
+        ],
+        "verified": true,
+        "support": "supported"
+      },
+      {
+        "ref": 3,
+        "doc_id": "DOC-92001",
+        "document_id": "DOC-92001",
+        "title": "Final Award \u2014 Northbank Works",
+        "chunk_id": "DOC-92001-C000",
+        "page": 3,
+        "quote": "The Tribunal finds that the exceptional flooding of the access road constituted force majeure under clause 18.",
+        "quotes": [
+          {
+            "page": 3,
+            "quote": "The Tribunal finds that the exceptional flooding of the access road constituted force majeure under clause 18.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 110
+            }
+          },
+          {
+            "page": 3,
+            "quote": "It extends the completion deadline by 42 days.",
+            "verification": {
+              "verified": true,
+              "start_char": 111,
+              "end_char": 157
+            }
+          }
+        ],
+        "verified": true,
+        "support": "supported"
+      },
+      {
+        "ref": 4,
+        "doc_id": "DOC-92003",
+        "document_id": "DOC-92003",
+        "title": "Judgment \u2014 Eastmere Road",
+        "chunk_id": "DOC-92003-C000",
+        "page": 3,
+        "quote": "The Court holds that seasonal flooding did not constitute force majeure under clause 18.",
+        "quotes": [
+          {
+            "page": 3,
+            "quote": "The Court holds that seasonal flooding did not constitute force majeure under clause 18.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 88
+            }
+          },
+          {
+            "page": 3,
+            "quote": "The contractor was required to protect the access road.",
+            "verification": {
+              "verified": true,
+              "start_char": 89,
+              "end_char": 144
+            }
+          }
+        ],
+        "verified": true,
+        "support": "supported"
+      }
+    ],
+    "latency_ms": {
+      "scope_ms": 0.0,
+      "resolver_ms": 317.8,
+      "evidence_ms": 458.1,
+      "panel_ms": 2.8,
+      "engine": {
+        "decision_ms": 140.3,
+        "decision_hits": 2
+      },
+      "first_token_ms": 2121.5,
+      "llm_ms": 2660.5,
+      "grounding_ms": 2927.0,
+      "grounding": {
+        "key": {
+          "units": 2,
+          "verify_ms": 2840.4,
+          "absence_ms": 0.0
+        },
+        "body": {
+          "units": 2,
+          "verify_ms": 2905.2,
+          "absence_ms": 0.0
+        }
+      },
+      "total_ms": 6053.1
+    }
+  },
+  "flood-negative": {
+    "failures": [],
+    "ms": 6575.6,
+    "status": "answered",
+    "reason": null,
+    "key_finding": "Yes, the Court held that seasonal flooding did not constitute force majeure under clause 18 [1].",
+    "answer": "The judgment in the Eastmere Road matter states that the Court held seasonal flooding did not constitute force majeure under clause 18, and that the contractor was required to protect the access road [2].",
+    "citations": [
+      "DOC-92003"
+    ],
+    "span_citations": [
+      {
+        "ref": 1,
+        "doc_id": "DOC-92003",
+        "document_id": "DOC-92003",
+        "title": "Judgment \u2014 Eastmere Road",
+        "chunk_id": "DOC-92003-C000",
+        "page": 3,
+        "quote": "The Court holds that seasonal flooding did not constitute force majeure under clause 18.",
+        "quotes": [
+          {
+            "page": 3,
+            "quote": "The Court holds that seasonal flooding did not constitute force majeure under clause 18.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 88
+            }
+          }
+        ],
+        "verified": true,
+        "support": "supported"
+      },
+      {
+        "ref": 2,
+        "doc_id": "DOC-92003",
+        "document_id": "DOC-92003",
+        "title": "Judgment \u2014 Eastmere Road",
+        "chunk_id": "DOC-92003-C000",
+        "page": 3,
+        "quote": "The Court holds that seasonal flooding did not constitute force majeure under clause 18.",
+        "quotes": [
+          {
+            "page": 3,
+            "quote": "The Court holds that seasonal flooding did not constitute force majeure under clause 18.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 88
+            }
+          },
+          {
+            "page": 3,
+            "quote": "The contractor was required to protect the access road.",
+            "verification": {
+              "verified": true,
+              "start_char": 89,
+              "end_char": 144
+            }
+          }
+        ],
+        "verified": true,
+        "support": "supported"
+      }
+    ],
+    "latency_ms": {
+      "scope_ms": 0.3,
+      "resolver_ms": 36.6,
+      "evidence_ms": 99.0,
+      "panel_ms": 2.6,
+      "engine": {
+        "decision_ms": 62.3,
+        "decision_hits": 1
+      },
+      "first_token_ms": 1835.2,
+      "llm_ms": 2115.5,
+      "grounding_ms": 4236.4,
+      "grounding": {
+        "key": {
+          "units": 1,
+          "verify_ms": 2107.4,
+          "absence_ms": 0.0
+        },
+        "body": {
+          "units": 1,
+          "verify_ms": 4211.1,
+          "absence_ms": 0.0
+        }
+      },
+      "total_ms": 6458.7
+    }
+  },
+  "embargo": {
+    "failures": [],
+    "ms": 5615.5,
+    "status": "answered",
+    "reason": null,
+    "key_finding": "Yes, a rail embargo was held to be force majeure, excusing delay and granting a 12-day extension [1].",
+    "answer": "The Tribunal held that a rail embargo excused delay under the force majeure clause and granted the carrier a 12-day extension [1].",
+    "citations": [
+      "DOC-92014"
+    ],
+    "span_citations": [
+      {
+        "ref": 1,
+        "doc_id": "DOC-92014",
+        "document_id": "DOC-92014",
+        "title": "Other \u2014 Oval Freight",
+        "chunk_id": "DOC-92014-C000",
+        "page": 3,
+        "quote": "The Tribunal holds that a rail embargo excused delay under the force majeure clause and grants the carrier a 12-day extension.",
+        "quotes": [
+          {
+            "page": 3,
+            "quote": "The Tribunal holds that a rail embargo excused delay under the force majeure clause and grants the carrier a 12-day extension.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 126
+            }
+          }
+        ],
+        "verified": true,
+        "support": "supported"
+      }
+    ],
+    "latency_ms": {
+      "scope_ms": 0.1,
+      "resolver_ms": 43.5,
+      "evidence_ms": 201.0,
+      "panel_ms": 3.0,
+      "engine": {
+        "decision_ms": 157.5,
+        "decision_hits": 1
+      },
+      "first_token_ms": 1975.4,
+      "llm_ms": 2110.4,
+      "grounding_ms": 3208.8,
+      "grounding": {
+        "key": {
+          "units": 1,
+          "verify_ms": 3187.3,
+          "absence_ms": 0.0
+        },
+        "body": {
+          "units": 1,
+          "verify_ms": 3187.1,
+          "absence_ms": 0.0
+        }
+      },
+      "total_ms": 5528.4
+    }
+  },
+  "claim-only": {
+    "failures": [],
+    "ms": 11845.8,
+    "status": "insufficient",
+    "reason": "partial_evidence",
+    "key_finding": "No court or tribunal has ruled on whether a cyclone qualifies as force majeure in the available records. The research memo confirms no such ruling exists, and the other documents only contain party submissions or arguments, not a judicial determination [1].",
+    "answer": "The research memo for Matter MTR-2092-00005 states that \"no court or tribunal has ruled on the cyclone in this file\" [2]. The remaining evidence consists of statements of claim and a contract in which a claimant submits or counsel argues that a flood or rail embargo was held to be force majeure (BENCH-1180, BENCH-90560, BENCH-6600, BENCH-81680, BENCH-1187), but these are party submissions, not rulings [3] [4]. No evidence establishes that a cyclone was held to be force majeure by any court or tribunal.",
+    "citations": [
+      "MTR-2092-00005",
+      "DOC-92005",
+      "BENCH-1187",
+      "BENCH-1180"
+    ],
+    "span_citations": [
+      {
+        "ref": 1,
+        "doc_id": "DOC-92005",
+        "document_id": "DOC-92005",
+        "title": "Research Memo \u2014 Marshfield Port",
+        "chunk_id": "DOC-92005-C000",
+        "page": null,
+        "quote": "The research memo explores whether a cyclone could qualify as force majeure.",
+        "quotes": [
+          {
+            "page": null,
+            "quote": "The research memo explores whether a cyclone could qualify as force majeure.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 76
+            }
+          }
+        ],
+        "verified": true,
+        "support": "partial"
+      },
+      {
+        "ref": 2,
+        "doc_id": "DOC-92005",
+        "document_id": "DOC-92005",
+        "title": "Research Memo \u2014 Marshfield Port",
+        "chunk_id": "DOC-92005-C000",
+        "page": null,
+        "quote": "No court or tribunal has ruled on the cyclone in this file.",
+        "quotes": [
+          {
+            "page": null,
+            "quote": "No court or tribunal has ruled on the cyclone in this file.",
+            "verification": {
+              "verified": true,
+              "start_char": 77,
+              "end_char": 136
+            }
+          }
+        ],
+        "verified": true,
+        "support": "partial"
+      },
+      {
+        "ref": 3,
+        "doc_id": "BENCH-1187",
+        "document_id": "BENCH-1187",
+        "title": "Archive File 1187",
+        "chunk_id": "BENCH-1187-C0",
+        "page": null,
+        "quote": "Counsel argued that the rail embargo was held to be force majeure and asked for relief.",
+        "quotes": [
+          {
+            "page": null,
+            "quote": "Counsel argued that the rail embargo was held to be force majeure and asked for relief.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 87
+            }
+          }
+        ],
+        "verified": true,
+        "support": "partial"
+      },
+      {
+        "ref": 4,
+        "doc_id": "BENCH-1180",
+        "document_id": "BENCH-1180",
+        "title": "Archive File 1180",
+        "chunk_id": "BENCH-1180-C2",
+        "page": null,
+        "quote": "The claimant submits that the flood was held to be a force majeure event under the access road clause.",
+        "quotes": [
+          {
+            "page": null,
+            "quote": "The claimant submits that the flood was held to be a force majeure event under the access road clause.",
+            "verification": {
+              "verified": true,
+              "start_char": 0,
+              "end_char": 102
+            }
+          }
+        ],
+        "verified": true,
+        "support": "partial"
+      }
+    ],
+    "latency_ms": {
+      "scope_ms": 0.2,
+      "resolver_ms": 31.4,
+      "evidence_ms": 2239.6,
+      "panel_ms": 12.4,
+      "engine": {
+        "intent": "matter_research",
+        "matter_scope_ms": 19.7,
+        "parallel_wall_ms": 909.5,
+        "scoped": "unscoped",
+        "decision_ms": 112.5
+      },
+      "first_token_ms": 2766.1,
+      "llm_ms": 3231.5,
+      "grounding_ms": 6277.5,
+      "grounding": {
+        "key": {
+          "units": 2,
+          "verify_ms": 3469.4,
+          "absence_ms": 1847.6
+        },
+        "body": {
+          "units": 3,
+          "verify_ms": 4318.7,
+          "absence_ms": 1886.9
+        }
+      },
+      "total_ms": 11779.5
+    }
+  },
+  "screened": {
+    "failures": [],
+    "ms": 44.6,
+    "status": null,
+    "reason": "scope_not_found",
+    "key_finding": "",
+    "answer": "No matter or client matching \u201cWalled File\u201d is available in the records you can access.",
+    "citations": [],
+    "span_citations": null,
+    "latency_ms": {
+      "scope_ms": 10.2,
+      "total_ms": 10.2
+    }
+  }
+}

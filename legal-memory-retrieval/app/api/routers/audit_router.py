@@ -12,6 +12,7 @@ from fastapi.responses import StreamingResponse
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
+from app.auth import step_up
 from app.audit import events as audit
 from app.audit.manifest_signer import get_manifest_signer
 from app.auth.deps import resolve_member
@@ -39,7 +40,7 @@ async def health():
     return {"status": "ok", "service": "audit_tamper_evident"}
 
 
-@router.post("/export-bundle")
+@router.post("/export-bundle", dependencies=[Depends(step_up.required)])
 def create_signed_export_bundle(
     req: ExportBundleRequest,
     member_id: Optional[str] = Depends(resolve_member),

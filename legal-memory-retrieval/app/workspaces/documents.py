@@ -437,10 +437,14 @@ def copy_document(conn, actor: str | None, document_id: str, kind: str, cid: str
         document_id=new_id, body=src["body"] or "", title=name,
         author_name=author["name"] if author else (actor or "copy"), source="copy", version_status="draft",
         change_summary=f"Copied from {src['title']} (v{src['cur_version_number'] or 1})",
-        storage_uri=src["cur_storage_uri"], folder_path=folder)
+        storage_uri=src["cur_storage_uri"], folder_path=folder,
+        audit_event={"action": "document.version.copy", "member_id": actor,
+                     "detail": {"source_document_id": src_id, "source_version_id": src["cur_version_id"]}})
     conn.execute("UPDATE document_versions SET page_count = %s, file_size_bytes = %s, mime_type = %s, "
-                 "created_by_member_id = %s, origin = 'copy' WHERE version_id = %s",
-                 (src["cur_pages"], src["cur_size"], src["cur_mime"], actor, version["version_id"]))
+                 "created_by_member_id = %s, origin = 'copy', copied_from_document_id = %s, copied_from_version_id = %s "
+                 "WHERE version_id = %s",
+                 (src["cur_pages"], src["cur_size"], src["cur_mime"], actor, src_id, src["cur_version_id"],
+                  version["version_id"]))
     conn.commit()
     try:
         from app.embeddings.pending import embed_pending_chunks

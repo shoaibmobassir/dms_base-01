@@ -1,0 +1,251 @@
+{
+  "cases": 40,
+  "counts": {
+    "first_file_in_gold": 25,
+    "first_file_in_matter": 40,
+    "gold_matter_in_scope": 40,
+    "literal_matter_title": 40
+  },
+  "rows": {
+    "I-PARA-001": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-002": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-003": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-004": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-005": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-006": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-007": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-008": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-009": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-010": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-011": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-012": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-013": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-014": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-015": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-016": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-017": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-018": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-019": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-020": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-021": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-022": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-023": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-024": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-025": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-026": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-027": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-028": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-029": {
+      "first_file_in_gold": true,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-030": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-031": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-032": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-033": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-034": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-035": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-036": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-037": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-038": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-039": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    },
+    "I-PARA-040": {
+      "first_file_in_gold": false,
+      "first_file_in_matter": true,
+      "gold_matter_in_scope": true,
+      "literal_matter_title": true
+    }
+  }
+}

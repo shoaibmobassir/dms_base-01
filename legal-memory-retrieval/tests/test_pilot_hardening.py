@@ -386,3 +386,18 @@ def _delete_documents(batch: dict) -> None:
     ids = [f["document_id"] for f in batch["files"] if f.get("document_id")]
     with connect() as conn, conn.transaction():
         purge_documents(conn, ids)
+
+
+def test_the_reserved_lane_takes_only_the_uploads_people_wait_on(client, walls: list[Wall]):
+    from app.db.connection import connect
+    from app.workers import ingest as worker
+
+    w = walls[0]
+    bulk = _upload(client, w.matter_id, w.insider, [(f"lane-{i}.txt", f"lane {i} {uuid.uuid4().hex}".encode()) for i in range(6)]).json()["batch_id"]
+    worker.enqueue(bulk)
+    with connect() as conn:
+        conn.execute("UPDATE upload_batches SET status = 'pending' WHERE status = 'queued' AND batch_id <> %s", (bulk,))
+        conn.commit()
+    assert worker.run_once(min_priority=1) is None   # the people's lane leaves the bulk upload alone
+    assert worker.run_once() == bulk                  # an ordinary thread takes it
+    _delete_documents(client.get(f"/api/uploads/batches/{bulk}", headers=as_member(w.insider)).json()["batch"])

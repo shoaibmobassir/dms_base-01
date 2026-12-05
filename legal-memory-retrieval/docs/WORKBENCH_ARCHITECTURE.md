@@ -30,8 +30,16 @@ Services: `app/workspaces/` (projects, documents, state). Routes: `/api/projects
 
 Plan 21's commit model (clean current version, commit log, diff, blame, restore) plus:
 - `origin` kinds `upload | editor | assistant | import | restore | review | copy`;
-- one Assistant turn makes one version: accepted edits from the same turn amend that turn's version while it is the
-  newest, the same person's and nothing is attached (`editing._amendable`);
+- a version is never rewritten (plan 38): edits accepted one by one from an Assistant turn each make a new version,
+  tied by `revision_group` (the turn) and shown as one entry in the history until expanded;
+- numbers come from `allocate_version_number` (a lock on the document row), and every version file is stored under
+  the hash of its bytes (`app/storage/blobs.store_file`) with that hash in `file_sha256`; a daily sample is re-hashed
+  (`app/storage/integrity.py`) and mismatches are audited as `document.version.integrity`;
+- every version's audit row is written in the version's own transaction (`audit.record_in` from `create_version`):
+  no version exists without one; purge, holds, records, walls and access changes do the same;
+- citations carry `version_id`; the citation panel and `/text?version_id=` show the quoted version, with a notice when
+  a newer one exists; `copied_from_*` records where a copied version came from (shown to people who can open it);
+- the client-file export can include every version, `audit.csv` and a signed `MANIFEST.json` (`all_versions=true`);
 - purge (`POST …/versions/{id}/purge`): content, file (unless shared), index and comments go; the history keeps the
   entry; every later use answers 410;
 - copy-from: another document's content as this document's next version.
@@ -52,6 +60,11 @@ open columns in one model call over the row's own best passages (`app/review/bat
 the passages), write cells with citations and the documents they drew on, release the row. A run is done as its
 starter; a viewer who cannot read a cell's source documents sees it as restricted (page, export and Assistant alike).
 Interrupted runs resume when the review is next opened. Baseline accuracy: `evals/tabular_review_eval.py`.
+Plan 38: a cell is written only by the worker that still holds its row's lease (a worker whose row was claimed again
+writes nothing). Each answer records the versions it read (`source_versions`); a new version of a source makes those
+answers stale in the version's own transaction ("Supply Agreement changed (v3 → v4)"), a folder row goes stale when
+its folder gains or loses documents (`folder_documents`, checked when the review is opened), and "Run open cells"
+refreshes only those. Answers a lawyer typed in are never marked stale.
 
 ## Playbooks
 

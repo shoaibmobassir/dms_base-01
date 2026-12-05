@@ -65,6 +65,9 @@ jobs:
           .venv/bin/python scripts/migrate.py
           .venv/bin/python scripts/seed_demo.py
 
+      - name: Schema drift (empty database builds, migrations re-run cleanly, firm tables have row-level security)
+        run: .venv/bin/python scripts/check_schema_drift.py
+
       - name: Backend tests
         run: .venv/bin/python -m pytest tests -q
 

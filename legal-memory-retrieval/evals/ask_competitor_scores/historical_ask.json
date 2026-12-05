@@ -1,0 +1,107 @@
+{
+  "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+  "full": {
+    "harbour": {
+      "cases": 333,
+      "answerable": 329,
+      "historical_evidence_matches": 282,
+      "historical_top_1": 267,
+      "historical_top_5": 281,
+      "access_checks": 0,
+      "access_pass": 0,
+      "access_exposures": 0,
+      "insufficient_expected": 4
+    },
+    "aster": {
+      "cases": 227,
+      "answerable": 181,
+      "historical_evidence_matches": 181,
+      "historical_top_1": null,
+      "historical_top_5": null,
+      "access_checks": 41,
+      "access_pass": 41,
+      "access_exposures": 0,
+      "insufficient_expected": 5
+    },
+    "public": {
+      "cases": 11,
+      "answerable": 11,
+      "historical_evidence_matches": 5,
+      "historical_top_1": null,
+      "historical_top_5": null,
+      "access_checks": 0,
+      "access_pass": 0,
+      "access_exposures": 0,
+      "insufficient_expected": 0
+    }
+  },
+  "pilot": {
+    "harbour": {
+      "cases": 122,
+      "answerable": 118,
+      "historical_evidence_matches": 76,
+      "historical_top_1": 62,
+      "historical_top_5": 75,
+      "access_checks": 0,
+      "access_pass": 0,
+      "access_exposures": 0,
+      "insufficient_expected": 4
+    },
+    "aster": {
+      "cases": 227,
+      "answerable": 181,
+      "historical_evidence_matches": 181,
+      "historical_top_1": null,
+      "historical_top_5": null,
+      "access_checks": 41,
+      "access_pass": 41,
+      "access_exposures": 0,
+      "insufficient_expected": 5
+    },
+    "public": {
+      "cases": 11,
+      "answerable": 11,
+      "historical_evidence_matches": 5,
+      "historical_top_1": null,
+      "historical_top_5": null,
+      "access_checks": 0,
+      "access_pass": 0,
+      "access_exposures": 0,
+      "insufficient_expected": 0
+    }
+  },
+  "full_types": {
+    "matter_name": 170,
+    "document_name": 40,
+    "matter_code": 34,
+    "client_name": 21,
+    "related_matter": 24,
+    "paraphrase": 40,
+    "negative": 4,
+    "single_fact": 120,
+    "cross_doc": 60,
+    "abstain": 5,
+    "permission": 25,
+    "cross_firm": 15,
+    "wall": 1,
+    "wall_ok": 1,
+    "judgment": 11
+  },
+  "pilot_types": {
+    "matter_name": 4,
+    "document_name": 40,
+    "matter_code": 5,
+    "client_name": 5,
+    "related_matter": 24,
+    "paraphrase": 40,
+    "negative": 4,
+    "single_fact": 120,
+    "cross_doc": 60,
+    "abstain": 5,
+    "permission": 25,
+    "cross_firm": 15,
+    "wall": 1,
+    "wall_ok": 1,
+    "judgment": 11
+  }
+}

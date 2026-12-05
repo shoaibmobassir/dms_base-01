@@ -69,9 +69,9 @@ def add_client_screen(conn, actor: str | None, client_id: str, member_id: str, r
            SELECT matter_id, %s, %s, %s, true FROM matters WHERE client_id = %s
            ON CONFLICT (matter_id, member_id) DO NOTHING RETURNING matter_id""",
         (member_id, f"Client wall: {why}"[:500], actor, client_id)).fetchall()
+    audit.record_in(conn, "access.client_screen", member_id=actor, object_type="client", object_id=client_id,
+                          detail={"member_id": member_id, "reason": why, "matters": len(done)})
     conn.commit()
-    audit.record("access.client_screen", member_id=actor, object_type="client", object_id=client_id,
-                 detail={"member_id": member_id, "reason": why, "matters": len(done)})
     return {"client_id": client_id, "member_id": member_id, "reason": why, "matters": len(done)}
 
 
@@ -145,9 +145,9 @@ def lift(conn, actor: str | None, scope: str, scope_id: str, member_id: str, rea
         raise AccessError(409, "This screen comes from an opposing-team wall; it goes when that wall ends")
     if not firm_settings.get(conn, "walls.two_person_removal") or actor is None:
         _do_lift(conn, scope, scope_id, member_id)
+        audit.record_in(conn, "access.unscreen", member_id=actor, object_type=scope, object_id=scope_id,
+                              matter_id=scope_id if scope == "matter" else None, detail={"member_id": member_id, "reason": (reason or "").strip()[:500]})
         conn.commit()
-        audit.record("access.unscreen", member_id=actor, object_type=scope, object_id=scope_id,
-                     matter_id=scope_id if scope == "matter" else None, detail={"member_id": member_id, "reason": (reason or "").strip()[:500]})
         return {"lifted": True}
     why = _need_reason(reason, "the screen should be lifted")
     if not _approvers(conn, actor):
@@ -159,9 +159,9 @@ def lift(conn, actor: str | None, scope: str, scope_id: str, member_id: str, rea
     rid = "SRM-" + uuid.uuid4().hex[:12].upper()
     conn.execute("INSERT INTO screen_removals (request_id, scope, scope_id, member_id, reason, requested_by) VALUES (%s, %s, %s, %s, %s, %s)",
                  (rid, scope, scope_id, member_id, why, actor))
+    audit.record_in(conn, "access.unscreen.requested", member_id=actor, object_type=scope, object_id=scope_id,
+                          matter_id=scope_id if scope == "matter" else None, detail={"member_id": member_id, "reason": why, "request_id": rid})
     conn.commit()
-    audit.record("access.unscreen.requested", member_id=actor, object_type=scope, object_id=scope_id,
-                 matter_id=scope_id if scope == "matter" else None, detail={"member_id": member_id, "reason": why, "request_id": rid})
     return {"lifted": False, "pending": _removal(conn, rid)}
 
 
@@ -206,11 +206,11 @@ def decide(conn, actor: str | None, request_id: str, approve: bool, note: str = 
             lifted = _do_lift(conn, row["scope"], row["scope_id"], row["member_id"])
     conn.execute("UPDATE screen_removals SET status = %s, decided_by = %s, decided_at = now(), decision_note = %s WHERE request_id = %s",
                  ("approved" if approve else "refused", actor, (note or "").strip()[:500], request_id))
+    audit.record_in(conn, "access.unscreen" if approve else "access.unscreen.refused", member_id=actor, object_type=row["scope"], object_id=row["scope_id"],
+                          matter_id=row["scope_id"] if row["scope"] == "matter" else None,
+                          detail={"member_id": row["member_id"], "request_id": request_id, "requested_by": row["requested_by"], "reason": row["reason"],
+                                  "note": (note or "").strip()[:500], "matters": lifted})
     conn.commit()
-    audit.record("access.unscreen" if approve else "access.unscreen.refused", member_id=actor, object_type=row["scope"], object_id=row["scope_id"],
-                 matter_id=row["scope_id"] if row["scope"] == "matter" else None,
-                 detail={"member_id": row["member_id"], "request_id": request_id, "requested_by": row["requested_by"], "reason": row["reason"],
-                         "note": (note or "").strip()[:500], "matters": lifted})
     return _removal(conn, request_id)
 
 
@@ -264,11 +264,12 @@ def report(conn, actor: str | None, matter_id: str, date_from: str | None = None
 
 
 def report_csv(data: dict[str, Any]) -> str:
-    import csv
     import io
 
+    from app import csv_safe
+
     out = io.StringIO()
-    w = csv.writer(out)
+    w = csv_safe.writer(out)
     w.writerow(["Person", "Title", "Actions", "Document views", "Downloads", "Changes", "Turned away", "Documents touched", "First", "Last"])
     for p in data["people"]:
         w.writerow([p["name"] or p["member_id"] or "(not signed in)", p["role"] or "", p["actions"], p["views"], p["downloads"], p["changes"],

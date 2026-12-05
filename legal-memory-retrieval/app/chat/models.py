@@ -11,6 +11,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
+from app.chat.events import EVENT_TYPES
+
 
 # ---------------------------------------------------------------------------
 # Enums
@@ -50,6 +52,8 @@ class ChatSession(BaseModel):
     model: Optional[str] = None
     member_id: Optional[str] = None
     pinned: bool = False
+    # Choices the lawyer made on the composer chips; they stay until changed back to Auto (plan 38).
+    plan_choices: dict[str, Any] = Field(default_factory=dict)
     # Listing only: the matter's code and the opening question (for history rows and search).
     matter_code: Optional[str] = None
     first_question: Optional[str] = None
@@ -90,7 +94,8 @@ class FileAttachment(BaseModel):
 
 
 class WorkMode(str, Enum):
-    """How the next answer should be shaped. Chosen by the lawyer, not inferred."""
+    """How the next answer should be shaped. Worked out from the question (app/chat/turn_plan.py) unless the
+    lawyer chooses one."""
 
     reason = "reason"
     research = "research"
@@ -98,11 +103,55 @@ class WorkMode(str, Enum):
     cite = "cite"
 
 
+class PlanScopeChoice(BaseModel):
+    kind: str = Field(pattern="^(matter|client|firm|attachments|auto)$")
+    value: Optional[str] = None
+
+
+class PlanChoices(BaseModel):
+    """Chips the lawyer changed with this message. Each one given replaces the conversation's earlier choice;
+    "auto" hands that decision back to the Assistant. Omitted ones keep their earlier value."""
+    scope: Optional[PlanScopeChoice] = None
+    mode: Optional[str] = Field(default=None, pattern="^(cite|reason|research|review|auto)$")
+    forum: Optional[str] = Field(default=None, pattern="^(international|india|us|none|auto)$")
+    # Web search for this conversation: "on" (still only if the firm allows it), "off", or "auto".
+    web: Optional[str] = Field(default=None, pattern="^(on|off|auto)$")
+
+
+class PlaybookChoice(BaseModel):
+    playbook_id: str = Field(max_length=60)
+    version: Optional[int] = Field(default=None, ge=1)
+
+
+class OpenParagraph(BaseModel):
+    text: str = Field(max_length=20_000)
+    heading: Optional[int] = Field(default=None, ge=0, le=9)
+    list: bool = False
+
+
+class OpenDocument(BaseModel):
+    """The document open in the Word pane: its live text, sent with each question (plan 38, phase 6.2)."""
+    title: str = Field(default="", max_length=300)
+    document_id: Optional[str] = Field(default=None, max_length=64)
+    version_id: Optional[str] = Field(default=None, max_length=64)
+    paragraphs: list[OpenParagraph] = Field(default_factory=list, max_length=20_000)
+    selection: Optional[str] = Field(default=None, max_length=20_000)
+
+
 class ChatMessageCreate(BaseModel):
     content: str
     role: MessageRole = MessageRole.user
     files: Optional[list[FileAttachment]] = None
+    # This turn only (older clients send it every turn). The composer chips use ``plan``, which stays.
     mode: Optional[WorkMode] = None
+    plan: Optional[PlanChoices] = None
+    # A playbook the lawyer chose with "/" or a quick action: the server reads it; its text never comes from the browser.
+    playbook: Optional[PlaybookChoice] = None
+    # Plan 40 S6: let the Assistant choose a playbook when none was chosen (the lawyer can turn this off).
+    auto_playbook: bool = True
+    # The Word pane's open document (live text), for this turn only.
+    open_document: Optional[OpenDocument] = None
+
 
 
 class ChatMessage(BaseModel):
@@ -114,25 +163,23 @@ class ChatMessage(BaseModel):
     events: Optional[list[dict[str, Any]]] = None
     citations: Optional[list[dict[str, Any]]] = None
     model: Optional[str] = None
+    # The answer paused for the lawyer's answers and can continue where it stopped (plan 38).
+    resumable: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class InputAnswers(BaseModel):
+    """The lawyer's answers to a paused answer's questions, by question id. A documents question takes a list of
+    document ids (picked from the firm or just uploaded)."""
+    answers: dict[str, Any]
 
 
 # ---------------------------------------------------------------------------
 # SSE event types streamed to the client
 # ---------------------------------------------------------------------------
 
-class SSEEventType(str, Enum):
-    session_id = "session_id"
-    text_delta = "text_delta"
-    reasoning = "reasoning"
-    citation_data = "citation_data"
-    doc_read = "doc_read"
-    doc_find = "doc_find"
-    doc_created = "doc_created"
-    ask_inputs = "ask_inputs"
-    chat_title = "chat_title"
-    error = "error"
-    done = "done"
+# Every event type, declared once in app/chat/events.py.
+SSEEventType = Enum("SSEEventType", {name: name for name in EVENT_TYPES}, type=str)
 
 
 # ---------------------------------------------------------------------------

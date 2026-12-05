@@ -17,6 +17,7 @@ from typing import Any
 
 from app.api.acl import ACL_CLAUSE, doc_acl
 from app.km.passages import _FROM, _SELECT, _collapse, _cross_encode, _embed, rank_passages
+from app.embeddings.profiles import column as vector_column
 from app.km.scope import ACL_SQL, DOC_SQL, _fetch
 from app.research import structure
 from app.research.citations import Citation, extract_citations
@@ -320,9 +321,9 @@ def search(conn, query: str, member_id: str | None, *, kinds: list[str] | None =
     vec = _embed(q)
     if vec:
         cands += [{**r, "_vec": float(r["sim"])} for r in _fetch(conn, f"""
-            SELECT {_SELECT}, 1 - (c.embedding <=> %(v)s::vector) AS sim
-            {_FROM} WHERE {ACL_SQL} AND {DOC_SQL} AND {filt} AND c.embedding IS NOT NULL
-            ORDER BY c.embedding <=> %(v)s::vector LIMIT 80""", {**params, "v": vec})]
+            SELECT {_SELECT}, 1 - ({vector_column("c")} <=> %(v)s::vector) AS sim
+            {_FROM} WHERE {ACL_SQL} AND {DOC_SQL} AND {filt} AND {vector_column("c")} IS NOT NULL
+            ORDER BY {vector_column("c")} <=> %(v)s::vector LIMIT 80""", {**params, "v": vec})]
     ranked = rank_passages(q, _collapse(cands), limit=max(limit * 4, 24), per_doc=1)
     best = {r["document_id"]: r for r in ranked}
     base_score = {did: float(r.get("score") or 0.0) for did, r in best.items()}

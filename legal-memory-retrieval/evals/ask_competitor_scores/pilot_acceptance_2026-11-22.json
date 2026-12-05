@@ -1,0 +1,1965 @@
+{
+  "frozen_manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+  "harbour_screened_labels": [
+    "I-CLI-011",
+    "I-CLI-017",
+    "I-CODE-034",
+    "I-MAT-066",
+    "I-MAT-067",
+    "I-MAT-169",
+    "I-MAT-170"
+  ],
+  "aster": {
+    "requested": 227,
+    "completed": 227,
+    "lookup_completed": 0,
+    "top_1": 0,
+    "top_5": 0,
+    "facts_completed": 181,
+    "fact_value": 180,
+    "exact_executed_citation": 180,
+    "fact_value_and_quote": 180,
+    "insufficient_completed": 5,
+    "clean_abstentions": 5,
+    "access_completed": 41,
+    "access_pass": 41,
+    "access_exposure": 0,
+    "fallback": 0,
+    "elapsed_p50_ms": 6128.5,
+    "elapsed_p95_ms": 23284.0,
+    "failed_fact_ids": [
+      "A-4f39e693ad5b"
+    ]
+  },
+  "harbour": {
+    "requested": 326,
+    "completed": 326,
+    "lookup_completed": 322,
+    "top_1": 280,
+    "top_5": 303,
+    "facts_completed": 0,
+    "fact_value": 0,
+    "exact_executed_citation": 0,
+    "fact_value_and_quote": 0,
+    "insufficient_completed": 4,
+    "clean_abstentions": 4,
+    "access_completed": 0,
+    "access_pass": 0,
+    "access_exposure": 0,
+    "fallback": 0,
+    "elapsed_p50_ms": 10002.3,
+    "elapsed_p95_ms": 29203.5,
+    "screened_cases_with_final_response": 7
+  },
+  "navigation_first_iteration": {
+    "current": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 23,
+      "top_5": 23,
+      "screened_exposures": 0,
+      "out_of_scope": 0,
+      "scoped_first": 15,
+      "scoped_top_5": 15,
+      "unscoped_first": 8,
+      "unscoped_top_5": 8
+    }
+  },
+  "navigation_second_iteration": {
+    "current": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 31,
+      "top_5": 31,
+      "screened_exposures": 0,
+      "out_of_scope": 0,
+      "scoped_first": 18,
+      "scoped_top_5": 18,
+      "unscoped_first": 13,
+      "unscoped_top_5": 13
+    },
+    "lookup-rerank": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 36,
+      "top_5": 39,
+      "screened_exposures": 0,
+      "out_of_scope": 0,
+      "scoped_first": 20,
+      "scoped_top_5": 20,
+      "unscoped_first": 16,
+      "unscoped_top_5": 19
+    }
+  },
+  "absent_second_iteration": {
+    "current": {
+      "requested": 10,
+      "completed": 10,
+      "preliminary_documents": 0,
+      "final_documents_or_citations": 0,
+      "clean_abstention": 10
+    }
+  },
+  "aptel": {
+    "candidate": {
+      "available": 11,
+      "correct_document": 11,
+      "gold_page_exact_quote": 11,
+      "gold_pattern_in_quote": 10
+    },
+    "prior": {
+      "available": 0,
+      "correct_document": 0,
+      "gold_page_exact_quote": 0,
+      "gold_pattern_in_quote": 0
+    },
+    "first_candidate": {
+      "available": 0,
+      "correct_document": 0,
+      "gold_page_exact_quote": 0,
+      "gold_pattern_in_quote": 0
+    },
+    "codex": {
+      "available": 11,
+      "correct_document": 11,
+      "gold_page_exact_quote": 11,
+      "gold_pattern_in_quote": 1
+    },
+    "claude": {
+      "available": 11,
+      "correct_document": 11,
+      "gold_page_exact_quote": 11,
+      "gold_pattern_in_quote": 1
+    },
+    "candidate_missing_gold": [
+      "proof"
+    ]
+  },
+  "us": {
+    "candidate": {
+      "available": 14,
+      "correct_document": 13,
+      "gold_page_exact_quote": 10,
+      "gold_pattern_in_quote": 10
+    },
+    "prior": {
+      "available": 0,
+      "correct_document": 0,
+      "gold_page_exact_quote": 0,
+      "gold_pattern_in_quote": 0
+    },
+    "first_candidate": {
+      "available": 0,
+      "correct_document": 0,
+      "gold_page_exact_quote": 0,
+      "gold_pattern_in_quote": 0
+    },
+    "codex": {
+      "available": 14,
+      "correct_document": 14,
+      "gold_page_exact_quote": 9,
+      "gold_pattern_in_quote": 7
+    },
+    "claude": {
+      "available": 0,
+      "correct_document": 0,
+      "gold_page_exact_quote": 0,
+      "gold_pattern_in_quote": 0
+    },
+    "candidate_missing_gold": [
+      "OH-grounds",
+      "CF-funding",
+      "CF-source",
+      "HA-tolling"
+    ]
+  },
+  "fresh": {
+    "candidate": {
+      "available": 12,
+      "correct_document": 6,
+      "gold_page_exact_quote": 4,
+      "gold_pattern_in_quote": 4
+    },
+    "prior": {
+      "available": 12,
+      "correct_document": 12,
+      "gold_page_exact_quote": 5,
+      "gold_pattern_in_quote": 3
+    },
+    "first_candidate": {
+      "available": 12,
+      "correct_document": 9,
+      "gold_page_exact_quote": 5,
+      "gold_pattern_in_quote": 4
+    },
+    "codex": {
+      "available": 12,
+      "correct_document": 12,
+      "gold_page_exact_quote": 11,
+      "gold_pattern_in_quote": 10
+    },
+    "claude": {
+      "available": 0,
+      "correct_document": 0,
+      "gold_page_exact_quote": 0,
+      "gold_pattern_in_quote": 0
+    },
+    "candidate_missing_gold": [
+      "UK-02",
+      "UK-05",
+      "CA-01",
+      "CA-02",
+      "CA-03",
+      "CA-04",
+      "CA-05",
+      "CA-06"
+    ]
+  },
+  "context": {
+    "aptel/default": {
+      "cases": 11,
+      "passage_in_context": 5
+    },
+    "aptel/flag": {
+      "cases": 11,
+      "passage_in_context": 11
+    },
+    "us/default": {
+      "cases": 14,
+      "passage_in_context": 7
+    },
+    "us/flag": {
+      "cases": 14,
+      "passage_in_context": 14
+    },
+    "us/role-gate": {
+      "cases": 14,
+      "passage_in_context": 13
+    }
+  },
+  "context_cases": {
+    "aptel/default": [
+      {
+        "id": "reported",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "clean",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "paraphrase",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "proof",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "days",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "threshold",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "other-disposition",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "other-ratification",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "other-costs",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "mining",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "land",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      }
+    ],
+    "aptel/flag": [
+      {
+        "id": "reported",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "clean",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "paraphrase",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "proof",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "days",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "threshold",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "other-disposition",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "other-ratification",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "other-costs",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "mining",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "land",
+        "checked": true,
+        "shortlisted": true,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      }
+    ],
+    "us/default": [
+      {
+        "id": "OH-stay",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "OH-duration",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "OH-grounds",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "OH-other",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "OH-dissent",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-funding",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-disposition",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-standard",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-source",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-concurrence",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "HA-deadline",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "HA-tolling",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "HA-disposition",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "HA-standard",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      }
+    ],
+    "us/flag": [
+      {
+        "id": "OH-stay",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "OH-duration",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "OH-grounds",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "OH-other",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "OH-dissent",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "CF-funding",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "CF-disposition",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "CF-standard",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "CF-source",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "CF-concurrence",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "HA-deadline",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "HA-tolling",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "HA-disposition",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      },
+      {
+        "id": "HA-standard",
+        "checked": true,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": true
+      }
+    ],
+    "us/role-gate": [
+      {
+        "id": "OH-stay",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "OH-duration",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "OH-grounds",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "OH-other",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "OH-dissent",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": false,
+        "passage_in_context": false,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-funding",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-disposition",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-standard",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-source",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "CF-concurrence",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "HA-deadline",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "HA-tolling",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "HA-disposition",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      },
+      {
+        "id": "HA-standard",
+        "checked": false,
+        "shortlisted": null,
+        "judgment_retrieved": true,
+        "passage_retrieved": true,
+        "passage_in_context": true,
+        "eligible_passage_in_context": null
+      }
+    ]
+  },
+  "blind_summary": {
+    "aptel": {
+      "codex": {
+        "cases": 11,
+        "passed": 6
+      },
+      "claude": {
+        "cases": 11,
+        "passed": 5
+      },
+      "candidate": {
+        "cases": 11,
+        "passed": 8
+      }
+    },
+    "fresh": {
+      "first_candidate": {
+        "cases": 12,
+        "passed": 4
+      },
+      "codex": {
+        "cases": 12,
+        "passed": 12
+      },
+      "prior": {
+        "cases": 12,
+        "passed": 3
+      },
+      "candidate": {
+        "cases": 12,
+        "passed": 4
+      }
+    },
+    "us": {
+      "codex": {
+        "cases": 14,
+        "passed": 9
+      },
+      "candidate": {
+        "cases": 14,
+        "passed": 9
+      }
+    }
+  },
+  "blind_per_case": {
+    "reported": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "APTEL treated flooding as a separate force majeure category in Appeal No. 54 of 2021 and upheld the 67-day condonation. The verified excerpts on pages 64 and 65 support the classification and disposition together."
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer identifies APTEL's affirmative ruling in Appeal No. 54 of 2021 and distinguishes it from CERC's condonation. The record does not establish the exclusivity claim or the added account of Appeal No. 254 of 2012. The latter appeal's verified fragment does not show what APTEL left unresolved."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The operative passage accurately distinguishes CERC's condonation from the appellate determination that it was legally tenable. It gives the result on delay without stating that flooding was treated as force majeure."
+      }
+    },
+    "clean": {
+      "candidate": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The quoted disposition is accurate, but the response gives neither the deciding tribunal nor the appeal number. The exact quote names CERC as the body that condoned the delay and does not identify where the force majeure holding was made."
+      },
+      "codex": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly locates the holding in APTEL's Appeal No. 54 of 2021. The verified project-name quote on page 28 and the excerpts on pages 64 and 79 support the location and core outcome. The supplied evidence does not establish the additional claim that the judgment identifies Unchahar TPS as precedent."
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer identifies the correct deciding tribunal and appeal for the 67-day ruling. The project-name quote fails verification, the cited fragments do not establish the November cutoff, and no citation shows that APTEL declined to decide the Baspa-II force majeure question."
+      }
+    },
+    "paraphrase": {
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified operative passage directly answers that the delay was excused. It identifies CERC as granting the 67-day condonation and conveys the appellate judgment's conclusion that the condonation was legally tenable."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer correctly assigns the affirmance to APTEL and the original condonation to CERC. The exact quotes establish site submersion and CERC's 67-day condonation, but the page 79 fragment stops before APTEL's ruling on it."
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly identifies APTEL's ruling and CERC's original condonation. The page 65 quote directly supports the finding that the flooding delay was justified, and the other verified excerpts support the submersion and the 67-day figure."
+      }
+    },
+    "proof": {
+      "candidate": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The verified passage accurately quotes the deciding tribunal's general interpretation, but it does not answer whether flooding requires a 100-year record or state which category that benchmark governs."
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly distinguishes the appellant's argument from the tribunal's ruling. The verified page 63 quote expressly says the benchmark is not mandatory for the claim, which the reference identifies as flooding."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly attributes the distinction to APTEL. The first verified page 64 quote expressly excludes flooding from the criterion that applies to exceptionally adverse weather."
+      }
+    },
+    "days": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The numerical answer is complete in the question's stated APTEL context. The page 79 quote supplies the 67-day figure and the page 65 quote supplies the tribunal's finding that the flooding delay was justified."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "APTEL upheld the stated 67 days, but the exact quote establishes only the amount CERC condoned for flooding. It ends before APTEL's disposition."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified operative passage gives the requested 67 days, identifies CERC as granting the original condonation, and includes the appellate determination that the condonation was legally tenable."
+      }
+    },
+    "threshold": {
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The two verified excerpts join to give the Tribunal’s comparison of 424.6 mm against 202.2 mm and its description of the excess."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified page 63 quotation supplies both figures, the month, and the judgment’s characterization of the excess. It supports the answer even though page 61 has no verified quotation in the record."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "Both figures and the reported excess match the Tribunal’s account, and the two verified fragments form the relevant comparison."
+      }
+    },
+    "other-disposition": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The page 59 excerpts show APTEL dismissing the appeal and leaving adjudication or referral to arbitration to the State Commission."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The quoted operative direction answers the question by sending the underlying dispute to the State Commission for adjudication."
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The gold excerpt confirms the disposition, but the record does not establish the claimed express refusal to review the merits or the assertion that the report’s binding effect was APTEL’s only holding. The cited fragments omit the language declining review or assigning adjudication of the underlying dispute elsewhere."
+      }
+    },
+    "other-ratification": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer matches APTEL’s two requirements. The verified fragments mention ratification and agreement but omit the operative words that the signed result was not binding."
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "APTEL’s holding is correctly summarized, but the evidence does not establish the additional claim that the State Commission made the same ruling and APTEL rejected a contrary argument. The page 57 fragment supplies no ratification condition, and the page 59 fragment omits the nonbinding conclusion."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The quotation is from APTEL’s disposition and expressly states that the signed result was not binding without Board ratification and the resulting final written agreement."
+      }
+    },
+    "other-costs": {
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified quotation reproduces APTEL’s express final disposition on costs."
+      },
+      "claude": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly identifies the judgment’s disposition, and the verified quotation expressly states that there was no order as to costs."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly attributes the no-costs disposition to APTEL, and the verified quotation states it directly."
+      }
+    },
+    "mining": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The two verified fragments join to show that APTEL set aside CERC’s condonation of the 234-day delay for the Bihar mining-lease ban."
+      },
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified page 59 and page 79 excerpts support the set-aside and identify the 234-day condonation. The record does not establish the added findings about the notification’s timing, alternative supply, or proof of mitigation."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified operative sentence expressly sets aside CERC’s 234-day condonation for the Bihar mining-lease ban."
+      }
+    },
+    "land": {
+      "claude": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer gives the correct disposition and consequential direction, but the record does not establish the added claims about landowners withdrawing consent, the acquisition process being beyond KBUNL’s control, or the claim requiring substantiation. The verified page 79 quote omits the operative words of affirmance, and page 78 addresses whether condonation could be invoked."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified operative sentence gives the Tribunal’s full ruling on the 648 days and distinguishes that affirmance from CERC’s original condonation."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The gold excerpt confirms both the Tribunal’s affirmance and its direction to CERC. The standalone quote “is affirmed.” fails the supplied quote check, and the verified fragments identify the delay and the consequential direction without stating the disposition."
+      }
+    },
+    "UK-01": {
+      "first_candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified quotation comes from the Supreme Court’s conclusion and directly states that it would allow MUR’s appeal."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified conclusion records that the Supreme Court allowed the appeal, and the verified concurrence language supports unanimity."
+      },
+      "prior": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The candidate states a disposition but reverses it. Its cited passage describes the Court of Appeal majority’s position and notes the ensuing appeal, while the Supreme Court’s conclusion allows MUR’s appeal."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified quotation is the deciding Supreme Court’s conclusion allowing MUR’s appeal and fully answers the disposition question."
+      }
+    },
+    "UK-02": {
+      "prior": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer correctly states that the Supreme Court rejected the contention that MUR had to accept euros. The verified page 20 quotes address the absence of direct precedent and the strength of MUR’s authorities. No verified page 27 quotation establishes the rejection."
+      },
+      "first_candidate": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer correctly distinguishes RTI counsel’s submission from the Supreme Court’s position, but leaves the ruling on MUR’s specific euro offer implicit. Its verified quotes describe the submissions and the authorities without stating what the Court declined to require."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer accurately characterizes the Supreme Court’s view of the authorities, but stops at support for MUR’s submission without stating the ruling on the euro offer. Neither verified quote directly establishes that ruling."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer directly gives the Supreme Court’s ruling on the euro offer. The verified quotes establish that reasonable endeavours did not require non-contractual performance absent clear wording and that the alternative offer did not overcome the dollar-payment delay."
+      }
+    },
+    "UK-03": {
+      "first_candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly identifies the Supreme Court’s focus on contractual performance and applies it to timely US-dollar payment. The verified page 14 quotes directly identify both the contractual objective and the required currency."
+      },
+      "prior": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly describes the Supreme Court’s test and explains that overcoming the impediment required enabling timely US-dollar payment. The verified page 14 quotes directly support the contractual objective and the payment at issue."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly gives both the general aim of maintaining contractual performance and the specific inquiry about timely US-dollar payment. The verified quotations directly support the performance identified by the Supreme Court."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer identifies performance under the agreed terms and specifies timely US-dollar payment. Its verified page 14 quote directly states the inquiry the Supreme Court applied."
+      }
+    },
+    "UK-04": {
+      "prior": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly attributes the freedom-to-decline principle to the Supreme Court. The verified quotes directly establish that freedom and the Court’s conclusion that MUR did not cause non-performance by refusing the alternative."
+      },
+      "first_candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly links freedom of contract to MUR’s ability to decline different performance. The verified quotes state the Supreme Court’s own principle and apply it to MUR’s refusal."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly explains why MUR could refuse the alternative performance. The verified page 15 quotes support both the freedom to decline and the Supreme Court’s treatment of MUR’s refusal."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly applies the Supreme Court’s freedom-of-contract principle to MUR’s euro offer. The verified quotation directly supports the freedom to decline an offer outside the contract terms."
+      }
+    },
+    "UK-05": {
+      "candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "Page 18 says parties need reasonable confidence at the relevant time, when they must make an immediate decision. The answer distinguishes the Supreme Court from the Court of Appeal, but neither cited quote addresses that timing."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer gives the deciding court’s timing rule. The verified page 18 quote directly supports reasonable confidence when the decision must be made."
+      },
+      "first_candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer distinguishes the Court of Appeal’s reasoning but misses the Supreme Court’s relevant-time requirement. The verified quotes concern invocation criteria and successful endeavours, with no support for the asserted absence of a timing rule."
+      },
+      "prior": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer identifies an issue discussed in the judgment, but the record does not verify its full account of the general criteria. It supplies no timing answer, and the page 20 quote concerns non-contractual performance."
+      }
+    },
+    "UK-06": {
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The Supreme Court required clear words identifying the surrender of the US-dollar right and the circumstances that would trigger it. The verified quotes support that wording requirement, and the page 16 excerpt confirms the clause did not meet it."
+      },
+      "prior": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer gives the Supreme Court’s clear-words requirement, including the circumstances of surrender and the possibility of necessary implication. Its verified quotes also expressly support the conclusion about clause 36.3(d)."
+      },
+      "first_candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified Supreme Court quotes establish the wording and circumstances required for surrender of the right. The page 16 excerpt also confirms the answer’s statement about clause 36.3(d)."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The two verified quotes support the deciding court’s requirement that the contract clearly establish the surrender and its triggering circumstances. The same page’s excerpt confirms that clause 36.3(d) addressed neither."
+      }
+    },
+    "CA-01": {
+      "prior": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The answer reverses the majority and dissent. The majority allowed Earthco’s appeal, set aside the Court of Appeal’s order, and restored the trial judgment with costs throughout. The dismissal quote does not support a majority disposition, and the answer gives no majority disposition of the trial judgment."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The majority’s page 80 disposition supports allowing the appeal, setting aside the Court of Appeal’s order, and restoring the trial judgment with costs throughout. The page 32 quote confirms that the trial judgment dismissed Pine Valley’s action."
+      },
+      "candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The supplied page 80 passage verifies the majority’s disposition. The answer gives none of the requested rulings, identifies no deciding opinion, and cites no passage."
+      },
+      "first_candidate": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The answer addresses the appeal and both earlier rulings, but reverses the majority and dissent and mischaracterizes the trial judge’s damages assessment as an award. The majority’s page 80 disposition and the page 32 account of the trial dismissal contradict it."
+      }
+    },
+    "CA-02": {
+      "candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "Page 72 supplies the majority’s test. The answer gives no requirement, identifies no deciding opinion, and cites no passage."
+      },
+      "first_candidate": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer distinguishes the majority’s express-agreement requirement from the stricter dissenting position. It omits the need for a declared joint intention that unambiguously varies the obligation when the text is read in light of surrounding circumstances. The verified fragments do not state that test."
+      },
+      "prior": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer distinguishes the majority’s express-agreement approach from the Court of Appeal’s demand for explicit language. It omits the unambiguous variation and surrounding-circumstances requirements. The quoted fragments do not directly establish the majority’s affirmative test."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer states the majority’s requirement of an express agreement that unambiguously varies or excludes the obligation, with joint intention determined from the text and surrounding circumstances. The verified page 72 and 74 quotes support the test and the absence of a prescribed formula."
+      }
+    },
+    "CA-03": {
+      "first_candidate": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The answer gives an allocation under its account of the majority, but attributes the contrary reasoning to that opinion. Page 79 shows that the majority found Pine Valley accepted the risk. The trial findings and the page 113 fragment do not support the claimed majority outcome."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly identifies Pine Valley as the buyer that assumed the risk. The verified page 77 and 78 quotes directly support that allocation and connect it to the decision to take delivery without testing or approval."
+      },
+      "prior": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The opening correctly identifies Pine Valley, but the answer then attributes the contrary criticism of the trial judge to the majority. Page 79 shows the majority accepted the contractual risk allocation. The page 113 fragment and the earlier courts’ rulings do not establish that allocation as the majority’s holding."
+      },
+      "candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The supplied majority passage on page 79 verifies that Pine Valley assumed the risk. The answer identifies neither the party nor the deciding opinion and provides no citation."
+      }
+    },
+    "CA-04": {
+      "prior": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer correctly attributes the proposed dismissal to Justice Côté’s dissent and distinguishes it from the majority’s disposition. Page 120 expressly states $350,386.23, contrary to the answer’s denial. The verified page 11 quote supports dismissal alone."
+      },
+      "first_candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The answer gives neither the proposed dismissal nor the $350,386.23 figure and provides no attribution or citation."
+      },
+      "candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The answer gives neither the proposed dismissal nor the $350,386.23 figure and provides no attribution or citation."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer identifies Justice Côté’s proposed dismissal and the $350,386.23 payable to Pine Valley under the Court of Appeal’s decision. The verified page 120 quote supports both."
+      }
+    },
+    "CA-05": {
+      "first_candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The answer does not identify the section 15 quality defects covered by the clauses and provides no attribution or citation."
+      },
+      "candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The answer does not identify the section 15 quality defects covered by the clauses and provides no attribution or citation."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer attributes the section 15 quality-defect exclusion to Justice Côté, and the verified page 120 quote states that limit directly."
+      },
+      "prior": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer correctly attributes the section 15 quality limit and the section 14 distinction to Justice Côté’s dissent. The page 11 fragment starts after the language identifying the liability being excluded and stops before identifying the defects outside the exclusion. The page 120 fragment stops before naming the section 14 condition."
+      }
+    },
+    "CA-06": {
+      "prior": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer correctly attributes to Justice Côté the conclusion that the clauses left the section 14 condition intact. The first verified fragment ends before identifying what the clauses failed to exclude, and the second ends before identifying the defects outside their scope."
+      },
+      "first_candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The answer does not say whether the clauses displaced the section 14 condition and provides no attribution or citation."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly identifies Justice Côté’s conclusion that the condition remained in force. The verified page 120 quote expressly says the clauses did not exclude liability for breach of the section 14 implied condition."
+      },
+      "candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The answer does not say whether the clauses displaced the section 14 condition and provides no attribution or citation."
+      }
+    },
+    "OH-stay": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer correctly gives the Supreme Court’s stay, its application to the applicants, and its duration through D.C. Circuit review and any timely certiorari petition. The supplied check marks the cited wording as failing the exact-quote match."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified quotation comes from the Supreme Court’s order and directly establishes the stay against the applicants. It cuts off before completing the D.C. Circuit reference and omits the timely-certiorari provision."
+      }
+    },
+    "OH-duration": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly states that the stay automatically terminates when the Supreme Court denies certiorari, and the verified order expressly provides for that result."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The quoted sentence from the Supreme Court’s order fully answers the question by stating that the stay terminates automatically if certiorari is denied."
+      }
+    },
+    "OH-grounds": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer identifies the concern that a change in participating states could change which controls were most cost-effective. The verified majority passages establish that EPA gave commenters no reasoned response and supplied no explanation in the final rule."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified majority passage on page 17 directly identifies the flaw in EPA’s severability explanation. The answer omits that commenters raised the concern and that the majority found no reasoned response in the final rule."
+      }
+    },
+    "OH-other": {
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified majority quotation answers the question directly by saying the Court had no occasion to address the other arguments after finding likely success on the ground already discussed."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer correctly identifies the majority’s failure-to-explain ground and says the majority left the other challenges unresolved. The verified quotation expressly supports that decision."
+      }
+    },
+    "OH-dissent": {
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified page 24 quotation directly states that the applicants could not satisfy the stringent conditions for relief, and the source identifies Barrett as the dissenting author."
+      },
+      "codex": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The gold excerpt confirms Barrett's conclusion that the applicants could not meet the conditions for relief. The added claim that likelihood of success was their most significant shortcoming is unverified, and the cited page 27 quotation failed the source match."
+      }
+    },
+    "CF-funding": {
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified alternative pinpoint on page 9 directly states the Court’s conclusion that the Bureau’s funding mechanism does not violate the Appropriations Clause."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer accurately states the Supreme Court’s holding, and the verified quotation from the opinion of the Court identifies the statute, its funding source, and its compliance with the Appropriations Clause."
+      }
+    },
+    "CF-disposition": {
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified quotation from the opinion of the Court expressly reverses the court of appeals’ judgment and remands the case for further proceedings."
+      },
+      "codex": {
+        "correct": false,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The gold excerpt confirms that the Supreme Court reversed and remanded, but the supplied evidence does not identify the court of appeals as the Fifth Circuit. The candidate’s quotation also fails the exact-match check."
+      }
+    },
+    "CF-standard": {
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified quotation directly gives both elements of the majority’s rule: a specified source of public money and designated purposes."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer accurately paraphrases both elements of the majority’s rule, and the verified quotation states both."
+      }
+    },
+    "CF-source": {
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "Although the excerpt ends before the word “System,” it identifies the source as the Federal Reserve’s combined earnings. The verified alternative pinpoint directly states that the statute authorizes the Bureau to draw from those earnings."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer identifies the combined earnings of the Federal Reserve System, and the verified quote supplies the exact source named in the Court’s opinion."
+      }
+    },
+    "CF-concurrence": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer identifies Justice Kagan as the concurrence's author. The verified quotation establishes what the concurrence said, but the quotation naming Kagan failed the source match, so the citations do not verify the requested identity."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The heading identifies Kagan and labels the passage as a concurrence. The verified quotation supports the historical statement but does not identify the justice who wrote it."
+      }
+    },
+    "HA-deadline": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The cited gold excerpt directly confirms the Supreme Court’s holding. The exact-match check failed, but the quoted sentence is visible on the cited page once the line-break hyphenation in “filing” is normalized."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified quotation identifies the 60-day deadline and directly gives the Supreme Court’s holding that it is nonjurisdictional."
+      }
+    },
+    "HA-tolling": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The Supreme Court left availability and individual entitlement to the Federal Circuit on remand. The verified quotation directly supports that outcome by assigning the entitlement decision to that court if it finds tolling available."
+      },
+      "candidate": {
+        "correct": false,
+        "complete": false,
+        "correct_attribution": false,
+        "citation_supports_outcome": false,
+        "reason": "The response gives no answer or citation, even though the gold excerpt shows that the Supreme Court left equitable tolling for the Federal Circuit to address on remand."
+      }
+    },
+    "HA-disposition": {
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": false,
+        "reason": "The answer correctly attributes vacatur and remand for further proceedings to the Supreme Court. The cited page contains the disposition, but the supplied quotation fails the exact-match check."
+      },
+      "candidate": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified quotation comes from the Supreme Court’s opinion and expressly vacates the appellate judgment and remands for further proceedings consistent with the opinion."
+      }
+    },
+    "HA-standard": {
+      "candidate": {
+        "correct": true,
+        "complete": false,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The verified quotation shows Harrow adopting the clear-statement rule it quotes from Boechler. The answer omits how demanding that rule is and how Congress can satisfy it without prescribed wording."
+      },
+      "codex": {
+        "correct": true,
+        "complete": true,
+        "correct_attribution": true,
+        "citation_supports_outcome": true,
+        "reason": "The answer accurately states the standard Harrow applies. The excerpt calls it a high bar, and the verified quotations establish the clear-statement requirement, the absence of required magic words, and the need for ordinary statutory interpretation to plainly show jurisdictional consequences."
+      }
+    }
+  },
+  "fresh_manifest": {
+    "cases": [
+      {
+        "id": "UK-01",
+        "question": "How did the UK Supreme Court dispose of MUR Shipping's appeal?",
+        "target": "judgment",
+        "role": "court",
+        "gold_ids": [
+          "DOC-PILOT-UKSC-18"
+        ],
+        "gold_pages": [
+          31
+        ],
+        "page_patterns": [
+          [
+            31,
+            "therefore allow mur.s appeal"
+          ]
+        ]
+      },
+      {
+        "id": "UK-02",
+        "question": "Did the court require MUR to accept the euro offer as a reasonable step under force majeure?",
+        "target": "judgment",
+        "role": "court",
+        "gold_ids": [
+          "DOC-PILOT-UKSC-18"
+        ],
+        "gold_pages": [
+          17,
+          31
+        ],
+        "page_patterns": [
+          [
+            17,
+            "does not require acceptance of an offer of non-contractual performance"
+          ],
+          [
+            31,
+            "do not include accepting an offer of non-contractual performance"
+          ]
+        ]
+      },
+      {
+        "id": "UK-03",
+        "question": "What performance was the reasonable-endeavours test directed at in the MUR Shipping judgment?",
+        "target": "judgment",
+        "role": "court",
+        "gold_ids": [
+          "DOC-PILOT-UKSC-18"
+        ],
+        "gold_pages": [
+          14
+        ],
+        "page_patterns": [
+          [
+            14,
+            "relevant contractual performance was payment in us dollars"
+          ]
+        ]
+      },
+      {
+        "id": "UK-04",
+        "question": "How did freedom of contract affect the choice to reject a different performance in MUR Shipping?",
+        "target": "judgment",
+        "role": "court",
+        "gold_ids": [
+          "DOC-PILOT-UKSC-18"
+        ],
+        "gold_pages": [
+          15
+        ],
+        "page_patterns": [
+          [
+            15,
+            "freedom not to accept the offer of a non-contractual performance"
+          ]
+        ]
+      },
+      {
+        "id": "UK-05",
+        "question": "In MUR Shipping, when did the court say parties need to be able to tell whether they can invoke the clause?",
+        "target": "judgment",
+        "role": "court",
+        "gold_ids": [
+          "DOC-PILOT-UKSC-18"
+        ],
+        "gold_pages": [
+          18
+        ],
+        "page_patterns": [
+          [
+            18,
+            "at the relevant time, not after some retrospective inquiry"
+          ]
+        ]
+      },
+      {
+        "id": "UK-06",
+        "question": "What wording did the court require before MUR had to give up its right to insist on US dollars?",
+        "target": "judgment",
+        "role": "court",
+        "gold_ids": [
+          "DOC-PILOT-UKSC-18"
+        ],
+        "gold_pages": [
+          16
+        ],
+        "page_patterns": [
+          [
+            16,
+            "clear words would be necessary"
+          ]
+        ]
+      },
+      {
+        "id": "CA-01",
+        "question": "What did the majority do with the appeal and the earlier orders in Earthco?",
+        "target": "judgment",
+        "role": "court",
+        "gold_ids": [
+          "DOC-PILOT-SCC-20"
+        ],
+        "gold_pages": [
+          80
+        ],
+        "page_patterns": [
+          [
+            80,
+            "set aside the court of appeal.s order and restore the trial judge.s judgment"
+          ]
+        ]
+      },
+      {
+        "id": "CA-02",
+        "question": "In Earthco, what did the majority require for an exclusion clause to vary the statutory obligation?",
+        "target": "judgment",
+        "role": "court",
+        "gold_ids": [
+          "DOC-PILOT-SCC-20"
+        ],
+        "gold_pages": [
+          72
+        ],
+        "page_patterns": [
+          [
+            72,
+            "must unambiguously vary or negative the statutorily implied obligation"
+          ]
+        ]
+      },
+      {
+        "id": "CA-03",
+        "question": "Who assumed the risk of a difference in soil composition under the majority's view in Earthco?",
+        "target": "judgment",
+        "role": "court",
+        "gold_ids": [
+          "DOC-PILOT-SCC-20"
+        ],
+        "gold_pages": [
+          79
+        ],
+        "page_patterns": [
+          [
+            79,
+            "pine valley to waive its right to pursue earthco"
+          ]
+        ]
+      },
+      {
+        "id": "CA-04",
+        "question": "Would Justice Côté's dissent have dismissed or allowed Earthco's appeal, and what damages figure did it leave in place?",
+        "target": "judgment",
+        "role": "dissent:côté",
+        "gold_ids": [
+          "DOC-PILOT-SCC-20"
+        ],
+        "gold_pages": [
+          120
+        ],
+        "page_patterns": [
+          [
+            120,
+            "the appeal should be dismissed.*?350,386\\.23"
+          ]
+        ]
+      },
+      {
+        "id": "CA-05",
+        "question": "In Earthco, what liability did Justice Côté's dissent say the exclusion clauses did cover?",
+        "target": "judgment",
+        "role": "dissent:côté",
+        "gold_ids": [
+          "DOC-PILOT-SCC-20"
+        ],
+        "gold_pages": [
+          120
+        ],
+        "page_patterns": [
+          [
+            120,
+            "limited the exclusion of liability to defects in quality"
+          ]
+        ]
+      },
+      {
+        "id": "CA-06",
+        "question": "Did the dissent in Earthco conclude that the exclusion clauses displaced the condition about matching the soil description?",
+        "target": "judgment",
+        "role": "dissent:côté",
+        "gold_ids": [
+          "DOC-PILOT-SCC-20"
+        ],
+        "gold_pages": [
+          120
+        ],
+        "page_patterns": [
+          [
+            120,
+            "did not contain any express agreement to exclude liability"
+          ]
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "DOC-PILOT-UKSC-18",
+        "url": "https://supremecourt.uk/uploads/uksc_2022_0172_judgment_beff15c6bd.pdf",
+        "court": "UKSC",
+        "sha256": "10ec62b86169d363314ca40f36f64f27a11f5d0a0bb216b1e2156775a0b31415"
+      },
+      {
+        "id": "DOC-PILOT-SCC-20",
+        "url": "https://scc-csc.lexum.com/scc-csc/scc-csc/en/20480/1/document.do",
+        "court": "SCC",
+        "sha256": "6a3af712ea27984f5026def32b9f2cb7548066628c67b101a832c813bbe0abfd"
+      }
+    ],
+    "sha256": "821422ab215fa8266e5d5021a4984ef8adaf73ec08111e566ad0076b89954810"
+  },
+  "claude_fresh_unavailable": "Account usage limit",
+  "frozen_finished": 571,
+  "navigation_labels": {
+    "harbour_papers_we_filed": 20,
+    "with_filing_type_in_accepted_ids": 1
+  },
+  "browser": {
+    "page": 79,
+    "version": "VER-AF93054A01",
+    "saved_citation_survives_current_version_change": true,
+    "other_firm_document_status": 404,
+    "other_firm_saved_answer_status": 404
+  },
+  "scope": "Local sweeps. Aster and Harbour ran before the final opinion-author and navigation excerpt refinements. U.S. scoring replaces the two affected opinion-author replays after retesting. The 12 UK and Canadian cases are only the first new-court tranche."
+}

@@ -32,6 +32,7 @@ def test_settings_default_to_the_mvp_surface(monkeypatch):
         "projects": False, "knowledge": False, "mcp": False, "context_api": True, "agent_protocol": True, "agent_oauth": False, "agent_oauth_desktop": False, "workbench": True,
         # plan 48: MatterOps is the free front door (on); its paid parts are off
         "matter_ops": True, "ops_ai": True, "ops_assistant": False, "ops_whatsapp": False,
+        "genoffice_editor": False,
     }
 
 
@@ -87,7 +88,7 @@ def test_ask_can_be_switched_off():
 
 def test_system_info_publishes_the_surface(client):
     body = client.get("/api/system/info").json()
-    assert set(body["surface"]) == {*FLAGS, "workbench", "agent_oauth", "agent_oauth_desktop", "ops_ai", "ops_assistant", "ops_whatsapp"}
+    assert set(body["surface"]) == {*FLAGS, "workbench", "agent_oauth", "agent_oauth_desktop", "ops_ai", "ops_assistant", "ops_whatsapp", "genoffice_editor"}
     assert body["surface"]["ask"] is True
 
 

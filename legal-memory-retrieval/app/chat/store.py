@@ -10,6 +10,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from psycopg.types.json import Jsonb
+
 from app.chat.models import (
     ChatMessage,
     ChatSession,
@@ -142,6 +144,16 @@ def patch_session(conn, session_id: str, patch: ChatSessionPatch) -> ChatSession
     return get_session(conn, session_id)
 
 
+def set_plan_choices(conn, session_id: str, choices: dict[str, Any], matter_id: str | None | bool = False) -> None:
+    """Save the conversation's chip choices (and, when ``matter_id`` is not False, its matter)."""
+    if matter_id is False:
+        conn.execute("UPDATE chat_sessions SET plan_choices = %s WHERE id = %s", (Jsonb(choices), session_id))
+    else:
+        conn.execute("UPDATE chat_sessions SET plan_choices = %s, matter_id = %s WHERE id = %s",
+                     (Jsonb(choices), matter_id, session_id))
+    conn.commit()
+
+
 def delete_session(conn, session_id: str) -> bool:
     """Soft-delete a session by setting status to 'archived'."""
     result = conn.execute(
@@ -232,6 +244,37 @@ def update_assistant_message(
     conn.commit()
 
 
+def set_resume_state(conn, message_id: str, state: dict[str, Any] | None) -> None:
+    """Keep (or drop) what a paused answer needs to continue with the lawyer's answers."""
+    conn.execute("UPDATE chat_messages SET resume_state = %s WHERE id = %s",
+                 (Jsonb(state) if state else None, message_id))
+    conn.commit()
+
+
+def claim_resume_state(conn, session_id: str, message_id: str) -> dict[str, Any] | None:
+    """Take a paused answer's saved state, once: it is cleared in the same statement, so two submissions of the same
+    answers cannot both continue it. None when there is nothing to continue, or the conversation has moved on."""
+    row = conn.execute(
+        """
+        WITH paused AS (
+            SELECT m.id, m.resume_state FROM chat_messages m
+            WHERE m.id = %(id)s AND m.session_id = %(session)s AND m.resume_state IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM chat_messages later
+                              WHERE later.session_id = m.session_id AND later.created_at > m.created_at)
+            FOR UPDATE
+        )
+        UPDATE chat_messages m SET resume_state = NULL FROM paused WHERE m.id = paused.id
+        RETURNING paused.resume_state
+        """,
+        {"id": message_id, "session": session_id},
+    ).fetchone()
+    conn.commit()
+    if not row:
+        return None
+    state = row["resume_state"] if isinstance(row, dict) else row[0]
+    return json.loads(state) if isinstance(state, str) else state
+
+
 def get_message(conn, session_id: str, message_id: str) -> ChatMessage | None:
     """One message of a session, or None."""
     row = conn.execute(
@@ -277,6 +320,7 @@ def _row_to_session(row: dict) -> ChatSession:
         model=row.get("model"),
         member_id=row.get("member_id"),
         pinned=row.get("pinned_at") is not None,
+        plan_choices=row.get("plan_choices") or {},
         matter_code=row.get("matter_code"),
         first_question=row.get("first_question"),
         status=SessionStatus(row.get("status", "active")),
@@ -308,5 +352,6 @@ def _row_to_message(row: dict) -> ChatMessage:
         events=events,
         citations=citations,
         model=row.get("model"),
+        resumable=row.get("resume_state") is not None,
         created_at=row.get("created_at", _now_utc()),
     )

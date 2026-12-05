@@ -20,6 +20,7 @@ import {
   Plus,
   ReceiptText,
   Scale,
+  ScrollText,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -86,6 +87,7 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
   {
     label: "Library",
     items: [
+      { to: "/skills", icon: ScrollText as IconType, label: "Prompts & skills", feature: "assistant" },
       { to: "/projects", icon: FolderKanban as IconType, label: "Projects", feature: "projects", also: ["/work/project"] },
       { to: "/library", icon: Library as IconType, label: "My library", feature: "projects", also: ["/work/library"] },
       { to: "/templates", icon: Files as IconType, label: "Templates", feature: "projects", also: ["/work/firm"] },

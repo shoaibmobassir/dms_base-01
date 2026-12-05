@@ -10,6 +10,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.auth import step_up
 from app import access
 from app.auth.deps import resolve_member
 from app.db.connection import connect
@@ -83,21 +84,21 @@ def permission_catalog(member_id: str | None = Depends(resolve_member)) -> dict:
     return {"items": catalog.catalog()}
 
 
-@router.put("/roles/{role_key}/permissions")
+@router.put("/roles/{role_key}/permissions", dependencies=[Depends(step_up.required)])
 def put_role_permissions(role_key: str, body: RolePermissions, member_id: str | None = Depends(resolve_member)) -> dict:
     from app.access import catalog
 
     return _run(catalog.set_role_permissions, member_id, role_key, body.permissions)
 
 
-@router.post("/roles", status_code=201)
+@router.post("/roles", status_code=201, dependencies=[Depends(step_up.required)])
 def post_role(body: RoleCreate, member_id: str | None = Depends(resolve_member)) -> dict:
     from app.access import catalog
 
     return _run(catalog.create_role, member_id, body.name, body.description)
 
 
-@router.delete("/roles/{role_key}", status_code=204)
+@router.delete("/roles/{role_key}", status_code=204, dependencies=[Depends(step_up.required)])
 def delete_role(role_key: str, member_id: str | None = Depends(resolve_member)) -> None:
     from app.access import catalog
 
@@ -109,7 +110,7 @@ def users(member_id: str | None = Depends(resolve_member)) -> dict:
     return {"items": _run(access.list_users, member_id)}
 
 
-@router.put("/users/{target}/roles")
+@router.put("/users/{target}/roles", dependencies=[Depends(step_up.required)])
 def put_user_roles(target: str, body: RolesUpdate, member_id: str | None = Depends(resolve_member)) -> dict:
     return {"member_id": target, "roles": _run(access.set_member_roles, member_id, target, body.roles)}
 
@@ -167,7 +168,7 @@ def get_sign_in_provider(member_id: str | None = Depends(resolve_member)) -> dic
     return {"provider": _run(oidc.get_firm_idp, member_id), "redirect_uri": oidc.redirect_uri()}
 
 
-@router.put("/sign-in/provider")
+@router.put("/sign-in/provider", dependencies=[Depends(step_up.required)])
 def put_sign_in_provider(body: IdpSave, member_id: str | None = Depends(resolve_member)) -> dict:
     from app.auth import oidc
 
@@ -175,7 +176,7 @@ def put_sign_in_provider(body: IdpSave, member_id: str | None = Depends(resolve_
                              client_secret=body.client_secret, scopes=body.scopes)}
 
 
-@router.delete("/sign-in/provider", status_code=204)
+@router.delete("/sign-in/provider", status_code=204, dependencies=[Depends(step_up.required)])
 def delete_sign_in_provider(member_id: str | None = Depends(resolve_member)) -> None:
     from app.auth import oidc
 
@@ -186,7 +187,7 @@ class TeamRoles(BaseModel):
     roles: list[str] = Field(default_factory=list, max_length=20)
 
 
-@router.put("/teams/{team_id}/roles")
+@router.put("/teams/{team_id}/roles", dependencies=[Depends(step_up.required)])
 def put_team_roles(team_id: str, body: TeamRoles, member_id: str | None = Depends(resolve_member)) -> dict:
     """Which firm roles membership of this team gives (directory groups arrive as teams)."""
     from app.access import team_roles

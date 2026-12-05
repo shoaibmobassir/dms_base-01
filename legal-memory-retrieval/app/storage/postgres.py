@@ -38,6 +38,37 @@ _ACL_WHERE = """
 """
 
 
+def _top_chunks_sql(score: str, order: str, where: str, matter_clause: str) -> str:
+    """Rank the passages the member may read first, then join their documents and matters.
+
+    Under row-level security Postgres cannot estimate how many passages match, expects a few hundred, and joins every
+    document to every match: on an archive of 160,000 passages a keyword search ran past a minute. Picking the top
+    passages in a materialized step and joining the handful afterwards keeps it near a second. ``where`` carries the
+    caller's permission and privacy clauses (chunks ``c``, permissions ``p``), so they apply before the limit.
+    """
+    return f"""
+        WITH hits AS MATERIALIZED (
+            SELECT c.chunk_id, {score} AS score, {order} AS rank_key
+            FROM chunks c
+            JOIN permissions p ON p.matter_id = c.matter_id
+            WHERE {where}
+            {matter_clause}
+            ORDER BY rank_key
+            LIMIT %(limit)s
+        )
+        SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
+               d.author_name, d.doc_date,
+               m.client_name, m.court, m.practice_area,
+               c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
+               h.score
+        FROM hits h
+        JOIN chunks c ON c.chunk_id = h.chunk_id
+        JOIN documents d ON d.document_id = c.document_id
+        JOIN matters m ON m.matter_id = d.matter_id
+        ORDER BY h.rank_key
+    """
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # PgSearchStore — Postgres full-text search
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -61,7 +92,7 @@ class PgSearchStore:
         matter_ids = filters.get("matter_ids") or []
         matter_clause = ""
         if matter_ids:
-            matter_clause = "AND d.matter_id = ANY(%(matter_ids)s)"
+            matter_clause = "AND c.matter_id = ANY(%(matter_ids)s)"
         tsquery = chunk_or_tsquery(query)
         if not tsquery:
             return []
@@ -70,22 +101,9 @@ class PgSearchStore:
         # chunks.tsv_full = chunk text + document title/code at weight A, stored and
         # GIN-indexed (migration 20260926b); the per-row concatenation it replaces forced a seq scan.
         match_vec = "c.tsv_full"
-        sql = f"""
-            SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
-                   d.author_name, d.doc_date,
-                   m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
-                   ts_rank_cd({match_vec}, to_tsquery('english', %(tsquery)s)) AS score
-            FROM chunks c
-            JOIN documents d ON d.document_id = c.document_id
-            JOIN matters m ON m.matter_id = d.matter_id
-            JOIN permissions p ON p.matter_id = c.matter_id
-            WHERE {_ACL_WHERE} AND {doc_acl('c')}
-            AND ({match_vec}) @@ to_tsquery('english', %(tsquery)s)
-            {matter_clause}
-            ORDER BY score DESC
-            LIMIT %(limit)s
-        """
+        rank = f"ts_rank_cd({match_vec}, to_tsquery('english', %(tsquery)s))"
+        matches = f"({match_vec}) @@ to_tsquery('english', %(tsquery)s)"
+        sql = _top_chunks_sql(rank, f"-({rank})", f"{_ACL_WHERE} AND {doc_acl('c')} AND {matches}", matter_clause)
         params = {
             "tsquery": tsquery,
             "member_id": member_id,
@@ -120,23 +138,13 @@ class PgVectorStore:
         matter_ids = filters.get("matter_ids") or []
         matter_clause = ""
         if matter_ids:
-            matter_clause = "AND d.matter_id = ANY(%(matter_ids)s)"
-        sql = f"""
-            SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
-                   d.author_name, d.doc_date,
-                   m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
-                   1.0 - (c.embedding <=> %(qvec)s::vector) AS score
-            FROM chunks c
-            JOIN documents d ON d.document_id = c.document_id
-            JOIN matters m ON m.matter_id = d.matter_id
-            JOIN permissions p ON p.matter_id = c.matter_id
-            WHERE c.embedding IS NOT NULL
-            AND {_ACL_WHERE} AND {doc_acl('c')}
-            {matter_clause}
-            ORDER BY c.embedding <=> %(qvec)s::vector
-            LIMIT %(limit)s
-        """
+            matter_clause = "AND c.matter_id = ANY(%(matter_ids)s)"
+        from app.embeddings.profiles import column
+
+        vec = column("c")
+        distance = f"{vec} <=> %(qvec)s::vector"
+        where = f"{_ACL_WHERE} AND {doc_acl('c')} AND {vec} IS NOT NULL"
+        sql = _top_chunks_sql(f"1.0 - ({distance})", distance, where, matter_clause)
         params = {
             "qvec": vector,
             "member_id": member_id,
@@ -154,16 +162,14 @@ class PgVectorStore:
         vector: list[float],
         metadata: dict[str, Any] | None = None,
     ) -> None:
-        await conn.execute(
-            "UPDATE chunks SET embedding = %s WHERE chunk_id = %s",
-            (vector, id),
-        )
+        from app.embeddings.profiles import column
+
+        await conn.execute(f"UPDATE chunks SET {column()} = %s WHERE chunk_id = %s", (vector, id))
 
     async def delete(self, conn, id: str) -> None:
-        await conn.execute(
-            "UPDATE chunks SET embedding = NULL WHERE chunk_id = %s",
-            (id,),
-        )
+        from app.embeddings.profiles import column
+
+        await conn.execute(f"UPDATE chunks SET {column()} = NULL WHERE chunk_id = %s", (id,))
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -239,7 +245,7 @@ class PgGraphStore:
                    d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM documents d
             JOIN chunks c ON c.document_id = d.document_id AND c.chunk_index = 0
@@ -317,7 +323,7 @@ class PgGraphStore:
                    d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    0.5 AS score
             FROM documents d
             JOIN chunks c ON c.document_id = d.document_id AND c.chunk_index = 0
@@ -437,7 +443,7 @@ class PgMetadataStore:
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area, m.title AS matter_title,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    (
                      CASE
                        WHEN lower(m.title) = lower(%(needle)s) THEN 100.0
@@ -485,7 +491,7 @@ class PgMetadataStore:
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    ts_rank_cd(c.tsv, plainto_tsquery('english', %(rank_q)s)) AS score
             FROM chunks c
             JOIN documents d ON d.document_id = c.document_id
@@ -521,7 +527,7 @@ class PgMetadataStore:
             SELECT {distinct} d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM documents d
             JOIN chunks c ON c.document_id = d.document_id AND c.chunk_index = 0
@@ -586,7 +592,7 @@ class PgMatterStore:
                    cl.name AS client_name,
                    d.document_id, d.title AS doc_title, d.document_type,
                    d.author_name, d.doc_date,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM matters m
             JOIN clients cl ON cl.client_id = m.client_id
@@ -620,7 +626,7 @@ class PgMatterStore:
                    cl.name AS client_name,
                    d.document_id, d.title AS doc_title, d.document_type,
                    d.author_name, d.doc_date,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM matters m
             JOIN clients cl ON cl.client_id = m.client_id
@@ -655,7 +661,7 @@ class PgMatterStore:
                    cl.name AS client_name,
                    d.document_id, d.title AS doc_title, d.document_type,
                    d.author_name, d.doc_date,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM matters m
             JOIN clients cl ON cl.client_id = m.client_id
@@ -695,7 +701,7 @@ class PgMatterStore:
                    cl.name AS client_name,
                    d.document_id, d.title AS doc_title, d.document_type,
                    d.author_name, d.doc_date,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM matters m
             JOIN clients cl ON cl.client_id = m.client_id
@@ -1022,7 +1028,7 @@ class PgMatterStore:
                    d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM documents d
             JOIN matters m ON m.matter_id = d.matter_id
@@ -1060,7 +1066,7 @@ class PgMatterStore:
                    d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM arguments a
             JOIN documents d ON d.document_id = ANY(a.supporting_documents)
@@ -1100,7 +1106,7 @@ class PgMatterStore:
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
-                   c.chunk_id, c.chunk_index, c.text,
+                   c.chunk_id, c.chunk_index, c.text, c.page_number, c.section_title,
                    1.0 AS score
             FROM documents d
             JOIN matters m ON m.matter_id = d.matter_id

@@ -201,11 +201,11 @@ def create(conn, actor: str | None, data: dict) -> dict[str, Any]:
     except Exception:
         conn.rollback()
         raise
-    conn.commit()
     view = _view(conn, wall_id, actor)
-    audit.record("access.wall.created", member_id=actor, object_type="wall", object_id=wall_id,
-                 detail={"name": view["name"], "reason": view["reason"], "screens": screens,
-                         **{f"side_{s}": [f"{x['scope']}:{x['scope_id']}" for x in view["sides"][s]["scopes"]] for s in SIDES}})
+    audit.record_in(conn, "access.wall.created", member_id=actor, object_type="wall", object_id=wall_id,
+                    detail={"name": view["name"], "reason": view["reason"], "screens": screens,
+                            **{f"side_{s}": [f"{x['scope']}:{x['scope_id']}" for x in view["sides"][s]["scopes"]] for s in SIDES}})
+    conn.commit()
     return view
 
 
@@ -238,9 +238,9 @@ def add_scope(conn, actor: str | None, wall_id: str, side: str, scope: str, scop
     except Exception:
         conn.rollback()
         raise
+    audit.record_in(conn, "access.wall.side_added", member_id=actor, object_type="wall", object_id=wall_id,
+                          detail={"side": side, "scope": scope, "scope_id": scope_id, "screens": screens})
     conn.commit()
-    audit.record("access.wall.side_added", member_id=actor, object_type="wall", object_id=wall_id,
-                 detail={"side": side, "scope": scope, "scope_id": scope_id, "screens": screens})
     return _view(conn, wall_id, actor)
 
 
@@ -259,9 +259,9 @@ def place_person(conn, actor: str | None, wall_id: str, member_id: str, side: st
     except Exception:
         conn.rollback()
         raise
+    audit.record_in(conn, "access.wall.person_placed", member_id=actor, object_type="wall", object_id=wall_id,
+                          detail={"member_id": member_id, "side": side, "reason": why, "screens": screens})
     conn.commit()
-    audit.record("access.wall.person_placed", member_id=actor, object_type="wall", object_id=wall_id,
-                 detail={"member_id": member_id, "side": side, "reason": why, "screens": screens})
     return _view(conn, wall_id, actor)
 
 
@@ -281,14 +281,14 @@ def end(conn, actor: str | None, wall_id: str, reason: str = "", approve: bool =
             if not _approvers(conn, actor):
                 raise AccessError(409, "Ending a wall needs a second person, and nobody else manages walls or roles. Give someone the Risk role first.")
             conn.execute("UPDATE opposing_walls SET end_requested_by = %s, end_requested_at = now(), end_reason = %s WHERE wall_id = %s", (actor, why, wall_id))
+            audit.record_in(conn, "access.wall.end_requested", member_id=actor, object_type="wall", object_id=wall_id, detail={"name": wall["name"], "reason": why})
             conn.commit()
-            audit.record("access.wall.end_requested", member_id=actor, object_type="wall", object_id=wall_id, detail={"name": wall["name"], "reason": why})
             return {"ended": False, "wall": _view(conn, wall_id, actor)}
         if two and not approve:
             conn.execute("UPDATE opposing_walls SET end_requested_by = NULL, end_requested_at = NULL, end_reason = NULL WHERE wall_id = %s", (wall_id,))
+            audit.record_in(conn, "access.wall.end_refused", member_id=actor, object_type="wall", object_id=wall_id,
+                                  detail={"name": wall["name"], "requested_by": asked_by, "note": (reason or "").strip()[:500]})
             conn.commit()
-            audit.record("access.wall.end_refused", member_id=actor, object_type="wall", object_id=wall_id,
-                         detail={"name": wall["name"], "requested_by": asked_by, "note": (reason or "").strip()[:500]})
             return {"ended": False, "wall": _view(conn, wall_id, actor)}
         if two:
             if actor == asked_by:
@@ -307,9 +307,9 @@ def end(conn, actor: str | None, wall_id: str, reason: str = "", approve: bool =
     except Exception:
         conn.rollback()
         raise
+    audit.record_in(conn, "access.wall.ended", member_id=actor, object_type="wall", object_id=wall_id,
+                          detail={"name": wall["name"], "reason": why, "requested_by": asked_by, "screens": gone})
     conn.commit()
-    audit.record("access.wall.ended", member_id=actor, object_type="wall", object_id=wall_id,
-                 detail={"name": wall["name"], "reason": why, "requested_by": asked_by, "screens": gone})
     return {"ended": True, "wall": _view(conn, wall_id, actor)}
 
 

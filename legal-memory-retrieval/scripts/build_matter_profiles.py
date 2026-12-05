@@ -21,10 +21,15 @@ from app.km.profiles import rebuild  # noqa: E402
 
 
 def main() -> None:
+    from app.db.firm_context import active_firms, use_firm
+
     ids = sys.argv[1:] or None
     t0 = time.perf_counter()
-    with connect() as conn:
-        n = rebuild(conn, ids)
+    n = 0
+    # Firm by firm: each firm's profiles are embedded with that firm's model and seen only by it.
+    for firm_id in active_firms():
+        with use_firm(firm_id), connect() as conn:
+            n += rebuild(conn, ids)
     print(f"built {n} matter profiles in {time.perf_counter() - t0:.1f}s")
 
 

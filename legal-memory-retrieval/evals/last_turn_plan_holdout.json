@@ -1,0 +1,2083 @@
+{
+ "metrics": {
+  "rows": 30,
+  "scope_precision": 1.0,
+  "scope_recall": 0.8947,
+  "scope_accuracy": 0.9,
+  "ambiguous_asks": 0.5,
+  "restricted_leaks": 0,
+  "mode_accuracy": 0.9333,
+  "deliverable_accuracy": 0.9667,
+  "forum_accuracy": 0.8947,
+  "p50_ms": 3.8,
+  "p95_ms": 15.5,
+  "reviewed_rows": 0
+ },
+ "gates": {
+  "scope_precision": {
+   "value": 1.0,
+   "bar": 0.97,
+   "pass": true
+  },
+  "scope_recall": {
+   "value": 0.8947,
+   "bar": 0.85,
+   "pass": true
+  },
+  "ambiguous_asks": {
+   "value": 0.5,
+   "bar": 0.9,
+   "pass": false
+  },
+  "restricted_leaks": {
+   "value": 0,
+   "bar": 0,
+   "pass": true
+  },
+  "mode_accuracy": {
+   "value": 0.9333,
+   "bar": 0.85,
+   "pass": true
+  },
+  "forum_accuracy": {
+   "value": 0.8947,
+   "bar": 0.9,
+   "pass": false
+  },
+  "p50_ms": {
+   "value": 3.8,
+   "bar": 300.0,
+   "pass": true
+  }
+ },
+ "results": [
+  {
+   "id": "TP-H01",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1929-00023"
+     ],
+     "label": "Oder Commission",
+     "confidence": "high",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1929-00023",
+       "matter_code": "PIL/HAG/0023/1929",
+       "matter_number": "00001-0002",
+       "title": "Oder Commission — PCIJ Series A No. 23",
+       "client_name": "United Kingdom",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.8,
+     "names_ms": 8.1,
+     "total_ms": 10.7
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H02",
+   "scope_ok": true,
+   "mode_ok": false,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1926-00008",
+      "MTR-1928-00014",
+      "MTR-1928-00016",
+      "MTR-1929-00018"
+     ],
+     "label": "Sino Belgian Treaty, Sino Belgian Treaty, Sino Belgian Treaty and 1 more",
+     "confidence": "high",
+     "why": "The question names a case the firm holds as 4 matters.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1926-00008",
+       "matter_code": "PIL/HAG/0008/1926",
+       "matter_number": "00005-0001",
+       "title": "Sino Belgian Treaty — PCIJ Series A No. 8",
+       "client_name": "Belgium",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1928-00014",
+       "matter_code": "PIL/HAG/0014/1928",
+       "matter_number": "00005-0002",
+       "title": "Sino Belgian Treaty — PCIJ Series A No. 14",
+       "client_name": "Belgium",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1928-00016",
+       "matter_code": "PIL/HAG/0016/1928",
+       "matter_number": "00005-0003",
+       "title": "Sino Belgian Treaty — PCIJ Series A No. 16",
+       "client_name": "Belgium",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1929-00018",
+       "matter_code": "PIL/HAG/0018/1929",
+       "matter_number": "00005-0004",
+       "title": "Sino Belgian Treaty — PCIJ Series A No. 18",
+       "client_name": "Belgium",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "Every matter in scope is before the same legal system.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 5.5,
+     "names_ms": 3.2,
+     "total_ms": 8.8
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H03",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-2025-00165"
+     ],
+     "label": "MSEDCL v MERC",
+     "confidence": "medium",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-2025-00165",
+       "matter_code": "REG/DEL/0165/2025",
+       "matter_number": "00017-0002",
+       "title": "MSEDCL v MERC — Civil Appeal 10046 of 2025",
+       "client_name": "Maharashtra State Electricity Distribution Company Limited",
+       "jurisdiction": "India",
+       "court": "Supreme Court of India"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "india",
+     "court": "Supreme Court of India",
+     "label": "Supreme Court of India",
+     "confidence": "medium",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.7,
+     "names_ms": 2.7,
+     "total_ms": 3.5
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H04",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1936-00051",
+      "MTR-1936-00053"
+     ],
+     "label": "Pajzs Csaky Esterhazy, Pajzs Csaky Esterhazy",
+     "confidence": "high",
+     "why": "The question names a case the firm holds as 2 matters.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1936-00051",
+       "matter_code": "PIL/HAG/0051/1936",
+       "matter_number": "00011-0001",
+       "title": "Pajzs Csaky Esterhazy — PCIJ Series AB No. 66",
+       "client_name": "Hungary",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1936-00053",
+       "matter_code": "PIL/HAG/0053/1936",
+       "matter_number": "00011-0002",
+       "title": "Pajzs Csaky Esterhazy — PCIJ Series AB No. 68",
+       "client_name": "Hungary",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "Every matter in scope is before the same legal system.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "table",
+     "confidence": "high",
+     "why": "The question asks for a table.",
+     "source": "text"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.6,
+     "names_ms": 3.0,
+     "total_ms": 3.7
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H05",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "high",
+     "why": "No matter or client is named, so the whole firm's records are searched.",
+     "source": "default",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "research",
+     "confidence": "high",
+     "why": "The question asks for the legal position and authorities.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "The question names PCIJ.",
+     "source": "text"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": true,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.9,
+     "names_ms": 1.8,
+     "resolver_ms": 11.3,
+     "total_ms": 14.1
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H06",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "attachments",
+     "matter_ids": [],
+     "label": "Attached files only",
+     "confidence": "high",
+     "why": "The question is about the files attached to it.",
+     "source": "text",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "review",
+     "confidence": "high",
+     "why": "The question asks for issues in the documents.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": false,
+     "authorities": false,
+     "attachments": true,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "total_ms": 0.1
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H07",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1938-00060",
+      "MTR-1939-00061"
+     ],
+     "label": "Panevezys Saldutiskis Railway, Panevezys Saldutiskis Railway",
+     "confidence": "high",
+     "why": "The question names a case the firm holds as 2 matters.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1938-00060",
+       "matter_code": "PIL/HAG/0060/1938",
+       "matter_number": "00015-0001",
+       "title": "Panevezys Saldutiskis Railway — PCIJ Series AB No. 75",
+       "client_name": "Estonia",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1939-00061",
+       "matter_code": "PIL/HAG/0061/1939",
+       "matter_number": "00015-0002",
+       "title": "Panevezys Saldutiskis Railway — PCIJ Series AB No. 76",
+       "client_name": "Estonia",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "Every matter in scope is before the same legal system.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.8,
+     "names_ms": 7.1,
+     "total_ms": 8.1
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H08",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1938-00059"
+     ],
+     "label": "Phosphates Marocco",
+     "confidence": "medium",
+     "why": "The question's names and facts match this matter best.",
+     "source": "resolver",
+     "matters": [
+      {
+       "matter_id": "MTR-1938-00059",
+       "matter_code": "PIL/HAG/0059/1938",
+       "matter_number": "00014-0001",
+       "title": "Phosphates Marocco — PCIJ Series AB No. 74",
+       "client_name": "Italy",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "medium",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.7,
+     "names_ms": 1.5,
+     "resolver_ms": 10.5,
+     "total_ms": 15.5
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H09",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1932-00035"
+     ],
+     "label": "Women Night Work",
+     "confidence": "high",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1932-00035",
+       "matter_code": "PIL/HAG/0035/1932",
+       "matter_number": "00007-0024",
+       "title": "Women Night Work — PCIJ Series AB No. 50",
+       "client_name": "League of Nations Council",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.4,
+     "names_ms": 2.1,
+     "total_ms": 2.6
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H10",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "high",
+     "why": "No matter or client is named, so the whole firm's records are searched.",
+     "source": "default",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "research",
+     "confidence": "high",
+     "why": "The question asks for the legal position and authorities.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "memo",
+     "confidence": "high",
+     "why": "The question asks for a memo.",
+     "source": "text"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": true,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.3,
+     "names_ms": 1.2,
+     "resolver_ms": 9.6,
+     "total_ms": 11.3
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H11",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "client",
+     "matter_ids": [
+      "MTR-1937-00056",
+      "MTR-1934-00047",
+      "MTR-1931-00031",
+      "MTR-1930-00024",
+      "MTR-1929-00022",
+      "MTR-1929-00020",
+      "MTR-1929-00021",
+      "MTR-1927-00010"
+     ],
+     "label": "France",
+     "confidence": "high",
+     "why": "The question asks about the client France.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1937-00056",
+       "matter_code": "PIL/HAG/0056/1937",
+       "matter_number": "00006-0008",
+       "title": "Lighthouses Crete Samos — PCIJ Series AB No. 71",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1934-00047",
+       "matter_code": "PIL/HAG/0047/1934",
+       "matter_number": "00006-0007",
+       "title": "Lighthouses — PCIJ Series AB No. 62",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1931-00031",
+       "matter_code": "PIL/HAG/0031/1931",
+       "matter_number": "00006-0006",
+       "title": "Free Zones Upper Savoy Gex — PCIJ Series AB No. 46",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1930-00024",
+       "matter_code": "PIL/HAG/0024/1930",
+       "matter_number": "00006-0005",
+       "title": "Free Zones Upper Savoy Gex Second Phase — PCIJ Series A No. 24",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1929-00022",
+       "matter_code": "PIL/HAG/0022/1929",
+       "matter_number": "00006-0004",
+       "title": "Free Zones Upper Savoy Gex — PCIJ Series A No. 22",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1929-00020",
+       "matter_code": "PIL/HAG/0020/1929",
+       "matter_number": "00006-0002",
+       "title": "Serbian Loans — PCIJ Series A No. 20",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1929-00021",
+       "matter_code": "PIL/HAG/0021/1929",
+       "matter_number": "00006-0003",
+       "title": "Brazilian Loans — PCIJ Series A No. 21",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1927-00010",
+       "matter_code": "PIL/HAG/0010/1927",
+       "matter_number": "00006-0001",
+       "title": "Lotus — PCIJ Series A No. 10",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": "France",
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "Every matter in scope is before the same legal system.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 1.5,
+     "total_ms": 1.6
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H12",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1933-00036"
+     ],
+     "label": "Castellorizo",
+     "confidence": "high",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1933-00036",
+       "matter_code": "PIL/HAG/0036/1933",
+       "matter_number": "00009-0001",
+       "title": "Castellorizo — PCIJ Series AB No. 51",
+       "client_name": "Türkiye",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.3,
+     "names_ms": 1.9,
+     "total_ms": 2.3
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H13",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1927-00010"
+     ],
+     "label": "Lotus",
+     "confidence": "medium",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1927-00010",
+       "matter_code": "PIL/HAG/0010/1927",
+       "matter_number": "00006-0001",
+       "title": "Lotus — PCIJ Series A No. 10",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "reason",
+     "confidence": "high",
+     "why": "The question asks for a judgement, so the answer explains its reasoning first.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "medium",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.3,
+     "names_ms": 1.9,
+     "total_ms": 2.3
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H14",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "high",
+     "why": "No matter you can access has that name, so every matter you can access is searched.",
+     "source": "text",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.3,
+     "names_ms": 1.2,
+     "total_ms": 1.5
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H15",
+   "scope_ok": false,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "high",
+     "why": "No matter you can access has that name, so every matter you can access is searched.",
+     "source": "text",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.8,
+     "names_ms": 2.2,
+     "total_ms": 3.1
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H16",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1937-00055"
+     ],
+     "label": "Meuse",
+     "confidence": "high",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1937-00055",
+       "matter_code": "PIL/HAG/0055/1937",
+       "matter_number": "00013-0001",
+       "title": "Meuse — PCIJ Series AB No. 70",
+       "client_name": "Netherlands",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.8,
+     "names_ms": 3.0,
+     "total_ms": 3.8
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H17",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1929-00020"
+     ],
+     "label": "Serbian Loans",
+     "confidence": "high",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1929-00020",
+       "matter_code": "PIL/HAG/0020/1929",
+       "matter_number": "00006-0002",
+       "title": "Serbian Loans — PCIJ Series A No. 20",
+       "client_name": "France",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "research",
+     "confidence": "high",
+     "why": "The question asks for the legal position and authorities.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": true,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.6,
+     "names_ms": 3.1,
+     "total_ms": 3.8
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H18",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-2026-00901"
+     ],
+     "label": "Acme Technologies",
+     "confidence": "high",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-2026-00901",
+       "matter_code": "CORP/BLR/0901/2026",
+       "matter_number": "00901-0001",
+       "title": "Acme Technologies — Series B Financing",
+       "client_name": "Acme Technologies Private Limited",
+       "jurisdiction": "India",
+       "court": null
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "india",
+     "court": null,
+     "label": "India",
+     "confidence": "high",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.9,
+     "total_ms": 1.0
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H19",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-2025-00168"
+     ],
+     "label": "WBSEDCL v WBERC",
+     "confidence": "medium",
+     "why": "Continuing with the scope of your earlier question.",
+     "source": "earlier_turn",
+     "matters": [
+      {
+       "matter_id": "MTR-2025-00168",
+       "matter_code": "REG/DEL/0168/2025",
+       "matter_number": "00019-0001",
+       "title": "WBSEDCL v WBERC — Appeal 118 of 2025 (DVC impleadment)",
+       "client_name": "Damodar Valley Corporation",
+       "jurisdiction": "India",
+       "court": "Appellate Tribunal for Electricity"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "india",
+     "court": "Appellate Tribunal for Electricity",
+     "label": "Appellate Tribunal for Electricity",
+     "confidence": "medium",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.6,
+     "names_ms": 1.4,
+     "resolver_ms": 10.3,
+     "total_ms": 13.6
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H20",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1939-00063"
+     ],
+     "label": "Societe Commerciale Belgique",
+     "confidence": "medium",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1939-00063",
+       "matter_code": "PIL/HAG/0063/1939",
+       "matter_number": "00005-0008",
+       "title": "Societe Commerciale Belgique — PCIJ Series AB No. 78",
+       "client_name": "Belgium",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "review",
+     "confidence": "high",
+     "why": "The question asks for issues in the documents.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "medium",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.8,
+     "names_ms": 2.6,
+     "total_ms": 3.5
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H21",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "high",
+     "why": "No matter or client is named, so the whole firm's records are searched.",
+     "source": "default",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "research",
+     "confidence": "high",
+     "why": "The question asks for the legal position and authorities.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": true,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.6,
+     "names_ms": 1.4,
+     "resolver_ms": 12.3,
+     "total_ms": 14.4
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H22",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "attachments",
+     "matter_ids": [],
+     "label": "Attached files only",
+     "confidence": "high",
+     "why": "The question is about the files attached to it.",
+     "source": "text",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": false,
+     "authorities": false,
+     "attachments": true,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "total_ms": 0.0
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H23",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "high",
+     "why": "No matter or client is named, so the whole firm's records are searched.",
+     "source": "default",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.6,
+     "names_ms": 1.5,
+     "resolver_ms": 12.4,
+     "total_ms": 14.5
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H24",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1931-00028"
+     ],
+     "label": "Polish War Vessels",
+     "confidence": "high",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1931-00028",
+       "matter_code": "PIL/HAG/0028/1931",
+       "matter_number": "00007-0021",
+       "title": "Polish War Vessels — PCIJ Series AB No. 43",
+       "client_name": "League of Nations Council",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.8,
+     "names_ms": 3.0,
+     "total_ms": 3.9
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H25",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "low",
+     "why": "Several matters you can access have that name.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1928-00015",
+       "matter_code": "PIL/HAG/0015/1928",
+       "matter_number": "00004-0006",
+       "title": "Minority Schools Upper Silesia — PCIJ Series A No. 15",
+       "client_name": "Germany",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1931-00025",
+       "matter_code": "PIL/HAG/0025/1931",
+       "matter_number": "00004-0009",
+       "title": "German Minority Schools — PCIJ Series AB No. 40",
+       "client_name": "Germany",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      },
+      {
+       "matter_id": "MTR-1935-00049",
+       "matter_code": "PIL/HAG/0049/1935",
+       "matter_number": "00007-0025",
+       "title": "Minority Schools Albania — PCIJ Series AB No. 64",
+       "client_name": "League of Nations Council",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": {
+     "question": "Which matter do you mean?",
+     "options": [
+      {
+       "kind": "matter",
+       "value": "MTR-1928-00015",
+       "label": "Minority Schools Upper Silesia — PCIJ Series A No. 15",
+       "detail": "00004-0006 · Germany"
+      },
+      {
+       "kind": "matter",
+       "value": "MTR-1931-00025",
+       "label": "German Minority Schools — PCIJ Series AB No. 40",
+       "detail": "00004-0009 · Germany"
+      },
+      {
+       "kind": "matter",
+       "value": "MTR-1935-00049",
+       "label": "Minority Schools Albania — PCIJ Series AB No. 64",
+       "detail": "00007-0025 · League of Nations Council"
+      },
+      {
+       "kind": "firm",
+       "value": "",
+       "label": "All matters I can access",
+       "detail": ""
+      }
+     ]
+    },
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.5,
+     "names_ms": 3.5,
+     "total_ms": 4.1
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H26",
+   "scope_ok": false,
+   "mode_ok": true,
+   "forum_ok": false,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "high",
+     "why": "No matter you can access has that name, so every matter you can access is searched.",
+     "source": "text",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "research",
+     "confidence": "high",
+     "why": "The question asks for the legal position and authorities.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": true,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 1.1,
+     "names_ms": 2.0,
+     "total_ms": 3.1
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H27",
+   "scope_ok": true,
+   "mode_ok": false,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "high",
+     "why": "No matter or client is named, so the whole firm's records are searched.",
+     "source": "default",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "india",
+     "court": "Appellate Tribunal for Electricity",
+     "label": "Appellate Tribunal for Electricity",
+     "confidence": "high",
+     "why": "The question names APTEL.",
+     "source": "text"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": true,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.7,
+     "names_ms": 1.5,
+     "resolver_ms": 16.0,
+     "total_ms": 18.3
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H28",
+   "scope_ok": false,
+   "mode_ok": true,
+   "forum_ok": false,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "firm",
+     "matter_ids": [],
+     "label": "All matters you can access",
+     "confidence": "high",
+     "why": "No matter or client is named, so the whole firm's records are searched.",
+     "source": "default",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "reason",
+     "confidence": "high",
+     "why": "The question asks for a judgement, so the answer explains its reasoning first.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 4.0,
+     "names_ms": 1.5,
+     "resolver_ms": 10.5,
+     "total_ms": 16.1
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H29",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": null,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "attachments",
+     "matter_ids": [],
+     "label": "Attached files only",
+     "confidence": "high",
+     "why": "The question is about the files attached to it.",
+     "source": "text",
+     "matters": [],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "review",
+     "confidence": "high",
+     "why": "The question asks for issues in the documents.",
+     "source": "text"
+    },
+    "forum": {
+     "legal_system": null,
+     "court": null,
+     "label": "Not set",
+     "confidence": "high",
+     "why": "No matter or legal system is named.",
+     "source": "default"
+    },
+    "deliverable": {
+     "value": "edits",
+     "confidence": "high",
+     "why": "The question asks for changes to a document.",
+     "source": "text"
+    },
+    "sources": {
+     "firm": false,
+     "authorities": false,
+     "attachments": true,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "total_ms": 0.0
+    },
+    "type": "turn_plan"
+   }
+  },
+  {
+   "id": "TP-H30",
+   "scope_ok": true,
+   "mode_ok": true,
+   "forum_ok": true,
+   "leaked": [],
+   "plan": {
+    "scope": {
+     "kind": "matter",
+     "matter_ids": [
+      "MTR-1922-00067"
+     ],
+     "label": "I L O Competence Persons Agriculture",
+     "confidence": "high",
+     "why": "The question names this matter.",
+     "source": "text",
+     "matters": [
+      {
+       "matter_id": "MTR-1922-00067",
+       "matter_code": "PIL/HAG/0067/1922",
+       "matter_number": "00007-0002",
+       "title": "I L O Competence Persons Agriculture — PCIJ Series B No. 2",
+       "client_name": "League of Nations Council",
+       "jurisdiction": "International",
+       "court": "Permanent Court of International Justice"
+      }
+     ],
+     "client": null,
+     "note": null
+    },
+    "mode": {
+     "value": "cite",
+     "confidence": "medium",
+     "why": "A question about the records: every statement is tied to a quoted passage.",
+     "source": "default"
+    },
+    "forum": {
+     "legal_system": "international",
+     "court": "Permanent Court of International Justice",
+     "label": "Permanent Court of International Justice",
+     "confidence": "high",
+     "why": "From the matter's jurisdiction and court.",
+     "source": "matter"
+    },
+    "deliverable": {
+     "value": "answer",
+     "confidence": "high",
+     "why": "A written answer.",
+     "source": "default"
+    },
+    "sources": {
+     "firm": true,
+     "authorities": false,
+     "attachments": false,
+     "web": "off"
+    },
+    "ask": null,
+    "ms": {
+     "codes_ms": 0.0,
+     "docket_ms": 0.0,
+     "client_ms": 0.5,
+     "names_ms": 2.4,
+     "total_ms": 3.0
+    },
+    "type": "turn_plan"
+   }
+  }
+ ]
+}

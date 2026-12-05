@@ -40,7 +40,7 @@ is fixed, so there is no CI deploy yet.
 
 ## The address
 
-The app is at **https://app.precentis.com** (30 Oct 2026): a Cloudflare DNS record `app` → A 13.206.192.238, set to
+The app is at **https://app.precentis.com** (30 Oct 2026): a Cloudflare DNS record `app` → A 15.252.33.110 (the instance's Elastic IP since 2 Nov; it was 13.206.192.238), set to
 DNS only (grey cloud), so that Caddy obtains and renews the Let's Encrypt certificate itself. The earlier
 `13-206-192-238.sslip.io` is listed in `PRECENTIS_OLD_DOMAINS` and redirects (301) to the new address, path and all.
 `precentis.com` and `www` remain the landing page.
@@ -70,3 +70,19 @@ Two Claude Code plugins are installed for deploying and operating this stack. Re
   and CloudWatch work. Documentation and skills need no credentials. Actions on the account need a profile, made once
   by the owner: `aws configure --profile precentis` (region `ap-south-1`), using the keys in
   `seceret_pre/Precentis_admin_accessKeys.csv`. Start Claude Code with `AWS_PROFILE=precentis`.
+
+## Sign-in through Supabase (6 Nov 2026)
+
+Aster Rowe signs in through Supabase Auth (project `rlinmgdscdfcjvamhiyt`), and password + authenticator stays on as a
+fallback.
+- **Supabase side:** the OAuth 2.1 server is on, with Site URL `https://app.precentis.com` and authorization path
+  `/ui/oauth/consent`. The client is `735e7034-b7f9-40c8-8598-151bb37651f8`: confidential, `client_secret_post`,
+  redirect `https://app.precentis.com/api/auth/callback`. Its id and secret are in `seceret_pre/supabase-prod.env`.
+- **Precentis side:** the firm's provider was saved with `PUT /api/admin/sign-in/provider` (Admin → Sign-in); the
+  secret is encrypted at rest. The frontend is built with the publishable key, which `deploy/release.sh` reads from
+  `supabase-prod.env`.
+- **People:** a person signs in with a confirmed Supabase user whose email matches their Precentis member. Create one
+  with `scripts/create_demo_access.py --supabase`, or with the admin API. `angel@asterrowe.example` is set up and was
+  tested end to end in a browser.
+- **SSH:** the path to `known_hosts_prod` contains a space, so pass it quoted inside the option:
+  `-o 'UserKnownHostsFile="…/known_hosts_prod"'`.

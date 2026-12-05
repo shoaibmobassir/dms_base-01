@@ -1,0 +1,135 @@
+{
+  "opinion_bounds": {
+    "DOC-95101": {
+      "opinion_of_the_court": [
+        9,
+        43
+      ],
+      "file_tail": [
+        113,
+        114
+      ],
+      "opinion_tail": [
+        42,
+        43
+      ]
+    },
+    "DOC-95102": {
+      "opinion_of_the_court": [
+        6,
+        28
+      ],
+      "file_tail": [
+        69,
+        70
+      ],
+      "opinion_tail": [
+        27,
+        28
+      ]
+    },
+    "DOC-95103": {
+      "opinion_of_the_court": [
+        6,
+        32
+      ],
+      "file_tail": [
+        97,
+        98
+      ],
+      "opinion_tail": [
+        31,
+        32
+      ]
+    }
+  },
+  "recall": {
+    "file_tail": 0,
+    "opinion_tail": 8
+  },
+  "rows": [
+    {
+      "id": "loper-deference",
+      "document_id": "DOC-95101",
+      "gold_pages": [
+        43
+      ],
+      "file_tail": false,
+      "opinion_tail": true
+    },
+    {
+      "id": "loper-stare-decisis",
+      "document_id": "DOC-95101",
+      "gold_pages": [
+        42
+      ],
+      "file_tail": false,
+      "opinion_tail": true
+    },
+    {
+      "id": "loper-disposition",
+      "document_id": "DOC-95101",
+      "gold_pages": [
+        43
+      ],
+      "file_tail": false,
+      "opinion_tail": true
+    },
+    {
+      "id": "corner-accrual",
+      "document_id": "DOC-95102",
+      "gold_pages": [
+        6,
+        28
+      ],
+      "file_tail": false,
+      "opinion_tail": true
+    },
+    {
+      "id": "corner-vacatur",
+      "document_id": "DOC-95102",
+      "gold_pages": [
+        11
+      ],
+      "file_tail": false,
+      "opinion_tail": false
+    },
+    {
+      "id": "corner-remand",
+      "document_id": "DOC-95102",
+      "gold_pages": [
+        28
+      ],
+      "file_tail": false,
+      "opinion_tail": true
+    },
+    {
+      "id": "jarkesy-jury",
+      "document_id": "DOC-95103",
+      "gold_pages": [
+        32
+      ],
+      "file_tail": false,
+      "opinion_tail": true
+    },
+    {
+      "id": "jarkesy-nondelegation",
+      "document_id": "DOC-95103",
+      "gold_pages": [
+        12,
+        32
+      ],
+      "file_tail": false,
+      "opinion_tail": true
+    },
+    {
+      "id": "jarkesy-disposition",
+      "document_id": "DOC-95103",
+      "gold_pages": [
+        32
+      ],
+      "file_tail": false,
+      "opinion_tail": true
+    }
+  ]
+}

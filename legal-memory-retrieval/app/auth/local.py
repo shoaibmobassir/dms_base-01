@@ -17,7 +17,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.audit import events as audit
-from app.auth import mailer, passwords, sessions, throttle, totp
+from app.auth import email_code, mailer, passwords, sessions, throttle, totp
 from app.auth.key_vault import get_key_vault
 from app.config import settings
 from app.db.connection import connect
@@ -27,6 +27,8 @@ FAILED = "Wrong email, password or code. After several wrong tries the account w
 LOCK_AFTER = 5
 LOCK_FOR = timedelta(minutes=15)
 CHALLENGE_TTL = timedelta(minutes=5)
+# An emailed code needs time to arrive and be read.
+EMAIL_CHALLENGE_TTL = timedelta(minutes=15)
 CHALLENGE_TRIES = 5
 LINK_TTL = {"invite": timedelta(days=7), "reset": timedelta(hours=1)}
 RECOVERY_CODES = 10
@@ -61,6 +63,9 @@ class Outcome:
     enroll: dict[str, str] | None = None
     recovery_codes: list[str] = field(default_factory=list)
     next_path: str = "/ui/"
+    method: str = "totp"         # how the code step is answered: "totp" (authenticator) or "email"
+    sent_to: str | None = None   # the masked address an emailed code went to
+    notice: str | None = None    # why the step is not the firm's usual one (the email code could not be sent)
 
 
 def _person(conn, firm_id: str, email: str) -> dict | None:
@@ -98,7 +103,7 @@ def _start_challenge(conn, member: dict, firm_id: str, next_path: str) -> tuple[
 
 
 def password_sign_in(email: str, password: str, *, firm_slug: str | None = None, next_path: str = "/ui/",
-                     ip: str | None = None, user_agent: str | None = None) -> Outcome:
+                     ip: str | None = None, user_agent: str | None = None, origin: str | None = None) -> Outcome:
     from app.auth import public_firm
 
     email = (email or "").strip().lower()
@@ -138,14 +143,127 @@ def password_sign_in(email: str, password: str, *, firm_slug: str | None = None,
                          (passwords.hash_password(password), person["member_id"]))
         conn.commit()
         throttle.clear(f"pwd-email:{email}")
-        needs_code = bool(firm_setting(conn, firm_id, "auth.require_mfa")) or bool(person["totp_confirmed"])
+        notice = None
+        if firm_setting(conn, firm_id, "auth.second_factor") == "email" and email_code.configured():
+            try:
+                email_code.send(person["email"], origin)
+            except email_code.EmailCodeError as exc:
+                # Never a way round the second step: when the email cannot go, the authenticator app is asked for.
+                notice = f"The sign-in code could not be emailed ({exc}), so use an authenticator app this time."
+                with use_firm(firm_id):
+                    audit.record("auth.email_code_unsent", member_id=person["member_id"], outcome="error", detail={"reason": str(exc)})
+            else:
+                challenge = _start_email_challenge(conn, person["member_id"], firm_id, person["email"], "email", sessions_safe_next(next_path))
+                return Outcome(member_id=person["member_id"], challenge=challenge, method="email", sent_to=email_code.masked(person["email"]))
+        needs_code = notice is not None or bool(firm_setting(conn, firm_id, "auth.require_mfa")) or bool(person["totp_confirmed"])
         if needs_code:
             challenge, enroll = _start_challenge(conn, person, firm_id, sessions_safe_next(next_path))
-            return Outcome(member_id=person["member_id"], challenge=challenge, enroll=enroll)
+            return Outcome(member_id=person["member_id"], challenge=challenge, enroll=enroll, notice=notice)
     token, csrf = sessions.issue(person["member_id"], subject=None, ip=ip, user_agent=user_agent, amr="pwd")
     with use_firm(firm_id):
         audit.record("auth.sign_in", member_id=person["member_id"], detail={"method": "password"})
     return Outcome(member_id=person["member_id"], token=token, csrf=csrf, next_path=sessions_safe_next(next_path))
+
+
+def _start_email_challenge(conn, member_id: str, firm_id: str, email: str, method: str, next_path: str = "/ui/") -> str:
+    challenge = secrets.token_urlsafe(32)
+    conn.execute("DELETE FROM auth_mfa_challenges WHERE expires_at < now()")
+    conn.execute("""INSERT INTO auth_mfa_challenges (challenge_hash, member_id, firm_id, next_path, expires_at, method, email)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                 (_sha(challenge), member_id, firm_id, next_path, datetime.now(UTC) + EMAIL_CHALLENGE_TTL, method, email.lower()))
+    conn.commit()
+    return challenge
+
+
+def _claim_email_challenge(conn, challenge: str, method: str) -> dict:
+    row = conn.execute("""UPDATE auth_mfa_challenges SET attempts = attempts + 1
+                          WHERE challenge_hash = %s AND expires_at > now() AND attempts < %s AND method = %s
+                          RETURNING member_id, firm_id, next_path, email""",
+                       (_sha(challenge or ""), CHALLENGE_TRIES, method)).fetchone()
+    conn.commit()
+    if row is None:
+        raise SignInError(401, "That code has expired or was tried too often; start again")
+    return row
+
+
+def _signed_in_by_email(conn, row: dict, challenge: str, how: str, ip: str | None, user_agent: str | None) -> Outcome:
+    conn.execute("DELETE FROM auth_mfa_challenges WHERE challenge_hash = %s", (_sha(challenge),))
+    conn.commit()
+    token, csrf = sessions.issue(row["member_id"], subject=None, ip=ip, user_agent=user_agent, amr="pwd+email")
+    with use_firm(row["firm_id"]):
+        audit.record("auth.sign_in", member_id=row["member_id"], detail={"method": f"password+email {how}"})
+    return Outcome(member_id=row["member_id"], token=token, csrf=csrf, next_path=row["next_path"])
+
+
+def complete_email_link(challenge: str, access_token: str, *, ip: str | None = None, user_agent: str | None = None) -> Outcome:
+    """The second step answered by the link in the emailed code's message (a Supabase access token for the address)."""
+    if not throttle.hit(f"mfa-ip:{ip or '-'}", limit=30, window_seconds=300):
+        raise SignInError(429, "Too many attempts; wait a few minutes and try again")
+    with connect("auth") as conn:
+        row = _claim_email_challenge(conn, challenge, "email")
+        try:
+            email = email_code.email_of_access_token(access_token)
+        except email_code.EmailCodeError as exc:
+            raise SignInError(503, str(exc)) from exc
+        if not email or email != row["email"]:
+            raise SignInError(401, FAILED)
+        return _signed_in_by_email(conn, row, challenge, "link", ip, user_agent)
+
+
+def forgot_with_code(email: str, *, firm_slug: str | None = None, ip: str | None = None, origin: str | None = None) -> str:
+    """Email a one-time code for a new password (through Supabase Auth). Returns a step id whether or not the
+    address has an account, so the answer says nothing about who does."""
+    from app.auth import public_firm
+
+    email = (email or "").strip().lower()
+    decoy = secrets.token_urlsafe(32)
+    if not throttle.hit(f"forgot:{ip or '-'}", limit=10, window_seconds=900) or not throttle.hit(f"forgot:{email}", limit=3, window_seconds=900):
+        return decoy
+    firm_id = public_firm.firm_for_sign_in(email, firm_slug)
+    if firm_id is None:
+        return decoy
+    with use_firm(firm_id), connect("auth") as conn:
+        if not firm_setting(conn, firm_id, "auth.password_enabled"):
+            return decoy
+        person = _person(conn, firm_id, email)
+        if person is None or not person["active"] or person["is_service"]:
+            return decoy
+        challenge = _start_email_challenge(conn, person["member_id"], firm_id, email, "reset")
+        audit.record("auth.password_reset_requested", member_id=person["member_id"], detail={"via": "email code"})
+    try:
+        email_code.send(email, origin)
+    except email_code.EmailCodeError as exc:
+        raise SignInError(503, f"The code could not be sent: {exc}") from exc
+    return challenge
+
+
+def reset_with_code(challenge: str, code: str, password: str) -> dict[str, Any]:
+    """Spend an emailed code on a new password. Every session the person had ends; then they sign in with it."""
+    with connect("auth") as conn:
+        row = _claim_email_challenge(conn, challenge, "reset")
+        try:
+            ok = email_code.verify(row["email"], "".join((code or "").split()))
+        except email_code.EmailCodeError as exc:
+            raise SignInError(503, str(exc)) from exc
+        if not ok:
+            raise SignInError(401, "That code is not right; check the latest email, or ask for a new code")
+        person = conn.execute("SELECT name, email FROM members WHERE member_id = %s AND active", (row["member_id"],)).fetchone()
+        if person is None:
+            raise SignInError(401, "That code has expired or was tried too often; start again")
+        problems = passwords.problems(password, min_length=int(firm_setting(conn, row["firm_id"], "auth.password_min_length")),
+                                      email=person["email"] or "", name=person["name"] or "")
+        if problems:
+            raise SignInError(422, "; ".join(problems))
+        conn.execute("""INSERT INTO member_credentials (member_id, firm_id, password_hash) VALUES (%s, %s, %s)
+                        ON CONFLICT (member_id) DO UPDATE SET password_hash = EXCLUDED.password_hash, password_set_at = now(),
+                                                              failed_count = 0, locked_until = NULL""",
+                     (row["member_id"], row["firm_id"], passwords.hash_password(password)))
+        conn.execute("DELETE FROM auth_mfa_challenges WHERE challenge_hash = %s", (_sha(challenge),))
+        conn.commit()
+    sessions.revoke_all(row["member_id"])
+    with use_firm(row["firm_id"]):
+        audit.record("auth.password_set", member_id=row["member_id"], detail={"via": "email code"})
+    return {"member_id": row["member_id"], "purpose": "reset"}
 
 
 def sessions_safe_next(next_path: str | None) -> str:
@@ -170,11 +288,21 @@ def complete_code(challenge: str, code: str, *, ip: str | None = None, user_agen
         raise SignInError(429, "Too many attempts; wait a few minutes and try again")
     with connect("auth") as conn:
         row = conn.execute("""UPDATE auth_mfa_challenges SET attempts = attempts + 1
-                              WHERE challenge_hash = %s AND expires_at > now() AND attempts < %s
-                              RETURNING member_id, firm_id, next_path""", (_sha(challenge or ""), CHALLENGE_TRIES)).fetchone()
+                              WHERE challenge_hash = %s AND expires_at > now() AND attempts < %s AND method <> 'reset'
+                              RETURNING member_id, firm_id, next_path, method, email""", (_sha(challenge or ""), CHALLENGE_TRIES)).fetchone()
         conn.commit()
         if row is None:
             raise SignInError(401, "That step has expired; sign in again")
+        if row["method"] == "email":
+            try:
+                ok = email_code.verify(row["email"], "".join((code or "").split()))
+            except email_code.EmailCodeError as exc:
+                raise SignInError(503, str(exc)) from exc
+            if not ok:
+                with use_firm(row["firm_id"]):
+                    audit.record("auth.sign_in", member_id=row["member_id"], outcome="denied", detail={"method": "password+email code", "reason": "wrong code"})
+                raise SignInError(401, FAILED)
+            return _signed_in_by_email(conn, row, challenge, "code", ip, user_agent)
         member_id, firm_id = row["member_id"], row["firm_id"]
         t = conn.execute("SELECT secret_enc, confirmed_at, last_step FROM member_totp WHERE member_id = %s", (member_id,)).fetchone()
         used_recovery = False

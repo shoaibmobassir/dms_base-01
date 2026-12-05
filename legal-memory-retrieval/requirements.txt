@@ -22,5 +22,7 @@ python-multipart>=0.0.9
 python-docx>=1.1.0
 cryptography>=43.0.0
 openpyxl>=3.1.5
+python-pptx>=1.0.2  # MIT; deps Pillow (MIT-CMU), XlsxWriter (BSD-2-Clause), lxml (BSD-3-Clause)
 jinja2>=3.1.4
 lxml>=5.3.0
+pypdfium2>=5.0.0  # page images for OCR (PDFium; Apache-2.0 OR BSD-3-Clause), in place of GPL pdftoppm

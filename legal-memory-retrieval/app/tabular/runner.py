@@ -52,7 +52,8 @@ _active_lock = threading.Lock()
 
 def question_text(col: dict) -> str:
     hint = FORMAT_HINT[col["answer_format"]].format(choices=", ".join(col["choices"] or []))
-    return f"{col['label']}: {col['question']} {hint}"
+    position = f" POSITION: {col['risk_position']}" if col.get("assess") == "risk" and col.get("risk_position") else ""
+    return f"{col['label']}: {col['question']} {hint}{position}"
 
 
 def normalise(answer: str, col: dict) -> str:
@@ -144,6 +145,11 @@ def _cite(cell: dict, passages: list[dict]) -> list[dict]:
              "quote": cell["quote"], "verified": False}]
 
 
+# A cell is written only by the worker that still holds its row's lease: a worker whose row was claimed again by
+# another (its lease lapsed) writes nothing, so the answer kept is always the latest run's.
+_HOLDS_LEASE = "EXISTS (SELECT 1 FROM tab_rows lr WHERE lr.row_id = %(row)s AND lr.lease_owner = %(owner)s)"
+
+
 def _process(conn, review: dict, row: dict) -> None:
     cols = [dict(r) for r in conn.execute(
         """SELECT c.* FROM tab_columns c JOIN tab_cells x ON x.column_id = c.column_id
@@ -161,6 +167,8 @@ def _process(conn, review: dict, row: dict) -> None:
         if not docs:
             _fail(conn, row, cols, "No readable documents in this folder")
             return
+        conn.execute("UPDATE tab_rows SET folder_documents = %s WHERE row_id = %s AND lease_owner = %s",
+                     (sorted(docs), row["row_id"], row["lease_owner"]))
     questions = [question_text(c) for c in cols]
     passages, meta = _passages(conn, row, review, docs, questions)
     if not passages:
@@ -173,6 +181,9 @@ def _process(conn, review: dict, row: dict) -> None:
 
 def _write(conn, row: dict, cols: list[dict], cells: list[dict], passages: list[dict], docs: list[str]) -> None:
     used = sorted({p["document_id"] for p in passages} or set(docs))
+    versions = {r["document_id"]: r["current_version_id"] for r in conn.execute(
+        "SELECT document_id, current_version_id FROM documents WHERE document_id = ANY(%s)", (used,))
+        if r["current_version_id"]}
     for col, cell in zip(cols, cells):
         if col["answer_format"] == "yes_no" and cell["not_found"] and not cell.get("error") and passages:
             # A yes/no question about a provision the document's best passages do not contain: the answer is No,
@@ -182,23 +193,35 @@ def _write(conn, row: dict, cols: list[dict], cells: list[dict], passages: list[
         TABULAR_CELLS.labels(status=status).inc()
         # Written only if the column still asks what was answered (its revision did not move during the call).
         conn.execute(
-            """UPDATE tab_cells c SET status = %(st)s, answer = %(a)s, citations = %(cit)s::jsonb, source_documents = %(src)s,
+            f"""UPDATE tab_cells c SET status = %(st)s, answer = %(a)s, citations = %(cit)s::jsonb, source_documents = %(src)s,
+                      source_versions = %(ver)s::jsonb, stale_reason = NULL, flag = %(flag)s, flag_reason = %(why)s,
                       error = %(err)s, column_revision = col.revision, updated_at = now()
                FROM tab_columns col
                WHERE col.column_id = c.column_id AND col.revision = %(rev)s AND c.row_id = %(row)s
-                 AND c.column_id = %(colid)s AND c.status = 'running' AND c.edited_by IS NULL""",
+                 AND c.column_id = %(colid)s AND c.status = 'running' AND c.edited_by IS NULL AND {_HOLDS_LEASE}""",
             {"st": status, "a": normalise(cell["answer"], col) if status == "done" else None,
-             "cit": json.dumps(_cite(cell, passages)), "src": used, "err": cell.get("error"),
-             "rev": col["revision"], "row": row["row_id"], "colid": col["column_id"]})
+             "cit": json.dumps(_cite(cell, passages)), "src": used, "ver": json.dumps(versions), "err": cell.get("error"),
+             **_flag(col, cell, status),
+             "rev": col["revision"], "row": row["row_id"], "colid": col["column_id"], "owner": row["lease_owner"]})
     # A question changed while the model answered: ask again.
-    conn.execute("UPDATE tab_cells SET status = 'pending' WHERE row_id = %s AND status = 'running'", (row["row_id"],))
+    conn.execute(f"UPDATE tab_cells SET status = 'pending' WHERE row_id = %(row)s AND status = 'running' AND {_HOLDS_LEASE}",
+                 {"row": row["row_id"], "owner": row["lease_owner"]})
     conn.commit()
 
 
+def _flag(col: dict, cell: dict, status: str) -> dict:
+    """The model's risk flag, for a column that assesses against a position (never a flag without one)."""
+    if col.get("assess") != "risk" or not col.get("risk_position") or status == "failed":
+        return {"flag": None, "why": None}
+    if status == "not_found":
+        return {"flag": "not_found", "why": "The document does not say."}
+    return {"flag": cell.get("flag"), "why": cell.get("flag_reason")}
+
+
 def _fail(conn, row: dict, cols: list[dict], why: str) -> None:
-    conn.execute("UPDATE tab_cells SET status = 'failed', error = %s, updated_at = now() "
-                 "WHERE row_id = %s AND column_id = ANY(%s) AND status = 'running'",
-                 (why, row["row_id"], [c["column_id"] for c in cols]))
+    conn.execute(f"UPDATE tab_cells SET status = 'failed', error = %(why)s, updated_at = now() "
+                 f"WHERE row_id = %(row)s AND column_id = ANY(%(cols)s) AND status = 'running' AND {_HOLDS_LEASE}",
+                 {"why": why, "row": row["row_id"], "cols": [c["column_id"] for c in cols], "owner": row["lease_owner"]})
     conn.commit()
 
 
@@ -226,8 +249,9 @@ def run_now(review_id: str, max_rows: int | None = None) -> int:
             except Exception as exc:  # noqa: BLE001 — one row failing must not stop the run
                 conn.rollback()
                 log.exception("tabular row %s failed", row["row_id"])
-                conn.execute("UPDATE tab_cells SET status = 'failed', error = %s WHERE row_id = %s AND status = 'running'",
-                             (str(exc)[:300], row["row_id"]))
+                conn.execute(f"UPDATE tab_cells SET status = 'failed', error = %(why)s WHERE row_id = %(row)s "
+                             f"AND status = 'running' AND {_HOLDS_LEASE}",
+                             {"why": str(exc)[:300], "row": row["row_id"], "owner": owner})
                 conn.commit()
             finally:
                 _release(conn, row["row_id"], owner)
@@ -291,9 +315,15 @@ def cells_for_assistant(conn, member_id: str | None, review_id: str, row_ids: li
         if c.get("restricted") or r["restricted"]:
             continue
         cit = (c.get("citations") or [{}])[0] if c.get("citations") else {}
-        out.append({"row": r["title"], "document_id": r["document_id"], "column": cols[c["column_id"]]["label"],
+        col = cols[c["column_id"]]
+        out.append({"row": r["title"], "document_id": r["document_id"], "column": col["label"],
                     "answer": c.get("answer") or ("(not found)" if c["status"] == "not_found" else f"({c['status']})"),
-                    "quote": cit.get("quote"), "page": cit.get("page"), "edited_by_lawyer": c.get("edited")})
+                    "quote": cit.get("quote"), "page": cit.get("page"), "edited_by_lawyer": c.get("edited"),
+                    # The document the quote was found in (a folder row's passage names its own document).
+                    "source_document_id": cit.get("document_id") or r["document_id"],
+                    "quote_verified": bool(cit.get("verified")),
+                    **({"flag": c.get("flag"), "flag_reason": c.get("flag_reason"), "flag_by": c.get("flag_by"),
+                        "position": col.get("risk_position")} if c.get("flag") else {})})
         if len(out) >= limit:
             break
     return {"review_id": review_id, "title": view["title"], "columns": [c["label"] for c in cols.values()],

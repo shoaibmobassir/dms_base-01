@@ -127,9 +127,9 @@ def check_in(conn, document_id: str, member_id: str | None, filename: str, data:
     if not keep:
         conn.execute("DELETE FROM document_checkouts WHERE document_id = %s", (document_id,))
         record_event(conn, document_id, member_id, "checkin", version["version_id"], {"note": note})
+        audit.record_in(conn, "document.checkin", member_id=member_id, object_type="document", object_id=document_id,
+                              matter_id=doc["matter_id"], detail={"version_id": version["version_id"]})
         conn.commit()
-        audit.record("document.checkin", member_id=member_id, object_type="document", object_id=document_id,
-                     matter_id=doc["matter_id"], detail={"version_id": version["version_id"]})
     return {**version, **status(conn, document_id, member_id)}
 
 
@@ -140,8 +140,8 @@ def cancel(conn, document_id: str, member_id: str | None) -> dict:
     _mine(conn, document_id, member_id)
     conn.execute("DELETE FROM document_checkouts WHERE document_id = %s", (document_id,))
     record_event(conn, document_id, member_id, "checkout.cancel")
+    audit.record_in(conn, "document.checkout.cancel", member_id=member_id, object_type="document", object_id=document_id, matter_id=doc["matter_id"])
     conn.commit()
-    audit.record("document.checkout.cancel", member_id=member_id, object_type="document", object_id=document_id, matter_id=doc["matter_id"])
     return status(conn, document_id, member_id)
 
 
@@ -163,10 +163,10 @@ def release(conn, document_id: str, member_id: str | None, reason: str) -> dict:
         raise EditError(422, "Say why the check-out is being released")
     conn.execute("DELETE FROM document_checkouts WHERE document_id = %s", (document_id,))
     record_event(conn, document_id, member_id, "checkout.release", detail={"from_member_id": held["member_id"], "reason": why[:500]})
+    audit.record_in(conn, "document.checkout.release", member_id=member_id, object_type="document", object_id=document_id,
+                          matter_id=doc["matter_id"], detail={"from_member_id": held["member_id"], "reason": why[:500],
+                                                              "checked_out_at": held["checked_out_at"].isoformat()})
     conn.commit()
-    audit.record("document.checkout.release", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"from_member_id": held["member_id"], "reason": why[:500],
-                                                     "checked_out_at": held["checked_out_at"].isoformat()})
     return status(conn, document_id, member_id)
 
 
@@ -218,9 +218,9 @@ def set_official(conn, document_id: str, member_id: str | None, version_id: str 
         conn.execute("UPDATE document_versions SET is_official = true WHERE document_id = %s AND version_id = %s", (document_id, version_id))
     record_event(conn, document_id, member_id, "version.official" if version_id else "version.official.clear", version_id,
                  {"previous_version_id": before["version_id"] if before else None})
+    audit.record_in(conn, "document.version.official", member_id=member_id, object_type="document", object_id=document_id,
+                          matter_id=doc["matter_id"], detail={"version_id": version_id, "previous_version_id": before["version_id"] if before else None})
     conn.commit()
-    audit.record("document.version.official", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"version_id": version_id, "previous_version_id": before["version_id"] if before else None})
     return {"document_id": document_id, "official_version_id": version_id}
 
 
@@ -235,9 +235,9 @@ def lock_version(conn, document_id: str, member_id: str | None, version_id: str,
     conn.execute("UPDATE document_versions SET locked_at = now(), locked_by = %s, lock_reason = %s WHERE version_id = %s",
                  (member_id, why, version_id))
     record_event(conn, document_id, member_id, "version.lock", version_id, {"reason": why})
+    audit.record_in(conn, "document.version.lock", member_id=member_id, object_type="document", object_id=document_id,
+                          matter_id=doc["matter_id"], detail={"version_id": version_id, "reason": why})
     conn.commit()
-    audit.record("document.version.lock", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"version_id": version_id, "reason": why})
     return {"document_id": document_id, "version_id": version_id, "locked": True}
 
 
@@ -252,9 +252,9 @@ def unlock_version(conn, document_id: str, member_id: str | None, version_id: st
         raise EditError(422, "Say why this version is being unlocked")
     conn.execute("UPDATE document_versions SET locked_at = NULL, locked_by = NULL, lock_reason = NULL WHERE version_id = %s", (version_id,))
     record_event(conn, document_id, member_id, "version.unlock", version_id, {"reason": why[:500]})
+    audit.record_in(conn, "document.version.unlock", member_id=member_id, object_type="document", object_id=document_id,
+                          matter_id=doc["matter_id"], detail={"version_id": version_id, "reason": why[:500]})
     conn.commit()
-    audit.record("document.version.unlock", member_id=member_id, object_type="document", object_id=document_id,
-                 matter_id=doc["matter_id"], detail={"version_id": version_id, "reason": why[:500]})
     return {"document_id": document_id, "version_id": version_id, "locked": False}
 
 

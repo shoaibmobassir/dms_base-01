@@ -308,8 +308,25 @@ def _repair_spans(paragraphs: list[str], instruction: str, ops: list[dict], mete
 
 
 def plan_edits(paragraphs: list[str], instruction: str, *, llm: LLM | None = None) -> EditPlan:
-    """Paragraph-id operations that carry out ``instruction`` (see module docstring)."""
+    """Paragraph-id operations that carry out ``instruction`` (see module docstring).
+
+    A mechanical instruction (rename, replace in a clause, delete or insert after a clause) is carried out by code
+    after one small classifying call (app/editing/structured.py, plan 40 E3b); anything else uses the plan/verify
+    engine below."""
     t0 = time.perf_counter()
+    from app.config import settings
+
+    if settings.edit_structured_first and llm is None:  # an injected llm drives the engine itself (tests, evals)
+        from app.editing import structured
+
+        try:
+            it = structured.classify(instruction)
+            ops = structured.structured_ops(paragraphs, it)
+        except Exception:  # the classifier is an optimisation; the engine below is the fallback
+            it, ops = {}, None
+        if ops:
+            return EditPlan(ops=ops, notes=[f"structured edit: {it.get('kind')}"], calls=1,
+                            ms=round((time.perf_counter() - t0) * 1000, 1))
     meter = _Meter(llm or default_llm())
     plan, sections, offsets = _plan(paragraphs, instruction, meter)
     notes: list[str] = []

@@ -7,15 +7,15 @@ import { Fragment, type ReactNode } from "react";
 export function Markdown({
   text,
   renderCitation,
-  renderText,
+  createRenderText,
   paragraphClassName = "my-2 text-[15px] leading-relaxed text-ink",
   preserveLineBreaks = false,
 }: {
   text: string;
   /** How a [n] marker is shown. */
   renderCitation?: (n: number) => ReactNode;
-  /** How plain text between formatting is shown (Ask turns record ids into links here). */
-  renderText?: (text: string) => ReactNode[];
+  /** Create a text renderer whose state belongs to this Markdown render. */
+  createRenderText?: () => (text: string) => ReactNode[];
   paragraphClassName?: string;
   /** Keep single line breaks inside a paragraph (Ask answers list "Parties: …" lines). */
   preserveLineBreaks?: boolean;
@@ -24,6 +24,7 @@ export function Markdown({
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   let i = 0;
 
+  const renderText = createRenderText?.();
   const inline = (s: string) => renderInline(s, renderCitation, renderText);
 
   while (i < lines.length) {

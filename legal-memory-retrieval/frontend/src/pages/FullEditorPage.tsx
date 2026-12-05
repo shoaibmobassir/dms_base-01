@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useDocument } from "@/api/resources";
 import { Icon } from "@/components/common/primitives";
-import { FullWordEditor } from "@/components/editor/FullWordEditor";
+import { WordEditor } from "@/components/editor/WordEditor";
 
 /** The full Word editor on its own page (plan 22, W2b). Its document is loaded too, so the breadcrumb shows the
  * title (not the id) and there is a way back to where the person came from (UX audit IA-6, WE-5). */
@@ -22,7 +22,7 @@ export function FullEditorPage() {
         </button>
       </div>
       <div className="min-h-0 flex-1">
-        <FullWordEditor documentId={id} />
+        <WordEditor documentId={id} />
       </div>
     </div>
   );

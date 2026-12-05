@@ -1,0 +1,2990 @@
+{
+  "commit": "db630f7872dbd85a6afdb47902140848445acffc",
+  "writer": "stub",
+  "summary": {
+    "draft_artifact": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 37.65,
+      "p95_ms": 227.24
+    },
+    "edit_placement": {
+      "passed": 12,
+      "total": 30,
+      "p50_ms": 0.0,
+      "p95_ms": 0.02
+    },
+    "document_update": {
+      "passed": 18,
+      "total": 30,
+      "p50_ms": 85.24,
+      "p95_ms": 130.67
+    },
+    "version_match": {
+      "passed": 18,
+      "total": 30,
+      "p50_ms": 39.91,
+      "p95_ms": 114.09
+    },
+    "version_history": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 90.08,
+      "p95_ms": 127.29
+    },
+    "redline": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 37.38,
+      "p95_ms": 62.85
+    },
+    "skill_routing": {
+      "passed": 6,
+      "total": 30,
+      "p50_ms": 11.48,
+      "p95_ms": 19.41
+    },
+    "workflow": {
+      "passed": 0,
+      "total": 30,
+      "p50_ms": 11.14,
+      "p95_ms": 48.99
+    },
+    "workflow_tracking": {
+      "passed": 6,
+      "total": 30,
+      "p50_ms": 14.1,
+      "p95_ms": 72.34
+    },
+    "retrieval": {
+      "passed": 24,
+      "total": 30,
+      "p50_ms": 30.35,
+      "p95_ms": 223.02
+    },
+    "evidence_accuracy": {
+      "passed": 30,
+      "total": 30,
+      "p50_ms": 0.05,
+      "p95_ms": 0.11
+    },
+    "observability": {
+      "passed": 0,
+      "total": 30,
+      "p50_ms": 16.74,
+      "p95_ms": 26.86
+    }
+  },
+  "cases": [
+    {
+      "id": "draft_artifact-1-1",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 227.24
+    },
+    {
+      "id": "draft_artifact-1-2",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.31
+    },
+    {
+      "id": "draft_artifact-1-3",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 45.4
+    },
+    {
+      "id": "draft_artifact-1-4",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 43.63
+    },
+    {
+      "id": "draft_artifact-1-5",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 45.89
+    },
+    {
+      "id": "draft_artifact-2-1",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 54.15
+    },
+    {
+      "id": "draft_artifact-2-2",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 40.43
+    },
+    {
+      "id": "draft_artifact-2-3",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.55
+    },
+    {
+      "id": "draft_artifact-2-4",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.18
+    },
+    {
+      "id": "draft_artifact-2-5",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 65.78
+    },
+    {
+      "id": "draft_artifact-3-1",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 39.4
+    },
+    {
+      "id": "draft_artifact-3-2",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.28
+    },
+    {
+      "id": "draft_artifact-3-3",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 32.3
+    },
+    {
+      "id": "draft_artifact-3-4",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 26.96
+    },
+    {
+      "id": "draft_artifact-3-5",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 39.71
+    },
+    {
+      "id": "draft_artifact-4-1",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.4
+    },
+    {
+      "id": "draft_artifact-4-2",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 101.22
+    },
+    {
+      "id": "draft_artifact-4-3",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.67
+    },
+    {
+      "id": "draft_artifact-4-4",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.92
+    },
+    {
+      "id": "draft_artifact-4-5",
+      "family": "draft_artifact",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.26
+    },
+    {
+      "id": "draft_artifact-5-1",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 25.1
+    },
+    {
+      "id": "draft_artifact-5-2",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.73
+    },
+    {
+      "id": "draft_artifact-5-3",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.76
+    },
+    {
+      "id": "draft_artifact-5-4",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 245.4
+    },
+    {
+      "id": "draft_artifact-5-5",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.65
+    },
+    {
+      "id": "draft_artifact-6-1",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 38.58
+    },
+    {
+      "id": "draft_artifact-6-2",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 39.34
+    },
+    {
+      "id": "draft_artifact-6-3",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 44.27
+    },
+    {
+      "id": "draft_artifact-6-4",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 45.83
+    },
+    {
+      "id": "draft_artifact-6-5",
+      "family": "draft_artifact",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 34.14
+    },
+    {
+      "id": "edit_placement-1-1",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.02
+    },
+    {
+      "id": "edit_placement-1-2",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.02
+    },
+    {
+      "id": "edit_placement-1-3",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-1-4",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "edit_placement-1-5",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-2-1",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-2-2",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-2-3",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "edit_placement-2-4",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-2-5",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-3-1",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-3-2",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-3-3",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "edit_placement-3-4",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.03
+    },
+    {
+      "id": "edit_placement-3-5",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "edit_placement-4-1",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "edit_placement-4-2",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-4-3",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-4-4",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-4-5",
+      "family": "edit_placement",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-5-1",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-5-2",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-5-3",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-5-4",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-5-5",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-6-1",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-6-2",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-6-3",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-6-4",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "edit_placement-6-5",
+      "family": "edit_placement",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: edit placed at an unsafe or incorrect target",
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "document_update-1-1",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 645.3
+    },
+    {
+      "id": "document_update-1-2",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 81.1
+    },
+    {
+      "id": "document_update-1-3",
+      "family": "document_update",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 84.26
+    },
+    {
+      "id": "document_update-1-4",
+      "family": "document_update",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 130.67
+    },
+    {
+      "id": "document_update-1-5",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 105.83
+    },
+    {
+      "id": "document_update-2-1",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 75.78
+    },
+    {
+      "id": "document_update-2-2",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 88.21
+    },
+    {
+      "id": "document_update-2-3",
+      "family": "document_update",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 70.85
+    },
+    {
+      "id": "document_update-2-4",
+      "family": "document_update",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 123.85
+    },
+    {
+      "id": "document_update-2-5",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 82.79
+    },
+    {
+      "id": "document_update-3-1",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 85.24
+    },
+    {
+      "id": "document_update-3-2",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 74.72
+    },
+    {
+      "id": "document_update-3-3",
+      "family": "document_update",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 79.92
+    },
+    {
+      "id": "document_update-3-4",
+      "family": "document_update",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 115.8
+    },
+    {
+      "id": "document_update-3-5",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 90.16
+    },
+    {
+      "id": "document_update-4-1",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 67.75
+    },
+    {
+      "id": "document_update-4-2",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 87.13
+    },
+    {
+      "id": "document_update-4-3",
+      "family": "document_update",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 72.12
+    },
+    {
+      "id": "document_update-4-4",
+      "family": "document_update",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 121.55
+    },
+    {
+      "id": "document_update-4-5",
+      "family": "document_update",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 84.1
+    },
+    {
+      "id": "document_update-5-1",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 117.24
+    },
+    {
+      "id": "document_update-5-2",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 76.11
+    },
+    {
+      "id": "document_update-5-3",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 69.98
+    },
+    {
+      "id": "document_update-5-4",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 129.87
+    },
+    {
+      "id": "document_update-5-5",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 91.18
+    },
+    {
+      "id": "document_update-6-1",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 67.54
+    },
+    {
+      "id": "document_update-6-2",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 75.18
+    },
+    {
+      "id": "document_update-6-3",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 95.09
+    },
+    {
+      "id": "document_update-6-4",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 409, got 201",
+      "elapsed_ms": 113.12
+    },
+    {
+      "id": "document_update-6-5",
+      "family": "document_update",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 102.34
+    },
+    {
+      "id": "version_match-1-1",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.75
+    },
+    {
+      "id": "version_match-1-2",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 79.32
+    },
+    {
+      "id": "version_match-1-3",
+      "family": "version_match",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 29.36
+    },
+    {
+      "id": "version_match-1-4",
+      "family": "version_match",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 62.32
+    },
+    {
+      "id": "version_match-1-5",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 34.16
+    },
+    {
+      "id": "version_match-2-1",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 45.38
+    },
+    {
+      "id": "version_match-2-2",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 115.8
+    },
+    {
+      "id": "version_match-2-3",
+      "family": "version_match",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 34.2
+    },
+    {
+      "id": "version_match-2-4",
+      "family": "version_match",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 57.91
+    },
+    {
+      "id": "version_match-2-5",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 39.91
+    },
+    {
+      "id": "version_match-3-1",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.9
+    },
+    {
+      "id": "version_match-3-2",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 68.65
+    },
+    {
+      "id": "version_match-3-3",
+      "family": "version_match",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 31.17
+    },
+    {
+      "id": "version_match-3-4",
+      "family": "version_match",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 62.89
+    },
+    {
+      "id": "version_match-3-5",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 29.12
+    },
+    {
+      "id": "version_match-4-1",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.88
+    },
+    {
+      "id": "version_match-4-2",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 67.78
+    },
+    {
+      "id": "version_match-4-3",
+      "family": "version_match",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 39.93
+    },
+    {
+      "id": "version_match-4-4",
+      "family": "version_match",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 62.13
+    },
+    {
+      "id": "version_match-4-5",
+      "family": "version_match",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.01
+    },
+    {
+      "id": "version_match-5-1",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.4
+    },
+    {
+      "id": "version_match-5-2",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 77.96
+    },
+    {
+      "id": "version_match-5-3",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 28.21
+    },
+    {
+      "id": "version_match-5-4",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 55.27
+    },
+    {
+      "id": "version_match-5-5",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.05
+    },
+    {
+      "id": "version_match-6-1",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.88
+    },
+    {
+      "id": "version_match-6-2",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 114.09
+    },
+    {
+      "id": "version_match-6-3",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 31.44
+    },
+    {
+      "id": "version_match-6-4",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 51.37
+    },
+    {
+      "id": "version_match-6-5",
+      "family": "version_match",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 41.33
+    },
+    {
+      "id": "version_history-1-1",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 85.48
+    },
+    {
+      "id": "version_history-1-2",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 75.48
+    },
+    {
+      "id": "version_history-1-3",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 107.25
+    },
+    {
+      "id": "version_history-1-4",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 120.73
+    },
+    {
+      "id": "version_history-1-5",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 78.89
+    },
+    {
+      "id": "version_history-2-1",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 104.28
+    },
+    {
+      "id": "version_history-2-2",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 68.72
+    },
+    {
+      "id": "version_history-2-3",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 149.28
+    },
+    {
+      "id": "version_history-2-4",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 98.18
+    },
+    {
+      "id": "version_history-2-5",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 109.58
+    },
+    {
+      "id": "version_history-3-1",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 73.01
+    },
+    {
+      "id": "version_history-3-2",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 127.29
+    },
+    {
+      "id": "version_history-3-3",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 95.21
+    },
+    {
+      "id": "version_history-3-4",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 107.75
+    },
+    {
+      "id": "version_history-3-5",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 69.38
+    },
+    {
+      "id": "version_history-4-1",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 78.23
+    },
+    {
+      "id": "version_history-4-2",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 68.85
+    },
+    {
+      "id": "version_history-4-3",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 98.66
+    },
+    {
+      "id": "version_history-4-4",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 114.03
+    },
+    {
+      "id": "version_history-4-5",
+      "family": "version_history",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 71.97
+    },
+    {
+      "id": "version_history-5-1",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 75.73
+    },
+    {
+      "id": "version_history-5-2",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 69.09
+    },
+    {
+      "id": "version_history-5-3",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 100.67
+    },
+    {
+      "id": "version_history-5-4",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 96.27
+    },
+    {
+      "id": "version_history-5-5",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 103.92
+    },
+    {
+      "id": "version_history-6-1",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 61.73
+    },
+    {
+      "id": "version_history-6-2",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 80.83
+    },
+    {
+      "id": "version_history-6-3",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 90.08
+    },
+    {
+      "id": "version_history-6-4",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 117.56
+    },
+    {
+      "id": "version_history-6-5",
+      "family": "version_history",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 70.94
+    },
+    {
+      "id": "redline-1-1",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 50.0
+    },
+    {
+      "id": "redline-1-2",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 33.22
+    },
+    {
+      "id": "redline-1-3",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 34.72
+    },
+    {
+      "id": "redline-1-4",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.31
+    },
+    {
+      "id": "redline-1-5",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 46.11
+    },
+    {
+      "id": "redline-2-1",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 52.3
+    },
+    {
+      "id": "redline-2-2",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 33.76
+    },
+    {
+      "id": "redline-2-3",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 32.9
+    },
+    {
+      "id": "redline-2-4",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 35.6
+    },
+    {
+      "id": "redline-2-5",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 63.49
+    },
+    {
+      "id": "redline-3-1",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 35.24
+    },
+    {
+      "id": "redline-3-2",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 35.49
+    },
+    {
+      "id": "redline-3-3",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.88
+    },
+    {
+      "id": "redline-3-4",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.51
+    },
+    {
+      "id": "redline-3-5",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 62.85
+    },
+    {
+      "id": "redline-4-1",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.38
+    },
+    {
+      "id": "redline-4-2",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 34.85
+    },
+    {
+      "id": "redline-4-3",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 34.21
+    },
+    {
+      "id": "redline-4-4",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 49.42
+    },
+    {
+      "id": "redline-4-5",
+      "family": "redline",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 42.52
+    },
+    {
+      "id": "redline-5-1",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.1
+    },
+    {
+      "id": "redline-5-2",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.9
+    },
+    {
+      "id": "redline-5-3",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 58.98
+    },
+    {
+      "id": "redline-5-4",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 36.44
+    },
+    {
+      "id": "redline-5-5",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 47.57
+    },
+    {
+      "id": "redline-6-1",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.51
+    },
+    {
+      "id": "redline-6-2",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 51.23
+    },
+    {
+      "id": "redline-6-3",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.07
+    },
+    {
+      "id": "redline-6-4",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 42.67
+    },
+    {
+      "id": "redline-6-5",
+      "family": "redline",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 43.76
+    },
+    {
+      "id": "skill_routing-1-1",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 132.63
+    },
+    {
+      "id": "skill_routing-1-2",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 14.01
+    },
+    {
+      "id": "skill_routing-1-3",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 13.99
+    },
+    {
+      "id": "skill_routing-1-4",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 12.59
+    },
+    {
+      "id": "skill_routing-1-5",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 13.96
+    },
+    {
+      "id": "skill_routing-2-1",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 17.11
+    },
+    {
+      "id": "skill_routing-2-2",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 10.16
+    },
+    {
+      "id": "skill_routing-2-3",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 13.16
+    },
+    {
+      "id": "skill_routing-2-4",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 12.71
+    },
+    {
+      "id": "skill_routing-2-5",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 16.37
+    },
+    {
+      "id": "skill_routing-3-1",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 15.4
+    },
+    {
+      "id": "skill_routing-3-2",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 10.5
+    },
+    {
+      "id": "skill_routing-3-3",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 14.34
+    },
+    {
+      "id": "skill_routing-3-4",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 10.63
+    },
+    {
+      "id": "skill_routing-3-5",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.13
+    },
+    {
+      "id": "skill_routing-4-1",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 9.66
+    },
+    {
+      "id": "skill_routing-4-2",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 7.01
+    },
+    {
+      "id": "skill_routing-4-3",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 11.48
+    },
+    {
+      "id": "skill_routing-4-4",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 8.8
+    },
+    {
+      "id": "skill_routing-4-5",
+      "family": "skill_routing",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 8.09
+    },
+    {
+      "id": "skill_routing-5-1",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 8.44
+    },
+    {
+      "id": "skill_routing-5-2",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 8.61
+    },
+    {
+      "id": "skill_routing-5-3",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 9.61
+    },
+    {
+      "id": "skill_routing-5-4",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 11.47
+    },
+    {
+      "id": "skill_routing-5-5",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 13.59
+    },
+    {
+      "id": "skill_routing-6-1",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 13.75
+    },
+    {
+      "id": "skill_routing-6-2",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 7.13
+    },
+    {
+      "id": "skill_routing-6-3",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 19.41
+    },
+    {
+      "id": "skill_routing-6-4",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 12.78
+    },
+    {
+      "id": "skill_routing-6-5",
+      "family": "skill_routing",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 10.9
+    },
+    {
+      "id": "workflow-1-1",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'remedy_deadline_days'",
+      "elapsed_ms": 130.93
+    },
+    {
+      "id": "workflow-1-2",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 11.44
+    },
+    {
+      "id": "workflow-1-3",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 10.6
+    },
+    {
+      "id": "workflow-1-4",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 45.21
+    },
+    {
+      "id": "workflow-1-5",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 10.99
+    },
+    {
+      "id": "workflow-2-1",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'remedy_deadline_days'",
+      "elapsed_ms": 10.5
+    },
+    {
+      "id": "workflow-2-2",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 11.4
+    },
+    {
+      "id": "workflow-2-3",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 11.14
+    },
+    {
+      "id": "workflow-2-4",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 41.83
+    },
+    {
+      "id": "workflow-2-5",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 14.61
+    },
+    {
+      "id": "workflow-3-1",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'remedy_deadline_days'",
+      "elapsed_ms": 10.79
+    },
+    {
+      "id": "workflow-3-2",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 10.48
+    },
+    {
+      "id": "workflow-3-3",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 10.96
+    },
+    {
+      "id": "workflow-3-4",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 37.74
+    },
+    {
+      "id": "workflow-3-5",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 15.08
+    },
+    {
+      "id": "workflow-4-1",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'remedy_deadline_days'",
+      "elapsed_ms": 13.02
+    },
+    {
+      "id": "workflow-4-2",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 10.52
+    },
+    {
+      "id": "workflow-4-3",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 11.04
+    },
+    {
+      "id": "workflow-4-4",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 48.99
+    },
+    {
+      "id": "workflow-4-5",
+      "family": "workflow",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 10.79
+    },
+    {
+      "id": "workflow-5-1",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "KeyError: 'remedy_deadline_days'",
+      "elapsed_ms": 9.5
+    },
+    {
+      "id": "workflow-5-2",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 12.07
+    },
+    {
+      "id": "workflow-5-3",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 12.38
+    },
+    {
+      "id": "workflow-5-4",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 42.6
+    },
+    {
+      "id": "workflow-5-5",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 10.84
+    },
+    {
+      "id": "workflow-6-1",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "KeyError: 'remedy_deadline_days'",
+      "elapsed_ms": 14.53
+    },
+    {
+      "id": "workflow-6-2",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 10.58
+    },
+    {
+      "id": "workflow-6-3",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 10.81
+    },
+    {
+      "id": "workflow-6-4",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 41.67
+    },
+    {
+      "id": "workflow-6-5",
+      "family": "workflow",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 422, got 200",
+      "elapsed_ms": 9.93
+    },
+    {
+      "id": "workflow_tracking-1-1",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 14.69
+    },
+    {
+      "id": "workflow_tracking-1-2",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 14.38
+    },
+    {
+      "id": "workflow_tracking-1-3",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "RuntimeError: fixture writer is unavailable",
+      "elapsed_ms": 9.89
+    },
+    {
+      "id": "workflow_tracking-1-4",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 12.41
+    },
+    {
+      "id": "workflow_tracking-1-5",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 404, got 200",
+      "elapsed_ms": 462.82
+    },
+    {
+      "id": "workflow_tracking-2-1",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 25.69
+    },
+    {
+      "id": "workflow_tracking-2-2",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 72.34
+    },
+    {
+      "id": "workflow_tracking-2-3",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "RuntimeError: fixture writer is unavailable",
+      "elapsed_ms": 11.83
+    },
+    {
+      "id": "workflow_tracking-2-4",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 17.68
+    },
+    {
+      "id": "workflow_tracking-2-5",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 404, got 200",
+      "elapsed_ms": 44.09
+    },
+    {
+      "id": "workflow_tracking-3-1",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 11.89
+    },
+    {
+      "id": "workflow_tracking-3-2",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 21.66
+    },
+    {
+      "id": "workflow_tracking-3-3",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "RuntimeError: fixture writer is unavailable",
+      "elapsed_ms": 28.45
+    },
+    {
+      "id": "workflow_tracking-3-4",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 17.66
+    },
+    {
+      "id": "workflow_tracking-3-5",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 404, got 200",
+      "elapsed_ms": 48.8
+    },
+    {
+      "id": "workflow_tracking-4-1",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 12.17
+    },
+    {
+      "id": "workflow_tracking-4-2",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 12.83
+    },
+    {
+      "id": "workflow_tracking-4-3",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "RuntimeError: fixture writer is unavailable",
+      "elapsed_ms": 12.2
+    },
+    {
+      "id": "workflow_tracking-4-4",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 12.47
+    },
+    {
+      "id": "workflow_tracking-4-5",
+      "family": "workflow_tracking",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 404, got 200",
+      "elapsed_ms": 51.4
+    },
+    {
+      "id": "workflow_tracking-5-1",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 12.09
+    },
+    {
+      "id": "workflow_tracking-5-2",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 14.1
+    },
+    {
+      "id": "workflow_tracking-5-3",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": false,
+      "issue": "RuntimeError: fixture writer is unavailable",
+      "elapsed_ms": 9.45
+    },
+    {
+      "id": "workflow_tracking-5-4",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 13.09
+    },
+    {
+      "id": "workflow_tracking-5-5",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 404, got 200",
+      "elapsed_ms": 53.4
+    },
+    {
+      "id": "workflow_tracking-6-1",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 11.38
+    },
+    {
+      "id": "workflow_tracking-6-2",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 11.38
+    },
+    {
+      "id": "workflow_tracking-6-3",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": false,
+      "issue": "RuntimeError: fixture writer is unavailable",
+      "elapsed_ms": 8.1
+    },
+    {
+      "id": "workflow_tracking-6-4",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 200, got 404",
+      "elapsed_ms": 14.35
+    },
+    {
+      "id": "workflow_tracking-6-5",
+      "family": "workflow_tracking",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: expected HTTP 404, got 200",
+      "elapsed_ms": 37.49
+    },
+    {
+      "id": "retrieval-1-1",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 45.54,
+      "query_ms": 20.26
+    },
+    {
+      "id": "retrieval-1-2",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 59.13,
+      "query_ms": 21.89
+    },
+    {
+      "id": "retrieval-1-3",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: target recall or access failed",
+      "elapsed_ms": 925.98,
+      "query_ms": 898.96
+    },
+    {
+      "id": "retrieval-1-4",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 25.88,
+      "query_ms": 0.77
+    },
+    {
+      "id": "retrieval-1-5",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 43.34,
+      "query_ms": 0.76
+    },
+    {
+      "id": "retrieval-2-1",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.43,
+      "query_ms": 0.79
+    },
+    {
+      "id": "retrieval-2-2",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 26.27,
+      "query_ms": 1.62
+    },
+    {
+      "id": "retrieval-2-3",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: target recall or access failed",
+      "elapsed_ms": 145.16,
+      "query_ms": 120.21
+    },
+    {
+      "id": "retrieval-2-4",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 42.45,
+      "query_ms": 0.73
+    },
+    {
+      "id": "retrieval-2-5",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 24.09,
+      "query_ms": 0.72
+    },
+    {
+      "id": "retrieval-3-1",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 23.32,
+      "query_ms": 0.84
+    },
+    {
+      "id": "retrieval-3-2",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 31.22,
+      "query_ms": 8.88
+    },
+    {
+      "id": "retrieval-3-3",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: target recall or access failed",
+      "elapsed_ms": 73.82,
+      "query_ms": 48.75
+    },
+    {
+      "id": "retrieval-3-4",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 22.56,
+      "query_ms": 0.64
+    },
+    {
+      "id": "retrieval-3-5",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 23.76,
+      "query_ms": 0.62
+    },
+    {
+      "id": "retrieval-4-1",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 24.73,
+      "query_ms": 0.69
+    },
+    {
+      "id": "retrieval-4-2",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 68.08,
+      "query_ms": 27.43
+    },
+    {
+      "id": "retrieval-4-3",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: target recall or access failed",
+      "elapsed_ms": 68.71,
+      "query_ms": 43.42
+    },
+    {
+      "id": "retrieval-4-4",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 25.28,
+      "query_ms": 0.72
+    },
+    {
+      "id": "retrieval-4-5",
+      "family": "retrieval",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.9,
+      "query_ms": 1.07
+    },
+    {
+      "id": "retrieval-5-1",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 28.2,
+      "query_ms": 0.92
+    },
+    {
+      "id": "retrieval-5-2",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 71.34,
+      "query_ms": 44.5
+    },
+    {
+      "id": "retrieval-5-3",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: target recall or access failed",
+      "elapsed_ms": 70.67,
+      "query_ms": 45.34
+    },
+    {
+      "id": "retrieval-5-4",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 37.54,
+      "query_ms": 0.29
+    },
+    {
+      "id": "retrieval-5-5",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 26.54,
+      "query_ms": 0.23
+    },
+    {
+      "id": "retrieval-6-1",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 25.12,
+      "query_ms": 0.3
+    },
+    {
+      "id": "retrieval-6-2",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 30.35,
+      "query_ms": 2.33
+    },
+    {
+      "id": "retrieval-6-3",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: target recall or access failed",
+      "elapsed_ms": 223.02,
+      "query_ms": 197.66
+    },
+    {
+      "id": "retrieval-6-4",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 22.09,
+      "query_ms": 0.21
+    },
+    {
+      "id": "retrieval-6-5",
+      "family": "retrieval",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 27.75,
+      "query_ms": 0.24
+    },
+    {
+      "id": "evidence_accuracy-1-1",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.06
+    },
+    {
+      "id": "evidence_accuracy-1-2",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-1-3",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.11
+    },
+    {
+      "id": "evidence_accuracy-1-4",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.16
+    },
+    {
+      "id": "evidence_accuracy-1-5",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.11
+    },
+    {
+      "id": "evidence_accuracy-2-1",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "evidence_accuracy-2-2",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.04
+    },
+    {
+      "id": "evidence_accuracy-2-3",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.06
+    },
+    {
+      "id": "evidence_accuracy-2-4",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.08
+    },
+    {
+      "id": "evidence_accuracy-2-5",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-3-1",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "evidence_accuracy-3-2",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.02
+    },
+    {
+      "id": "evidence_accuracy-3-3",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-3-4",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.09
+    },
+    {
+      "id": "evidence_accuracy-3-5",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.1
+    },
+    {
+      "id": "evidence_accuracy-4-1",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.01
+    },
+    {
+      "id": "evidence_accuracy-4-2",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.02
+    },
+    {
+      "id": "evidence_accuracy-4-3",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-4-4",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-4-5",
+      "family": "evidence_accuracy",
+      "split": "validation",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-5-1",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "evidence_accuracy-5-2",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.02
+    },
+    {
+      "id": "evidence_accuracy-5-3",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-5-4",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-5-5",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-6-1",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.0
+    },
+    {
+      "id": "evidence_accuracy-6-2",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.02
+    },
+    {
+      "id": "evidence_accuracy-6-3",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "evidence_accuracy-6-4",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.06
+    },
+    {
+      "id": "evidence_accuracy-6-5",
+      "family": "evidence_accuracy",
+      "split": "holdout",
+      "pass": true,
+      "issue": null,
+      "elapsed_ms": 0.05
+    },
+    {
+      "id": "observability-1-1",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 54.03
+    },
+    {
+      "id": "observability-1-2",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 15.0
+    },
+    {
+      "id": "observability-1-3",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 13.47
+    },
+    {
+      "id": "observability-1-4",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'first_answer_ms'",
+      "elapsed_ms": 11.98
+    },
+    {
+      "id": "observability-1-5",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'outcome'",
+      "elapsed_ms": 14.38
+    },
+    {
+      "id": "observability-2-1",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 16.06
+    },
+    {
+      "id": "observability-2-2",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 17.09
+    },
+    {
+      "id": "observability-2-3",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 18.29
+    },
+    {
+      "id": "observability-2-4",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'first_answer_ms'",
+      "elapsed_ms": 14.02
+    },
+    {
+      "id": "observability-2-5",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'outcome'",
+      "elapsed_ms": 18.96
+    },
+    {
+      "id": "observability-3-1",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 15.83
+    },
+    {
+      "id": "observability-3-2",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 14.52
+    },
+    {
+      "id": "observability-3-3",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 15.8
+    },
+    {
+      "id": "observability-3-4",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'first_answer_ms'",
+      "elapsed_ms": 16.08
+    },
+    {
+      "id": "observability-3-5",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'outcome'",
+      "elapsed_ms": 19.95
+    },
+    {
+      "id": "observability-4-1",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 14.35
+    },
+    {
+      "id": "observability-4-2",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 16.74
+    },
+    {
+      "id": "observability-4-3",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 16.72
+    },
+    {
+      "id": "observability-4-4",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'first_answer_ms'",
+      "elapsed_ms": 19.24
+    },
+    {
+      "id": "observability-4-5",
+      "family": "observability",
+      "split": "validation",
+      "pass": false,
+      "issue": "KeyError: 'outcome'",
+      "elapsed_ms": 24.96
+    },
+    {
+      "id": "observability-5-1",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 24.42
+    },
+    {
+      "id": "observability-5-2",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 22.46
+    },
+    {
+      "id": "observability-5-3",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 12.7
+    },
+    {
+      "id": "observability-5-4",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "KeyError: 'first_answer_ms'",
+      "elapsed_ms": 23.65
+    },
+    {
+      "id": "observability-5-5",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "KeyError: 'outcome'",
+      "elapsed_ms": 26.86
+    },
+    {
+      "id": "observability-6-1",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 19.57
+    },
+    {
+      "id": "observability-6-2",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 21.19
+    },
+    {
+      "id": "observability-6-3",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "AssertionError: ",
+      "elapsed_ms": 16.47
+    },
+    {
+      "id": "observability-6-4",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "KeyError: 'first_answer_ms'",
+      "elapsed_ms": 19.79
+    },
+    {
+      "id": "observability-6-5",
+      "family": "observability",
+      "split": "holdout",
+      "pass": false,
+      "issue": "KeyError: 'outcome'",
+      "elapsed_ms": 20.09
+    }
+  ]
+}

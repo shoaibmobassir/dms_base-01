@@ -1,5 +1,5 @@
 import { ApiError, apiFetch, authHeaders } from './client'
-import type { Attachment, ChatEvent, ChatMessage, ChatModel, ChatSession, Citation, EditProposal } from './types'
+import type { Attachment, ChatEvent, ChatMessage, ChatModel, ChatSession, Citation, EditProposal, PlanChoices, TurnPlan } from './types'
 
 const enc = encodeURIComponent
 
@@ -21,6 +21,36 @@ export function listWorkspaceSessions(kind: 'matter' | 'project' | 'library', id
 }
 
 /** Pin or unpin a conversation, or limit it to a matter ("" clears the matter). */
+/** The plan the Assistant would use for a question (for the composer chips). Changes nothing. */
+export function previewPlan(content: string, sessionId?: string, plan?: PlanChoices, files?: Attachment[]) {
+  return apiFetch<TurnPlan>('/api/chat/plan', {
+    method: 'POST',
+    body: JSON.stringify({ content, session_id: sessionId, plan, files: files?.length ? files : undefined }),
+  })
+}
+
+const AUTO_PLAYBOOK_KEY = 'precentis.autoPlaybook'
+
+/** Whether the Assistant may choose a playbook when none was chosen (plan 40 S6); the lawyer can turn it off. */
+export function autoPlaybookOn(): boolean {
+  try {
+    return window.localStorage.getItem(AUTO_PLAYBOOK_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
+
+export function setAutoPlaybook(on: boolean): void {
+  try {
+    window.localStorage.setItem(AUTO_PLAYBOOK_KEY, on ? 'on' : 'off')
+  } catch {
+    /* private window: the choice lasts for this page only */
+  }
+}
+
+/** A playbook chosen for one message ("/" or a quick action); the server reads it. */
+export type PlaybookChoice = { playbook_id: string; version?: number; title: string }
+
 export function updateSession(sessionId: string, patch: { pinned?: boolean; matter_id?: string }) {
   return apiFetch<ChatSession>(`/api/chat/sessions/${enc(sessionId)}`, {
     method: 'PATCH',
@@ -110,19 +140,55 @@ export type StreamHandlers = {
  */
 export type WorkMode = 'reason' | 'research' | 'review' | 'cite'
 
+/** The document open in the Word pane: its live text, sent with each question (plan 38, phase 6.2). */
+export type OpenDocument = {
+  title: string
+  document_id?: string | null
+  version_id?: string | null
+  paragraphs: { text: string; heading: number | null; list: boolean }[]
+  selection?: string | null
+}
+
 export async function streamMessage(
   sessionId: string,
   content: string,
   handlers: StreamHandlers,
   signal: AbortSignal,
-  options?: { mode?: WorkMode; files?: Attachment[] },
+  options?: { mode?: WorkMode; files?: Attachment[]; plan?: PlanChoices; playbook?: PlaybookChoice; openDocument?: OpenDocument },
 ): Promise<void> {
+  const plan = options?.plan && Object.keys(options.plan).length ? options.plan : undefined
+  const playbook = options?.playbook ? { playbook_id: options.playbook.playbook_id, version: options.playbook.version } : undefined
   const res = await fetch(`/api/chat/sessions/${enc(sessionId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ content, mode: options?.mode, files: options?.files?.length ? options.files : undefined }),
+    body: JSON.stringify({ content, mode: options?.mode, plan, playbook, files: options?.files?.length ? options.files : undefined,
+      open_document: options?.openDocument, auto_playbook: autoPlaybookOn() }),
     signal,
   })
+  await readStream(res, handlers)
+}
+
+/**
+ * Answer the questions an answer paused on: the same answer continues, streamed like a new one. Rejects with
+ * ApiError 409 when it can no longer continue (send the answers as a message instead).
+ */
+export async function answerInputs(
+  sessionId: string,
+  messageId: string,
+  answers: Record<string, string | string[]>,
+  handlers: StreamHandlers,
+  signal: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`/api/chat/sessions/${enc(sessionId)}/messages/${enc(messageId)}/inputs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ answers }),
+    signal,
+  })
+  await readStream(res, handlers)
+}
+
+async function readStream(res: Response, handlers: StreamHandlers): Promise<void> {
   if (!res.ok || !res.body) {
     throw new ApiError(res.status, await res.text())
   }

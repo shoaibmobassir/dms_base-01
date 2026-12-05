@@ -36,6 +36,7 @@ class Setting:
     maximum: int | None = None
     max_length: int = 60
     pattern_tokens: tuple[str, ...] = field(default=())  # tokens a format string may use
+    optional: bool = False  # text that may be left empty (a list nobody has filled in yet)
 
 
 def _s(*args, **kwargs) -> Setting:
@@ -103,6 +104,21 @@ REGISTRY: tuple[Setting, ...] = (
     _s("documents.ocr_languages", "text", "eng+hin", "Languages to read in scanned documents",
        "Language codes joined with +, for example eng+hin.", "Documents", max_length=60),
     _s("documents.require_version_comment", "bool", True, "A note is required with every new version", "", "Documents"),
+    # ── Web research (plan 38, phase 4) ──────────────────────────────────
+    _s("web.mode", "choice", "off", "Web research for the Assistant",
+       "Off: the Assistant never searches the web. Suggest: it offers to when a question needs current outside facts. "
+       "Auto: it searches when needed. Only a guarded search query and public addresses ever leave the firm.",
+       "Web research", choices=(("off", "Off"), ("suggest", "Suggest only"), ("auto", "Auto"))),
+    _s("web.daily_budget", "int", 200, "Web searches per day for the whole firm", "", "Web research",
+       minimum=0, maximum=100000),
+    _s("web.official_domains", "text", "", "More official sources to prefer",
+       "Web addresses joined with commas, for example sebi.gov.in, legislation.gov.uk. Courts, regulators and "
+       "legislation sites for each legal system are preferred already.", "Web research", max_length=1000, optional=True),
+    _s("web.blocked_domains", "text", "", "Sites never to read", "Web addresses joined with commas.", "Web research",
+       max_length=1000, optional=True),
+    _s("web.public_names", "text", "", "Names that may be searched",
+       "The Assistant never sends a client's, party's or person's name in a web search. Names listed here (for example "
+       "a state or regulator that is also a client) may be.", "Web research", max_length=1000, optional=True),
     # ── Check-out ────────────────────────────────────────────────────────
     _s("checkout.default_days", "int", 7, "Days a document stays checked out before a reminder", "", "Check-out", minimum=1, maximum=90),
     _s("checkout.reminder_every_days", "int", 3, "Days between reminders after that", "", "Check-out", minimum=1, maximum=30),
@@ -130,8 +146,16 @@ REGISTRY: tuple[Setting, ...] = (
        "For a firm without single sign-on, or for people outside it. Off: single sign-on only.", "Sign-in"),
     _s("auth.require_mfa", "bool", True, "A password sign-in also needs an authenticator code",
        "Each person sets up an authenticator app the first time they sign in with a password.", "Sign-in"),
+    _s("auth.second_factor", "choice", "authenticator", "How a password sign-in is confirmed",
+       "Authenticator app: a code from the person's app. Code by email: a one-time code sent to their email address "
+       "(through the firm's Supabase Auth); \"Forgot your password?\" then sends a code too.", "Sign-in",
+       choices=(("authenticator", "Authenticator app"), ("email", "Code sent by email"))),
     _s("auth.password_min_length", "int", 12, "Shortest password allowed", "Long passphrases are better than complicated short ones.",
        "Sign-in", minimum=10, maximum=64),
+    _s("auth.step_up_minutes", "int", 10, "Minutes a confirmation lasts before a sensitive action",
+       "Exports, purging a version, releasing a legal hold, keys, webhooks and sign-in settings ask the person to confirm it is "
+       "them (authenticator code, password or single sign-on) unless they did so within this many minutes.",
+       "Sign-in", minimum=1, maximum=240),
     _s("auth.personal_keys", "bool", True, "People can make keys for their own tools",
        "A key acts as its holder, never as more, and can be limited to reading or to the AI-client endpoint.", "Sign-in"),
     _s("auth.sso_creates_people", "bool", False, "Single sign-on adds people who are not yet listed",
@@ -184,6 +208,8 @@ def _coerce(setting: Setting, value: Any) -> Any:
         if value not in allowed:
             raise FirmError(422, f"{name}: choose one of {', '.join(allowed)}")
         return value
+    if setting.optional and isinstance(value, str) and not value.strip():
+        return ""
     if not isinstance(value, str) or not value.strip():
         raise FirmError(422, f"{name}: enter some text")
     text = value.strip()

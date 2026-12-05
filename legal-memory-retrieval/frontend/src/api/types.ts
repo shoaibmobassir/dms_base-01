@@ -1,3 +1,4 @@
+import type { ChatEventType } from './chatEvents'
 // Response types mirror the FastAPI payloads (see app/api/routers/*).
 // Keep them in sync with tests/test_ui_contract.py.
 
@@ -342,7 +343,7 @@ export type SearchResult = {
   meta: string | null
   status: string | null
   /** Documents only: whether the title/type or the document's text matched. */
-  match_kind?: 'title' | 'content'
+  match_kind?: 'title' | 'content' | 'number'
   /** Documents only: a matching passage with the hit words wrapped in << >>. */
   snippet?: string | null
 }
@@ -375,12 +376,47 @@ export type ChatSession = {
   model: string | null
   member_id: string | null
   pinned?: boolean
+  /** Choices the lawyer made on the composer chips; they stay until set back to Auto (plan 38). */
+  plan_choices?: PlanChoices
   /** Listing only. */
   matter_code?: string | null
   first_question?: string | null
   status: string
   created_at: string
   updated_at: string
+}
+
+export type PlanConfidence = 'high' | 'medium' | 'low'
+export type PlanMode = 'cite' | 'reason' | 'research' | 'review'
+export type PlanForum = 'international' | 'india' | 'us' | 'none'
+export type PlanScopeKind = 'matter' | 'client' | 'firm' | 'attachments'
+
+/** What the Assistant decided a turn is about (app/chat/turn_plan.py): the first event of every answer. */
+export type TurnPlan = {
+  scope: {
+    kind: PlanScopeKind | 'workspace'
+    matter_ids: string[]
+    label: string
+    confidence: PlanConfidence
+    why: string
+    source: string
+    matters: { matter_id: string; matter_code?: string | null; matter_number?: string | null; title?: string | null; client_name?: string | null }[]
+    client?: string | null
+    note?: string | null
+  }
+  mode: { value: PlanMode; confidence: PlanConfidence; why: string; source: string }
+  forum: { legal_system: string | null; court: string | null; label: string; confidence: PlanConfidence; why: string; source: string }
+  deliverable: { value: 'answer' | 'memo' | 'table' | 'edits' | 'document' | 'presentation'; confidence: PlanConfidence; why: string; source: string }
+  sources: { firm: boolean; authorities: boolean; attachments: boolean; web: 'off' | 'suggest' | 'on'; web_why?: string }
+  ask: { question: string; options: { kind: 'matter' | 'firm'; value: string; label: string; detail: string }[] } | null
+}
+
+/** Chips the lawyer set. "auto" (sent once) hands the decision back to the Assistant. */
+export type PlanChoices = {
+  scope?: { kind: PlanScopeKind | 'auto'; value?: string | null }
+  mode?: PlanMode | 'auto'
+  forum?: PlanForum | 'auto'
+  web?: 'on' | 'off' | 'auto'
 }
 
 /** One verified quote: exact text and its character offsets in the source document. */
@@ -402,6 +438,9 @@ export type Citation = {
   /** Whether the cited text supports the whole statement (supported) or only part of it. */
   support?: 'supported' | 'partial'
   verified?: boolean
+  /** The version the quote was read from: the citation opens that version, even after newer ones (plan 38). */
+  version_id?: string | null
+  version_number?: number | null
   [key: string]: unknown
 }
 
@@ -420,7 +459,8 @@ export type GroundingReport = {
   removed_statements?: { text: string; verdict: string; reason?: string }[]
 }
 
-export type ChatEvent = { type: string; [key: string]: unknown }
+/** One Assistant event, streamed or saved with an answer. Types are declared in app/chat/events.py. */
+export type ChatEvent = { type: ChatEventType; [key: string]: unknown }
 
 /** A document attached to a user message. */
 /** The page (or part) of the document the lawyer pointed at, addressed as the viewer shows it. */
@@ -458,6 +498,8 @@ export type ChatMessage = {
   session_id?: string
   role: 'user' | 'assistant' | 'system'
   content: string
+  /** The answer paused on questions and can continue where it stopped once they are answered (plan 38). */
+  resumable?: boolean
   events?: ChatEvent[] | null
   citations?: Citation[] | null
   files?: Attachment[] | null
@@ -510,6 +552,7 @@ export type KmPanel = {
   }[]
   documents: {
     document_id: string
+    doc_number?: number | null
     title?: string | null
     document_type?: string | null
     doc_date?: string | null

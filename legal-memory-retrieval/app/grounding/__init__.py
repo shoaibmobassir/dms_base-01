@@ -24,6 +24,18 @@ def verifier_llms() -> list:
     return [verifier_llm()] + [verifier_llm(m) for m in extra if m != settings.grounding_verifier_model]
 
 
+def _firm_verifier() -> str | None:
+    """The firm's default verifier from its approved models (plan 38), if it set one."""
+    try:
+        from app.db.connection import connect
+        from app.llm import approved
+
+        with connect() as conn:
+            return approved.default_for(conn, "verifier")
+    except Exception:  # no firm context or table yet: the configured verifier
+        return None
+
+
 def verifier_llm(model: str | None = None, timeout: float = 90.0):
     """A JSON-mode, temperature-0 call to the configured verifier model on Azure.
 
@@ -32,7 +44,7 @@ def verifier_llm(model: str | None = None, timeout: float = 90.0):
     from app.config import settings
     from app.llm.azure_openai_client import chat_complete as azure_chat
 
-    chosen = model or settings.grounding_verifier_model
+    chosen = model or _firm_verifier() or settings.grounding_verifier_model
 
     def call(messages: list[dict[str, Any]]) -> str:
         result = azure_chat(

@@ -26,8 +26,12 @@ READ_BUDGET_CHARS = 14_000
 _SLUG = re.compile(r"^doc-\d+$")
 
 
-def _forum(conn: Any, matter: dict[str, str] | None, arguments: dict[str, Any]) -> Forum:
-    """The forum from the conversation's matter, unless the model names a legal system."""
+def _forum(conn: Any, matter: dict[str, str] | None, arguments: dict[str, Any], nonce: str = "") -> Forum:
+    """The forum from the conversation's matter, unless the model or the question names a legal system. Without a
+    matter, the turn plan's forum (``us_caselaw.set_turn_forum``) applies."""
+    from app.chat.tools import us_caselaw
+
+    planned_system, planned_court = us_caselaw.turn_forum(nonce) if nonce else (None, None)
     base = Forum()
     if matter and matter.get("matter_id") and conn is not None:
         rows = conn.execute("SELECT matter_id, jurisdiction, court FROM matters WHERE matter_id = %s",
@@ -35,8 +39,11 @@ def _forum(conn: Any, matter: dict[str, str] | None, arguments: dict[str, Any]) 
         if rows:
             r = rows[0]
             base = forum_from_matter(r if isinstance(r, dict) else dict(zip(("matter_id", "jurisdiction", "court"), r)))
-    system = str(arguments.get("legal_system") or "").strip().lower() or base.legal_system
-    return Forum(legal_system=system, court=base.court, matter_id=base.matter_id)
+    system = (str(arguments.get("legal_system") or "").strip().lower()
+              or str((matter or {}).get("legal_system") or "").strip().lower()  # named in the question (turn plan)
+              or base.legal_system or planned_system)
+    court = base.court or (planned_court if system == planned_system else None)
+    return Forum(legal_system=system, court=court, matter_id=base.matter_id)
 
 
 def _authority_from_args(conn: Any, arguments: dict[str, Any], doc_index: DocIndex, member_id: str | None) -> dict | None:
@@ -73,7 +80,11 @@ def search_authority_tool(arguments: dict[str, Any], doc_index: DocIndex, doc_st
     kinds = arguments.get("kinds") or None
     if isinstance(kinds, str):
         kinds = [kinds]
-    forum = _forum(conn, matter, arguments)
+    forum = _forum(conn, matter, arguments, nonce)
+    from app.chat.tools import us_caselaw
+
+    if us_caselaw.handles(forum):
+        return us_caselaw.search(arguments, doc_index, conn, member_id, matter, nonce, forum)
     if forum.legal_system not in (None, "", "international"):
         coverage = (f"The forum's legal system is {forum.legal_system}; the firm's research collection holds "
                     "international law only (PCIJ decisions, UN Security Council resolutions). Results are "
@@ -102,6 +113,13 @@ def search_authority_tool(arguments: dict[str, Any], doc_index: DocIndex, doc_st
 
 def read_authority_tool(arguments: dict[str, Any], doc_index: DocIndex, doc_store: DocStore, conn: Any,
                         member_id: str | None, matter: dict[str, str] | None, nonce: str) -> tuple[dict, list]:
+    from app.chat.tools import us_caselaw
+
+    forum = _forum(conn, matter, arguments, nonce)
+    if us_caselaw.available():
+        us = us_caselaw.read(arguments, doc_index, doc_store, conn, member_id, matter, nonce, forum)
+        if us is not None:
+            return us
     a = _authority_from_args(conn, arguments, doc_index, member_id)
     if not a:
         return _not_found(arguments), []
@@ -111,7 +129,6 @@ def read_authority_tool(arguments: dict[str, Any], doc_index: DocIndex, doc_stor
     entry = doc_index[slug]
     entry.text = paged
     doc_store[slug] = paged  # grounding and quote checks read this text, with real PDF pages
-    forum = _forum(conn, matter, arguments)
     segs = lp.passages(a, body)
     out: dict[str, Any] = {"doc_id": slug, "citation": a["citation"]["primary"], "kind": a["kind"],
                            "date": a.get("decision_date"), "court": a["court"]["name"]}
@@ -179,7 +196,19 @@ def resolve_citation_tool(arguments: dict[str, Any], doc_index: DocIndex, doc_st
     if not text:
         return {"error": "Give a citation string."}, []
     out = []
+    from app.chat.tools import us_caselaw
+
+    if us_caselaw.available() and us_caselaw.US_CITATION.search(text):
+        # US reporter citations are not in the firm's collection: CourtListener checks them (citations only leave).
+        us = us_caselaw.resolve(text, conn, member_id, matter, nonce, _forum(conn, matter, {"legal_system": "us"}, nonce),
+                                doc_index)
+        if isinstance(us, dict):
+            return us, []
+        out.extend(us)
+    answered = {re.sub(r"\s+", "", str(r.get("citation") or "")) for r in out}
     for res in lp.resolve_text(conn, text, member_id)[:10]:
+        if answered and re.sub(r"\s+", "", str(res.get("citation") or "")) in answered:
+            continue  # CourtListener answered this US citation; the firm's collection has no US sources to add
         row = {k: res.get(k) for k in ("citation", "resolution", "reason", "pinpoint")}
         if res.get("authorities"):
             row["matches"] = [{"doc_id": _slug_for(doc_index, a), "citation": a["citation"]["primary"], "role": a.get("role")}
@@ -227,7 +256,7 @@ def verify_citations_tool(arguments: dict[str, Any], doc_index: DocIndex, doc_st
         text = resolve_document_text(doc_index[arguments["doc_id"]], doc_store, conn, member_id)
     if not text.strip():
         return {"error": "Give the text to check, or a doc_id of a document to cite-check."}, []
-    res = verify_citations(conn, text[:200_000], member_id, forum=_forum(conn, matter, arguments),
+    res = verify_citations(conn, text[:200_000], member_id, forum=_forum(conn, matter, arguments, nonce),
                            as_of=arguments.get("as_of") or None)
     return res, [{"type": "citation_check", "count": res["count"], "summary": res["summary"]}]
 

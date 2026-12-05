@@ -26,10 +26,19 @@ def _place(paragraphs: list[str], edit: dict[str, Any]) -> tuple[int, str | None
     op = edit.get("op", "replace")
     pid = edit.get("pid")
 
-    if op == "insert_after" and isinstance(pid, int) and 0 <= pid < len(paragraphs):
-        return pid, proposed
-    if isinstance(pid, int) and 0 <= pid < len(paragraphs) and _norm(paragraphs[pid]) == _norm(original):
+    if op == "insert_after":
+        anchor = _norm(str(edit.get("anchor") or ""))
+        if not anchor or not proposed:
+            return None
+        if type(pid) is int and 0 <= pid < len(paragraphs) and _norm(paragraphs[pid]) == anchor:
+            return pid, proposed
+        hits = [i for i, text in enumerate(paragraphs) if _norm(text) == anchor]
+        return (hits[0], proposed) if len(hits) == 1 else None
+    if original and type(pid) is int and 0 <= pid < len(paragraphs) and _norm(paragraphs[pid]) == _norm(original):
         return pid, (None if op == "delete" or (not proposed and original) else proposed)
+    if op == "delete":
+        hits = [i for i, text in enumerate(paragraphs) if original and _norm(text) == _norm(original)]
+        return (hits[0], None) if len(hits) == 1 else None
 
     # Placed by the passage itself: it must sit in exactly one paragraph.
     if not original:
@@ -52,18 +61,14 @@ _STALE_LABEL = re.compile(r"^SECTION\s+")
 
 
 def _place_passage(paragraphs: list[str], original: str, proposed: str) -> tuple[int, str | None] | None:
-    hits = [i for i, p in enumerate(paragraphs) if original in p]
-    if not hits:
-        hits = [i for i, p in enumerate(paragraphs) if locate_quote(p, original) is not None]
+    hits = [(i, p) for i, p in enumerate(paragraphs) if locate_quote(p, original) is not None]
     if len(hits) != 1:
         return None
-    i = hits[0]
-    para = paragraphs[i]
-    if original in para:
-        new = para.replace(original, proposed, 1)
-    else:
-        loc = locate_quote(para, original)
-        new = para[:loc.start] + proposed + para[loc.end:]
+    i, para = hits[0]
+    loc = locate_quote(para, original, unique=True)
+    if loc is None:
+        return None
+    new = para[:loc.start] + proposed + para[loc.end:]
     if _norm(para) == _norm(original) and not proposed:
         return i, None  # the whole paragraph goes
     return i, new
@@ -77,9 +82,9 @@ def _headline(instruction: str, limit: int = 100) -> str:
 
 
 def apply_accepted(conn, document_id: str, member_id: str | None, edits: list[dict[str, Any]], instruction: str = "",
-                   turn_id: str | None = None) -> dict:
+                   turn_id: str | None = None, proposed_version_id: str | None = None) -> dict:
     """Write ``edits`` into the document as one clean version. Edits accepted later from the same Assistant turn
-    (``turn_id``) amend that version while it is still the newest, so one turn makes one version (plan 22 W-R9).
+    (``turn_id``) make further versions in the turn's group; no version is ever rewritten (plan 38).
 
     Returns ``{version_id, version_number, applied: [edit ids], failed: {edit id: reason}}``. Raises
     ``EditError`` when the document cannot be written (read-only PDF, locked by someone else, no permission).
@@ -89,15 +94,34 @@ def apply_accepted(conn, document_id: str, member_id: str | None, edits: list[di
         raise EditError(422, "This document is a PDF, which is read-only; apply the suggestions in the Word original")
     if not model["editable"]:
         raise EditError(403, "You do not have permission to edit this document")
+    base = model["base_version_id"]
+    moved = bool(proposed_version_id and proposed_version_id != base)
+    if moved:
+        # Only edits accepted from this same turn can advance its original base.
+        # Walk the actual parent chain so a restore or unrelated save stops the rebase.
+        ancestor = base
+        visited = set()
+        while ancestor and ancestor != proposed_version_id and ancestor not in visited and turn_id:
+            visited.add(ancestor)
+            row = conn.execute(
+                "SELECT parent_version_id FROM document_versions WHERE document_id = %s AND version_id = %s "
+                "AND revision_group = %s AND deleted_at IS NULL",
+                (document_id, ancestor, turn_id),
+            ).fetchone()
+            ancestor = row["parent_version_id"] if row else None
+        if ancestor != proposed_version_id:
+            raise EditError(409, "These suggestions were made for an earlier version. Review the latest version and regenerate them.")
     texts = [p["text"] for p in model["paragraphs"]]
     locked = {p["pid"] for p in model["paragraphs"] if p.get("locked")}
 
     working = list(texts)
     ops: dict[int, dict] = {}
+    inserts: list[dict] = []
     applied: list[str] = []
     failed: dict[str, str] = {}
     for edit in edits:
-        placed = _place(working, edit)
+        # A positional ID is safe only against the version it originally named.
+        placed = _place(working, {**edit, "pid": None} if moved or not proposed_version_id else edit)
         if placed is None:
             failed[edit["id"]] = "its passage was not found in exactly one paragraph of the current document"
             continue
@@ -106,18 +130,25 @@ def apply_accepted(conn, document_id: str, member_id: str | None, edits: list[di
             failed[edit["id"]] = "that paragraph has someone else's pending changes; resolve them first"
             continue
         if edit.get("op") == "insert_after":
-            ops[100000 + len(ops)] = {"op": "insert_after", "pid": pid, "text": new}
+            inserts.append({"op": "insert_after", "pid": pid, "text": new})
         elif new is None:
+            if any(op["pid"] == pid for op in inserts):
+                failed[edit["id"]] = "another accepted suggestion inserts after this paragraph"
+                continue
             ops[pid] = {"op": "delete", "pid": pid}
+            working[pid] = ""
+        elif new == working[pid]:
+            failed[edit["id"]] = "the suggestion leaves that paragraph unchanged"
+            continue
         else:
             ops[pid] = {"op": "replace", "pid": pid, "text": new}
             working[pid] = new
         applied.append(edit["id"])
-    if not ops:
+    if not ops and not inserts:
         return {"version_id": None, "version_number": None, "applied": [], "failed": failed, "from_version_id": None}
 
     note = "Assistant: " + (_headline(instruction) or f"{len(applied)} suggested edit{'s' if len(applied) != 1 else ''} accepted")
-    out = editing.save_edits(conn, document_id, member_id, model["base_version_id"], list(ops.values()),
+    out = editing.save_edits(conn, document_id, member_id, base, [*ops.values(), *inserts],
                              note=note, mode="clean", origin="assistant", turn_id=turn_id)
     return {"version_id": out["version_id"], "version_number": out["version_number"], "applied": applied, "failed": failed,
             "from_version_id": model["base_version_id"]}

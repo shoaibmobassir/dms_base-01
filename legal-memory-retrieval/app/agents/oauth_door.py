@@ -299,8 +299,10 @@ def callback(code: str | None, state: str | None, door: dict, cookies: dict[str,
                 audit.record("agent.oauth.door_refused", member_id=member_id, detail={"client_id": pending["client_id"], "reason": refusal[:200]})
                 return {"page": _stop(refusal)}
             confirm = secrets.token_urlsafe(32)
-            conn.execute("""UPDATE agent_oauth_authz_requests SET member_id = %s, confirm_hash = %s, signed_in_at = now()
-                             WHERE request_hash = %s AND used_at IS NULL""", (member_id, _sha(confirm), request_hash))
+            # The app's clock, not the database's: the chain's end is computed from it and checked against this clock.
+            conn.execute("""UPDATE agent_oauth_authz_requests SET member_id = %s, confirm_hash = %s, signed_in_at = %s
+                             WHERE request_hash = %s AND used_at IS NULL""",
+                         (member_id, _sha(confirm), datetime.now(UTC), request_hash))
             conn.commit()
             name = conn.execute("SELECT name FROM members WHERE member_id = %s", (member_id,)).fetchone()["name"]
     target = urlsplit(pending["redirect_uri"])
@@ -538,8 +540,10 @@ def token(grant: str, form: dict[str, list[str]], client_id: str, firm_id: str) 
             from app.auth.key_vault import seal
 
             answer = {k: v for k, v in issued.items() if k != "key_id"}
-            conn.execute("UPDATE agent_oauth_refresh SET successor_enc = %s, grace_until = now() + make_interval(secs => %s) WHERE token_hash = %s",
-                         (seal(json.dumps(answer)), settings.agent_refresh_grace_seconds, _sha(presented)))
+            # The grace window is checked against the app's clock (above), so it starts from that clock too.
+            conn.execute("UPDATE agent_oauth_refresh SET successor_enc = %s, grace_until = %s WHERE token_hash = %s",
+                         (seal(json.dumps(answer)), datetime.now(UTC) + timedelta(seconds=settings.agent_refresh_grace_seconds),
+                          _sha(presented)))
         conn.commit()
         audit.record("agent.token.issue", member_id=member_id, object_type="agent", object_id=client["agent_id"],
                      detail={"sub": member_id, "act": {"sub": client["agent_id"]}, "client_id": client_id, "key_id": issued.pop("key_id"),
