@@ -97,6 +97,9 @@ jobs:
           E2E_BROWSER_CHANNEL: chromium
           # The seeded administrator: the app and mvp projects send it as the caller (sign-in is off in these servers).
           E2E_DEV_MEMBER: MEM-00011
+          # The test servers connect as the owner, and the backend tests above made a second firm: allow it here
+          # (development only; production refuses to start like this).
+          ALLOW_SHARED_OWNER_DB: "1"
         run: npx playwright install --with-deps chromium && npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
