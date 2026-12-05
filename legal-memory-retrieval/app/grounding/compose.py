@@ -324,7 +324,7 @@ def ground_answer(
             out = empty_message
     if removed and removed_note:
         noun = "statement" if len(removed) == 1 else "statements"
-        out += f"\n\n_{len(removed)} {noun} removed because the cited sources did not support {'it' if len(removed) == 1 else 'them'}._"
+        out += f"\n\n*{len(removed)} {noun} removed because the cited sources did not support {'it' if len(removed) == 1 else 'them'}.*"
     if unchecked and removed_note:
         noun = "statement" if unchecked == 1 else "statements"
         out += f"\n\n_{unchecked} {noun} could not be checked just now and {'is' if unchecked == 1 else 'are'} not shown._"

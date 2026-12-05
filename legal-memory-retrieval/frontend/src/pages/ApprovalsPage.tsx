@@ -64,7 +64,7 @@ function whatChanges(p: Proposal, payload: Record<string, unknown>): string {
  * Agents' proposals (plan 34): an agent never changes the record; it proposes, and a person decides here. A review is
  * read first, then changed in steps — edit, check the differences, confirm — never on a stray click.
  */
-export function ApprovalsPage() {
+export function ApprovalsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [tab, setTab] = useState<Tab>("mine");
   const list = useApprovals(tab === "decided" ? "all" : "pending", tab === "mine");
   const [open, setOpen] = useState<Proposal | null>(null);
@@ -80,9 +80,16 @@ export function ApprovalsPage() {
 
   return (
     <div className="space-y-6" data-testid="approvals-page">
-      <PageHeader compact title="Approvals"
-        subtitle="What the firm's AI agents propose on your matters. Nothing changes until a person approves it, and the change is then made in your name."
-        actions={<StandInControl />} />
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[13px] text-muted-foreground">What the firm's AI agents propose on your matters. Nothing changes until a person approves it, and the change is then made in your name.</p>
+          <StandInControl />
+        </div>
+      ) : (
+        <PageHeader compact title="Approvals"
+          subtitle="What the firm's AI agents propose on your matters. Nothing changes until a person approves it, and the change is then made in your name."
+          actions={<StandInControl />} />
+      )}
       <div role="tablist" aria-label="Which proposals" className="flex gap-1 border-b border-border">
         {TABS.map((t) => (
           <button key={t.key} role="tab" type="button" aria-selected={tab === t.key} data-testid={`approvals-tab-${t.key}`} onClick={() => setTab(t.key)}

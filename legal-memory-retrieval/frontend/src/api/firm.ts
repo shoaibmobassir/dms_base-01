@@ -159,9 +159,10 @@ export type DomainEvent = { seq: number; topic: string; entity_type: string; ent
 function staleKeys(e: DomainEvent): unknown[][] {
   const keys: unknown[][] = []
   if (e.matter_id) keys.push(['matter', e.matter_id])
+  if (/^(matter|ops|client|conflict)\./.test(e.topic)) keys.push(['ops'])
   if (e.topic.startsWith('matter.')) keys.push(['matters'], ['home'], ['my-work'])
   if (e.topic.startsWith('client.')) keys.push(['clients'])
-  if (e.topic.startsWith('conflict.')) keys.push(['conflicts'], ['my-work'])
+  if (e.topic.startsWith('conflict.')) keys.push(['conflicts'], ['my-work'], ['matter'])
   if (e.topic.startsWith('person.')) keys.push(['people'], ['person', e.entity_id])
   // Workspaces: a colleague's upload, link, rename or move shows in the explorer and lists without a manual refresh.
   if (e.topic.startsWith('document.') || e.topic.startsWith('upload.') || e.topic.startsWith('project.')) {

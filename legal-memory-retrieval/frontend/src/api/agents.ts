@@ -112,7 +112,9 @@ export function useApprovalsCount(enabled: boolean) {
     queryKey: [identityKey, 'approvals-count'],
     queryFn: () => apiFetch<{ waiting_for_me: number }>('/api/approvals/count').then((r) => r.waiting_for_me),
     enabled: Boolean(identityKey) && enabled,
-    refetchInterval: 60_000,
+    // A deployment without agent routes answers 503: ask once, then stop (no retries, no polling).
+    retry: false,
+    refetchInterval: (q) => (q.state.status === 'error' ? false : 60_000),
   })
 }
 

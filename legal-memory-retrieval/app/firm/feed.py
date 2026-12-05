@@ -62,8 +62,13 @@ def my_work(conn, member_id: str | None) -> dict[str, Any]:
     params = {"me": member_id, "member_id": member_id}
     matters = conn.execute(
         f"""SELECT m.matter_id, m.matter_code, m.matter_number, m.title, m.client_name, m.status, mm.role_on_matter,
-                   (SELECT min(cd.due_date) FROM court_deadlines cd WHERE cd.matter_id = m.matter_id AND cd.status = 'open'
-                      AND cd.due_date >= current_date) AS next_due
+                   -- the next date of any kind on the matter (court deadline, hearing or event, MatterOps date), as the calendar shows
+                   LEAST((SELECT min(cd.due_date) FROM court_deadlines cd WHERE cd.matter_id = m.matter_id AND cd.status = 'open'
+                            AND cd.due_date >= current_date),
+                         (SELECT min(e.starts_at::date) FROM calendar_events e WHERE e.matter_id = m.matter_id
+                            AND e.starts_at::date >= current_date),
+                         (SELECT min(md.due_on) FROM matter_deadlines md WHERE md.matter_id = m.matter_id AND md.done_at IS NULL
+                            AND md.due_on >= current_date)) AS next_due
             FROM matter_members mm JOIN matters m USING (matter_id)
             LEFT JOIN permissions p ON p.matter_id = m.matter_id
             WHERE mm.member_id = %(me)s AND (mm.ended_at IS NULL OR mm.ended_at >= current_date)

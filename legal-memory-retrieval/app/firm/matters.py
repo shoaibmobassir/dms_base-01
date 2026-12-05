@@ -190,7 +190,16 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     year = int(str(opened)[:4])
     number = one(conn, "SELECT nextval('matter_number_seq') AS n")["n"]
     matter_id = f"MTR-{year}-{number:05d}"
-    code = _text(data.get("matter_code"), "matter_code", limit=40) or _code(practice, data.get("office"), year, number)
+    seq, matter_number = numbering.next_matter_number(conn, client["client_id"], year)
+    code = _text(data.get("matter_code"), "matter_code", limit=40)
+    if not code:
+        # The firm's matter-code convention (plan 48): fixed now, in this transaction, so the team can record time at once.
+        from app.ops import codes as ops_codes
+
+        code = ops_codes.matter_code(conn, client_id=client["client_id"], practice=practice, office=data.get("office"),
+                                     opened=date.fromisoformat(str(opened)[:10]), n=number, client_seq=seq,
+                                     client_number=(one(conn, "SELECT client_number FROM clients WHERE client_id = %s",
+                                                        (client["client_id"],)) or {}).get("client_number"))
     if one(conn, "SELECT 1 AS ok FROM matters WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND lower(matter_code) = lower(%s)", (code,)):
         raise FirmError(409, f"Matter code {code} is already used")
     opposing = _text(data.get("opposing_party"), "opposing_party")
@@ -201,7 +210,6 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
     matter_type = _text(data.get("matter_type"), "matter_type") or "General"
     profile = profile_fields.clean_values(conn, "matter", data.get("profile"), (template or {}).get("default_profile") or {},
                                           applies=matter_type, enforce_required=True)
-    seq, matter_number = numbering.next_matter_number(conn, client["client_id"], year)
 
     conn.execute(
         """INSERT INTO matters (matter_id, matter_code, title, client_id, client_name, opposing_party, practice_area,
@@ -250,7 +258,18 @@ def create_matter(conn, actor: str | None, data: dict) -> dict:
                  detail={"code": code, "number": matter_number, "status": status, "client_id": client["client_id"], "mode": mode,
                          "lead": lead, "conflict_check_id": check["check_id"] if check else None})
     refresh_matter_profile(matter_id)
+    if status == "Open":
+        _notify_pending_time(conn, matter_id, actor)
     return get_matter_brief(conn, matter_id)
+
+
+def _notify_pending_time(conn, matter_id: str, actor: str | None) -> None:
+    try:
+        from app.ops import time as ops_time
+
+        ops_time.notify_on_open(conn, matter_id, actor)
+    except Exception:  # noqa: BLE001 — a notification must never undo an opened matter
+        conn.rollback()
 
 
 def _canonical_practice(conn, typed: str) -> str:
@@ -531,8 +550,10 @@ def open_matter(conn, actor: str | None, matter_id: str) -> dict:
         check = _covering_check(conn, before["conflict_check_id"], before["client_name"] or "", before["opposing_party"])
         if not _cleared(check):
             raise FirmError(409, "The conflict check is waiting for a decision from Risk")
-    return _status_change(conn, actor, matter_id, before, "Open", "matter.opened",
-                          detail={"conflict_check_id": before["conflict_check_id"]})
+    opened = _status_change(conn, actor, matter_id, before, "Open", "matter.opened",
+                            detail={"conflict_check_id": before["conflict_check_id"]})
+    _notify_pending_time(conn, matter_id, actor)
+    return opened
 
 
 @guard

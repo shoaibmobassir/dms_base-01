@@ -68,7 +68,9 @@ def list_items(conn, member_id: str | None, start: Any, end: Any, scope: str = "
         require_level(conn, member_id, matter_id, "read")
     visible = _visible_matters(conn, member_id)
     people = _my_people(conn, member_id) if member_id and scope == "team" else set()
-    mine = _my_matters(conn, member_id) if member_id and scope in ("team",) else set()
+    # "My dates" = what I own or attend, plus every date on the matters I am on (the same set Home, the bell and
+    # the Assistant use), so no screen lists a different set of dates.
+    mine = _my_matters(conn, member_id) if member_id and scope in ("team", "mine") else set()
 
     deadlines = conn.execute(
         """SELECT c.*, m.matter_code, m.matter_number, m.title AS matter_title, a.mode AS access_mode, o.name AS owner_name,
@@ -98,7 +100,7 @@ def list_items(conn, member_id: str | None, start: Any, end: Any, scope: str = "
             return row.get("matter_id") == matter_id
         involved = {row.get("owner_member_id"), row.get("created_by_member_id"), *(row.get("attendees") or [])}
         if scope == "mine":
-            return member_id in involved
+            return member_id in involved or (bool(row.get("matter_id")) and row.get("matter_id") in mine)
         return bool(involved & people) or row.get("matter_id") in mine
 
     items = []
@@ -108,8 +110,34 @@ def list_items(conn, member_id: str | None, start: Any, end: Any, scope: str = "
     for e in events:
         if can_see(e) and in_scope(e, True):
             items.append(_event_item(conn, e, member_id))
+    # MatterOps dates (limitation and order-based deadlines) belong on the same calendar.
+    for d in _ops_deadlines(conn, lo, hi):
+        row = {"matter_id": d["matter_id"], "owner_member_id": None}
+        if can_see(row) and (scope == "firm" or member_id is None or (scope == "matter" and d["matter_id"] == matter_id)
+                             or (scope in ("mine", "team") and d["matter_id"] in mine)):
+            items.append(_ops_item(d))
     items.sort(key=lambda x: (x["start"], x["title"]))
     return {"from": lo.isoformat(), "to": hi.isoformat(), "scope": scope, "items": items}
+
+
+def _ops_deadlines(conn, lo: date, hi: date) -> list[dict]:
+    return conn.execute(
+        """SELECT d.deadline_id, d.matter_id, d.kind, d.label, d.due_on, d.done_at, d.basis,
+                  m.matter_code, m.matter_number, m.title AS matter_title, a.mode AS access_mode
+           FROM matter_deadlines d JOIN matters m USING (matter_id) LEFT JOIN matter_access a ON a.matter_id = d.matter_id
+           WHERE d.due_on >= %s AND d.due_on <= %s""", (lo, hi)).fetchall()
+
+
+def _ops_item(d: dict) -> dict:
+    return {
+        "id": d["deadline_id"], "source": "matter_deadline", "title": d["label"], "kind": d["kind"] or "deadline",
+        "start": d["due_on"].isoformat(), "end": d["due_on"].isoformat(), "all_day": True,
+        "matter_id": d["matter_id"], "matter_code": d["matter_code"], "matter_number": d.get("matter_number"),
+        "matter_title": d["matter_title"], "owner_id": None, "owner_name": None, "attendees": [],
+        "status": "done" if d["done_at"] else "open", "court": None, "notes": d.get("basis"), "location": "",
+        "confirmed": None, "confirmed_by": None, "created_by": None,
+        "restricted": d.get("access_mode") == "restricted", "row_version": 0, "can_edit": False,
+    }
 
 
 def _level(conn, member_id: str | None, matter_id: str | None) -> str:

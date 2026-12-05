@@ -27,6 +27,7 @@ EVENT_TYPES: dict[str, str] = {
     "doc_read": "A document was read.",
     "doc_find": "Words were looked for in a document.",
     "doc_created": "A new document was made (Word, Excel).",
+    "ui": "A generated view shown inside the answer: live practice records or a layout (plan 48, OpenUI).",
     "search_results": "Firm records found by a search.",
     "firm_answer": "An answer from Ask the Firm used inside the turn.",
     "matter_resolution": "Which matter a description points to.",

@@ -1,27 +1,38 @@
 import { cn } from "@/lib/utils";
-import { Fragment, useCallback, useState, useSyncExternalStore } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useCallback, useSyncExternalStore, lazy, Suspense, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Icon } from "@/components/common/primitives";
-import { PersonAvatar } from "@/components/common/EntityLink";
-import { initials, useApp } from "@/context/AppContext";
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { HStack } from "@astryxdesign/core/Stack";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Text } from "@astryxdesign/core/Text";
+import { Clock, Search, Check } from "lucide-react";
+import { useApp } from "@/context/AppContext";
 import { useTheme, type Theme } from "@/lib/theme";
 import { usePageTitle } from "@/lib/use-page-title";
-import { Notifications } from "@/components/shell/Notifications";
+import { useSurface } from "@/api/surface";
+import { useInboxCount } from "@/components/shell/Sidebar";
 import { FeedbackDialog } from "@/components/shell/FeedbackDialog";
+import { Bell } from "lucide-react";
 
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
+const QuickTime = lazy(() => import("@/components/ops/TimeEntryDialog").then((m) => ({ default: m.TimeEntryDialog })));
+
 const LABELS: Record<string, string> = {
   ask: "Ask the Firm",
+  home: "Firm overview",
+  ops: "Matters",
+  new: "New matter",
+  intake: "Intake",
+  time: "Time",
+  inbox: "Inbox",
+  payments: "Payments",
+  billing: "Billing",
+  invoices: "Bills",
   chat: "Assistant",
   assistant: "Assistant",
   matters: "Matters",
@@ -116,8 +127,19 @@ function useRecordTitle(section: string | undefined, id: string | undefined): st
   return useSyncExternalStore((cb) => queryClient.getQueryCache().subscribe(cb), read, read);
 }
 
+function useBillNumber(id: string | undefined): string | undefined {
+  const queryClient = useQueryClient();
+  const { identityKey } = useApp();
+  const read = useCallback(() => {
+    if (!id) return undefined;
+    return queryClient.getQueryData<{ invoice_number?: string }>([identityKey, "ops", "invoice", decodeURIComponent(id)])?.invoice_number;
+  }, [queryClient, identityKey, id]);
+  return useSyncExternalStore((cb) => queryClient.getQueryCache().subscribe(cb), read, read);
+}
+
 function Crumbs() {
   const { pathname } = useLocation();
+  const surface = useSurface();
   const { firm } = useApp();
   const segs = pathname.split("/").filter(Boolean);
   // A workbench (/work/:kind/:id) sits under its kind of workspace: Projects, Matters or My library.
@@ -139,183 +161,135 @@ function Crumbs() {
       crumbs.push({ label, to: acc });
     });
   }
+  // A bill is named by its number, as on its page (re-read when the bill finishes loading).
+  const billNumber = useBillNumber(segs[0] === "billing" && segs[1] === "invoices" ? segs[2] : undefined);
+  if (billNumber) crumbs[crumbs.length - 1].label = billNumber;
+  // /ops/... screens belong to Matters (new matter) or Intake; there is no /ops page of its own.
+  for (const c of crumbs) if (c.to === "/ops") c.to = "/matters";
   // The tab title follows the page: "Matters · Precentis", "Acme v. Union · Precentis".
-  usePageTitle(segs.length === 0 ? "Home" : crumbs[crumbs.length - 1].label);
+  usePageTitle(segs.length === 0 ? (surface.matter_ops ? "My workspace" : "Home") : crumbs[crumbs.length - 1].label);
   return (
-    <nav className="flex min-w-0 items-center gap-1.5 overflow-hidden text-sm" aria-label="Breadcrumb">
+    <Breadcrumbs label="Breadcrumb">
       {crumbs.map((c, i) => (
-        <Fragment key={c.to}>
-          {i > 0 && <Icon name="chevron_right" className="text-muted-foreground" style={{ fontSize: 16 }} />}
-          {i === crumbs.length - 1 ? (
-            <span className="max-w-[320px] truncate whitespace-nowrap font-medium text-foreground" aria-current="page">{c.label}</span>
-          ) : (
-            <Link to={c.to} title={c.label}
-              className={cn("truncate whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground", i === 0 ? "min-w-0 max-w-[14rem]" : "shrink-0 max-w-[12rem]")}>
-              {c.label}
-            </Link>
-          )}
-        </Fragment>
+        <BreadcrumbItem key={c.to} href={i === crumbs.length - 1 ? undefined : c.to} isCurrent={i === crumbs.length - 1}>
+          <span className={cn("inline-block truncate align-bottom", i === 0 ? "max-w-[14rem]" : "max-w-[18rem]")} title={c.label}>{c.label}</span>
+        </BreadcrumbItem>
       ))}
-    </nav>
+    </Breadcrumbs>
   );
 }
 
-const THEMES: { value: Theme; label: string; icon: string }[] = [
-  { value: "light", label: "Light", icon: "light_mode" },
-  { value: "dark", label: "Dark", icon: "dark_mode" },
-  { value: "system", label: "System", icon: "contrast" },
+const THEMES: { value: Theme; label: string }[] = [
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "system", label: "Match my computer" },
 ];
 
-function ThemeMenu() {
-  const { theme, setTheme } = useTheme();
-  const current = THEMES.find((t) => t.value === theme) ?? THEMES[2];
+/** The bell opens the Inbox and shows the same count as the Inbox in the sidebar: one number, one place. */
+function InboxBell() {
+  const navigate = useNavigate();
+  const n = useInboxCount();
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          aria-label={`Theme: ${current.label}`}
-          data-testid="theme-menu"
-        >
-          <Icon name={current.icon} style={{ fontSize: 20 }} />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
-        {THEMES.map((t) => (
-          <DropdownMenuItem
-            key={t.value}
-            onClick={() => setTheme(t.value)}
-            className={theme === t.value ? "bg-wine-soft text-wine" : undefined}
-            data-testid={`theme-${t.value}`}
-          >
-            <Icon name={t.icon} className="mr-2" style={{ fontSize: 18 }} />
-            {t.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <span className="relative inline-flex" data-testid="notifications">
+      <IconButton label={n ? `Inbox: ${n} waiting or new` : "Inbox"} variant="ghost" size="sm" icon={<Bell size={16} />} onClick={() => navigate("/inbox")} />
+      {n > 0 && (
+        <span aria-hidden className="pointer-events-none absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-[var(--color-accent)] px-1 text-center text-[10px] font-semibold leading-4 text-[var(--color-on-accent)]">
+          {n > 99 ? "99+" : n}
+        </span>
+      )}
+    </span>
   );
 }
 
-export function Topbar({
-  onOpenCommand,
-  onOpenSidebar,
-  collapsed,
-  onToggleCollapse,
-}: {
-  onOpenCommand: () => void;
-  onOpenSidebar: () => void;
-  collapsed: boolean;
-  onToggleCollapse: () => void;
-}) {
+/** The bar above every page: where you are, search, record time, notices, and your account. */
+export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const { me, personas, setPersona, authEnabled, signOut } = useApp();
+  const { theme, setTheme } = useTheme();
+  const surface = useSurface();
+  const navigate = useNavigate();
+  const [recording, setRecording] = useState(false);
   const name = me?.name ?? "—";
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
-  return (
-    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-border bg-paper px-4" data-testid="topbar">
-      <button
-        type="button"
-        onClick={onOpenSidebar}
-        className="-ml-2 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground lg:hidden"
-        aria-label="Open navigation"
-        data-testid="mobile-nav-toggle"
-      >
-        <Icon name="menu" />
-      </button>
-      <button
-        type="button"
-        onClick={onToggleCollapse}
-        className="hidden text-muted-foreground hover:text-foreground lg:block"
-        aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
-        title={collapsed ? "Expand navigation" : "Collapse navigation"}
-        data-testid="collapse-toggle"
-      >
-        <Icon name={collapsed ? "left_panel_open" : "left_panel_close"} />
-      </button>
+  const account = [
+    ...(me ? [{ label: "My profile", onClick: () => navigate(`/people/${me.member_id}`) }] : []),
+    { label: "Settings", onClick: () => navigate("/settings") },
+    { label: "Send feedback", onClick: () => setFeedbackOpen(true) },
+    { type: "divider" as const },
+    {
+      type: "section" as const,
+      title: "Appearance",
+      items: THEMES.map((t) => ({
+        label: t.label,
+        onClick: () => setTheme(t.value),
+        endContent: theme === t.value ? <Check size={14} aria-label="current" /> : undefined,
+      })),
+    },
+    ...(!authEnabled && personas.length > 0
+      ? [
+          { type: "divider" as const },
+          {
+            type: "section" as const,
+            title: "View as (development)",
+            items: personas.map((p) => ({
+              label: p.name,
+              description: p.role,
+              onClick: () => setPersona(p.member_id),
+              endContent: me?.member_id === p.member_id ? <Check size={14} aria-label="current" /> : undefined,
+            })),
+          },
+        ]
+      : []),
+    ...(authEnabled ? [{ type: "divider" as const }, { label: "Sign out", onClick: signOut }] : []),
+  ];
 
-      <div className="hidden min-w-0 flex-1 md:block">
+  return (
+    <HStack gap={2} vAlign="center" width="100%" data-testid="topbar">
+      <div className="hidden min-w-0 flex-1 overflow-hidden md:block">
         <Crumbs />
       </div>
-
       <button
         type="button"
         onClick={onOpenCommand}
         data-testid="open-command"
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-wine/40 md:max-w-sm md:flex-none"
+        className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-[var(--color-border-emphasized)] md:w-64 md:flex-none"
       >
-        <Icon name="search" style={{ fontSize: 18 }} />
-        <span className="flex-1 truncate whitespace-nowrap text-left">Search<span className="hidden sm:inline"> Precentis…</span></span>
-        <kbd className="hidden rounded border border-border bg-secondary px-1.5 py-0.5 font-mono-id text-xs text-muted-foreground sm:inline">
-          {IS_MAC ? "⌘K" : "Ctrl K"}
-        </kbd>
+        <Search size={15} aria-hidden />
+        <span className="flex-1 truncate text-left">Search or jump to…</span>
+        <kbd className="hidden rounded border border-border px-1.5 text-[11px] leading-[18px] text-muted-foreground sm:inline">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
       </button>
-
-      <div className="ml-auto flex items-center gap-1">
-        <Notifications />
-        <ThemeMenu />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="ml-1 flex items-center gap-2 rounded-md py-1 pl-1 pr-2 transition-colors hover:bg-secondary"
-              data-testid="user-menu"
-            >
-              <PersonAvatar person={{ name, initials: initials(name) }} size={30} />
-              <span className="hidden text-left leading-tight sm:block">
-                <span className="block text-sm font-semibold text-foreground">{name}</span>
-                <span className="block max-w-[160px] truncate text-xs text-muted-foreground">
-                  {[me?.role, me?.office].filter(Boolean).join(" · ")}
-                </span>
-              </span>
-              <Icon name="expand_more" className="text-muted-foreground" style={{ fontSize: 18 }} />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="max-h-[70vh] w-72 overflow-y-auto">
-            {!authEnabled && personas.length > 0 && (
-              <>
-                <DropdownMenuLabel>
-                  Viewing as
-                  <div className="mt-1 text-xs font-normal text-muted-foreground">
-                    Development mode — pick a member to see their access scope
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {personas.map((p) => (
-                  <DropdownMenuItem
-                    key={p.member_id}
-                    onClick={() => setPersona(p.member_id)}
-                    className={me?.member_id === p.member_id ? "bg-wine-soft text-wine" : undefined}
-                    data-testid={`persona-${p.member_id}`}
-                  >
-                    <span className="flex-1">{p.name}</span>
-                    <span className="text-xs text-muted-foreground">{p.role}</span>
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuSeparator />
-              </>
-            )}
-            {me && (
-              <DropdownMenuItem asChild>
-                <Link to={`/people/${me.member_id}`}>My profile</Link>
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem asChild>
-              <Link to="/settings">Settings</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setFeedbackOpen(true)} data-testid="send-feedback">
-              Send feedback
-            </DropdownMenuItem>
-            {authEnabled && (
-              <DropdownMenuItem onClick={signOut} data-testid="sign-out">
-                Sign out
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
-      </div>
-    </header>
+      {surface.matter_ops && (
+        <>
+          <span data-testid="quick-record-time" className="hidden sm:inline-flex">
+            <Button label="Record time" variant="ghost" size="sm" icon={<Clock size={15} />} onClick={() => setRecording(true)} />
+          </span>
+          <span className="sm:hidden">
+            <IconButton label="Record time" variant="ghost" size="sm" icon={<Clock size={16} />} onClick={() => setRecording(true)} />
+          </span>
+          {recording && (
+            <Suspense fallback={null}>
+              <QuickTime key={me?.member_id} onClose={() => setRecording(false)} />
+            </Suspense>
+          )}
+        </>
+      )}
+      <InboxBell />
+      <DropdownMenu
+        items={account}
+        alignment="end"
+        menuWidth={260}
+        renderTrigger={(props) => (
+          <button {...props} type="button" data-testid="user-menu" aria-label={`Account: ${name}`}
+            className="flex items-center gap-2 rounded-md py-1 pl-1 pr-1.5 hover:bg-[var(--color-background-muted)]">
+            <Avatar name={name} size="sm" tooltip={false} />
+            <span className="hidden max-w-[150px] text-left leading-tight lg:block">
+              <Text type="label" size="sm" maxLines={1} display="block">{name}</Text>
+              <Text type="supporting" size="xsm" color="secondary" maxLines={1} display="block">{me?.role ?? ""}</Text>
+            </span>
+          </button>
+        )}
+      />
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
+    </HStack>
   );
 }

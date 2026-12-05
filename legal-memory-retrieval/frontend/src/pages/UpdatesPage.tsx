@@ -43,7 +43,7 @@ export function FollowButton({ type, id, following, className, iconOnly }: { typ
  * Updates (plan 21, S14): what is waiting on you, then what others did on the matters and documents you follow.
  * Opening the page marks the news as seen.
  */
-export function UpdatesPage() {
+export function UpdatesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { identityKey } = useApp();
   const queryClient = useQueryClient();
   const feed = useFeed();
@@ -61,8 +61,8 @@ export function UpdatesPage() {
 
   return (
     <div className="space-y-8" data-testid="updates-page">
-      <PageHeader compact title="Updates" subtitle="What is waiting on you, comments for you, and what others did on the matters and documents you follow. The bell shows the same." />
-      {waiting.length > 0 && (
+      {!embedded && <PageHeader compact title="Updates" subtitle="What is waiting on you, comments for you, and what others did on the matters and documents you follow. The bell shows the same."  />}
+      {!embedded && waiting.length > 0 && (
         <section data-testid="updates-waiting">
           <SectionLabel>Waiting on you</SectionLabel>
           <WaitingRows waiting={waiting} />

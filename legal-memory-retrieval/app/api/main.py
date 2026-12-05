@@ -95,6 +95,10 @@ async def lifespan(_app: FastAPI):
         from app.storage import integrity
 
         integrity.start()  # a daily sample of stored version files re-hashed against their recorded hash
+        if settings.feature_matter_ops:
+            from app.ops import jobs as ops_jobs
+
+            ops_jobs.start()  # payment reminders and escalation (plan 48)
     yield
     await close_pool()
     loop_workers.shutdown()

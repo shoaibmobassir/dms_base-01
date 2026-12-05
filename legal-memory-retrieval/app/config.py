@@ -17,7 +17,8 @@ _WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 # runs without one (citation extraction still works).
 FULL_PROFILE = ("feature_ask", "feature_assistant", "feature_ai_review", "feature_research", "feature_word_editor", "feature_projects",
                 "feature_knowledge", "feature_context_api", "feature_mcp", "feature_agent_protocol", "feature_agent_oauth",
-                "feature_agent_oauth_desktop", "workbench_enabled")
+                "feature_agent_oauth_desktop", "workbench_enabled", "feature_matter_ops", "feature_ops_ai",
+                "feature_ops_assistant")
 
 
 class Settings(BaseSettings):
@@ -126,6 +127,13 @@ class Settings(BaseSettings):
     agent_oauth_allow_localhost: bool = True    # admit exact-registered http://localhost:PORT/... redirects (owner decision F14; a firm may turn it off)
     agent_refresh_hours: int = 12               # absolute life of a refresh-token chain from the sign-in (R5: the browser session length)
     agent_refresh_grace_seconds: int = 10       # the same client re-presenting a just-rotated refresh token gets the same successor (owner decision F17)
+    # MatterOps (plan 48): open matters, codes, time, billing, invoices, payments, dashboard — the free tier.
+    feature_matter_ops: bool = True
+    feature_ops_ai: bool = True          # AI intake: draft a matter from pasted text or a forwarded email
+    feature_ops_assistant: bool = False  # paid: the partner assistant over the firm's own ops data (OpenUI answers)
+    feature_ops_whatsapp: bool = False   # paid: WhatsApp intake webhook (Meta Cloud API)
+    ops_intake_secret: str = ""          # shared secret for the email / WhatsApp intake webhooks (empty = webhooks refuse)
+    whatsapp_verify_token: str = ""      # Meta webhook verification token
     feature_context_api: bool = True   # /api/context: find, fetch and explain context for AI agents, under the key holder's access
     nl_filters_llm: bool = False       # plain-language search may ask the model to read a request the rules could not (words and date only)
     feature_mcp: bool = False          # /api/mcp: search and fetch for a person's own AI client, under their access
