@@ -47,7 +47,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch
-          .venv/bin/pip install -r requirements.txt pytest
+          .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Undefined names and a full import on the image's Python (caught a 3.14-only import in plan 36)
         run: |

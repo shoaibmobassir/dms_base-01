@@ -47,7 +47,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest
+          pip install -r requirements-dev.txt
       - name: Schema + CI fixture
         run: |
           python scripts/migrate.py
@@ -139,7 +139,7 @@ jobs:
       - run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest
+          pip install -r requirements-dev.txt
       - name: Schema, roles and fixture
         # provision_roles gives the request and sign-in logins their passwords, so these steps connect as the owner.
         env:

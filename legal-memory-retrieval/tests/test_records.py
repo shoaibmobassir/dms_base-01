@@ -7,10 +7,11 @@ from __future__ import annotations
 import io
 import uuid
 import zipfile
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 
+from app import clock  # the firm's day, which the app uses (CI runs in UTC)
 from app import access
 from app.db.connection import connect
 from tests.conftest import as_member
@@ -108,7 +109,7 @@ def _schedule(client, world, **body) -> dict:
 
 
 def _past_due(client, world, mid) -> None:
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    yesterday = (clock.today() - timedelta(days=1)).isoformat()
     r = client.put(f"{R}/matters/{mid}/retention", json={"due": yesterday, "reason": "test: period ended"}, headers=as_member(world["rm"]))
     assert r.status_code == 200, r.text
 
@@ -141,9 +142,9 @@ def test_a_closed_matter_falls_under_its_schedule(client, world):
     mid = _matter(client, world, matter_type=f"Tax{tag}")
     live = client.get(f"{R}/matters/{mid}", headers=lead).json()
     assert live["retention_due"] is None and live["schedule_id"] is None and not live["is_due"] and not live["can_manage"]
-    assert client.post(f"/api/matters/{mid}/close", json={"outcome": "Done", "closed_date": date.today().isoformat()}, headers=lead).status_code == 200
+    assert client.post(f"/api/matters/{mid}/close", json={"outcome": "Done", "closed_date": clock.today().isoformat()}, headers=lead).status_code == 200
     kept = client.get(f"{R}/matters/{mid}", headers=lead).json()
-    today = date.today()
+    today = clock.today()
     assert kept["schedule_id"] == s["schedule_id"] and kept["schedule_name"] == f"T14 Tax {tag}" and kept["action"] == "destroy"
     assert kept["retention_due"] == today.replace(year=today.year + 7).isoformat() if (today.month, today.day) != (2, 29) else True
     assert client.get(f"/api/matters/{mid}", headers=lead).json()["matter"]["record"]["schedule_name"] == f"T14 Tax {tag}"
@@ -279,7 +280,7 @@ def test_disposal_takes_two_people_and_leaves_a_certificate(client, world):
     assert done.status_code == 200 and done.json()["status"] == "approved", done.text
     cert = done.json()["certificate"]
     assert cert["documents"] == 2 and len(cert["items"]) == 2 and len(cert["sha256"]) == 64
-    assert cert["proposed_by"] == world["rm"] and cert["approved_by"] == world["rm2"] and cert["destroyed_on"] == date.today().isoformat()
+    assert cert["proposed_by"] == world["rm"] and cert["approved_by"] == world["rm2"] and cert["destroyed_on"] == clock.today().isoformat()
     with connect() as conn:
         assert conn.execute("SELECT count(*) AS n FROM documents WHERE matter_id = %s", (mid,)).fetchone()["n"] == 0
         logged = [r["action"] for r in conn.execute("SELECT action FROM audit_events WHERE matter_id = %s AND action LIKE 'records.disposition%%' ORDER BY seq", (mid,)).fetchall()]
@@ -300,7 +301,7 @@ def test_a_disposal_can_be_refused_and_a_hold_stops_one(client, world):
     no = client.post(f"{R}/dispositions/{pid}/decision", json={"approve": False, "note": "client may return", "extend_years": 2}, headers=rm2)
     assert no.status_code == 200 and no.json()["status"] == "refused" and no.json()["certificate"] is None
     kept = client.get(f"{R}/matters/{mid}", headers=rm).json()
-    assert kept["retention_due"].startswith(str(date.today().year + 2)) and kept["disposition_status"] == "none" and not kept["is_due"]
+    assert kept["retention_due"].startswith(str(clock.today().year + 2)) and kept["disposition_status"] == "none" and not kept["is_due"]
     with connect() as conn:
         assert conn.execute("SELECT count(*) AS n FROM documents WHERE matter_id = %s", (mid,)).fetchone()["n"] == 1
 

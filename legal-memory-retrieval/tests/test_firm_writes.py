@@ -9,6 +9,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from app import clock  # the firm's day, which the app uses (CI runs in UTC)
 from app import access
 from app.db.connection import connect
 from tests.conftest import as_member
@@ -123,7 +124,7 @@ def test_edit_and_close_a_matter(client, cast, cleanup):
     assert r.status_code == 200, r.text
     assert r.json()["title"] == "New title" and r.json()["row_version"] == m["row_version"] + 1
     r = client.patch(url, json={"changes": {"status": "Closed", "outcome": "Settled"}}, headers=as_member(cast["partner"]))
-    assert r.json()["status"] == "Closed" and r.json()["closed_date"] == date.today().isoformat()
+    assert r.json()["status"] == "Closed" and r.json()["closed_date"] == clock.today().isoformat()
     assert client.patch(url, json={"changes": {"matter_id": "hack"}}, headers=as_member(cast["partner"])).status_code == 422
 
 
@@ -374,7 +375,7 @@ def test_a_creator_reads_their_new_matter_even_when_the_app_clock_is_a_day_ahead
     class Tomorrow(date):
         @classmethod
         def today(cls):
-            return date.today() + timedelta(days=1)
+            return clock.today() + timedelta(days=1)
 
     monkeypatch.setattr(matters_mod, "date", Tomorrow)
     r = client.post("/api/matters", headers=as_member(cast["partner"]), json={
