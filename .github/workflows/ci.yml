@@ -58,7 +58,11 @@ jobs:
         run: python scripts/provision_roles.py --dev
       - name: Production contract suite
         # Full retrieval evals need the ingested corpus + embeddings; CI gates the
-        # production surface (auth, ACL, SPA contract, health).
+        # production surface (auth, ACL, SPA contract, health). Requests run as the logins provisioned above, as in
+        # production (agent routes refuse an owner login).
+        env:
+          APP_DATABASE_URL: postgresql://precentis_app:precentis_app@localhost:55432/legal_memory
+          AUTH_DATABASE_URL: postgresql://precentis_auth:precentis_auth@localhost:55432/legal_memory
         run: >
           python -m pytest -q --tb=line
           tests/test_health.py

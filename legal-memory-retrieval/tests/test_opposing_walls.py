@@ -59,6 +59,7 @@ def world(seeded, client):
         return r.json()["matter_id"]
 
     box["new_matter"] = new_matter
+    box["new_client"] = new_client
     box["a"], box["b"] = new_client(f"Kestrel Shipping {tag}"), new_client(f"Orrin Harbour Works {tag}")
     yield box
     wait_for_indexing()
@@ -193,7 +194,7 @@ def test_someone_who_worked_on_both_sides_is_given_one(client, world):
     assert lead.status_code == 409 and "hand the matter over" in lead.text
 
     # A side grows: one more matter (of some third client) joins side B, and side A's people lose sight of it.
-    third = world["new_matter"]("CLI-00901", "pb")
+    third = world["new_matter"](world["new_client"](f"Third Party {uuid.uuid4().hex[:6]}"), "pb")
     assert _sees(client, world, "ann", third)
     grown = client.post(f"/api/access/opposing-walls/{wall['wall_id']}/sides", json={"side": "b", "scope": "matter", "id": third}, headers=risk)
     assert grown.status_code == 200, grown.text

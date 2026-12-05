@@ -209,6 +209,11 @@ def main() -> int:
     with connect() as conn, conn.transaction(), conn.cursor() as cur:
         _seed_firm(cur)
         _ensure_graph(cur)
+        # Members were given fixed ids here, after the migration that set member_id_seq from the members it found:
+        # move the sequence past them (never back), or the next person made would reuse an id.
+        cur.execute("""SELECT setval('member_id_seq', greatest(
+                           (SELECT last_value FROM member_id_seq),
+                           coalesce((SELECT max(substring(member_id FROM 'MEM-(\\d+)')::int) FROM members), 1)))""")
         # The numbering migration numbered what existed when it ran; this fixture is added later.
         from app.firm.numbering import assign_client_number, next_matter_number
 

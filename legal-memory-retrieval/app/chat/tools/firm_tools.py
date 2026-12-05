@@ -18,7 +18,8 @@ from app.km.answer import ask_the_firm
 from app.km.resolver import resolve_matter as km_resolve_matter
 from app.km.scope import resolve_scope, resolve_scope_value
 
-_DOC_ID_RE = re.compile(r"\bDOC-(?:\d+|[0-9A-F]{8,})\b", re.I)
+# DMS ids: numbered (DOC-00223), hashed (DOC-6C97D0D4D2) or prefixed (DOC-CI-0001, fixtures and imports).
+_DOC_ID_RE = re.compile(r"\bDOC-(?:\d+|[0-9A-F]{8,}|[A-Z]+-\d+)\b", re.I)
 
 
 def _register(doc_index: DocIndex, document_id: str, filename: str) -> str:
