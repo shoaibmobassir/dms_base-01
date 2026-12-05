@@ -44,6 +44,8 @@ test("shell shows the firm from the database and only wired sections", async ({ 
   await expect(page.getByTestId("sidebar")).toContainText(firm.name);
 
   const nav = page.getByTestId("sidebar");
+  // The less-daily places (Projects, My library, Arguments, People) sit folded under "Library" (plan 48 shell).
+  await nav.getByRole("button", { name: "Library", exact: true }).click();
   for (const label of ["Home", "Assistant", "Ask the Firm", "Matters", "Projects", "Documents", "My library", "Calendar", "Arguments", "Clients", "People", "Settings"]) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
@@ -422,13 +424,14 @@ test.describe("chat with the language model", () => {
 
 test("theme: dark mode applies and survives a reload", async ({ page }) => {
   await page.goto("/ui/");
-  await page.getByTestId("theme-menu").click();
-  await page.getByTestId("theme-dark").click();
+  // Appearance lives in the account menu (plan 48 shell).
+  await page.getByTestId("user-menu").click();
+  await page.getByText("Dark", { exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/); // applied before first paint
-  await page.getByTestId("theme-menu").click();
-  await page.getByTestId("theme-light").click();
+  await page.getByTestId("user-menu").click();
+  await page.getByText("Light", { exact: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
 

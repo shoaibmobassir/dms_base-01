@@ -74,7 +74,10 @@ test("shortcuts are shown where they work, not on a page of their own", async ({
   await page.goto("/ui/");
   await expect(page.getByTestId("ask-input")).toBeVisible(); // the app has finished loading
   await expect(page.getByTestId("sidebar-shortcuts")).toHaveCount(0);
+  // "?" lists the shortcuts in a dialog (plan 48 shell), not on a page; Escape closes it.
   await page.keyboard.press("?");
+  await expect(page.getByRole("dialog")).toContainText("Keyboard shortcuts");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // typed into a field, "?" is just a character
   await page.getByTestId("ask-input").fill("");
@@ -144,7 +147,10 @@ test("find in document lists matches and jumps to one", async ({ page, request }
   test.skip(!found, "no document with searchable blocks");
   await page.goto(`/ui/documents/${found!.id}`);
   await expect(page.getByTestId("document-workspace")).toBeVisible();
-  await page.getByTestId("document-view-text").click();
+  // The Pages / Text switch is there only when the document has a page rendition; text is the default otherwise.
+  await expect(page.getByTestId("document-find")).toBeVisible();
+  const textView = page.getByTestId("document-view-text");
+  if (await textView.count()) await textView.click();
   await page.getByTestId("document-find").click();
   await page.getByTestId("find-input").fill(found!.word);
   await expect(page.getByTestId("find-count")).toContainText(/match/);

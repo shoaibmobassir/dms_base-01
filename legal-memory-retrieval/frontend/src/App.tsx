@@ -65,12 +65,13 @@ function App() {
       ) : (
       <Routes>
         <Route path="/" element={<TodayPage />} />
+        {/* The Inbox (sidebar, bell, /updates) is for everyone; its practice notices show only with MatterOps on. */}
+        <Route path="/inbox" element={<InboxPage />} />
         {surface.matter_ops && <>
           <Route path="/home" element={<OpsHomePage />} />
           <Route path="/ops" element={<Navigate to="/" replace />} />
           <Route path="/ops/new" element={<NewMatterPage />} />
           <Route path="/ops/intake" element={<IntakePage />} />
-          <Route path="/inbox" element={<InboxPage />} />
           <Route path="/payments" element={<PaymentsRedirect />} />
           {surface.ops_ai && <Route path="/ops/intake/:id" element={<NewMatterPage />} />}
           <Route path="/time" element={<TimePage />} />

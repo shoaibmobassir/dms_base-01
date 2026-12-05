@@ -1,1 +1,0 @@
-import{f as e}from"./client-BSEdXeyd.js";import{cn as t}from"./main-clHlGEX0.js";var n=e();function r({feature:e,children:r,fallback:i=null}){return(0,n.jsx)(n.Fragment,{children:t()[e]?r:i})}export{r as t};

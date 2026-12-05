@@ -35,6 +35,8 @@ jobs:
       HF_HOME: ~/.cache/huggingface
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # the editor (frontend/vendor/genoffice) is part of the SPA build
 
       - uses: actions/setup-python@v5
         with:
@@ -58,17 +60,26 @@ jobs:
           path: ~/.cache/huggingface
           key: hf-minilm-v1
 
-      - name: Load corpus, embed, migrate, seed
+      - name: Load corpus, migrate, embed, seed
+        # migrate before embed: embedding reads the firms table. The tests also need the CI fixture, the Acme matter, the
+        # matter profiles Ask the Firm resolves matters with, and the logins that row-level security applies to.
         run: |
           .venv/bin/python scripts/ingest.py
-          .venv/bin/python scripts/embed.py
           .venv/bin/python scripts/migrate.py
+          .venv/bin/python scripts/embed.py
+          .venv/bin/python scripts/seed_ci_minimal.py
           .venv/bin/python scripts/seed_demo.py
+          .venv/bin/python scripts/seed_acme.py --anchor 2026-09-24
+          .venv/bin/python scripts/build_matter_profiles.py
+          .venv/bin/python scripts/provision_roles.py --dev
 
       - name: Schema drift (empty database builds, migrations re-run cleanly, firm tables have row-level security)
         run: .venv/bin/python scripts/check_schema_drift.py
 
       - name: Backend tests
+        env:
+          APP_DATABASE_URL: postgresql://precentis_app:precentis_app@localhost:55432/legal_memory
+          AUTH_DATABASE_URL: postgresql://precentis_auth:precentis_auth@localhost:55432/legal_memory
         run: .venv/bin/python -m pytest tests -q
 
       - uses: actions/setup-node@v4
@@ -84,6 +95,8 @@ jobs:
         env:
           CI: "true"
           E2E_BROWSER_CHANNEL: chromium
+          # The seeded administrator: the app and mvp projects send it as the caller (sign-in is off in these servers).
+          E2E_DEV_MEMBER: MEM-00011
         run: npx playwright install --with-deps chromium && npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

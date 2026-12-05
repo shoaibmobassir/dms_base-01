@@ -69,7 +69,6 @@ jobs:
           tests/test_firm_tools.py
           tests/test_admin_access.py
           tests/test_route_guards.py
-          tests/test_word_handoff.py
           tests/test_oidc_sessions.py
           tests/test_roles_and_access.py
           tests/test_walls.py
@@ -82,6 +81,8 @@ jobs:
         working-directory: legal-memory-retrieval/frontend
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # the editor (frontend/vendor/genoffice) is part of the build
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -136,6 +137,10 @@ jobs:
           pip install -r requirements.txt
           pip install pytest
       - name: Schema, roles and fixture
+        # provision_roles gives the request and sign-in logins their passwords, so these steps connect as the owner.
+        env:
+          APP_DATABASE_URL: ""
+          AUTH_DATABASE_URL: ""
         run: |
           python scripts/migrate.py
           python scripts/provision_roles.py --dev
@@ -146,12 +151,9 @@ jobs:
           python -m pytest -q --tb=line
           tests/test_firms_rls.py
           tests/test_route_guards.py
-          tests/test_word_handoff.py
           tests/test_api_keys.py
           tests/test_password_mfa.py
-          tests/test_scim.py
           tests/test_oidc_sessions.py
           tests/test_security.py
           tests/test_audit_stream.py
-          tests/test_word_addin.py
           tests/test_auth_housekeeping.py

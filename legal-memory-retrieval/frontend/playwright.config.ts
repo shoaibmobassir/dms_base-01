@@ -36,6 +36,7 @@ const LEGACY_CALLER = process.env.E2E_DEV_MEMBER
   : {};
 // Anchored to the file name: a checkout's own folder may contain "mvp-".
 const MVP_SPECS = /[\\/]mvp-[^\\/]*\.spec\.ts$/;
+// ask-release-judgment.spec.ts runs only with playwright.release.config.ts (it needs E2E_RELEASE_CASES / E2E_RELEASE_OUT).
 // The GenOffice editor spec runs only against a server you started (E2E_GENOFFICE_URL), on a private database.
 const GENOFFICE_SPEC = /[\\/]genoffice\.spec\.ts$/;
 const GENOFFICE_URL = process.env.E2E_GENOFFICE_URL;
@@ -63,7 +64,7 @@ export default defineConfig({
   },
   projects: [
     ...(GENOFFICE_URL ? [{ name: "genoffice", testMatch: GENOFFICE_SPEC, use: { baseURL: GENOFFICE_URL } }] : []),
-    { name: "app", testIgnore: [/matter-ops\.spec\.ts/, /auth\.spec\.ts/, /signin(-[a-z]+)?\.spec\.ts/, MVP_SPECS, GENOFFICE_SPEC], use: { baseURL: `http://127.0.0.1:${PORT}`, ...LEGACY_CALLER } },
+    { name: "app", testIgnore: [/matter-ops\.spec\.ts/, /ask-release-judgment\.spec\.ts/, /auth\.spec\.ts/, /signin(-[a-z]+)?\.spec\.ts/, MVP_SPECS, GENOFFICE_SPEC], use: { baseURL: `http://127.0.0.1:${PORT}`, ...LEGACY_CALLER } },
     { name: "signin", testMatch: /signin(-[a-z]+)?\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${SIGNIN_PORT}`, ...LEGACY_CALLER } },
     { name: "auth", testMatch: /auth\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${AUTH_PORT}`, ...LEGACY_CALLER } },
     { name: "mvp", testMatch: MVP_SPECS, use: { baseURL: MVP_URL ?? `http://127.0.0.1:${MVP_PORT}` } },

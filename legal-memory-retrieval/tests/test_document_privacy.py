@@ -38,10 +38,16 @@ def cast(seeded):
             "WHERE rp.permission = 'walls.manage'")}
         admins = wallers | {r["member_id"] for r in conn.execute(
             "SELECT member_id FROM member_roles WHERE role_key IN ('firm_admin', 'risk_compliance')")}
-        everyone = [r["member_id"] for r in conn.execute("SELECT member_id FROM members ORDER BY member_id")]
+        # Firm 1 only (the owner login sees every firm), and a matter that is open with no wall on it: a walled
+        # matter's access mode can still read "open" (permissions.restricted is the wall).
+        everyone = [r["member_id"] for r in conn.execute(
+            "SELECT member_id FROM members WHERE firm_id = 'FIRM-00001' AND active ORDER BY member_id")]
         for m in conn.execute(
                 """SELECT m.matter_id, m.matter_code FROM matters m JOIN matter_access a USING (matter_id)
-                   WHERE a.mode = 'open' ORDER BY m.matter_id""").fetchall():
+                   JOIN permissions p USING (matter_id)
+                   WHERE a.mode = 'open' AND m.firm_id = 'FIRM-00001' AND NOT p.restricted
+                     AND cardinality(p.denied_members) = 0
+                   ORDER BY m.matter_id""").fetchall():
             team = conn.execute("SELECT member_id, lower(coalesce(role_on_matter, '')) AS role FROM matter_members "
                                 "WHERE matter_id = %s AND ended_at IS NULL", (m["matter_id"],)).fetchall()
             leads = [t["member_id"] for t in team if t["role"] == "lead" and t["member_id"] not in admins]

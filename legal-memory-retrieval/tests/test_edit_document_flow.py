@@ -73,20 +73,14 @@ def test_legacy_accepted_edits_export_writes_tracked_changes_into_the_original(c
         captured.update(document_id=document_id, body=body, **kw)
         return {"version_id": "VER-TEST", "version_label": "v9.0"}
 
-    from app.storage import object_store
+    from types import SimpleNamespace
 
-    real_store = object_store.get_object_store()
-
-    class FakeStore:  # reads the real originals; writes are captured
-        def get(self, uri):
-            return real_store.get(uri)
-
-        def put(self, key, data, content_type=None):
-            captured["clean_docx"] = data
-            return f"memory://{key}"
+    def fake_store_file(name, data, mime):  # the new version's clean Word file is captured, not written
+        captured["clean_docx"] = data
+        return SimpleNamespace(storage_uri=f"memory://{name}")
 
     monkeypatch.setattr("app.documents.create_version", fake_version)
-    monkeypatch.setattr(object_store, "get_object_store", lambda: FakeStore())
+    monkeypatch.setattr("app.storage.blobs.store_file", fake_store_file)
     stored: dict = {}
 
     def fake_store(data, title, ext, mime, member):

@@ -41,21 +41,30 @@ def test_uploads_at_the_same_moment_never_overwrite_each_others_file(doc, people
     to one key and the earlier version silently took the later one's bytes."""
     files = {f"Memo {i}.txt": f"Memo number {i}: the parties agree to item {i}.".encode() for i in range(10)}
 
-    def upload(name: str) -> dict:
+    def upload(name: str) -> dict | None:
         with connect() as conn:
-            return editing.upload_version(conn, doc, people["editor"], name, files[name], None, note=f"upload {name}")
+            try:
+                return editing.upload_version(conn, doc, people["editor"], name, files[name], None, note=f"upload {name}")
+            except editing.EditError as exc:
+                # Since MVP1 a version checks the version it was based on: an upload that lost the race is refused
+                # ("a newer version was saved"), never written over another.
+                assert exc.status == 409, exc
+                return None
 
     with ContextThreadPoolExecutor(max_workers=10) as pool:
-        made = list(pool.map(upload, files))
-    assert sorted(m["version_number"] for m in made) == list(range(2, 12))
+        results = dict(zip(files, pool.map(upload, files)))
+    made = {name: m for name, m in results.items() if m}
+    assert made, "at least one upload is saved"
+    assert sorted(m["version_number"] for m in made.values()) == list(range(2, 2 + len(made)))
     store = get_object_store()
     by_id = {r["version_id"]: r for r in _versions(doc)}
-    for name, m in zip(files, made):
+    assert len(by_id) == 1 + len(made)  # a refused upload leaves no version behind
+    for name, m in made.items():
         row = by_id[m["version_id"]]
         stored = store.get(row["storage_uri"])
         assert stored == files[name]  # each version holds exactly the bytes uploaded for it
         assert row["file_sha256"] == hashlib.sha256(stored).hexdigest()
-    assert len({by_id[m["version_id"]]["storage_uri"] for m in made}) == len(files)
+    assert len({by_id[m["version_id"]]["storage_uri"] for m in made.values()}) == len(made)
 
 
 def test_every_version_records_the_hash_of_its_stored_bytes(doc):

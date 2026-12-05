@@ -106,11 +106,13 @@ def test_render_fills_only_plain_tokens():
 
 def test_existing_clients_and_matters_have_unique_numbers(seeded):
     with connect() as conn:
-        c = conn.execute("SELECT count(*) AS n, count(client_number) AS numbered, count(DISTINCT lower(client_number)) AS uniq FROM clients").fetchone()
+        # Numbers are each firm's own; the owner login used here sees every firm, so check the seeded firm.
+        c = conn.execute("SELECT count(*) AS n, count(client_number) AS numbered, count(DISTINCT lower(client_number)) AS uniq "
+                         "FROM clients WHERE firm_id = 'FIRM-00001'").fetchone()
         m = conn.execute(
             """SELECT count(*) FILTER (WHERE matter_number IS NOT NULL) AS numbered,
                       count(DISTINCT lower(matter_number)) AS uniq
-               FROM matters"""
+               FROM matters WHERE firm_id = 'FIRM-00001'"""
         ).fetchone()
     assert c["n"] == c["numbered"] == c["uniq"]
     assert m["numbered"] == m["uniq"] and m["numbered"] > 0

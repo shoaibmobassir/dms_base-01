@@ -209,6 +209,14 @@ def main() -> int:
     with connect() as conn, conn.transaction(), conn.cursor() as cur:
         _seed_firm(cur)
         _ensure_graph(cur)
+        # The numbering migration numbered what existed when it ran; this fixture is added later.
+        from app.firm.numbering import assign_client_number, next_matter_number
+
+        assign_client_number(conn, CLIENT)
+        if not conn.execute("SELECT matter_number FROM matters WHERE matter_id = %s", (OPEN_MATTER,)).fetchone()["matter_number"]:
+            seq, number = next_matter_number(conn, CLIENT, date.today().year)
+            conn.execute("UPDATE matters SET client_matter_seq = %s, matter_number = %s WHERE matter_id = %s",
+                         (seq, number, OPEN_MATTER))
     print(f"CI fixture ready: firm={FIRM['name']} insider={INSIDER} wall={WALL_MATTER}")
     return 0
 

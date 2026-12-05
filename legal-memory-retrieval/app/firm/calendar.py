@@ -125,7 +125,8 @@ def _ops_deadlines(conn, lo: date, hi: date) -> list[dict]:
         """SELECT d.deadline_id, d.matter_id, d.kind, d.label, d.due_on, d.done_at, d.basis,
                   m.matter_code, m.matter_number, m.title AS matter_title, a.mode AS access_mode
            FROM matter_deadlines d JOIN matters m USING (matter_id) LEFT JOIN matter_access a ON a.matter_id = d.matter_id
-           WHERE d.due_on >= %s AND d.due_on <= %s""", (lo, hi)).fetchall()
+           WHERE d.firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), d.firm_id)
+             AND d.due_on >= %s AND d.due_on <= %s""", (lo, hi)).fetchall()
 
 
 def _ops_item(d: dict) -> dict:

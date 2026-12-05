@@ -58,8 +58,19 @@ def _events(resp) -> list[dict]:
     return [json.loads(l[6:]) for l in resp.text.splitlines() if l.startswith("data: ") and l[6:].strip() not in ("", "[DONE]")]
 
 
+def _colleague(admin: str) -> str:
+    """Someone in the administrator's firm who is not an administrator (member ids differ between databases)."""
+    with connect() as conn:
+        for r in conn.execute("""SELECT member_id FROM members WHERE active AND member_id <> %(a)s
+                                 AND firm_id = (SELECT firm_id FROM members WHERE member_id = %(a)s) ORDER BY member_id""",
+                              {"a": admin}):
+            if not access.has_permission(conn, r["member_id"], "settings.manage"):
+                return r["member_id"]
+    pytest.skip("no member without settings.manage in the administrator's firm")
+
+
 def test_members_see_the_firms_writers_and_only_admins_change_them(client, firm_models, admin):
-    member = "MEM-00018"
+    member = _colleague(admin)
     listed = client.get("/api/chat/models", headers=as_member(member)).json()["models"]
     assert [m["id"] for m in listed] == ["writer-a", "writer-b"] and listed[0]["default"] and listed[0]["region"] == "Central India"
     denied = client.put("/api/ai/models/x", json={"provider": "azure"}, headers=as_member(member))

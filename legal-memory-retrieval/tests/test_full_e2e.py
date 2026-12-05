@@ -22,6 +22,22 @@ from app.workflows.catalog_loader import get_catalog_loader
 from app.workflows.engine import get_workflow_engine
 
 
+@pytest.fixture(autouse=True)
+def _test_writer(monkeypatch):
+    """Workflows run without a live model: a fixed writer answers each step (JSON for extraction steps)."""
+    from app.workflows import engine
+
+    def reply(json_mode=False):
+        return {"content": "{}" if json_mode else "LEGAL DEMAND: cease the conduct described, per the test writer.",
+                "model": "test-writer"}
+
+    async def fake_chat(messages, model=None, json_mode=False, timeout=None, **kw):
+        return reply(json_mode)
+
+    monkeypatch.setattr(engine, "achat_complete", fake_chat)
+    monkeypatch.setattr(engine, "_composed_step", lambda *a, **k: reply())
+
+
 @pytest.fixture
 def client():
     return TestClient(app, headers={"X-Member-Id": "MEM-00011"})
@@ -109,7 +125,7 @@ class TestFullEndToEndLawyerJourney:
             "inputs": {
                 "rights_holder": "Lexis Innovations Inc.",
                 "infringing_party": "Copycat Legal Systems Ltd.",
-                "infringing_details": "Unauthorized scraping and duplication of proprietary knowledge base",
+                "infringement_details": "Unauthorized scraping and duplication of proprietary knowledge base",
                 "remedy_deadline_days": 10,
             },
         }
@@ -119,11 +135,18 @@ class TestFullEndToEndLawyerJourney:
         assert cd_run["status"] == "completed"
         assert "LEGAL DEMAND" in cd_run["final_output"] or "Lexis Innovations" in cd_run["final_output"]
 
-        # 3. Run Contract Triage Router
+        # 3. Run Contract Triage Router on a real agreement (it reads the document; a title alone is refused)
+        from app.db.connection import connect
+
+        with connect() as conn:
+            spa = conn.execute("SELECT document_id FROM documents WHERE matter_id = 'MTR-2026-00901' "
+                               "AND title = 'Share Purchase Agreement.docx'").fetchone()
+        if spa is None:
+            pytest.skip("Acme matter not seeded (scripts/seed_acme.py)")
         triage_payload = {
             "workflow_id": "contract-triage-router",
             "inputs": {
-                "contract_title": "Master Services Agreement v2.1",
+                "contract_title": spa["document_id"],
                 "governing_law": "English Law",
             },
         }

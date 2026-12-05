@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
+
 from app.db.connection import connect
 from app.km import ask_answers
 from app.km.answer import ANSWER_VERSION, _dedupe_key_finding, gather_evidence
@@ -40,7 +42,26 @@ def test_title_phrase_match_not_stem_bags():
     )
 
 
-def test_docket_pins_title_matter_not_upload_copies(seeded):
+@pytest.fixture
+def upload_copy(seeded):
+    """A copy of the appeal note filed on the CI matter (as someone uploading it to the wrong matter would)."""
+    doc_id = f"DOC-T{uuid.uuid4().hex[:10].upper()}"
+    with connect() as conn:
+        matter = conn.execute("SELECT matter_id, matter_code, client_id FROM matters WHERE matter_code = 'CI-OPEN-001'").fetchone()
+        if matter is None:
+            pytest.skip("CI matter not seeded (scripts/seed_ci_minimal.py)")
+        conn.execute(
+            """INSERT INTO documents (document_id, matter_id, matter_code, client_id, title, document_type, status, body)
+               VALUES (%s, %s, %s, %s, 'MSEDCL Note in APL. 163 of 2018.pdf', 'Note', 'Final', 'Copy of the note.')""",
+            (doc_id, matter["matter_id"], matter["matter_code"], matter["client_id"]))
+        conn.commit()
+    yield doc_id
+    with connect() as conn:
+        conn.execute("DELETE FROM documents WHERE document_id = %s", (doc_id,))
+        conn.commit()
+
+
+def test_docket_pins_title_matter_not_upload_copies(upload_copy):
     with connect() as conn:
         titled, copies, docket = pin_docket(conn, APPEAL_Q, None)
     assert docket is not None
@@ -50,7 +71,7 @@ def test_docket_pins_title_matter_not_upload_copies(seeded):
     assert any(c.matter_code == "CI-OPEN-001" for c in copies)
 
 
-def test_gather_evidence_scopes_only_to_docket_matter(seeded):
+def test_gather_evidence_scopes_only_to_docket_matter(upload_copy):
     with connect() as conn:
         g = gather_evidence(conn, APPEAL_Q, None)
     assert g.sc.method == "docket"

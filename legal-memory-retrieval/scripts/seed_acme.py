@@ -34,6 +34,8 @@ from docx import Document
 from docx.shared import Pt
 
 from app.db.connection import system_connect as connect
+from app.firm.numbering import assign_client_number, next_matter_number
+from scripts.seed_demo import backfill_lookup_values
 
 MATTER_ID = "MTR-2026-00901"
 MATTER_CODE = "CORP/BLR/0901/2026"
@@ -245,6 +247,16 @@ def ensure_matter(anchor: date) -> None:
             """,
             {"id": MATTER_ID, "code": MATTER_CODE, "cid": CLIENT_ID, "opened": anchor - timedelta(days=30)},
         )
+        # The numbering migration numbered the clients and matters that existed when it ran; this one comes later.
+        # Acme is client 00901 (its id), as the search help's example says, unless that number is taken.
+        conn.execute("""UPDATE clients SET client_number = '00901' WHERE client_id = %(c)s AND client_number IS NULL
+                        AND NOT EXISTS (SELECT 1 FROM clients o WHERE o.client_number = '00901' AND o.client_id <> %(c)s)""",
+                     {"c": CLIENT_ID})
+        assign_client_number(conn, CLIENT_ID)
+        if not conn.execute("SELECT matter_number FROM matters WHERE matter_id = %s", (MATTER_ID,)).fetchone()["matter_number"]:
+            seq, number = next_matter_number(conn, CLIENT_ID, (anchor - timedelta(days=30)).year)
+            conn.execute("UPDATE matters SET client_matter_seq = %s, matter_number = %s WHERE matter_id = %s",
+                         (seq, number, MATTER_ID))
         conn.execute(
             """
             INSERT INTO permissions (matter_id, classification, restricted, practice_area, allowed_members)
@@ -370,6 +382,8 @@ def main() -> int:
     args = parser.parse_args()
 
     ensure_matter(args.anchor)
+    with connect() as conn, conn.transaction(), conn.cursor() as cur:
+        backfill_lookup_values(cur)  # Acme's practice area and document classes join the firm's lists
     result = upload_documents()
     ids = set_metadata(args.anchor)
     spa = ids.get("Share Purchase Agreement.docx")
