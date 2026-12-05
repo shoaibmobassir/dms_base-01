@@ -194,6 +194,9 @@ class Settings(BaseSettings):
     grounding_enabled: bool = True
     ask_deciding_passages_enabled: bool = False
     ask_document_navigation_enabled: bool = False
+    # Ask the Firm accepts questions in other languages: translated to English, answered and checked as usual,
+    # then written back in the question's language (plan 47). English questions are unaffected.
+    ask_languages_enabled: bool = True
     # A model reads short previews of every candidate passage in the requested opinions and
     # puts the ones holding the deciding words first. Off until the judgment gates pass.
     ask_passage_select_enabled: bool = False

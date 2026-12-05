@@ -125,7 +125,7 @@ function RecentQuestions({
                 aria-current={active ? "page" : undefined}
                 className="min-w-0 flex-1 px-3 py-2 text-left"
               >
-                <span className={cn("line-clamp-2 text-sm", active ? "font-medium text-wine" : "text-foreground/85")}>{h.query}</span>
+                <span dir="auto" className={cn("line-clamp-2 text-sm", active ? "font-medium text-wine" : "text-foreground/85")}>{h.query}</span>
                 <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
                   {[askedWhen(h.asked_at), h.scope].filter(Boolean).join(" · ")}
                 </span>
@@ -339,7 +339,7 @@ function AskView() {
                   <span className="truncate">In reply to: {ask.result.follow_up_query}</span>
                 </Link>
               ) : null}
-              <h1 className="max-w-3xl text-balance font-display text-2xl leading-tight text-ink sm:text-[32px]" data-testid="ask-question">
+              <h1 dir="auto" className="max-w-3xl text-balance font-display text-2xl leading-tight text-ink sm:text-[32px]" data-testid="ask-question">
                 {questionText || "…"}
               </h1>
             </div>

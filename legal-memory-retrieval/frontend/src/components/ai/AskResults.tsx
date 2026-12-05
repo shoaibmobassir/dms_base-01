@@ -647,7 +647,8 @@ export function AskResults({
       )}
     </section>
   );
-  if (!showRecords) return <div data-testid="ask-results">{answer}</div>;
+  // A text lookup is itself the list of records: nothing goes beside it.
+  if (!showRecords || (!pending && result.reason === "text_lookup")) return <div data-testid="ask-results">{answer}</div>;
   if (pending) return (
     <div className="space-y-5" data-testid="ask-results">
       {answer}
