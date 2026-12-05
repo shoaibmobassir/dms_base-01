@@ -36,12 +36,16 @@ PERMISSIONS: tuple[tuple[str, str, str, str], ...] = (
      "For the directory's service account, not a person: it adds, changes and deactivates people and keeps groups in step."),
     ("integrations.sync", "Administration", "Bring clients and matters in from a practice system",
      "For a service account, not a person. A key whose holder has this and cannot change content works on the sync routes only."),
+    ("time.record", "Time and billing", "Record time", "Record their own time against matters and pending matters."),
+    ("billing.manage", "Time and billing", "Set billing terms and rates", "Rates, fee arrangements and milestones; draft invoices for matters they manage."),
+    ("finance.manage", "Time and billing", "Run finance", "Finance review of invoices, issue them, record payments, approve client reminders, reminder rules."),
+    ("ops.firm_view", "Time and billing", "See the whole firm's billing", "Receivables, unbilled work and invoices across every matter, not only their own."),
     ("kb.curate", "Knowledge", "Curate the knowledge base", ""),
     ("km.publish", "Knowledge", "Publish firm templates and playbooks", ""),
 )
 KEYS = {p[0] for p in PERMISSIONS}
 # Roles the product relies on: they can be changed but not deleted.
-SYSTEM_ROLES = ("firm_admin", "risk_compliance", "records_manager", "knowledge_manager", "partner", "fee_earner", "paralegal", "staff", "read_only", "integration",
+SYSTEM_ROLES = ("finance", "firm_admin", "risk_compliance", "records_manager", "knowledge_manager", "partner", "fee_earner", "paralegal", "staff", "read_only", "integration",
                 "directory")
 
 
@@ -50,7 +54,7 @@ DEFAULT_ROLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "firm_admin": ("Firm administrator", "Users, teams, roles, settings and integrations. No content access by role.",
                    ("audit.read", "clients.create", "content.edit", "documents.release_checkout", "integrations.manage", "km.publish",
                     "matters.create", "matters.delete", "roles.manage", "settings.manage", "teams.manage", "users.manage",
-                    "auth.manage", "apikeys.manage", "agents.manage")),
+                    "auth.manage", "apikeys.manage", "agents.manage", "billing.manage", "finance.manage", "ops.firm_view")),
     "risk_compliance": ("Risk & compliance", "Ethical walls, screens, access requests and the audit log.",
                         ("access_requests.decide", "audit.read", "clients.create", "conflicts.decide", "content.edit", "matters.create",
                          "matters.delete", "records.manage", "walls.manage")),
@@ -58,10 +62,12 @@ DEFAULT_ROLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
                         ("audit.read", "clients.create", "content.edit", "documents.release_checkout", "matters.create", "matters.delete",
                          "records.manage")),
     "knowledge_manager": ("Knowledge manager", "Curates arguments, precedents and taxonomies.", ("content.edit", "kb.curate", "km.publish")),
-    "partner": ("Partner", "Opens matters and manages the matters they lead.", ("clients.create", "content.edit", "km.publish", "matters.create")),
+    "partner": ("Partner", "Opens matters and manages the matters they lead.", ("clients.create", "content.edit", "km.publish", "matters.create", "time.record", "billing.manage")),
     # Associates open matters and lead them (owner decision, plan 29 Q2); an administrator can take it away per firm.
-    "fee_earner": ("Fee earner", "Works on matters they can access, and opens new ones.", ("content.edit", "matters.create")),
-    "paralegal": ("Paralegal", "Works on matters they can access.", ("content.edit",)),
+    "fee_earner": ("Fee earner", "Works on matters they can access, and opens new ones.", ("content.edit", "matters.create", "time.record")),
+    "paralegal": ("Paralegal", "Works on matters they can access.", ("content.edit", "time.record")),
+    "finance": ("Finance", "Billing, invoices, payments and receivables across the firm.",
+                ("content.edit", "billing.manage", "finance.manage", "ops.firm_view")),
     "staff": ("Staff", "Support staff; works on matters they can access.", ("content.edit",)),
     "read_only": ("Read-only", "Can open what they are given access to; cannot add or change anything.", ()),
     "integration": ("Integration (service account)", "For another system's key, not a person: brings clients and matters in. Opens no documents.",

@@ -9,7 +9,7 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Icon } from "@/components/common/primitives";
-import { useDocuments, usePinnedMatters, useSearch } from "@/api/resources";
+import { useClients, useDocuments, usePinnedMatters, useSearch } from "@/api/resources";
 import { useRecentMatters } from "@/api/personal";
 import { firmNumber } from "@/lib/matterRef";
 import type { SearchResult } from "@/api/types";
@@ -25,6 +25,9 @@ type Entry = { id: string; label: string; icon: string; words?: string; testId?:
 
 const QUICK_LINKS: { label: string; to: string; icon: string; feature?: Feature }[] = [
   { label: "Home", to: "/", icon: "home" },
+  { label: "Time", to: "/time", icon: "schedule", feature: "matter_ops" },
+  { label: "Billing", to: "/billing", icon: "receipt_long", feature: "matter_ops" },
+  { label: "Intake", to: "/ops/intake", icon: "rule", feature: "matter_ops" },
   { label: "Ask the Firm", to: "/ask", icon: "manage_search", feature: "ask" },
   { label: "Assistant", to: "/chat", icon: "edit_note", feature: "assistant" },
   { label: "Matters", to: "/matters", icon: "gavel" },
@@ -103,6 +106,8 @@ export function CommandPalette({
   const search = useSearch(q);
   // Firm search stays matter-only (plan 22 D3). The person's own projects and library are found separately, by title,
   // and labelled as theirs.
+  const clients = useClients({ q: q.length >= 2 ? q : undefined });
+  const clientRows = q.length >= 2 ? (clients.data?.items ?? []).slice(0, 5) : [];
   const ownLibrary = useDocuments({ q, homes: "all", home_kind: "library", limit: 5, enabled: q.length >= 2 });
   const ownProjects = useDocuments({ q, homes: "all", home_kind: "project", limit: 5, enabled: q.length >= 2 });
   const yours = [...(ownLibrary.data?.items ?? []), ...(ownProjects.data?.items ?? [])]
@@ -157,13 +162,14 @@ export function CommandPalette({
     ...(can(myAccess.data, "content.edit") ? [{ id: "add-documents", label: "Add documents to a matter", icon: "upload_file", words: "upload file", testId: "command-add-documents", run: () => go("/documents?add=1"), accent: true }] : []),
     ...(surface.projects && can(myAccess.data, "content.edit") ? [{ id: "new-project", label: "New project", icon: "create_new_folder", words: "start", testId: "command-new-project", run: () => go("/projects?new=1"), accent: true }] : []),
     ...(surface.projects && can(myAccess.data, "content.edit") ? [{ id: "upload-library", label: "Upload to My library", icon: "person_book", words: "personal files", run: () => go("/library"), accent: true }] : []),
-    ...(can(myAccess.data, "matters.create") ? [{ id: "new-matter", label: "New matter", icon: "add", words: "open start", run: () => go("/matters?new=1"), accent: true }] : []),
+    ...(can(myAccess.data, "matters.create") ? [{ id: "new-matter", label: "New matter", icon: "add", words: "open start", run: () => go(surface.matter_ops ? "/ops/new" : "/matters?new=1"), accent: true }] : []),
+    ...(surface.matter_ops ? [{ id: "record-time", label: "Record time", icon: "schedule", words: "timesheet add timer", run: () => go("/time?new=1"), accent: true }] : []),
     { id: "theme", label: `Switch to ${theme === "dark" ? "light" : "dark"} theme`, icon: "contrast", words: "dark light mode appearance", run: () => { setTheme(theme === "dark" ? "light" : "dark"); setOpen(false); } },
     ...(surface.assistant ? [{ id: "history", label: "Open conversation history", icon: "history", words: "recent conversations", run: () => go("/chat?history=open") }] : []),
   ];
   const pages: Entry[] = [
     ...onSurface(QUICK_LINKS, surface).map((l) => ({ id: l.to, label: l.label, icon: l.icon, words: PAGE_WORDS[l.to], run: () => go(l.to) })),
-    { id: "/updates", label: "Updates", icon: "notifications", words: "news following waiting", run: () => go("/updates") },
+    { id: "/inbox", label: "Inbox", icon: "inbox", words: "updates news following waiting notices approvals", run: () => go("/inbox") },
     { id: "/settings", label: "Settings", icon: "settings", words: "profile access keys password", run: () => go("/settings") },
     ...(showAdmin ? [{ id: "/admin", label: "Admin", icon: "admin_panel_settings", words: "administration roles teams walls audit records", run: () => go("/admin") }] : []),
   ];
@@ -225,6 +231,17 @@ export function CommandPalette({
 
         {matchedEntries.length > 0 && <CommandGroup heading="Pages and actions">{matchedEntries.map(row)}</CommandGroup>}
 
+        {clientRows.length > 0 && (
+          <CommandGroup heading="Clients" data-testid="palette-clients">
+            {clientRows.map((c) => (
+              <CommandItem key={`client-${c.client_id}`} value={`client-${c.client_id}-${c.name}`} onSelect={() => go(`/clients/${c.client_id}`)}>
+                <Icon name="apartment" className="mr-2 shrink-0 text-muted-foreground" style={{ fontSize: 18 }} />
+                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+
         {yours.length > 0 && (
           <CommandGroup heading="Your files" data-testid="palette-your-files">
             {yours.slice(0, 6).map((d) => (
@@ -236,7 +253,7 @@ export function CommandPalette({
             ))}
           </CommandGroup>
         )}
-        {groups.map(({ kind, rows }) => (
+        {groups.filter(({ kind }) => !(kind === "client" && clientRows.length)).map(({ kind, rows }) => (
           <CommandGroup key={kind} heading={KIND[kind].heading}>
             {rows.slice(0, 6).map((r) => (
               <CommandItem key={`${kind}-${r.id}`} value={`${kind}-${r.id}`} onSelect={() => go(`${KIND[kind].path}/${r.id}`)}>

@@ -30,9 +30,15 @@ def main() -> None:
         signal.signal(sig, lambda *_: stop.set())
     refresher.start()
     webhooks.start()
-    log.info("background jobs running: access refresher, webhooks")
+    from app.config import settings
+    from app.ops import jobs as ops_jobs
+
+    if settings.feature_matter_ops:
+        ops_jobs.start()  # payment reminders and escalation (plan 48)
+    log.info("background jobs running: access refresher, webhooks, ops reminders")
     stop.wait()
     webhooks.stop()
+    ops_jobs.stop()
     log.info("background jobs stopped")
 
 

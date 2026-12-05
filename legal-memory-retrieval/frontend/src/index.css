@@ -1,110 +1,68 @@
-@tailwind base;
+@layer tw-preflight {
+    @tailwind base;
+}
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-    :root {
-        --paper: oklch(0.985 0.003 20);
-        --ink: oklch(0.16 0.012 20);
-        --wine: oklch(0.34 0.14 2);
-        --wine-fill: oklch(0.34 0.14 2); /* a solid chip or badge: white text on it keeps 4.5:1 in both themes */
-        --wine-soft: oklch(0.92 0.028 7);
+    /* Legacy token names, now answered by the Astryx Precentis theme (src/themes/precentis). The theme's tokens use
+       light-dark(), so one set of names serves both modes. Declared where the theme's tokens live. */
+    :root,
+    [data-astryx-theme] {
+        --paper: var(--color-background-body);
+        --ink: var(--color-text-primary);
+        --wine: var(--color-text-accent);
+        --wine-fill: var(--color-accent);
+        --wine-soft: var(--color-accent-muted);
 
-        --background: oklch(0.965 0.004 20);
-        --foreground: oklch(0.19 0.012 20);
+        --background: var(--color-background-body);
+        --foreground: var(--color-text-primary);
 
-        --card: oklch(1 0 0);
-        --card-foreground: oklch(0.19 0.012 20);
-        --popover: oklch(1 0 0);
-        --popover-foreground: oklch(0.19 0.012 20);
+        --card: var(--color-background-card);
+        --card-foreground: var(--color-text-primary);
+        --popover: var(--color-background-popover, var(--color-background-surface));
+        --popover-foreground: var(--color-text-primary);
 
-        --primary: oklch(0.38 0.15 2);
-        --primary-foreground: oklch(0.98 0.004 20);
+        --primary: var(--color-accent);
+        --primary-foreground: var(--color-on-accent);
 
-        --secondary: oklch(0.91 0.008 20);
-        --secondary-foreground: oklch(0.22 0.012 20);
+        --secondary: var(--color-background-muted, var(--color-neutral));
+        --secondary-foreground: var(--color-text-primary);
 
-        --muted: oklch(0.925 0.006 20);
-        --muted-foreground: oklch(0.48 0.02 20);
+        --muted: var(--color-background-muted, var(--color-neutral));
+        --muted-foreground: var(--color-text-secondary);
 
-        --accent: oklch(0.88 0.035 8);
-        --accent-foreground: oklch(0.32 0.11 2);
+        --accent: var(--color-accent-muted);
+        --accent-foreground: var(--color-text-accent);
 
-        --border: oklch(0.86 0.01 20);
-        --input: oklch(0.86 0.01 20);
-        --ring: oklch(0.43 0.14 2);
+        --border: var(--color-border);
+        --input: var(--color-border-emphasized, var(--color-border));
+        --ring: var(--focus-outline-color, var(--color-accent));
 
-        --destructive: oklch(0.55 0.2 27);
-        --destructive-foreground: oklch(0.98 0.004 20);
+        --destructive: var(--color-error);
+        --destructive-foreground: var(--color-on-error);
 
-        --success: oklch(0.5 0.09 150);
-        --success-soft: oklch(0.95 0.035 150);
-        --success-ink: oklch(0.38 0.08 150);
-        --warning: oklch(0.62 0.13 70);
-        --warning-soft: oklch(0.96 0.045 80);
-        --warning-ink: oklch(0.42 0.1 65);
+        --success: var(--color-text-success);
+        --success-soft: var(--color-success-muted);
+        --success-ink: var(--color-on-success-muted);
+        --warning: var(--color-text-warning);
+        --warning-soft: var(--color-warning-muted);
+        --warning-ink: var(--color-on-warning-muted);
         --folder: oklch(0.66 0.13 72);
-        --info: oklch(0.45 0.1 235);
-        --info-soft: oklch(0.95 0.025 235);
+        --info: var(--color-text-info);
+        --info-soft: var(--color-info-muted);
 
-        --radius: 0.5rem;
+        --radius: var(--radius-element);
 
-        --font-display: 'DM Serif Display', Georgia, serif;
-        --font-sans: 'Manrope Variable', 'Manrope', system-ui, sans-serif;
-        --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+        --font-display: var(--font-family-heading);
+        --font-sans: var(--font-family-body);
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-        /* Citation / cited-passage highlight — amber, distinct from wine selection. */
         --highlight: oklch(0.9 0.09 85 / 0.55);
-        color-scheme: light;
     }
-
-    /* Dark: same warm hue (20) so it reads as the same product; wine lifts for contrast. */
     .dark {
-        --paper: oklch(0.2 0.008 20);
-        --ink: oklch(0.94 0.006 20);
-        --wine: oklch(0.74 0.12 5);
-        --wine-fill: oklch(0.48 0.14 3);
-        --wine-soft: oklch(0.3 0.06 5);
-
-        --background: oklch(0.17 0.008 20);
-        --foreground: oklch(0.93 0.006 20);
-
-        --card: oklch(0.22 0.009 20);
-        --card-foreground: oklch(0.93 0.006 20);
-        --popover: oklch(0.23 0.009 20);
-        --popover-foreground: oklch(0.93 0.006 20);
-
-        --primary: oklch(0.5 0.15 3);
-        --primary-foreground: oklch(0.98 0.004 20);
-
-        --secondary: oklch(0.27 0.01 20);
-        --secondary-foreground: oklch(0.9 0.006 20);
-
-        --muted: oklch(0.26 0.009 20);
-        --muted-foreground: oklch(0.7 0.015 20);
-
-        --accent: oklch(0.32 0.05 8);
-        --accent-foreground: oklch(0.9 0.04 8);
-
-        --border: oklch(0.32 0.01 20);
-        --input: oklch(0.34 0.01 20);
-        --ring: oklch(0.7 0.13 5);
-
-        --destructive: oklch(0.65 0.19 27);
-        --destructive-foreground: oklch(0.98 0.004 20);
-
-        --success: oklch(0.72 0.12 150);
-        --success-soft: oklch(0.28 0.04 150);
-        --success-ink: oklch(0.82 0.1 150);
-        --warning: oklch(0.8 0.13 75);
-        --warning-soft: oklch(0.3 0.05 75);
-        --warning-ink: oklch(0.86 0.1 80);
         --folder: oklch(0.78 0.12 78);
-        --info: oklch(0.78 0.09 235);
-        --info-soft: oklch(0.28 0.04 235);
-
         --highlight: oklch(0.55 0.11 75 / 0.4);
-        color-scheme: dark;
     }
 }
 
@@ -146,6 +104,31 @@
 }
 
 @layer components {
+    /* The navigation rail: wine ink in both themes. It redefines the tokens, so everything inside inherits. */
+    .rail {
+        --paper: oklch(0.215 0.055 5);
+        --ink: oklch(0.96 0.008 20);
+        --foreground: oklch(0.93 0.012 15);
+        --muted-foreground: oklch(0.73 0.03 10);
+        --secondary: oklch(0.29 0.065 5);
+        --border: oklch(0.33 0.055 5);
+        --wine: oklch(0.97 0.01 15);
+        --wine-soft: oklch(0.36 0.11 3);
+        --wine-fill: oklch(0.52 0.155 4);
+        --ring: oklch(0.8 0.09 8);
+        background: var(--paper);
+        color: var(--foreground);
+    }
+    .rail ::-webkit-scrollbar-thumb { background: var(--border); border-color: var(--paper); }
+    /* Ledger tables: hairline rows, tabular figures, headers that stay put. */
+    .ledger { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .ledger th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted-foreground); background: var(--paper); padding: 7px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .ledger td { padding: 9px 12px; border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent); vertical-align: middle; }
+    .ledger tbody tr:last-child td { border-bottom: 0; }
+    .ledger tbody tr[data-click] { cursor: pointer; }
+    .ledger tbody tr[data-click]:hover td { background: color-mix(in oklab, var(--wine-soft) 45%, transparent); }
+    .ledger .num { text-align: right; white-space: nowrap; }
+
     .font-display {
         font-family: var(--font-display);
         font-weight: 400;

@@ -177,11 +177,12 @@ test("matter overview shows documents and deadlines at a glance", async ({ page,
   await expect(page).toHaveURL(/tab=documents/);
 });
 
-test("the bell shows what needs you, the same as Home", async ({ page }) => {
+test("the bell opens the Inbox, which lists what needs you, the same as Home", async ({ page }) => {
   await page.goto("/ui/");
   await expect(page.getByTestId("ask-input")).toBeVisible();
-  await page.getByTestId("notifications").click();
-  await expect(page.getByTestId("notifications-list").or(page.getByTestId("notifications-empty"))).toBeVisible();
+  await page.getByTestId("notifications").getByRole("button").click();
+  await expect(page).toHaveURL(/\/ui\/inbox/);
+  await expect(page.getByTestId("inbox-page")).toBeVisible();
 });
 
 test("form fields in the matter dialogs have visible labels, and no client is chosen for you", async ({ page }) => {

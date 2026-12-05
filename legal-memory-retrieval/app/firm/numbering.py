@@ -39,7 +39,8 @@ def assign_client_number(conn, client_id: str) -> str:
     seq = row["client_seq"]
     for _ in range(MAX_TRIES):
         number = render(pattern, seq=seq, year=row["year"])
-        taken = one(conn, "SELECT 1 AS ok FROM clients WHERE lower(client_number) = lower(%s) AND client_id <> %s", (number, client_id))
+        taken = one(conn, "SELECT 1 AS ok FROM clients WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) "
+                        "AND lower(client_number) = lower(%s) AND client_id <> %s", (number, client_id))
         if not taken:
             conn.execute("UPDATE clients SET client_number = %s WHERE client_id = %s", (number, client_id))
             return number
@@ -67,8 +68,10 @@ def next_matter_number(conn, client_id: str, year: int) -> tuple[int, str]:
               {"c": client_id})["n"] + 1
     for _ in range(MAX_TRIES):
         number = render(pattern, client=client_number, seq=seq, year=year)
-        if not one(conn, """SELECT 1 AS ok FROM matters WHERE lower(matter_number) = lower(%(n)s)
-                            UNION ALL SELECT 1 FROM matter_tombstones WHERE lower(matter_number) = lower(%(n)s) LIMIT 1""", {"n": number}):
+        # Numbers are the firm's own: another firm's 00001-0003 does not take this one (explicit, so an owner login that
+        # bypasses row-level security behaves the same).
+        if not one(conn, """SELECT 1 AS ok FROM matters WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND lower(matter_number) = lower(%(n)s)
+                            UNION ALL SELECT 1 FROM matter_tombstones WHERE firm_id = coalesce(nullif(current_setting('app.firm_id', true), ''), firm_id) AND lower(matter_number) = lower(%(n)s) LIMIT 1""", {"n": number}):
             return seq, number
         seq += 1
     raise FirmError(409, "Could not find a free matter number; check the matter number format")

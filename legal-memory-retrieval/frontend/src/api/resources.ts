@@ -38,7 +38,7 @@ export function useScopedQuery<T>(
   key: unknown[],
   fn: () => Promise<T>,
   enabled = true,
-  opts: { once?: boolean; fresh?: boolean } = {},
+  opts: { once?: boolean; fresh?: boolean; retry?: false } = {},
 ) {
   const { identityKey } = useApp()
   return useQuery({
@@ -49,7 +49,7 @@ export function useScopedQuery<T>(
     // queries (Ask runs the LLM) never refetch and never show stale answers.
     placeholderData: opts.once || opts.fresh ? undefined : keepPreviousData,
     staleTime: opts.once ? Infinity : undefined,
-    retry: opts.once ? false : undefined,
+    retry: opts.once || opts.retry === false ? false : undefined,
     // A document can change under an open tab (the Assistant or a colleague saves a version): coming back to the tab
     // shows the current text.
     refetchOnWindowFocus: key[0] === 'document' ? 'always' : undefined,

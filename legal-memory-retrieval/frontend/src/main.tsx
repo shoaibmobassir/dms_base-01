@@ -7,12 +7,11 @@ import { ApiError, CHANGED_EVENT } from "@/api/client";
 import { ATTENTION_KEYS } from "@/api/feed";
 import { AppProvider } from "@/context/AppContext";
 import { ThemeProvider } from "@/lib/theme";
-import "@fontsource-variable/manrope";
-import "@fontsource/dm-serif-display/400.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
-import "@fontsource/ibm-plex-mono/600.css";
+import "@/layers.css"; // first: declares the cascade-layer order
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
 import "@fontsource-variable/material-symbols-outlined/wght.css";
+import { AstryxTheme } from "@/lib/astryx";
 import "@/index.css";
 import "@/App.css";
 
@@ -44,6 +43,7 @@ setTimeout(showIcons, 3000);
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider>
+      <AstryxTheme>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter basename="/ui">
           <AppProvider>
@@ -51,6 +51,7 @@ createRoot(document.getElementById("root")!).render(
           </AppProvider>
         </BrowserRouter>
       </QueryClientProvider>
+      </AstryxTheme>
     </ThemeProvider>
   </StrictMode>,
 );

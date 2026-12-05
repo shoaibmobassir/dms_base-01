@@ -57,7 +57,12 @@ import {
 } from "@/components/matter/MatterEditors";
 import type { MatterArgument, TimelineEvent } from "@/api/types";
 
-const TABS = ["Overview", "Documents", "Timeline", "Deadlines", "People", "Notes", "Arguments", "Related", "Access"] as const;
+import { useSurface } from "@/api/surface";
+import { MatterReadiness } from "@/components/ops/MatterReadiness";
+import { MatterDeadlines } from "@/components/ops/MatterDeadlines";
+import { MatterBilling, PendingTime, PreviousWork } from "@/components/ops/MatterWork";
+
+const TABS = ["Overview", "Documents", "Timeline", "Deadlines", "Billing", "People", "Notes", "Arguments", "Related", "Access"] as const;
 type Tab = (typeof TABS)[number];
 
 export function MatterDetailPage() {
@@ -114,7 +119,11 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   // The open tab lives in the URL: it survives a reload, the back button and a shared link.
   const [params, setParams] = useSearchParams();
   const status = useMatterAccessStatus(m.matter_id, true);
-  const tabs = TABS.filter((t) => t !== "Access" || (status.data?.can_manage_access ?? status.data?.level === "manage"));
+  const { matter_ops: ops } = useSurface();
+  const myAccess = useMyAccess();
+  const tabs = TABS.filter((t) =>
+    (t !== "Access" || (status.data?.can_manage_access ?? status.data?.level === "manage")) && (t !== "Billing" || ops),
+  );
   const asked = params.get("tab");
   const tab: Tab = tabs.find((t) => t.toLowerCase() === asked) ?? "Overview";
   const setTab = (next: Tab) =>
@@ -130,9 +139,10 @@ function MatterView({ detail }: { detail: MatterDetail }) {
   const level = detail.my_level ?? "read";
   const able = detail.abilities;
   const canEdit = able ? able.edit : level === "edit" || level === "manage";
-  const mayEditContent = can(useMyAccess().data, "content.edit");
+  const mayEditContent = can(myAccess.data, "content.edit");
   const canManage = able ? able.manage : level === "manage";
   // Closing, reopening and archiving stay with the matter's managers while it is read-only.
+  const canSeeBilling = level === "manage" || can(myAccess.data, "ops.firm_view");
   const canLifecycle = able ? able.lifecycle : canManage;
   const canDelete = !!able?.delete;
   const [deleting, setDeleting] = useState(false);
@@ -248,6 +258,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             {[m.practice_area, m.court || m.jurisdiction].filter(Boolean).join(" · ")}
           </span>
         </div>
+        {ops && canEdit && m.status === "Open" && <Action to={`/time?new=1&matter=${encodeURIComponent(m.matter_id)}`} icon="schedule">Record time</Action>}
         {!canEdit && !closed && !archived && (
           // One small badge, its reason on hover or focus, not a sentence on every visit (plan 29 W8).
           <span tabIndex={0} data-testid="matter-access-line"
@@ -319,13 +330,17 @@ function MatterView({ detail }: { detail: MatterDetail }) {
       </div>
 
       <div className="animate-fade" role="tabpanel" id="matter-tabpanel" aria-labelledby={`matter-tab-${tab.toLowerCase()}`}>
-        {tab === "Overview" && <Overview detail={detail} onTab={setTab} />}
+        {tab === "Overview" && <Overview detail={detail} onTab={setTab} ops={ops} canTransfer={canEdit && m.status === "Open"} canManage={canManage} />}
+        {tab === "Billing" && <MatterBilling key={m.matter_id} matter={m} canSeeMoney={canSeeBilling} canEdit={canEdit && !closed && !archived} />}
         {tab === "Documents" && m.filing_block && canEdit && !pending && (
           <p className="mb-3 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="matter-filing-block">{m.filing_block}</p>
         )}
         {tab === "Documents" && <DocumentsTab matter={m} level={m.filing_block ? "read" : canManage ? "manage" : canEdit ? "edit" : "read"} adding={adding} setAdding={setAdding} />}
         {tab === "Timeline" && <TimelineTab matterId={m.matter_id} canEdit={canEdit} />}
-        {tab === "Deadlines" && <DeadlinesTab matterId={m.matter_id} canEdit={canEdit} />}
+        {tab === "Deadlines" && <div className="space-y-4">
+          {ops && <MatterDeadlines id={m.matter_id} canEdit={canEdit && !closed && !archived} />}
+          <DeadlinesTab matterId={m.matter_id} canEdit={canEdit} />
+        </div>}
         {tab === "People" && <TeamEditor matterId={m.matter_id} team={team} canManage={canManage} />}
         {tab === "Arguments" && <ArgumentsTab matterId={m.matter_id} canEdit={canEdit} />}
         {tab === "Notes" && <MatterNotes matterId={m.matter_id} canEdit={canEdit} />}
@@ -368,7 +383,9 @@ function MatterDetailsCard({ detail, canManage }: { detail: MatterDetail; canMan
   );
 }
 
-function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => void }) {
+function Overview({ detail, onTab, ops, canTransfer, canManage: manages }: {
+  detail: MatterDetail; onTab: (t: Tab) => void; ops: boolean; canTransfer: boolean; canManage: boolean
+}) {
   const { matter: m, team } = detail;
   // People whose time on the matter has ended are not its team; the People tab lists them as former members.
   const current = team.filter((t) => t.active !== false);
@@ -378,8 +395,8 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
   const upcoming = useDeadlines({ status: "open", matter_id: m.matter_id });
   const openDeadlines = upcoming.data ?? [];
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-3">
-      <div className="space-y-10 lg:col-span-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-3">
+      <div className="space-y-5 lg:col-span-2">
         <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm" data-testid="matter-glance">
           <button type="button" onClick={() => onTab("Documents")} className="hover:text-wine">
             <span className="font-display text-2xl text-ink">{docs.data?.total ?? "·"}</span>{" "}
@@ -394,6 +411,8 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
           </button>
         </div>
 
+        {ops && <PreviousWork matter={m} />}
+        {ops && canTransfer && <PendingTime matterId={m.matter_id} canManage={manages} />}
         {openDeadlines.length > 0 && (
           <section data-testid="matter-coming-up">
             <SectionLabel right={<button type="button" onClick={() => onTab("Deadlines")} className="text-xs font-semibold text-wine hover:underline">All deadlines</button>}>
@@ -448,7 +467,8 @@ function Overview({ detail, onTab }: { detail: MatterDetail; onTab: (t: Tab) => 
         )}
       </div>
 
-      <div className="space-y-10">
+      <div className="space-y-5">
+        {ops && <MatterReadiness matterId={m.matter_id} />}
         <section>
           <SectionLabel>Parties</SectionLabel>
           <dl className="divide-y divide-border border-y border-border text-sm">

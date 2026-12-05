@@ -92,6 +92,10 @@ async def lifespan(_app: FastAPI):
         from app.integrations import webhooks
 
         webhooks.start()  # tells other systems what the audit trail records
+        if settings.feature_matter_ops:
+            from app.ops import jobs as ops_jobs
+
+            ops_jobs.start()  # payment reminders and escalation (plan 48)
     yield
     await close_pool()
     loop_workers.shutdown()

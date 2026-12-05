@@ -2,14 +2,13 @@ import { useSurface, useSurfaceReady } from "@/api/surface";
 import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { AppShell } from "@/components/shell/AppShell";
-import { HomePage } from "@/pages/HomePage";
+import { TodayPage } from "@/pages/TodayPage";
 import { TableSkeleton } from "@/components/common/primitives";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 
 // Each page loads when first opened, so the first screen does not carry the editor, chat or admin code.
 const AdminPage = lazy(() => import("@/pages/AdminPage").then((m) => ({ default: m.AdminPage })));
 const SearchPage = lazy(() => import("@/pages/SearchPage").then((m) => ({ default: m.SearchPage })));
-const UpdatesPage = lazy(() => import("@/pages/UpdatesPage").then((m) => ({ default: m.UpdatesPage })));
 const DocumentEditorPage = lazy(() => import("@/pages/DocumentEditorPage").then((m) => ({ default: m.DocumentEditorPage })));
 const AskPage = lazy(() => import("@/pages/AskPage").then((m) => ({ default: m.AskPage })));
 const ChatPage = lazy(() => import("@/pages/ChatPage").then((m) => ({ default: m.ChatPage })));
@@ -31,12 +30,25 @@ const LibraryPage = lazy(() => import("@/pages/LibraryPage").then((m) => ({ defa
 const TemplatesPage = lazy(() => import("@/pages/TemplatesPage").then((m) => ({ default: m.TemplatesPage })));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const WorkbenchPage = lazy(() => import("@/pages/WorkbenchPage").then((m) => ({ default: m.WorkbenchPage })));
-const ApprovalsPage = lazy(() => import("@/pages/ApprovalsPage").then((m) => ({ default: m.ApprovalsPage })));
+const OpsHomePage = lazy(() => import("@/pages/OpsHomePage").then((m) => ({ default: m.OpsHomePage })));
+const NewMatterPage = lazy(() => import("@/pages/NewMatterPage").then((m) => ({ default: m.NewMatterPage })));
+const TimePage = lazy(() => import("@/pages/TimePage").then((m) => ({ default: m.TimePage })));
+const BillingPage = lazy(() => import("@/pages/BillingPage").then((m) => ({ default: m.BillingPage })));
+const InboxPage = lazy(() => import("@/pages/InboxPage").then((m) => ({ default: m.InboxPage })));
+const IntakePage = lazy(() => import("@/pages/IntakePage").then((m) => ({ default: m.IntakePage })));
+const InvoicePage = lazy(() => import("@/pages/InvoicePage").then((m) => ({ default: m.InvoicePage })));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
 function ToDocument() {
   const { id = "" } = useParams();
   return <Navigate to={`/documents/${encodeURIComponent(id)}`} replace />;
+}
+
+function PaymentsRedirect() {
+  const { search } = useLocation();
+  const q = new URLSearchParams(search);
+  q.set("tab", "payments");
+  return <Navigate to={`/billing?${q}`} replace />;
 }
 
 function App() {
@@ -51,7 +63,20 @@ function App() {
         <div className="w-full px-6 py-8"><TableSkeleton /></div>
       ) : (
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<TodayPage />} />
+        {surface.matter_ops && <>
+          <Route path="/home" element={<OpsHomePage />} />
+          <Route path="/ops" element={<Navigate to="/" replace />} />
+          <Route path="/ops/new" element={<NewMatterPage />} />
+          <Route path="/ops/intake" element={<IntakePage />} />
+          <Route path="/inbox" element={<InboxPage />} />
+          <Route path="/payments" element={<PaymentsRedirect />} />
+          {surface.ops_ai && <Route path="/ops/intake/:id" element={<NewMatterPage />} />}
+          <Route path="/time" element={<TimePage />} />
+          <Route path="/billing" element={<BillingPage />} />
+          <Route path="/billing/invoices" element={<Navigate to="/billing" replace />} />
+          <Route path="/billing/invoices/:id" element={<InvoicePage />} />
+        </>}
         {surface.ask && <Route path="/ask/:answerId?" element={<AskPage />} />}
         {/* One route so opening a new conversation's URL mid-answer doesn't remount the page. */}
         {surface.assistant && <Route path="/chat/:sessionId?" element={<ChatPage />} />}
@@ -77,8 +102,8 @@ function App() {
         <Route path="/deadlines" element={<Navigate to="/calendar" replace />} />
         {surface.knowledge && <Route path="/arguments" element={<ArgumentsPage />} />}
         <Route path="/teams" element={<Navigate to="/settings#teams" replace />} />
-        <Route path="/updates" element={<UpdatesPage />} />
-        {surface.agent_protocol && <Route path="/approvals" element={<ApprovalsPage />} />}
+        <Route path="/updates" element={<Navigate to="/inbox?tab=updates" replace />} />
+        {surface.agent_protocol && <Route path="/approvals" element={<Navigate to="/inbox?tab=proposals" replace />} />}
         <Route path="/search" element={<SearchPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminPage />} />

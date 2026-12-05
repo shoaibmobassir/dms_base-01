@@ -553,3 +553,24 @@ at run time, not bundled: caddy:2 (Apache-2.0), pgvector/pgvector:pg16 (PostgreS
 by Docker Official Images), gotenberg/gotenberg:8 (MIT), clamav/clamav:stable (GPL-2.0, run as a separate service over
 its network protocol, not linked).
 IP notes: Not legal advice. ClamAV is GPL-2.0 and is used as an unmodified separate container reached over TCP.
+
+### Feature: Plan 48 — MatterOps (open a matter, codes, time, billing, invoices, payments, reminders, intake) + OpenUI
+Date: 2026-12-02
+Mike observation (product level only): None. Mike was not opened or consulted.
+Sources (requirements only, no code copied): the co-founders' product concept `docs/product/PRECENTIS_MATTER_OPS.md`
+(2 Dec 2026); OpenUI's public documentation and package type declarations (`@openuidev/react-lang`, `@openuidev/lang-core`)
+for its component-library API and OpenUI Lang syntax.
+Requirement (technology-independent): a partner opens a matter in seconds and gets its code at once; the team records
+time from minute one (against a pending matter before opening, moved across with an audit trail); the firm bills under
+any fee arrangement, approves invoices through named stages, tracks payments as a checklist, escalates overdue invoices,
+and sees matter economics; AI may extract a draft matter or answer partners' questions, but never acts without a person.
+Our design decisions: `app/ops/` (codes, time, billing, invoices, payments, readiness, dashboard, intake, assistant, jobs,
+openui serializer), `app/api/routers/ops.py`, migration `20261202a_matter_ops.sql`, settings in `app/firm/settings.py`,
+SPA pages `OpsHomePage`, `NewMatterPage`, `TimePage`, `BillingPage`, components `src/components/ops/*`, and the MatterOps
+OpenUI library `frontend/src/ops/openui/` (our own component names, props and renderers; the system prompt is generated
+from our schema by `npm run openui:export`).
+Mike source used as coding basis: NO
+New dependencies introduced: @openuidev/react-lang 1.2.0 — MIT; @openuidev/lang-core 1.2.0 — MIT; transitive
+@openuidev/devtools 0.3.1 — MIT, @openuidev/observability 0.0.4 — MIT; zod 4.x — MIT. Not used: @openuidev/cli (sends
+telemetry), the hosted Thesys gateway (would send prompts to a third party); OpenUI's prebuilt chat UI (`react-ui`).
+IP notes: Not legal advice. Licences read from the npm registry metadata on 2026-12-02.

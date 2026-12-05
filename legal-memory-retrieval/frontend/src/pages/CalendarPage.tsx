@@ -24,7 +24,7 @@ type Scope = "mine" | "team" | "matter" | "firm";
 type View = "list" | "week" | "month";
 export type CalItem = {
   id: string
-  source: "deadline" | "event"
+  source: "deadline" | "event" | "matter_deadline"
   title: string
   kind: string
   start: string
@@ -67,7 +67,7 @@ function isoDay(d: Date) {
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const dayOf = (it: CalItem) => (it.all_day ? it.start.slice(0, 10) : isoDay(new Date(it.start)));
 // Missed: an open court date or deadline whose day (the firm's day) has passed. "Yesterday" is missed too.
-const isOverdue = (it: CalItem) => it.source === "deadline" && it.status === "open" && dayOf(it) < todayISO();
+const isOverdue = (it: CalItem) => it.source !== "event" && it.status === "open" && dayOf(it) < todayISO();
 const timeOf = (it: CalItem) => (it.all_day ? "" : new Date(it.start).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }));
 
 function tone(it: CalItem) {

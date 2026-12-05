@@ -245,8 +245,8 @@ function AskView() {
     return (
       <div className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col justify-center px-6 py-8">
         <div className="mb-8 text-center">
-          <h1 className="font-display text-5xl text-ink">What would you like to know?</h1>
-          <p className="mt-4 text-muted-foreground">
+          <h1 className="text-[26px] font-semibold tracking-[-0.015em] text-ink">What would you like to know?</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Ask the Firm answers only from the matters and documents you can open, and every statement links to its source.
           </p>
         </div>

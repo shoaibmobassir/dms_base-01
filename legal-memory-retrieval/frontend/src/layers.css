@@ -1,0 +1,2 @@
+/* Cascade order for Astryx + Tailwind 3. Imported first, before any other stylesheet. */
+@layer reset, tw-preflight, astryx-base, astryx-theme;

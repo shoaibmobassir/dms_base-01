@@ -15,6 +15,9 @@ export type Surface = {
   agent_oauth: boolean
   agent_oauth_desktop: boolean
   workbench: boolean
+  matter_ops: boolean
+  ops_ai: boolean
+  ops_assistant: boolean
 }
 
 export type Feature = keyof Surface
@@ -34,6 +37,9 @@ export const MVP_SURFACE: Surface = {
   agent_oauth: false,
   agent_oauth_desktop: false,
   workbench: true,
+  matter_ops: false,
+  ops_ai: false,
+  ops_assistant: false,
 }
 
 export function useSurface(): Surface {

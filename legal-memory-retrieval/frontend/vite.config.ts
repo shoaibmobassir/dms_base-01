@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(rootDir, "./src"),
+      "@openuidev/devtools": path.resolve(rootDir, "./src/ops/openui/no-devtools.ts"),
     },
   },
   build: {

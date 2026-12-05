@@ -70,7 +70,7 @@ test("an agent's proposals are read, edited, approved, sent back and approved to
     const { ctx, page } = await as(browser, partner.member_id);
     await page.goto("/ui/approvals");
     await expect(page.getByTestId("approvals-page")).toBeVisible();
-    await expect(page.getByTestId("approvals-count")).toBeVisible();
+    await expect(page.getByTestId("tab-proposals")).toBeVisible();   // Approvals live in the Inbox now
 
     // Read → edit → check → confirm.
     await page.getByTestId(`proposal-${one.proposal_id}`).click();

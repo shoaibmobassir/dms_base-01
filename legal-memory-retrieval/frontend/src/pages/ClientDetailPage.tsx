@@ -10,6 +10,8 @@ import { NewMatterDialog } from "@/components/matter/MatterEditors";
 import { useApp } from "@/context/AppContext";
 import { useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/api/resources";
+import { useSurface } from "@/api/surface";
+import { ClientInvoices } from "@/components/ops/ClientInvoices";
 import type { ClientNote } from "@/api/types";
 import { DataTable } from "@/components/common/DataTable";
 import { Action, EmptyState, MonoId, PageHeader, SectionLabel, StatusLabel, DetailSkeleton } from "@/components/common/primitives";
@@ -26,6 +28,7 @@ export function ClientDetailPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const client = useClient(id);
+  const surface = useSurface();
   const access = useMyAccess();
   const mayEdit = can(access.data, "clients.create");
   const [editing, setEditing] = useState(false);
@@ -49,17 +52,18 @@ export function ClientDetailPage() {
   return (
     <QueryState query={client} loading={<DetailSkeleton />}>
       {(c) => (
-        <div className="space-y-10">
+        <div className="space-y-6">
           <PageHeader
+            compact
             title={c.name}
-            subtitle="What the firm has observed working with this client — each note traceable to the matter it came from."
+            subtitle={`${c.matters.length} matter${c.matters.length === 1 ? "" : "s"} you can open${c.matters.some((m) => (m.status ?? "Open") === "Open") ? `, ${c.matters.filter((m) => (m.status ?? "Open") === "Open").length} open` : ""}`}
             actions={
               <>
                 <Action to={`/ask?scope=${encodeURIComponent(c.name)}&scopeType=client`} primary icon="manage_search">
                   Ask about this client
                 </Action>
                 {can(access.data, "matters.create") && c.status !== "inactive" && c.status !== "declined" && (
-                  <Action onClick={() => setNewMatter(true)} icon="add" testId="client-new-matter">
+                  <Action to={surface.matter_ops && (c.status ?? "active") === "active" ? `/ops/new?client=${encodeURIComponent(c.client_id)}` : undefined} onClick={surface.matter_ops && (c.status ?? "active") === "active" ? undefined : () => setNewMatter(true)} icon="add" testId="client-new-matter">
                     New matter
                   </Action>
                 )}
@@ -86,6 +90,34 @@ export function ClientDetailPage() {
               )}
             </div>
           </PageHeader>
+
+          <section>
+            <SectionLabel>Matters</SectionLabel>
+            <DataTable
+              testId="client-matters"
+              getRowKey={(m) => m.matter_id}
+              onRowClick={(m) => navigate(`/matters/${m.matter_id}`)}
+              rows={c.matters}
+              empty={<EmptyState title="No matters for this client that you can open" />}
+              columns={[
+                {
+                  key: "matter",
+                  header: "Matter",
+                  render: (m) => (
+                    <div>
+                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_number || m.matter_code}</div>
+                      <div>{m.title}</div>
+                    </div>
+                  ),
+                },
+                { key: "practice", header: "Practice", render: (m) => m.practice_area },
+                { key: "opened", header: "Opened", render: (m) => <span className="whitespace-nowrap tabular-nums">{formatDate(m.opened_date)}</span> },
+                { key: "status", header: "Status", align: "right", render: (m) => <StatusLabel status={m.status || "Open"} /> },
+              ]}
+            />
+          </section>
+
+          {surface.matter_ops && ["billing.manage", "finance.manage", "ops.firm_view"].some((permission) => can(access.data, permission)) && <ClientInvoices id={c.client_id} />}
 
           <section>
             <SectionLabel
@@ -156,31 +188,6 @@ export function ClientDetailPage() {
               }} />
           )}
 
-          <section>
-            <SectionLabel>Matters you can open</SectionLabel>
-            <DataTable
-              testId="client-matters"
-              getRowKey={(m) => m.matter_id}
-              onRowClick={(m) => navigate(`/matters/${m.matter_id}`)}
-              rows={c.matters}
-              empty={<EmptyState title="No matters for this client that you can open" />}
-              columns={[
-                {
-                  key: "matter",
-                  header: "Matter",
-                  render: (m) => (
-                    <div>
-                      <div className="font-mono-id text-xs text-muted-foreground">{m.matter_number || m.matter_code}</div>
-                      <div>{m.title}</div>
-                    </div>
-                  ),
-                },
-                { key: "practice", header: "Practice", render: (m) => m.practice_area },
-                { key: "opened", header: "Opened", render: (m) => <span className="whitespace-nowrap tabular-nums">{formatDate(m.opened_date)}</span> },
-                { key: "status", header: "Status", align: "right", render: (m) => <StatusLabel status={m.status || "Open"} /> },
-              ]}
-            />
-          </section>
           {editing && <EditClientDialog client={c} onClose={() => setEditing(false)} />}
           {noting && <AddNoteDialog client={c} onClose={() => setNoting(false)} />}
           {newMatter && <NewMatterDialog open defaultClientId={c.client_id} onClose={() => setNewMatter(false)} onCreated={(mid) => { setNewMatter(false); navigate(`/matters/${mid}`); }} />}
