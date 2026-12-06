@@ -52,14 +52,23 @@ def people(seeded):
     with connect() as conn:
         admins = {r["member_id"] for r in conn.execute(
             "SELECT DISTINCT member_id FROM member_roles WHERE role_key IN ('firm_admin', 'risk_compliance')")}
+        # An open matter of the seeded firm with no wall (a walled matter's mode can still read "open"). Editors are
+        # staff who do not lead it: a lead manages the matter, which the tests below must not assume.
         for m in conn.execute(
             """SELECT m.matter_id, m.client_id FROM matters m JOIN matter_access a USING (matter_id)
-               WHERE a.mode = 'open' ORDER BY m.matter_id""").fetchall():
+               JOIN permissions p USING (matter_id)
+               WHERE a.mode = 'open' AND m.firm_id = 'FIRM-00001' AND NOT p.restricted
+                 AND cardinality(p.denied_members) = 0
+               ORDER BY m.matter_id""").fetchall():
             team = [r["member_id"] for r in conn.execute(
                 "SELECT member_id FROM matter_members WHERE matter_id = %s ORDER BY member_id", (m["matter_id"],))]
-            editors = [t for t in team if t not in admins]
+            leads = {r["member_id"] for r in conn.execute(
+                "SELECT member_id FROM matter_members WHERE matter_id = %s AND lower(coalesce(role_on_matter, '')) = 'lead'",
+                (m["matter_id"],))}
+            editors = [t for t in team if t not in admins and t not in leads]
             outsiders = [r["member_id"] for r in conn.execute(
-                "SELECT member_id FROM members WHERE NOT (member_id = ANY(%s)) ORDER BY member_id", (team,))
+                "SELECT member_id FROM members WHERE firm_id = 'FIRM-00001' AND active AND NOT (member_id = ANY(%s)) "
+                "ORDER BY member_id", (team,))
                          if r["member_id"] not in admins]
             if len(editors) >= 2 and outsiders:
                 return {"matter_id": m["matter_id"], "client_id": m["client_id"], "editor": editors[0],

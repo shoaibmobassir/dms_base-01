@@ -7,6 +7,8 @@
 FROM node:22-alpine AS spa
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
+# OpenUI's lang-core sends install/usage telemetry from Node unless told not to (plan 48 audit): keep builds silent.
+ENV OPENUI_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
 RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci
 COPY frontend/ ./
 # The sign-in approval page talks to Supabase Auth (plan 36). Both values are public (the publishable key is meant for

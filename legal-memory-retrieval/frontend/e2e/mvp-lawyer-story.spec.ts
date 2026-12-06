@@ -224,7 +224,7 @@ test.describe("lawyer story", () => {
     await expect(mine.page.getByRole("heading", { name: story.matterTitle })).toBeVisible();
     await mine.page.goto("/ui/");
     await expect(mine.page.getByTestId("home-recent-documents")).toContainText(story.documentTitle);
-    await expect(mine.page.getByTestId("home-recent-matters")).toContainText(story.matterTitle);
+    await expect(mine.page.getByTestId("home-matters")).toContainText(story.matterTitle);
     await mine.ctx.close();
   });
 

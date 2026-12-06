@@ -1,3 +1,4 @@
+import { NO_ORIGINAL } from "@/components/viewer/messages";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { GlobalWorkerOptions, TextLayer, getDocument, type PDFDocumentProxy } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -107,6 +108,8 @@ function runsOf(content: TextContent): string[] {
   return content.items.filter((item): item is { str: string } & typeof item => "str" in item).map((item) => item.str);
 }
 
+export { NO_ORIGINAL };
+
 export function DocumentViewer({
   src,
   wordsUrl,
@@ -182,7 +185,7 @@ export function DocumentViewer({
       if (res.status === 404) {
         // Text-only records (no stored original): the panel shows the extracted text instead.
         if (!cancelled) {
-          const reason = "No original file is stored for this document.";
+          const reason = NO_ORIGINAL;
           setError(reason);
           setStatus("error");
           callbacks.current.onUnavailable?.(reason);

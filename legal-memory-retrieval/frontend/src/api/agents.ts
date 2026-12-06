@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ApiError, apiFetch, authHeaders } from './client'
 import { useApp } from '@/context/AppContext'
+import { useSurfaceReady } from './surface'
 
 /** The agent protocol, people's side (plan 34): the register of agents, and agents' proposals waiting for a decision. */
 
@@ -108,11 +109,15 @@ export function useApprovals(status: string, mine: boolean) {
 
 export function useApprovalsCount(enabled: boolean) {
   const { identityKey } = useApp()
+  // Wait for the server's switches: the placeholder surface has agents on, and a server without them answers 503.
+  const ready = useSurfaceReady()
   return useQuery({
     queryKey: [identityKey, 'approvals-count'],
     queryFn: () => apiFetch<{ waiting_for_me: number }>('/api/approvals/count').then((r) => r.waiting_for_me),
-    enabled: Boolean(identityKey) && enabled,
-    refetchInterval: 60_000,
+    enabled: Boolean(identityKey) && enabled && ready,
+    // A deployment without agent routes answers 503: ask once, then stop (no retries, no polling).
+    retry: false,
+    refetchInterval: (q) => (q.state.status === 'error' ? false : 60_000),
   })
 }
 

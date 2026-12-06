@@ -68,17 +68,17 @@ export function PageHeader({
       )}>
         <div className="min-w-0 max-w-2xl lg:flex-1">
           <h1 className={cn(
-            "font-display leading-[1.05] text-ink",
-            compact ? (inline ? "line-clamp-2 text-xl sm:text-3xl" : "line-clamp-2 text-2xl sm:text-3xl") : "text-4xl sm:text-5xl",
+            "font-sans font-semibold tracking-[-0.015em] text-ink",
+            compact ? "line-clamp-2 text-[20px] leading-7 sm:text-[22px]" : "text-[24px] leading-8 sm:text-[26px]",
           )}>
             {title}
             {count != null && (
-              <span className="ml-3 align-middle font-sans text-base font-normal text-muted-foreground" data-testid="page-count">
+              <span className="ml-2.5 align-middle font-sans text-[13px] font-normal tracking-normal text-muted-foreground" data-testid="page-count">
                 {count}
               </span>
             )}
           </h1>
-          {subtitle && <p className={cn("text-muted-foreground", compact ? "mt-1.5 text-sm" : "mt-3 text-base")}>{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{subtitle}</p>}
         </div>
         {/* On a desk the actions keep one row and the title gives way (a long matter title wrapped the ⋯ menu, 27d). */}
         {actions && <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">{actions}</div>}

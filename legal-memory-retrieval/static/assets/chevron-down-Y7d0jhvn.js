@@ -1,0 +1,1 @@
+import{Mt as e}from"./App-F_YKsc_j.js";var t=e(`chevron-down`,[[`path`,{d:`m6 9 6 6 6-6`,key:`qrunsl`}]]);export{t};

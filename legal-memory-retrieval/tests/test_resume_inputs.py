@@ -112,10 +112,12 @@ def test_answers_continue_the_same_answer_without_reading_again(client, session,
     assert [m["role"] for m in thread] == ["user", "assistant"]  # one answer, both halves
     answer = thread[-1]
     assert answer["id"] == paused and answer["resumable"] is False
-    assert answer["content"].startswith("Let me read the outline first.")
-    assert answer["content"].endswith("so the notice goes to the Seller.")
+    # Narration written before a tool call is a step of the same answer, not its text (plan 48).
+    assert answer["content"].strip() == "We act for the Buyer, so the notice goes to the Seller."
     kinds = [e["type"] for e in answer["events"]]
-    assert kinds.index("ask_inputs") < kinds.index("inputs_answered") < len(kinds) - 1
+    notes = [e.get("text") for e in answer["events"] if e["type"] == "reasoning"]
+    assert "Let me read the outline first." in notes
+    assert kinds.index("reasoning") < kinds.index("ask_inputs") < kinds.index("inputs_answered") < len(kinds) - 1
 
 
 def test_a_question_can_be_answered_once(client, session, monkeypatch, lotus_document):

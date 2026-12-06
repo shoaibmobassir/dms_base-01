@@ -112,6 +112,8 @@ function legacyLabel(ev: ChatEvent): string {
   }
 }
 
+const QUIET_EVENTS = new Set(["ui", "grounding", "working_set", "text_final", "citation_data", "session_id", "chat_title"]);
+
 export function buildSteps(events: ChatEvent[]): Step[] {
   const steps: Step[] = [];
   const byCall = new Map<string, Step>();
@@ -135,6 +137,9 @@ export function buildSteps(events: ChatEvent[]): Step[] {
       steps.push({ key: `s${steps.length}`, label: "Stopped by you", state: "info" });
     } else if (ev.type === "ask_inputs") {
       if (!callId || !byCall.has(callId)) steps.push({ key: `a${steps.length}`, label: "Asked you to clarify", state: "done" });
+    } else if (QUIET_EVENTS.has(String(ev.type))) {
+      // Bookkeeping the person does not need as a step (the view and the checks show elsewhere).
+      continue;
     } else {
       const step = callId ? byCall.get(callId) : undefined;
       if (step) Object.assign(step, detailOf(ev));

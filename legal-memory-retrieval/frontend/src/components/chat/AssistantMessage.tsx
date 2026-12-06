@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { AskInputItem, Attachment, ChatEvent, Citation, EditProposal, TurnPlan } from "@/api/types";
 import type { PanelSource } from "@/components/chat/CitationDocumentPanel";
 import { ReviewTableCard, type ReviewTableEvent } from "@/components/chat/ReviewTableCard";
@@ -13,6 +13,9 @@ import { toast } from "sonner";
 import { autoPlaybookOn, setAutoPlaybook } from "@/api/chat";
 import type { UiMessage } from "@/components/chat/chatTypes";
 import { citationQuotes, quoted } from "@/components/chat/citationText";
+
+// Generated views (OpenUI): live record cards and layouts the Assistant chose. Loaded only when a reply has one.
+const OpenUIView = lazy(() => import("@/ops/openui/OpsCanvas").then((m) => ({ default: m.OpenUIView })));
 
 export function AssistantMessage({
   message: m,
@@ -54,6 +57,7 @@ export function AssistantMessage({
   const editGroups = events.filter((e) => e.type === "edit_proposals") as unknown as EditGroup[];
   const commentGroups = events.filter((e) => e.type === "comments_added") as unknown as CommentsAddedEvent[];
   const reviewTables = events.filter((e) => e.type === "review_table") as unknown as ReviewTableEvent[];
+  const views = events.filter((e) => e.type === "ui" && typeof e.program === "string") as unknown as { program: string; title?: string; source?: string }[];
   const usedSkill = events.find((event) => event.type === "skill_used");
   const usedPlaybook = events.find((event) => event.type === "playbook_used");
   const lastTiming = events.filter((event) => event.type === "turn_timing").at(-1);
@@ -146,6 +150,11 @@ export function AssistantMessage({
             </p>
           ) : null}
 
+          {views.map((v, vi) => (
+            <Suspense key={`${m.id ?? "live"}-ui-${vi}`} fallback={<div className="my-3 h-24 animate-pulse rounded-lg bg-[var(--color-background-muted)]" />}>
+              <OpenUIView program={v.program} title={v.title} source={v.source} testId={`assistant-view-${vi}`} />
+            </Suspense>
+          ))}
           {scopeAsk && onChooseScope && (
             <ScopeQuestion ask={scopeAsk} answered={!isLast || streaming} onChoose={onChooseScope} />
           )}

@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import type { Attachment, DocumentItem } from "@/api/types";
 import { can, useMyAccess } from "@/api/access";
 import { useDocuments, useMatter } from "@/api/resources";
-import { BookOpen, FileEdit, FileSearch, GitCompare, Scale, Search } from "lucide-react";
+import { BookOpen, CalendarClock, FileEdit, FileSearch, GitCompare, ReceiptText, Scale, Search } from "lucide-react";
 import { type QuickAction, useQuickActions } from "@/api/playbooks";
+import { useSurface } from "@/api/surface";
 
 /** Open-matter suggestions are whole questions and send at once; task cards drop a starting prompt into the box. */
 /** Starter cards for a conversation limited to one matter: its own documents and next steps. */
@@ -60,12 +61,20 @@ export function EmptyThread({
     { title: "Draft from a precedent", query: "Draft a concise NDA based on the attached precedent.", icon: <FileEdit className="w-4 h-4 text-muted-foreground" /> },
   ];
 
+  // With MatterOps on, the Assistant also answers from live practice records (shown as cards it builds for the question).
+  const surface = useSurface();
+  const practice = surface.matter_ops
+    ? [
+        { title: "Bills overdue", query: "Which invoices are overdue, and what should I do about them?", icon: <ReceiptText className="w-4 h-4 text-muted-foreground" /> },
+        { title: "My dates this fortnight", query: "What deadlines and hearings do I have in the next 14 days?", icon: <CalendarClock className="w-4 h-4 text-muted-foreground" /> },
+      ]
+    : [];
   const access = useMyAccess();
-  const cards = scoped ?? generic;
+  const cards = scoped ?? [...generic.slice(0, 3), ...practice, generic[3]];
   if (search) return (
     <div className="flex w-full flex-col items-center py-6 animate-in fade-in-50 duration-300">
       <div className="mb-6 max-w-lg text-center">
-        <h2 className="font-display text-3xl font-normal tracking-tight text-ink">
+        <h2 className="text-[26px] font-semibold tracking-[-0.015em] text-ink">
           {matter.data && matterId ? matter.data.matter.title : "What would you like to know?"}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -75,7 +84,7 @@ export function EmptyThread({
       {composer}
       {!matterId && search.ideas.length > 0 && (
         <div className="mt-6 w-full max-w-3xl px-4">
-          <div className="meta-label mb-2">Try asking</div>
+          <div className="mb-2 text-xs font-medium text-muted-foreground">Try asking</div>
           <div className="flex flex-col gap-px">
             {search.ideas.map((q) => (
               <button key={q} type="button" onClick={() => search.onAsk(q)} data-testid="ask-example"
@@ -92,11 +101,11 @@ export function EmptyThread({
   return (
     <div className="flex w-full flex-col items-center py-6 animate-in fade-in-50 duration-300">
       <div className="mb-6 max-w-lg text-center">
-        <h2 className="font-display text-3xl font-normal tracking-tight text-ink">
+        <h2 className="text-[26px] font-semibold tracking-[-0.015em] text-ink">
           {scoped && matter.data ? matter.data.matter.title : "What would you like to work on?"}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {scoped && matter.data ? "Draft, review and compare this matter's documents." : "Draft, review and compare documents. To ask what the firm knows, switch to Search."}
+          {scoped && matter.data ? "Draft, review and compare this matter's documents." : (surface.matter_ops ? "Draft and review documents, or ask about your matters, dates, time and bills. Answers can include live cards you can act on." : "Draft, review and compare documents. To ask what the firm knows, switch to Search.")}
         </p>
         {access.data && !can(access.data, "content.edit") && (
           <p className="mt-2 text-xs text-muted-foreground" data-testid="chat-read-access">

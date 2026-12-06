@@ -577,7 +577,29 @@ export type KmPanel = {
 /** One question from the member's Ask the Firm history. */
 export type AskHistoryItem = { id: string; query: string; scope: string | null; scope_type: string | null; asked_at: string }
 
+/** Documents containing the words asked about: matches, not support for any statement. */
+export type TextMatches = {
+  total: number
+  /** How many carry the words as written. */
+  as_written: number
+  documents: {
+    document_id: string
+    title?: string | null
+    matter_id: string
+    matter_label?: string | null
+    matter_title?: string | null
+    page_number?: number | null
+    snippet?: string | null
+    as_written: boolean
+  }[]
+}
+
 export type AskResult = {
+  text_matches?: TextMatches | null
+  /** Set when the question was not in English. ``translated`` false: the answer is shown in English. */
+  language?: { code: string; name: string; rtl: boolean; translated: boolean } | null
+  /** The checked English answer behind a translated one. */
+  english?: { question: string; answer: string; key_finding: string } | null
   /** Set when this answer follows up on an earlier one. */
   follow_up_of?: string | null
   follow_up_query?: string | null

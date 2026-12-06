@@ -28,6 +28,22 @@ from app.workflows.catalog_loader import get_catalog_loader
 from app.workflows.engine import get_workflow_engine
 
 
+@pytest.fixture(autouse=True)
+def _test_writer(monkeypatch):
+    """Workflows run without a live model: a fixed writer answers each step (JSON for extraction steps)."""
+    from app.workflows import engine
+
+    def reply(json_mode=False):
+        return {"content": "{}" if json_mode else "LEGAL DEMAND: cease the conduct described, per the test writer.",
+                "model": "test-writer"}
+
+    async def fake_chat(messages, model=None, json_mode=False, timeout=None, **kw):
+        return reply(json_mode)
+
+    monkeypatch.setattr(engine, "achat_complete", fake_chat)
+    monkeypatch.setattr(engine, "_composed_step", lambda *a, **k: reply())
+
+
 @pytest.fixture
 def client():
     return TestClient(app, headers={"X-Member-Id": "MEM-00011"})
@@ -79,7 +95,7 @@ def test_workflow_api_execution(client):
         "inputs": {
             "rights_holder": "Acme Software Corp",
             "infringing_party": "Pirate Tech Ltd",
-            "infringing_details": "Unauthorized reproduction of proprietary source code",
+            "infringement_details": "Unauthorized reproduction of proprietary source code",
             "remedy_deadline_days": 7,
         },
     }

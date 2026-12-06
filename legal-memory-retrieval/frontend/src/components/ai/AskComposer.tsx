@@ -63,6 +63,7 @@ export function AskComposer({
             rows={large ? 3 : 2}
             placeholder={placeholder}
             aria-label="Question"
+            dir="auto"
             data-testid="ask-input"
             className="w-full resize-none bg-transparent font-display text-xl leading-snug text-ink placeholder:font-sans placeholder:text-lg placeholder:font-normal placeholder:text-muted-foreground focus:outline-none"
           />

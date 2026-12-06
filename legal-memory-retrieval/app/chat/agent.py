@@ -64,6 +64,7 @@ from app.chat.tools.edit_guard import scan_only_words, scrub_scan_claims
 from app.chat.tools.research_tools import RESEARCH_TOOLS
 from app.chat.tools.review_tools import propose_edits
 from app.chat.tools.schema import ALL_TOOLS
+from app.chat.tools import practice_tools
 from app.chat.verify_citations import verify_document_citation
 from app.config import settings
 from app.chat.outside_text import flag as flag_outside_text, guard_answer
@@ -107,11 +108,12 @@ _DB_TOOLS = frozenset({
     "draft_from_template",
     "search_web",
     "read_web_page",
-}) | frozenset(RESEARCH_TOOLS)
+}) | frozenset(RESEARCH_TOOLS) | frozenset(practice_tools.PREFIX + n for n in practice_tools.ops_assistant.TOOLS)
 _KNOWN_TOOLS = _DB_TOOLS | frozenset({
     "generate_docx",
     "generate_excel",
     "ask_inputs",
+    "present_view",
 })
 
 
@@ -350,6 +352,23 @@ def dispatch_tool_call(
         except FirmError as exc:
             return {"error": exc.detail}, events
         _cite_review_cells(result, doc_index, doc_store, conn, member_id)
+        return result, events
+
+    elif practice_tools.is_practice_tool(name):
+        if not settings.feature_matter_ops:
+            return {"error": "Practice records are not switched on for this firm."}, events
+        result, ui_events = practice_tools.run_practice_tool(name, arguments, conn, member_id, nonce)
+        events.extend(ui_events)
+        return result, events
+
+    elif name == "present_view":
+        result, ui_events = practice_tools.present_view(arguments, practice_tools.known_for(nonce))
+        for ev in ui_events:   # doc-N labels the model used become the documents' names, as in its prose
+            ev["program"] = _DOC_LABEL_RE.sub(
+                lambda m: (doc_index[f"doc-{m.group(1)}"].filename.replace('"', "'").replace("\\", "/")
+                           if f"doc-{m.group(1)}" in doc_index else m.group(0)),
+                ev["program"])
+        events.extend(ui_events)
         return result, events
 
     elif name == "ask_inputs":
@@ -621,6 +640,14 @@ def tool_step_label(name: str, arguments: dict[str, Any], doc_index: DocIndex) -
     entry = doc_index.get(str(arguments.get("doc_id") or ""))
     doc_name = entry.filename if entry else "a document"
     query = str(arguments.get("query") or "").strip()
+    if name == "present_view":
+        return "Laying out the answer"
+    if practice_tools.is_practice_tool(name):
+        return {
+            "receivables": "Checking unpaid bills", "unbilled_work": "Checking time not yet billed",
+            "matters": "Looking up matters", "invoices": "Looking up bills", "client_billing": "Checking the client's billing",
+            "deadlines": "Checking upcoming dates", "my_time": "Adding up your time",
+        }.get(name[len(practice_tools.PREFIX):], "Checking the firm's records")
     if name == "search_firm_records":
         return f"Searching firm records for “{query}”" if query else "Searching firm records"
     if name == "read_document":
@@ -864,11 +891,9 @@ def citation_result_label(citation: dict[str, Any], had_source: bool) -> str:
 
 def reasoning_status(mode: str | None, document_count: int) -> str:
     """One plain sentence the lawyer sees while the answer is prepared."""
-    scope = (
-        f"{document_count} document{'s' if document_count != 1 else ''} in scope"
-        if document_count
-        else "no documents in scope yet"
-    )
+    if not document_count:
+        return "Working on it"
+    scope = f"{document_count} document{'s' if document_count != 1 else ''} in scope"
     lines = {
         "reason": f"Reasoning over {scope}.",
         "research": f"Researching authorities across {scope}.",
@@ -1485,6 +1510,9 @@ def run_chat_agent(
         tools = [*tools, SEARCH_WEB, READ_WEB_PAGE]
         turn_state(nonce).scope_ids = list(web.get("scope_ids") or [])
         turn_state(nonce).legal_system = web.get("legal_system")
+    if not attachments_only:
+        # Generated views always; live practice records when MatterOps is on (plan 48: OpenUI in the Assistant).
+        tools = [*tools, practice_tools.PRESENT_VIEW, *(practice_tools.tool_specs() if settings.feature_matter_ops else [])]
     request_id = current_request_id() or "-"
     allowed_tools = {tool["function"]["name"] for tool in tools}
 
@@ -1547,8 +1575,16 @@ def run_chat_agent(
         content = response.get("content", "")
         tool_calls = response.get("tool_calls", [])
 
-        # Stream text content. Separate rounds so narration before a tool call
-        # does not run into the next sentence.
+        # Narration written before a tool call ("Let me check…") is the model thinking aloud, not the answer:
+        # it goes to the step list, and only the text of the final round becomes the reply.
+        if content and tool_calls:
+            note = name_documents(extract_citations_text(content), doc_index).strip()
+            if note:
+                step = {"type": "reasoning", "text": note[:200], "mode": mode or "answer"}
+                all_events.append(step)
+                yield sse_event("reasoning", {"text": step["text"], "mode": step["mode"]})
+            content = ""
+        # Stream text content. Separate rounds so text does not run into the next sentence.
         if content:
             if full_text and not full_text.endswith("\n"):
                 content = "\n\n" + content.lstrip()
@@ -1657,7 +1693,9 @@ def run_chat_agent(
                     "timings": finish_timings(),
                 }
 
-            if tool_name in _RECORD_TOOLS and not result.get("error"):
+            if (tool_name in _RECORD_TOOLS or practice_tools.is_practice_tool(tool_name)) and not result.get("error"):
+                # Live practice records (bills, time, dates) are firm records too: statements drawn from them are
+                # supported, so the citation check must see them.
                 records.append(_record_text(result))
             elif tool_name in RESEARCH_TOOLS and not result.get("error"):
                 records.append(_record_text(_research_metadata(result)))

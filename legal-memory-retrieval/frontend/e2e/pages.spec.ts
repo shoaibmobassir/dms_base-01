@@ -112,9 +112,8 @@ test("calendar: readable dates and a 'Mine only' filter", async ({ page, request
 
 test("home: one way to ask, deadlines first, recent questions and conversations", async ({ page }) => {
   await page.goto("/ui/");
-  await expect(page.getByTestId("home-ask")).toHaveCount(0);
-  await expect(page.getByTestId("home-assistant")).toBeVisible();
-  await expect(page.getByTestId("home-recent-questions")).toBeVisible();
+  await expect(page.getByTestId("ask").getByRole("radio", { name: "Assistant" })).toBeVisible();
+  await expect(page.getByTestId("home-recent-documents")).toBeVisible();
   await expect(page.getByTestId("home-recent-conversations")).toBeVisible();
   const deadlines = await page.getByTestId("home-deadlines").boundingBox();
   const matters = await page.getByTestId("home-matters").boundingBox();

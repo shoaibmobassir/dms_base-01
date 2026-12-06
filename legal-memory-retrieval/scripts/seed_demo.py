@@ -97,6 +97,38 @@ ADMIN_MEMBERS = ("MEM-00011",)  # Knowledge Manager — can read/export the audi
 
 def _seed_admins(cur) -> None:
     cur.execute("UPDATE members SET is_admin = (member_id = ANY(%s))", (list(ADMIN_MEMBERS),))
+    # Permissions come from roles. The migration that turned is_admin into roles (firm administrator, and risk &
+    # compliance for walls and screens) ran before this seed set the flag, so administrators get those roles here.
+    cur.execute(
+        """
+        INSERT INTO member_roles (member_id, role_key, granted_by, firm_id)
+        SELECT m.member_id, r.role_key, 'seed_demo', m.firm_id
+        FROM members m CROSS JOIN unnest(ARRAY['firm_admin', 'risk_compliance']) AS r(role_key)
+        WHERE m.member_id = ANY(%s)
+        ON CONFLICT DO NOTHING
+        """,
+        (list(ADMIN_MEMBERS),),
+    )
+
+
+def backfill_lookup_values(cur) -> None:
+    """Values on records stay pickable: each firm's practice areas, matter types, courts and document classes in use join
+    its lists. The lookups migration does this for the records it finds; seeds insert matters after it has run."""
+    cur.execute(
+        r"""
+        INSERT INTO lookup_values (firm_id, list_key, value_key, label, sort_order)
+        SELECT firm_id, list_key, left(btrim(regexp_replace(lower(label), '[^a-z0-9]+', '_', 'g'), '_'), 64), label, 1000
+        FROM (
+            SELECT DISTINCT firm_id, 'practice_area' AS list_key, btrim(practice_area) AS label FROM matters WHERE btrim(coalesce(practice_area, '')) <> ''
+            UNION SELECT DISTINCT firm_id, 'matter_type', btrim(matter_type) FROM matters WHERE btrim(coalesce(matter_type, '')) <> ''
+            UNION SELECT DISTINCT firm_id, 'court', btrim(court) FROM matters WHERE btrim(coalesce(court, '')) <> ''
+            UNION SELECT DISTINCT firm_id, 'document_class', btrim(document_type) FROM documents WHERE btrim(coalesce(document_type, '')) <> ''
+        ) used
+        WHERE left(btrim(regexp_replace(lower(label), '[^a-z0-9]+', '_', 'g'), '_'), 64) ~ '^[a-z0-9][a-z0-9_]{0,63}$'
+          AND EXISTS (SELECT 1 FROM lookup_lists l WHERE l.firm_id = used.firm_id AND l.list_key = used.list_key)
+        ON CONFLICT DO NOTHING
+        """
+    )
 
 
 def _seed_firm(cur) -> None:
@@ -109,6 +141,14 @@ def _seed_firm(cur) -> None:
             tenant_id = EXCLUDED.tenant_id
         """,
         {**FIRM, "tenant": settings.tenant_id},
+    )
+    # The firm row the migrations made ("Default firm") becomes Harbour, so sign-in finds it by its name ("harbour").
+    cur.execute(
+        """
+        UPDATE firms SET name = %(name)s, slug = 'harbour'
+        WHERE firm_id = 'FIRM-00001' AND slug = 'default' AND NOT EXISTS (SELECT 1 FROM firms WHERE slug = 'harbour')
+        """,
+        FIRM,
     )
 
 
@@ -236,6 +276,7 @@ def main() -> int:
         deadlines = _seed_deadlines(cur, args.anchor)
         notes = _seed_client_notes(cur)
         orphans = _delete_orphan_activity(cur)
+        backfill_lookup_values(cur)
 
     print(f"firm profile      : {FIRM['name']}")
     print(f"administrators    : {', '.join(ADMIN_MEMBERS)}")

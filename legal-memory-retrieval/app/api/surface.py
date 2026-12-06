@@ -22,6 +22,7 @@ FEATURE_SERVICES: dict[str, tuple[str, ...]] = {
     "knowledge": ("knowledge",),
     "context_api": ("context",),
     "agent_protocol": ("agent", "agents", "approvals", "oauth"),
+    "matter_ops": ("ops", "ops-hooks"),
 }
 
 # The editor service also carries check-out locks, version compare, restore and history,
@@ -56,6 +57,10 @@ def surface(s: Settings) -> dict[str, bool]:
         "knowledge": s.feature_knowledge,
         "mcp": s.feature_mcp,
         "context_api": s.feature_context_api,
+        "matter_ops": s.feature_matter_ops,
+        "ops_ai": s.feature_matter_ops and s.feature_ops_ai,
+        "ops_assistant": s.feature_matter_ops and s.feature_ops_assistant,
+        "ops_whatsapp": s.feature_matter_ops and s.feature_ops_whatsapp,
         "agent_protocol": s.feature_agent_protocol,
         "agent_oauth": s.feature_agent_protocol and s.feature_agent_oauth,
         "agent_oauth_desktop": s.feature_agent_protocol and s.feature_agent_oauth and s.feature_agent_oauth_desktop,
@@ -209,6 +214,12 @@ def register_routers(app: FastAPI, s: Settings) -> dict[str, dict[str, str]]:
     from app.api.routers import personal as personal_routes
 
     mount("me", personal_routes.router)
+
+    # MatterOps (plan 48): open, record time, bill, get paid. Intake webhooks (email, WhatsApp) carry their own secret.
+    from app.api.routers import ops as ops_routes
+
+    mount("ops", ops_routes.router)
+    mount("ops-hooks", ops_routes.hooks_router, authed=False, listed=False)
 
     # Records management (plan 21 S14): retention, legal holds, disposal, client-file export.
     from app.api.routers import records as records_routes

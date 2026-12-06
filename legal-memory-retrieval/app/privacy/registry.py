@@ -67,6 +67,8 @@ REGISTRY: tuple[Ref, ...] = (
     R("document_checkouts", "member_id", True, "delete", "documents checked out (released)"),
     R("document_locks", "member_id", True, "delete", "editing locks (released)"),
     R("access_requests", "requester_id", True, "keep", "requests for access to a matter (a decision record)"),
+    R("ops_notifications", "member_id", True, "delete", "the person's practice notifications"),
+    R("playbook_uses", "member_id", True, "delete", "which Library prompts and workflows the person used"),
     # ── sign-in: never exported (only that it exists), always removed ─────────────────────────────────────────
     R("member_credentials", "member_id", False, "delete", "password"),
     R("member_totp", "member_id", False, "delete", "authenticator secret"),
@@ -116,6 +118,12 @@ REGISTRY: tuple[Ref, ...] = (
     R("web_queries", "member_id", True, "keep", "searches sent outside the firm for the person (the firm's record of what left it)",
       matter_sql="t.matter_id"),
     R("web_snapshots", "fetched_by_member", False, "keep", "copies of web pages cited in the firm's work"),
+    R("time_entries", "member_id", True, "keep", "time the person recorded (the firm's billing record)", matter_sql="t.matter_id"),
+    R("expenses", "member_id", True, "keep", "expenses the person recorded (the firm's billing record)", matter_sql="t.matter_id"),
+    R("invoice_lines", "member_id", True, "keep", "bill lines for the person's work (the firm's billing record)"),
+    R("billing_rates", "member_id", True, "keep", "the person's billing rates (the firm's pricing)"),
+    # The request login may not delete workflow runs (the table is written once), so they stay as the firm's record.
+    R("workflow_runs", "member_id", True, "keep", "workflows the person ran and what they produced"),
 )
 
 # Columns that look like a person but record who did something administrative or are not people at all. The firm
@@ -148,6 +156,13 @@ ACTOR_COLUMNS: frozenset[tuple[str, str]] = frozenset({
     ("tab_cells", "edited_by"), ("tab_cells", "flag_override_by"), ("tab_reviews", "run_by"), ("team_members", "added_by"), ("team_role_grants", "created_by"),
     ("teams", "created_by"), ("upload_batches", "created_by"), ("upload_sessions", "created_by"),
     ("webhook_endpoints", "created_by"), ("workspace_folders", "created_by"),
+    # Practice records (plan 48): who set a rate, raised, approved or was asked to move a bill, recorded a payment,
+    # took or verified a KYC item, opened a pending matter, decided a client email or added a deadline.
+    ("billing_rates", "updated_by"), ("matter_billing", "updated_by"), ("invoices", "created_by"),
+    ("invoices", "stage_owner"), ("invoice_stage_log", "actor"), ("payments", "recorded_by"),
+    ("client_kyc_items", "created_by"), ("client_kyc_items", "verified_by"), ("pending_matters", "created_by"),
+    ("pending_matters", "converted_by"), ("client_email_drafts", "decided_by"), ("matter_drafts", "created_by"),
+    ("matter_deadlines", "created_by"),
 })
 
 # Names typed into the firm's records as text, not ids. Kept with the record (a document says who wrote it).
@@ -159,6 +174,8 @@ NAME_TEXT_COLUMNS: frozenset[tuple[str, str]] = frozenset({
 # Matched by the name pattern but hold no person: a review's grouping, a worker's lease, an email address.
 NOT_A_PERSON: frozenset[tuple[str, str]] = frozenset({
     ("tab_reviews", "group_by"), ("tab_rows", "lease_owner"), ("share_links", "recipient"), ("authority_snapshots", "authority_id"),
+    ("chunks", "opinion_author"),       # the judge who wrote an opinion in a judgment
+    ("matter_drafts", "sender"),        # who sent an intake message from outside the firm (a client, not a member)
 })
 
 # Rows that belong to a row the person owns, removed with it (the database cascades; listed for the export).

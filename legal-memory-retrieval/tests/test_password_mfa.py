@@ -26,7 +26,14 @@ def person(seeded, client, monkeypatch):
     throttle._local.clear()
     with connect() as conn:
         row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
-                           " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+                           " AND firm_id = 'FIRM-00001' AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        # With more than one firm on the server (tests/test_firms_rls.py makes one), sign-in finds the firm by the
+        # address's domain: register it for the seeded firm, as a firm administrator would.
+        domain = row["email"].lower().rsplit("@", 1)[1]
+    with connect("system") as conn:
+        added = conn.execute("INSERT INTO firm_domains (domain, firm_id, verified_at) VALUES (%s, 'FIRM-00001', now()) "
+                             "ON CONFLICT (domain) DO NOTHING RETURNING domain", (domain,)).fetchone()
+        conn.commit()
     _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
     for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
         assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
@@ -35,6 +42,10 @@ def person(seeded, client, monkeypatch):
         client.delete(f"/api/settings/{key}", headers={"X-Member-Id": ADMIN})
     _clear(row["member_id"])
     throttle._local.clear()
+    if added:
+        with connect("system") as conn:
+            conn.execute("DELETE FROM firm_domains WHERE domain = %s", (domain,))
+            conn.commit()
 
 
 def _clear(member_id: str) -> None:

@@ -17,10 +17,13 @@ import { formatDate, isOverdue } from "@/lib/format";
 import { useDebounced } from "@/lib/use-debounced";
 import { cn } from "@/lib/utils";
 
+import { useSurface } from "@/api/surface";
+
 const PILLS = ["All", "Pending", "Open", "On hold", "Closed", "Archived"];
 
 export function MattersPage() {
   const navigate = useNavigate();
+  const { matter_ops: ops } = useSurface();
   const [page, setPage] = useState(0);
   // Search words, status, "my matters" and the sort live in the URL: they survive Back, a reload, and can be shared.
   const [params, setParams] = useSearchParams();
@@ -46,7 +49,8 @@ export function MattersPage() {
       },
       { replace: true },
     );
-  const setStatus = (v: string) => update({ status: v === "All" ? null : v });
+  // "All" means all matters: it also turns off "My matters" (two chips lit at once read as a contradiction).
+  const setStatus = (v: string) => update(v === "All" ? { status: null, mine: null } : { status: v });
   const q = useDebounced(query.trim());
   const matters = useMatters({ q, status: status === "All" ? undefined : status, mine, sort, page });
   const myAccess = useMyAccess();
@@ -70,15 +74,21 @@ export function MattersPage() {
     toast(failed ? `${failed} could not be ${pinned ? "pinned" : "unpinned"}` : `${chosen.size} ${pinned ? "pinned" : "unpinned"}`);
     setChosen(new Map());
   };
-  const [creating, setCreating] = useState(params.get("new") === "1");
+  const [creating, setCreating] = useState(false);
   useEffect(() => {
-    if (params.get("new") === "1")
-      setParams((prev) => {
+    if (params.get("new") !== "1") return;
+    if (ops && params.get("advanced") !== "1") {
+      navigate("/ops/new", { replace: true });
+      return;
+    }
+    setCreating(true);
+    setParams((prev) => {
         const next = new URLSearchParams(prev);
         next.delete("new");
+        next.delete("advanced");
         return next;
       }, { replace: true });
-  }, [params, setParams]);
+  }, [params, setParams, ops, navigate]);
 
   useEffect(() => {
     setPage(0);
@@ -102,7 +112,7 @@ export function MattersPage() {
         subtitle={params.get("sort") ? "Every matter you can open, sorted by the column you chose." : "Every matter you can open, newest first."}
         actions={
           can(myAccess.data, "matters.create") ? (
-            <Action primary icon="add" onClick={() => setCreating(true)} testId="matters-new">
+            <Action primary icon="add" to={ops ? "/ops/new" : undefined} onClick={ops ? undefined : () => setCreating(true)} testId="matters-new">
               New matter
             </Action>
           ) : undefined
@@ -142,10 +152,10 @@ export function MattersPage() {
               key={s}
               type="button"
               onClick={() => setStatus(s)}
-              aria-pressed={status === s}
+              aria-pressed={s === "All" ? status === "All" && !mine : status === s}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                status === s ? "border-wine bg-wine-soft text-wine" : "border-border text-muted-foreground hover:bg-secondary",
+                (s === "All" ? status === "All" && !mine : status === s) ? "border-wine bg-wine-soft text-wine" : "border-border text-muted-foreground hover:bg-secondary",
               )}
             >
               {s}

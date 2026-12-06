@@ -45,6 +45,8 @@ export const CHAT_EVENT_TYPES = [
   'doc_find',
   /** A new document was made (Word, Excel). */
   'doc_created',
+  /** A generated view shown inside the answer: live practice records or a layout (plan 48, OpenUI). */
+  'ui',
   /** Firm records found by a search. */
   'search_results',
   /** An answer from Ask the Firm used inside the turn. */

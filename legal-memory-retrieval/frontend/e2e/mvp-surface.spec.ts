@@ -38,8 +38,9 @@ test("the navigation has no Assistant, projects, library, templates or arguments
     await expect(nav.getByTestId(gone)).toHaveCount(0);
   }
   await expect(page.getByTestId("sidebar-recent")).toHaveCount(0);
-  await expect(page.getByTestId("home-assistant")).toHaveCount(0);
-  await expect(page.getByTestId("home-ask")).toBeVisible();
+  // Home's ask box offers Ask the Firm only (no Assistant mode switch) when the Assistant is off.
+  await expect(page.getByTestId("ask")).toBeVisible();
+  await expect(page.getByTestId("ask").getByRole("radio", { name: "Assistant" })).toHaveCount(0);
 });
 
 test("no screen in the MVP build calls a service that is switched off", async ({ page }) => {

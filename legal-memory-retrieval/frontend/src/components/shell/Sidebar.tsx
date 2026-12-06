@@ -1,244 +1,247 @@
-import { Fragment } from "react";
+import type { ComponentType, SVGProps } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { Divider } from "@astryxdesign/core/Divider";
+import {
+  BookOpenText,
+  Briefcase,
+  Building2,
+  CalendarDays,
+  ClipboardCheck,
+  Clock,
+  FileText,
+  FolderKanban,
+  House,
+  Inbox,
+  Library,
+  LayoutDashboard,
+  Pin,
+  Plus,
+  ReceiptText,
+  Scale,
+  ScrollText,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Files,
+  MessageSquareQuote,
+} from "lucide-react";
 import { useFeedSummary } from "@/api/feed";
 import { useApprovalsCount } from "@/api/agents";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { cn } from "@/lib/utils";
-import { Icon } from "@/components/common/primitives";
-import { usePinnedMatters, useRecentConversations } from "@/api/resources";
+import { usePinnedMatters } from "@/api/resources";
+import { useWaiting } from "@/pages/TodayPage";
 import { useApp } from "@/context/AppContext";
 import { can, useMyAccess } from "@/api/access";
 import { onSurface, useSurface, type Feature } from "@/api/surface";
+import { searchHref } from "@/lib/searchLinks";
 import type { Captions } from "@/api/types";
 
-// Admin shows only for people who administer something (plan §5).
+const BILLING_PERMISSIONS = ["billing.manage", "finance.manage", "ops.firm_view"];
 const ADMIN_PERMISSIONS = ["users.manage", "teams.manage", "roles.manage", "walls.manage", "audit.read", "settings.manage"];
 
-type NavItemConfig = { to: string; icon: string; label: string; end?: boolean; hint?: string; feature?: Feature; unless?: Feature; caption?: keyof Captions };
+type IconType = ComponentType<SVGProps<SVGSVGElement>>;
+export type NavItemConfig = {
+  to: string;
+  icon: IconType;
+  label: string;
+  end?: boolean;
+  feature?: Feature;
+  /** Hidden when this feature is on (Ask the Firm lives inside the Assistant as Search). */
+  unless?: Feature;
+  caption?: keyof Captions;
+  permissions?: string[];
+  /** Other paths that belong to this item (it shows as current on them). */
+  also?: string[];
+};
 
-// Navigation decided in docs/ui-roadmap/00_ROADMAP.md §5 (Q7). Research joins "Work"
-// when its page ships (P7) — the sidebar only lists sections that exist.
+/**
+ * The whole map of the product, in four short groups. Each item is one place with one name; screens that used to be
+ * separate (Updates, Approvals, Payments) are tabs inside the place they belong to.
+ */
 export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
+  {
+    label: "Start",
+    items: [
+      { to: "/", icon: House as IconType, label: "Home", end: true },
+      { to: "/inbox", icon: Inbox as IconType, label: "Inbox", also: ["/updates", "/approvals"] },
+      { to: "/chat", icon: Sparkles as IconType, label: "Assistant", feature: "assistant" },
+      { to: "/ask", icon: MessageSquareQuote as IconType, label: "Ask the Firm", feature: "ask", unless: "assistant" },
+    ],
+  },
   {
     label: "Work",
     items: [
-      { to: "/", icon: "home", label: "Home", end: true },
-      { to: "/updates", icon: "notifications", label: "Updates", hint: "Waiting on you, and what you follow" },
-      { to: "/chat", icon: "edit_note", label: "Assistant", hint: "Search the firm's records, draft and review", feature: "assistant" },
-      { to: "/skills", icon: "auto_stories", label: "Prompts & skills", hint: "Reusable prompts, skills and workflows", feature: "assistant" },
-      { to: "/ask", icon: "manage_search", label: "Ask the Firm", hint: "Find what the firm already knows", feature: "ask", unless: "assistant" },
-      { to: "/approvals", icon: "fact_check", label: "Approvals", hint: "What AI agents propose on your matters, for you to decide", feature: "agent_protocol" },
-      { to: "/matters", icon: "gavel", label: "Matters", caption: "matters" },
-      { to: "/calendar", icon: "event", label: "Calendar" },
+      { to: "/matters", icon: Briefcase as IconType, label: "Matters", caption: "matters", also: ["/ops/new", "/work/matter"] },
+      { to: "/clients", icon: Building2 as IconType, label: "Clients", caption: "clients" },
+      { to: "/documents", icon: FileText as IconType, label: "Documents" },
+      { to: "/calendar", icon: CalendarDays as IconType, label: "Calendar", also: ["/deadlines"] },
     ],
   },
   {
-    // Every place a document can live, together, so "where is my file?" has one answer.
-    label: "Files",
+    label: "Practice",
     items: [
-      { to: "/documents", icon: "description", label: "Documents", hint: "Everything you can open" },
-      { to: "/projects", icon: "folder_special", label: "Projects", hint: "Shared working folders", feature: "projects" },
-      { to: "/library", icon: "person_book", label: "My library", hint: "Only you, and who you share with", feature: "projects" },
-      { to: "/templates", icon: "library_books", label: "Templates", hint: "The firm's templates and precedents", feature: "projects" },
+      { to: "/time", icon: Clock as IconType, label: "Time", feature: "matter_ops" },
+      { to: "/billing", icon: ReceiptText as IconType, label: "Billing", feature: "matter_ops", permissions: BILLING_PERMISSIONS, also: ["/payments"] },
+      { to: "/ops/intake", icon: ClipboardCheck as IconType, label: "Intake", feature: "matter_ops" },
     ],
   },
   {
-    label: "Knowledge",
+    label: "Library",
     items: [
-      { to: "/arguments", icon: "balance", label: "Arguments", feature: "knowledge" },
-      { to: "/clients", icon: "apartment", label: "Clients", caption: "clients" },
-      { to: "/people", icon: "groups", label: "People" },
+      { to: "/skills", icon: ScrollText as IconType, label: "Prompts & skills", feature: "assistant" },
+      { to: "/projects", icon: FolderKanban as IconType, label: "Projects", feature: "projects", also: ["/work/project"] },
+      { to: "/library", icon: Library as IconType, label: "My library", feature: "projects", also: ["/work/library"] },
+      { to: "/templates", icon: Files as IconType, label: "Templates", feature: "projects", also: ["/work/firm"] },
+      { to: "/arguments", icon: Scale as IconType, label: "Arguments", feature: "knowledge" },
+      { to: "/people", icon: Users as IconType, label: "People" },
+      { to: "/home", icon: LayoutDashboard as IconType, label: "Firm overview", feature: "matter_ops" },
     ],
-  },
-  {
-    label: "Manage",
-    items: [{ to: "/settings", icon: "settings", label: "Settings" }],
   },
 ];
 
-function NavItem({ item, collapsed }: { item: NavItemConfig; collapsed?: boolean }) {
-  const { firm } = useApp();
-  const text = (item.caption && firm?.captions?.[item.caption]) || item.label;
-  return (
-    <NavLink
-      to={item.to}
-      end={item.end}
-      title={collapsed ? text : item.hint}
-      data-testid={`nav-${item.label.replace(/[^a-z]/gi, "-").toLowerCase()}`}
-      className={({ isActive }) =>
-        cn(
-          "group relative flex items-center gap-3 rounded-md py-2 pl-3 pr-2 text-sm transition-colors duration-150",
-          collapsed && "justify-center px-0",
-          isActive ? "bg-wine-soft font-semibold text-wine" : "text-foreground/75 hover:bg-secondary hover:text-foreground",
-        )
-      }
-    >
-      {({ isActive }) => (
-        <>
-          {isActive && <span className="absolute left-0 top-1/2 h-5 -translate-y-1/2 rounded-full bg-wine" style={{ width: 3 }} />}
-          <Icon
-            name={item.icon}
-            style={{ fontSize: 20 }}
-            className={cn(isActive ? "text-wine" : "text-muted-foreground group-hover:text-foreground")}
-          />
-          {item.to === "/updates" && <UpdatesCount collapsed={collapsed} />}
-          {item.to === "/approvals" && <ApprovalsCount collapsed={collapsed} />}
-          {!collapsed && (
-            <span className="min-w-0 truncate">{text}</span>
-          )}
-        </>
-      )}
-    </NavLink>
-  );
+export function testId(label: string) {
+  return `nav-${label.replace(/[^a-z]/gi, "-").toLowerCase()}`;
 }
 
-/** Agents' proposals waiting for this person, beside Approvals. Nothing when there is nothing. */
-function ApprovalsCount({ collapsed }: { collapsed?: boolean }) {
-  const count = useApprovalsCount(true);
-  const n = count.data ?? 0;
+function isCurrent(item: NavItemConfig, pathname: string) {
+  const match = (p: string) => (p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(`${p}/`));
+  return match(item.to) || (item.also ?? []).some(match);
+}
+
+/** Everything waiting in the Inbox: decisions, notices, agent proposals. */
+export function useInboxCount() {
+  const surface = useSurface();
+  const feed = useFeedSummary();
+  const approvals = useApprovalsCount(!!surface.agent_protocol);
+  const waiting = useWaiting();
+  // The same list Home shows as "Waiting on you", plus news and agent proposals waiting for a decision. Notices are
+  // messages about those same items, so they are not counted twice.
+  return waiting.items.length + (feed.data?.new ?? 0) + (approvals.isError ? 0 : approvals.data ?? 0);
+}
+
+function Count({ n, label }: { n: number; label: string }) {
   if (!n) return null;
   return (
-    <span data-testid="approvals-count" aria-label={`${n} waiting for your decision`}
-      className={cn("absolute rounded-full bg-wine-fill px-1.5 text-xs font-semibold leading-4 text-white", collapsed ? "right-1 top-1" : "right-2 top-1/2 -translate-y-1/2")}>
+    <span aria-label={label} data-testid="inbox-count"
+      className="min-w-5 rounded-full bg-[var(--color-accent)] px-1.5 text-center text-[11px] font-semibold leading-[18px] text-[var(--color-on-accent)]">
       {n > 99 ? "99+" : n}
     </span>
   );
 }
 
-/** How much is new or waiting, beside Updates. Nothing when there is nothing. */
-function UpdatesCount({ collapsed }: { collapsed?: boolean }) {
-  const summary = useFeedSummary();
-  const n = (summary.data?.new ?? 0) + (summary.data?.waiting ?? 0);
-  if (!n) return null;
+function NewMenu() {
+  const navigate = useNavigate();
+  const surface = useSurface();
+  const items = [
+    ...(surface.matter_ops ? [{ label: "New matter", description: "Open a file, get its code", onClick: () => navigate("/ops/new") }] : []),
+    ...(surface.matter_ops ? [{ label: "Record time", description: "Against any matter", onClick: () => navigate("/time?new=1") }] : []),
+    { label: "Upload documents", description: "Into a matter or your library", onClick: () => navigate("/documents?add=1") },
+    ...(surface.assistant ? [{ label: "Start a draft", description: "With the Assistant", onClick: () => navigate("/chat") }] : []),
+    ...(surface.ask ? [{ label: "Ask the firm", description: "Find what the firm already knows", onClick: () => navigate(searchHref(surface, {})) }] : []),
+  ];
   return (
-    <span data-testid="updates-count" aria-label={`${n} new or waiting`}
-      className={cn("absolute rounded-full bg-wine-fill px-1.5 text-xs font-semibold leading-4 text-white", collapsed ? "right-1 top-1" : "right-2 top-1/2 -translate-y-1/2")}>
-      {n > 99 ? "99+" : n}
-    </span>
-  );
-}
-
-function ShortcutList({
-  label,
-  testId,
-  items,
-  shortScreenLimit,
-}: {
-  label: string;
-  testId: string;
-  items: { key: string; to: string; title: string; hint?: string; icon: string }[];
-  /** On screens under 900px tall, hide items past this many. */
-  shortScreenLimit?: number;
-}) {
-  const { pathname } = useLocation();
-  if (items.length === 0) return null;
-  return (
-    <div className="mb-5" data-testid={testId}>
-      <div className="meta-label px-3 pb-1.5 text-xs">{label}</div>
-      <div className="space-y-0.5">
-        {items.map((it, i) => (
-          <Link
-            key={it.key}
-            to={it.to}
-            title={it.title}
-            className={cn(
-              "flex items-center gap-2.5 rounded-md py-1.5 pl-3 pr-2 text-[13px] transition-colors",
-              shortScreenLimit != null && i >= shortScreenLimit && "[@media(max-height:900px)]:hidden",
-              pathname === it.to ? "bg-secondary text-foreground" : "text-foreground/70 hover:bg-secondary hover:text-foreground",
-            )}
-          >
-            <Icon name={it.icon} className="text-muted-foreground" style={{ fontSize: 16 }} />
-            <span className="min-w-0 flex-1 truncate">{it.title}</span>
-            {it.hint && <span className="shrink-0 font-mono-id text-xs text-muted-foreground">{it.hint}</span>}
-          </Link>
-        ))}
-      </div>
+    <div className="px-2 pb-1" data-testid="new-menu">
+      <DropdownMenu
+        items={items}
+        menuWidth={248}
+        button={{ label: "New", variant: "primary", icon: <Plus size={16} />, width: "100%" }}
+      />
     </div>
   );
 }
 
-export function Sidebar({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+export function Sidebar() {
   const { firm } = useApp();
+  const { pathname } = useLocation();
   const pinned = usePinnedMatters();
-  const recent = useRecentConversations();
-  const firmMeta = [firm?.descriptor, firm?.office].filter(Boolean).join(" · ");
-
   const me = useMyAccess();
-  const showAdmin = ADMIN_PERMISSIONS.some((p) => can(me.data, p));
   const surface = useSurface();
-  const navGroups = NAV_GROUPS.map((g) =>
-    g.label === "Manage" && showAdmin ? { ...g, items: [{ to: "/admin", icon: "admin_panel_settings", label: "Admin" }, ...g.items] } : g,
-  )
-    .map((g) => ({ ...g, items: onSurface(g.items, surface) }))
-    .filter((g) => g.items.length > 0);
+  const inbox = useInboxCount();
+  const showAdmin = ADMIN_PERMISSIONS.some((p) => can(me.data, p));
+
+  const groups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: onSurface(g.items, surface).filter((item) => !item.permissions || item.permissions.some((p) => can(me.data, p))),
+  })).filter((g) => g.items.length > 0);
+
+  const label = (item: NavItemConfig) => (item.caption && firm?.captions?.[item.caption]) || item.label;
+  const item = (it: NavItemConfig) => (
+    <span key={it.to} data-testid={testId(it.label)} className="contents">
+      <SideNavItem
+        label={label(it)}
+        icon={it.icon}
+        href={it.to}
+        isSelected={isCurrent(it, pathname)}
+        endContent={it.to === "/inbox" ? <Count n={inbox} label={`${inbox} waiting`} /> : undefined}
+      />
+    </span>
+  );
+
+  const pinnedItems = (pinned.data ?? []).slice(0, 6);
 
   return (
-    <nav className="flex h-full flex-col bg-paper" aria-label="Primary" data-testid="sidebar" onClick={onNavigate}>
-      <Link to="/" className={cn("flex items-center gap-2.5 px-5 pb-4 pt-5", collapsed && "justify-center px-0")}>
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-wine-fill text-primary-foreground">
-          <span className="font-display text-lg leading-none">P</span>
-        </div>
-        {!collapsed && <div className="font-display text-lg text-ink">Precentis</div>}
-      </Link>
-
-      {!collapsed && firm?.name && (
-        <div className="mx-3 mb-2 truncate px-3 text-[13px] font-semibold text-ink" title={firmMeta ? `${firm.name} · ${firmMeta}` : firm.name} data-testid="firm-identity">
-          {firm.name}
-        </div>
-      )}
-
-      <div className="flex-1 overflow-y-auto px-3 pb-6 pt-2">
-        {navGroups.map((group, gi) => (
-          <Fragment key={group.label}>
-          <div className="mb-5">
-            {!collapsed && <div className="meta-label px-3 pb-1.5 text-xs">{group.label}</div>}
-            <div className="space-y-0.5">
-              {group.items.map((item) => (
-                <NavItem key={item.to} item={item} collapsed={collapsed} />
-              ))}
-            </div>
-          </div>
-          {/* Pinned matters sit right under Work, where they are seen without scrolling. */}
-          {gi === 0 && !collapsed && (
-            <ShortcutList
-              label="Pinned matters"
-              testId="sidebar-pinned"
-              items={(pinned.data ?? []).slice(0, 6).map((m) => ({
-                key: m.matter_id,
-                to: `/matters/${m.matter_id}`,
-                title: m.title,
-                icon: "push_pin",
-              }))}
-            />
+    <SideNav
+      aria-label="Primary"
+      data-testid="sidebar"
+      collapsible
+      resizable={{ defaultWidth: 236, minWidth: 208, maxWidth: 320, autoSaveId: "precentis.sidebar" }}
+      header={
+        <SideNavHeading
+          heading="Precentis"
+          subheading={firm?.name ?? undefined}
+          headingHref="/"
+          icon={
+            <span aria-hidden className="flex size-7 items-center justify-center rounded-md bg-[var(--color-accent)] text-[13px] font-bold text-[var(--color-on-accent)]">
+              P
+            </span>
+          }
+        />
+      }
+      topContent={<NewMenu />}
+      footer={
+        <SideNavSection title="Manage" isHeaderHidden>
+          {showAdmin && (
+            <span data-testid={testId("Admin")} className="contents">
+              <SideNavItem label="Admin" icon={ShieldCheck as IconType} href="/admin" isSelected={pathname.startsWith("/admin")} />
+            </span>
           )}
-          </Fragment>
-        ))}
-
-        {!collapsed && (
-          <>
-            <ShortcutList
-              label="Recent conversations"
-              testId="sidebar-recent"
-              shortScreenLimit={3}
-              items={(recent.data ?? []).slice(0, 5).map((s) => ({
-                key: s.id,
-                to: `/chat/${s.id}`,
-                title: s.title || "Untitled conversation",
-                icon: "chat_bubble",
-              }))}
-            />
-            {(recent.data ?? []).length > 3 && (
-              <Link
-                to="/chat?history=open"
-                className="-mt-4 mb-5 block rounded-md py-1.5 pl-3 text-xs font-medium text-wine hover:bg-secondary"
-                data-testid="sidebar-all-conversations"
-              >
-                All conversations
-              </Link>
-            )}
-          </>
-        )}
-      </div>
-
-    </nav>
+          <span data-testid={testId("Settings")} className="contents">
+            <SideNavItem label="Settings" icon={Settings as IconType} href="/settings" isSelected={pathname.startsWith("/settings")} />
+          </span>
+        </SideNavSection>
+      }
+    >
+      {groups.map((g, i) =>
+        g.label === "Library" ? (
+          // The less-daily places sit folded under one row, open when you are in one of them.
+          <SideNavSection key={g.label} title={g.label} isHeaderHidden>
+            <SideNavItem
+              label="Library"
+              icon={BookOpenText as IconType}
+              collapsible={{ defaultIsCollapsed: !g.items.some((it) => isCurrent(it, pathname)) }}
+            >
+              {g.items.map(item)}
+            </SideNavItem>
+          </SideNavSection>
+        ) : (
+          <SideNavSection key={g.label} title={g.label} isHeaderHidden={i === 0}>
+            {g.items.map(item)}
+          </SideNavSection>
+        ),
+      )}
+      {pinnedItems.length > 0 && (
+        <>
+          <Divider />
+          <SideNavSection title="Pinned matters" data-testid="sidebar-pinned">
+            {pinnedItems.map((m) => (
+              <SideNavItem key={m.matter_id} label={m.title} icon={Pin as IconType} size="sm" href={`/matters/${m.matter_id}`}
+                isSelected={pathname === `/matters/${m.matter_id}`} />
+            ))}
+          </SideNavSection>
+        </>
+      )}
+    </SideNav>
   );
 }

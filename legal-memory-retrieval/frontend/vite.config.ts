@@ -48,6 +48,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: "@", replacement: path.resolve(rootDir, "./src") },
+      { find: "@openuidev/devtools", replacement: path.resolve(rootDir, "./src/ops/openui/no-devtools.ts") },
       ...genofficeAliases.map(({ find, replacement }) => ({ find: new RegExp(`^${find.replace(/[/.]/g, "\\$&")}$`), replacement })),
       // Assets its stylesheets name by package path (url('@genoffice/ui/fonts/Carlito-Regular.ttf')), outside the exports.
       { find: /^@genoffice\/([a-z0-9-]+)\/(.+\.(?:ttf|otf|woff2?|png|svg|json))$/, replacement: `${genoffice}/packages/$1/src/$2` },

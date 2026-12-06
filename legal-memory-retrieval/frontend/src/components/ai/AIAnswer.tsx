@@ -1,9 +1,10 @@
 import { cn } from "@/lib/utils";
 import { IfFeature } from "@/components/common/IfFeature";
-import { Fragment, createContext, useContext, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Icon, SectionLabel } from "@/components/common/primitives";
 import { useDocumentPanel } from "@/components/ai/DocumentPanelDrawer";
+import { TextMatches } from "@/components/ai/TextMatches";
 import { useApp } from "@/context/AppContext";
 import type { AskResult, Citation, CitationQuote } from "@/api/types";
 import { citationChipClass } from "@/components/common/citation";
@@ -129,6 +130,7 @@ function CitationChip({ id, onCite }: { id: string; onCite: (documentId: string)
       className={`${CHIP} max-w-[240px] truncate font-sans`}
       data-testid={`citation-${upper}`}
       title={titles.get(upper) ? `${titles.get(upper)} (${upper})` : upper}
+      dir="auto"
     >
       <span className="truncate">{titles.get(upper) ? shortTitle(titles.get(upper)!) : upper}</span>
     </button>
@@ -237,7 +239,45 @@ export function AIAssembling({ label = "Searching the firm's records you can ope
   );
 }
 
+/**
+ * An answer, in the language it was asked in. A translated answer says so and opens the checked English beside it:
+ * the sources were checked against the English.
+ */
 export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () => void }) {
+  const [inEnglish, setInEnglish] = useState(false);
+  const language = result.language;
+  const english = result.english;
+  if (!language) return <AnswerView result={result} onRetry={onRetry} />;
+  const translated = language.translated && !inEnglish;
+  const shown = inEnglish && english ? { ...result, answer: english.answer, key_finding: english.key_finding } : result;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" data-testid="ai-language">
+        <span>
+          {language.translated
+            ? inEnglish ? "The checked English answer." : `Translated into ${language.name} from the checked English answer.`
+            : `This answer could not be put into ${language.name}, so it is shown in English.`}
+        </span>
+        {language.translated && english && (
+          <button type="button" className="font-medium text-wine hover:underline" onClick={() => setInEnglish(!inEnglish)}
+            data-testid="ai-language-toggle">
+            {inEnglish ? `Show ${language.name}` : "Show English"}
+          </button>
+        )}
+      </div>
+      {/* Direction applies to the answer's own words; the page's English notices stay left to right. */}
+      <AnswerView result={shown} onRetry={onRetry}
+        words={translated ? { lang: language.code, dir: language.rtl ? "rtl" : "ltr" } : undefined} />
+    </div>
+  );
+}
+
+function AnswerView({ result, onRetry, words }: {
+  result: AskResult;
+  onRetry?: () => void;
+  /** Language and direction of the answer text, when it is not English. */
+  words?: { lang: string; dir: "ltr" | "rtl" };
+}) {
   const panel = useDocumentPanel();
   const openDoc = useOpenCitedDocument(result);
 
@@ -253,19 +293,25 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
   const removed = result.grounding?.removed ?? 0;
   const unchecked = result.grounding?.unverified ?? 0;
 
+  const matches = result.text_matches;
+
   if (result.abstained && (status === "not_found" || result.reason === "scope_not_found") && answer) {
     // The ids in this sentence name records that do not contain the answer.
     // They stay as text: a chip would open the file and highlight a passage that does not support the question.
     return (
       <div className="space-y-4 rounded-lg border border-border bg-card p-6" data-testid="ai-not-found">
         <div className="eyebrow text-muted-foreground">
-          {result.reason === "scope_not_found" || result.reason === "no_matching_matter" ? "No matching matter" : "No supporting records found"}
+          {matches ? "No direct answer"
+            : result.reason === "scope_not_found" || result.reason === "no_matching_matter" ? "No matching matter" : "No supporting records found"}
         </div>
-        <Markdown
-          text={answer}
-          preserveLineBreaks
-          paragraphClassName="my-0 whitespace-pre-wrap text-[16px] leading-[1.75] text-foreground"
-        />
+        <div {...words}>
+          <Markdown
+            text={answer}
+            preserveLineBreaks
+            paragraphClassName="my-0 whitespace-pre-wrap text-[16px] leading-[1.75] text-foreground"
+          />
+        </div>
+        {matches && <TextMatches found={matches} />}
       </div>
     );
   }
@@ -290,11 +336,21 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
 
   if (result.abstained) {
     return (
-      <div className="rounded-lg border border-border bg-card p-6" data-testid="ai-abstained">
+      <div className="space-y-4 rounded-lg border border-border bg-card p-6" data-testid="ai-abstained">
         <div className="eyebrow text-muted-foreground">No verified answer</div>
         <p className="mt-2 text-[15px] leading-relaxed">
           We couldn't verify an answer from the records you can access. Try adding a matter name, party name or case number.
         </p>
+        {matches && <TextMatches found={matches} />}
+      </div>
+    );
+  }
+
+  if (result.reason === "text_lookup" && matches) {
+    return (
+      <div className="space-y-4" data-testid="ai-answer">
+        <p className="text-[15px] leading-relaxed text-foreground">{answer}</p>
+        <TextMatches found={matches} />
       </div>
     );
   }
@@ -327,7 +383,7 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
       {result.key_finding && (
         <div className="rounded-lg border border-wine/30 bg-wine-soft/40 p-5">
           <div className="mb-1 text-sm font-semibold text-wine">In short</div>
-          <p className="font-display text-xl leading-snug text-ink">{withCitationChips(String(result.key_finding), openDoc, spans)}</p>
+          <p {...words} className="font-display text-xl leading-snug text-ink">{withCitationChips(String(result.key_finding), openDoc, spans)}</p>
         </div>
       )}
       {status === "insufficient" && (
@@ -337,7 +393,7 @@ export function AIAnswer({ result, onRetry }: { result: AskResult; onRetry?: () 
             : "The records found concern this matter but do not fully answer the question."}
         </p>
       )}
-      {answer && <AnswerBody text={answer} onCite={openDoc} spans={spans} />}
+      {answer && <div {...words}><AnswerBody text={answer} onCite={openDoc} spans={spans} /></div>}
       {unchecked > 0 && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-secondary/50 px-3 py-2 text-sm text-muted-foreground" data-testid="ai-grounding-unchecked">
           <span>
