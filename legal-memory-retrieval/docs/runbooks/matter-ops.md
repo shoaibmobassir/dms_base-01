@@ -75,3 +75,11 @@ creates a throwaway Postgres on :55511, runs the same steps as `.github/workflow
 
 **Pages view for Word files** needs a document converter (LibreOffice) on the server; without one the viewer says so and
 offers Text, and the Word editor still opens the file.
+
+## Word documents as pages
+
+The page view of a Word file needs a converter and the original file. Run `scripts/demo_files.sh <golden object_store> --allow <db>` once: it starts Gotenberg (`gotenberg-demo`, :3055), copies the Aster Rowe files under `data/object_store` and repoints the cloned documents' `/app/data/...` paths at them. Start the API with `GOTENBERG_URL=http://127.0.0.1:3055`. Without it the viewer shows the text, as designed.
+
+## Full browser run on its own database
+
+The browser suite starts five API servers and needs far more connections than the shared Postgres allows. Use a throwaway container (`pgvector/pgvector:pg17 -c max_connections=500`), restore a dump of the test database, run `migrate.py`, `provision_roles.py --dev`, `seed_ci_minimal.py`, `seed_demo.py`, `seed_acme.py`, `build_matter_profiles.py`, then `CI=true E2E_BROWSER_CHANNEL=chromium E2E_DEV_MEMBER=MEM-00011 npx playwright test`. Do not set `GOTENBERG_URL` for it: one spec expects the no-converter message.
