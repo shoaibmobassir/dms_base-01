@@ -180,8 +180,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setBoot({ phase: 'error', message: 'No members exist yet. Run scripts/ingest.py and scripts/seed_demo.py.' })
           return
         }
-        setIdentity({ memberId: persona.member_id, apiKey: null })
-        await adoptIdentity(`member:${persona.member_id}`)
+        // A remembered persona can have been deactivated or its firm suspended since: fall back to one that works
+        // instead of leaving the page on "Connecting to the firm…".
+        const order = [persona, ...people.filter((p) => p !== persona)]
+        let lastErr: unknown = null
+        for (const candidate of order) {
+          setIdentity({ memberId: candidate.member_id, apiKey: null })
+          try {
+            await adoptIdentity(`member:${candidate.member_id}`)
+            if (candidate !== persona) writeStore('local', PERSONA_KEY, candidate.member_id)
+            return
+          } catch (err) {
+            lastErr = err
+            if (cancelled) return
+          }
+        }
+        throw lastErr
       } catch (err) {
         if (!cancelled) setBoot({ phase: 'error', message: err instanceof Error ? err.message : String(err) })
       }
