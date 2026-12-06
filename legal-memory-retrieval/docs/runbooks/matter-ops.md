@@ -54,3 +54,24 @@ subscription check. Members are matched on `members.phone` (last 10 digits). Put
   `$PY scripts/seed_matter_ops_demo.py --firm FIRM-00002 --allow legal_memory_p48`; `var/start_api.sh` (:8078);
   Vite `VITE_PORT=5278 VITE_API_PROXY=http://127.0.0.1:8078 npx vite --port 5278` → http://127.0.0.1:5278/ui/ops
 - Both guards refuse any database but their own.
+
+## Demo data and running the checks without hosted CI
+
+**Fill a demo firm** (never the shared database; each script refuses a database name you did not pass in `--allow`):
+
+    python scripts/seed_matter_ops_demo.py       --firm FIRM-00002 --allow <db>   # matters, rates, time, invoices, payments
+    python scripts/seed_matter_ops_workflows.py  --firm FIRM-00002 --allow <db>   # deadlines, every invoice stage, intake drafts, expenses
+    python scripts/seed_matter_ops_documents.py  --api http://127.0.0.1:8078      # real Word files for the editor and viewer
+
+The second script refuses to run twice on a firm. The cloned demo documents have no stored original file, so the third
+script is what makes the Word editor and the Pages view open something.
+
+**Word editor** (`frontend/vendor/genoffice` submodule): run `scripts/setup_editor.sh`. `git submodule update --init` alone can
+fail because the pinned commit is on the editor repository's `precentis` branch, which a shallow clone does not fetch.
+
+**CI jobs on this machine** (hosted CI cannot run while billing is blocked): `scripts/ci_local.sh drift api isolation`
+creates a throwaway Postgres on :55511, runs the same steps as `.github/workflows/ci.yml`, and removes it. The frontend job is
+`cd frontend && npm ci && npm run build`.
+
+**Pages view for Word files** needs a document converter (LibreOffice) on the server; without one the viewer says so and
+offers Text, and the Word editor still opens the file.
