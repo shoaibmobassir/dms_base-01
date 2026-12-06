@@ -57,6 +57,7 @@ Rules:
 8. Documents can disagree: a draft, an execution version, a filed or issued copy. Give the figure from the executed, signed, filed or issued document and cite that document; if a draft differs, say so in one sentence, naming it as the draft.
 9. When you refer to a document, name it by its title in words (for example "the Payment and Delivery Record"); the id belongs only in the citation. Cite a document for anything a document states; cite the matter record only for what no document in the evidence states.
 10. For questions about what a court or tribunal held, attribute the outcome to the deciding body and cite the passage stating or reporting the decision. A party's submission, contractual clause or draft is evidence of its own contents only. If the available records discuss the issue without establishing a ruling, use status "insufficient" and state only what the relevant source establishes. When outcomes differ, explain which matter and facts each outcome concerns.
+11. Refer to a person by name or role. Do not use he, she, him, her, his or hers for a person unless the evidence itself uses that pronoun for them; a name does not tell you a person's pronouns.
 
 Return JSON only (no markdown fences):
 {"status": "answered" | "not_found" | "insufficient", "key_finding": "<one or two sentences with citations>", "answer": "<full answer with inline citations>", "citations": ["<every id cited>"]}"""
@@ -566,6 +567,9 @@ def _gather(
             resolution = resolve_matter(conn, q, member_id)
             timings["resolver_ms"] = round((time.perf_counter() - t) * 1000, 1)
             about_record = _mentions_matter(q) or bool(_SECOND_QUESTION.search(q))
+            if (compared := _compared_matters(q, resolution.candidates)):
+                # "compare X's minutes with Y's": every matter named, not only the best match.
+                resolution.resolved = compared
             if resolution.resolved and not (intent.people and not about_record):
                 ids = [c["matter_id"] for c in resolution.resolved]
                 sc = ScopeResolution(question=q, kind="matter", method=f"resolver_{resolution.method}",
@@ -844,6 +848,34 @@ _LISTS_DOCUMENTS = re.compile(
 )
 _ASKS_CONTENT = re.compile(r"\b(?:say|says|said|mention|mentions|state|states|discuss|about\s+(?:the\s+)?(?!this|that|it\b))\b", re.I)
 _LISTED_DOCUMENTS = 60
+
+# "compare the minutes of Ridgepath and Pacific", "Quartz versus Fjordwind": more than one matter is asked about.
+_COMPARES = re.compile(r"\b(?:compare|comparison|contrast|versus|vs\.?|v\.?|differ(?:ence|ent|s)?|both|between|each\s+of)\b", re.I)
+_SHORT_NAME_STOP = frozenset("the a an of and for in on re matter case project fund".split())
+
+
+def _short_names(candidate: dict) -> set[str]:
+    """Words a person uses for a matter: the part of its title before the dash, and the client's first word."""
+    names = set()
+    title = str(candidate.get("title") or "")
+    head = re.split(r"\s+[—–-]\s+", title, maxsplit=1)[0]
+    if head and head != title:
+        names.add(head.lower())
+    client = str(candidate.get("client_name") or "").split()
+    if client and client[0].lower() not in _SHORT_NAME_STOP and len(client[0]) > 2:
+        names.add(client[0].lower().strip(",."))
+    return {n for n in names if len(n) > 2}
+
+
+def _compared_matters(question: str, candidates: list[dict], limit: int = 4) -> list[dict]:
+    """The matters a comparison names (two or more), else []."""
+    if not _COMPARES.search(question):
+        return []
+    text = question.lower()
+    named = [c for c in candidates
+             if any(re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text) for n in _short_names(c))]
+    unique = list({c["matter_id"]: c for c in named}.values())
+    return unique[:limit] if len(unique) >= 2 else []
 
 # "how many matters do we have open?", "number of active matters": a count over the matter records.
 _MATTER_COUNT = re.compile(

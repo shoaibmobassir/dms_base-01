@@ -41,11 +41,34 @@ on X" lists the matter's files from its records (14 of 14, was 2); the headline 
 sentence at "No." / "Inc." nor drops a whole paragraph that goes on past the headline; an empty result says so in words.
 Tests: `tests/test_ask_everyday_questions.py` (43).
 
-Still open from that probe: Hindi questions (plan 47 is on mvp-v1, not this branch); comparing two matters' minutes
-finds only one; a question about a matter the member cannot open is answered from a similar one they can (it is
-labelled, but should say so); the Assistant keeps "Let me read…" in its answer and opens one copy of a duplicated
-file without saying there are others; every row of the Aster spreadsheets is stored 11 times (data, source not found);
-the team role shows the member's system role ("Firm administrator").
+Second pass, after merging mvp-v1 (9219a6a3: plan 47 languages, plan 48 MatterOps and redesign):
+- Hindi questions answer (plan 47's English pivot came with the merge).
+- "Compare X and Y" puts every matter it names in scope (was the best match only, then "no Y minutes").
+- Team lines tell the writer the matter role and the firm position apart ("Firm administrator" was read as the role
+  on the matter); both writers are told not to infer he/she from a name.
+- The Assistant is told which document a pasted file name is (ids and matter codes only: titles are upload text) and
+  to say when the same title is filed on several matters.
+- Azure's filter labelled a spreadsheet turn 'Jailbreak' on DeepSeek-V4-Flash (the owner's 8 s failures on :5278):
+  a filtered turn is retried once on the other approved model.
+- DeepSeek-V4-Flash often returns an empty reply, or only the citation list (3 of 5 short notes): the turn asks the
+  other model once, and says "No answer was produced" rather than saving a blank.
+- After a Search answer, the Assistant's source check gets the documents that answer cited, and the model is told to
+  re-cite repeated facts: a two-line note lost both lines as "unsupported" before; 5 of 5 notes now kept.
+- A follow-up that stays on the same matter keeps that matter even when its wording needs no change.
+- Short notes are written in the reply; Word files are for documents.
+
+Found, not fixed here:
+- The agent context API (`app/context/search.py`) is slow under the request login (20-40 s per call in tests): its
+  text and vector filters cannot use their indexes through row security. Ask had the same fix on 28 Nov (rank
+  passages first, join documents after); the context API needs it too. Already true in CI and production.
+- A question about a matter the member cannot open is answered from a similar one they can (labelled with its
+  matter). Saying "you cannot open that one" would reveal that it exists, so the wording is left as is.
+- Every row of the Aster spreadsheets is stored 11 times: the uploaded demo files hold the rows 11 times (48 rows for
+  4 investors); the reader is right and real sheets may repeat rows, so nothing is merged.
+- The source check once let "three investors, INR 3.0 bn" through (it is four and 3.5 bn); totals worked out by the
+  model are not checked against the rows.
+- Another session's uncommitted change in the matter-ops worktree answers a pasted file name in the Assistant with
+  the raw file text and skips the model; reconcile with this branch before either lands.
 
 ## Open
 

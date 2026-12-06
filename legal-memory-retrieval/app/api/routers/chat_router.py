@@ -459,6 +459,32 @@ def delete_chat_session(session_id: str, member_id: str | None = Depends(resolve
 # SSE streaming message endpoint
 # ---------------------------------------------------------------------------
 
+def _named_file_note(conn, content: str, member_id: str | None) -> str:
+    """When the message names a file ("<title>.xlsx explain this sheet", "summarise DOC-…"), tell the model which
+    document that is, or every copy when the same title is filed on several matters, so it reads the right one
+    instead of searching for it (or opening one copy without saying there are others)."""
+    from app.documents.exact_search import find_exact_documents, split_named_file
+
+    named, _rest = split_named_file(content or "")
+    if not named:
+        return ""
+    try:
+        rows = find_exact_documents(conn, named, member_id)
+    except Exception:  # noqa: BLE001 - the note is a help, never a reason to fail the turn
+        return ""
+    if not rows:
+        return ""
+    def line(r: dict) -> str:
+        return f"{r['document_id']} on matter {r.get('matter_code') or r.get('matter_label')}"
+    # Titles come from uploads, so they stay out of the system prompt: ids and matter codes only.
+    if len(rows) == 1:
+        return f"\n\nFile named in this message: {line(rows[0])}."
+    copies = "; ".join(line(r) for r in rows)
+    return (f"\n\nFile named in this message: one title, filed on {len(rows)} matters ({copies}). "
+            "When the message does not say which matter, mention that there are several copies and say which one "
+            "the answer comes from.")
+
+
 def _page_note(conn, files, member_id: str | None, history: list[ChatMessage] | None = None,
                *, attachments_only: bool = False) -> str | None:
     """For the system prompt: the text of any page the lawyer dragged in, and the current headings of the documents
@@ -582,6 +608,7 @@ def send_message(
         workspace = _workspace_scope(conn, session)
         page_note = ((_page_note(conn, req.files, session.member_id, history, attachments_only=attachments_only) or "")
                      + (turn_note(plan) if plan else "")
+                     + _named_file_note(conn, req.content, session.member_id)
                      or None)
 
         # Reserve assistant message ID
@@ -802,7 +829,9 @@ def search_turn(session_id: str, req: SearchTurnCreate, member_id: str | None = 
             scope, chosen = _search_scope(session)
             if not chosen and rewritten.matter:
                 scope = {"type": "matter", "value": rewritten.matter["matter_id"]}
-            standalone = rewritten.question if rewritten.used_context else ""
+            # "Searched for" is shown only when the words searched differ from the words typed.
+            standalone = (rewritten.question if rewritten.used_context
+                          and rewritten.question.casefold() != " ".join(req.content.split()).casefold() else "")
             yield sse_event("search_standalone", {"question": standalone})
             result: dict[str, Any] | None = None
             writing = False
@@ -1075,6 +1104,7 @@ def ask_sync(
                                       attachments_only=attachments_only)
         note = ((_page_note(conn, req.files, session.member_id, history, attachments_only=attachments_only) or "")
                 + (turn_note(plan) if plan else "")
+                + _named_file_note(conn, req.content, session.member_id)
                 or None)
 
         # Run agent synchronously

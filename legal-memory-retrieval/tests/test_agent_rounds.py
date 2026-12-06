@@ -103,3 +103,67 @@ def test_round_limit_without_an_answer_also_wraps_up(monkeypatch):
         else {"content": "", "tool_calls": [_call(9, "get_outline", doc_id="doc-1")]}))
     out = run_chat_agent_sync(None, "q", [], _index())
     assert out["timings"]["wrap_up"] and "Summary so far." in out["full_text"]
+
+
+def _models_seen(replies: list[dict]):
+    seen: list[str | None] = []
+    it = iter(replies)
+
+    def llm(messages, tools, model=None):
+        seen.append(model)
+        return next(it)
+    return llm, seen
+
+
+def test_an_empty_reply_is_asked_again_on_the_other_model(monkeypatch):
+    monkeypatch.setattr(agent.settings, "grounding_enabled", False)
+    monkeypatch.setattr(agent.settings, "llm_overflow_to", "Model-B")
+    monkeypatch.setattr(agent.settings, "azure_openai_deployment", "Model-A")
+    llm, seen = _models_seen([{"content": "", "tool_calls": []}, {"content": "The note.", "tool_calls": []}])
+    monkeypatch.setattr(agent, "_call_llm", llm)
+    out = run_chat_agent_sync(None, "draft a note", [], _index(), model="Model-A")
+    assert out["full_text"] == "The note."
+    assert seen == ["Model-A", "Model-B"]
+
+
+def test_a_reply_that_is_only_a_citation_list_counts_as_empty(monkeypatch):
+    monkeypatch.setattr(agent.settings, "grounding_enabled", False)
+    only_citations = '<CITATIONS>\n[{"ref": 1, "doc_id": "doc-0", "quotes": [{"page": 1, "quote": "Text"}]}]\n</CITATIONS>'
+    llm, seen = _models_seen([{"content": only_citations, "tool_calls": []}, {"content": "Answer.", "tool_calls": []}])
+    monkeypatch.setattr(agent, "_call_llm", llm)
+    out = run_chat_agent_sync(None, "draft a note", [], _index())
+    assert "Answer." in out["full_text"]
+    assert len(seen) == 2
+
+
+def test_two_empty_replies_say_so_instead_of_saving_a_blank(monkeypatch):
+    monkeypatch.setattr(agent.settings, "grounding_enabled", False)
+    llm, _seen = _models_seen([{"content": "", "tool_calls": []}, {"content": "", "tool_calls": []}])
+    monkeypatch.setattr(agent, "_call_llm", llm)
+    out = run_chat_agent_sync(None, "draft a note", [], _index())
+    assert out["full_text"].startswith("No answer was produced")
+    assert any(e.get("code") == "empty_reply" for e in out["events"])
+
+
+def test_a_content_filter_refusal_is_retried_on_the_other_model(monkeypatch):
+    import httpx
+
+    from app.llm.azure_openai_client import ContentFiltered
+
+    monkeypatch.setattr(agent.settings, "grounding_enabled", False)
+    monkeypatch.setattr(agent.settings, "llm_overflow_to", "Model-B")
+    monkeypatch.setattr(agent.settings, "azure_openai_deployment", "Model-A")
+    seen: list[str | None] = []
+    request = httpx.Request("POST", "https://example.invalid")
+
+    def llm(messages, tools, model=None):
+        seen.append(model)
+        if model == "Model-A":
+            raise ContentFiltered("filtered", request=request, response=httpx.Response(400, request=request))
+        return {"content": "Answered.", "tool_calls": []}
+
+    monkeypatch.setattr(agent, "_call_llm", llm)
+    out = run_chat_agent_sync(None, "explain this sheet", [], _index(), model="Model-A")
+    assert out["full_text"] == "Answered."
+    assert seen == ["Model-A", "Model-B"]
+    assert any(e.get("reason") == "content_filter" for e in out["events"])

@@ -103,4 +103,6 @@ def working_set_note(carried: list[dict[str, Any]], slug_of: dict[str, str]) -> 
     if not lines:
         return ""
     return ("\n\nDOCUMENTS YOU WORKED ON EARLIER IN THIS CONVERSATION (same documents, new ids for this turn; "
-            "their text is not repeated here, reopen only the parts you need):\n" + "\n".join(lines))
+            "their text is not repeated here, reopen only the parts you need; a fact you repeat from an earlier "
+            "answer is checked against this turn's sources, so reopen the part it came from and cite it):\n"
+            + "\n".join(lines))

@@ -52,7 +52,11 @@ def matter_block(card: dict, *, compact: bool = False) -> str:
     if team:
         lines.append(
             "Team: " + "; ".join(
-                f"{t['name']} [{t['member_id']}] ({t['role']}{', ' + t['role_on_matter'] if t.get('role_on_matter') else ''})"
+                # The role on this matter (lead, counsel) first; the firm position is labelled, so "Firm
+                # administrator" is not reported as what the person does on the matter.
+                f"{t['name']} [{t['member_id']}] ("
+                + (f"on this matter: {t['role_on_matter']}; " if t.get("role_on_matter") else "")
+                + f"firm position: {t['role']})"
                 for t in team
             )
         )
