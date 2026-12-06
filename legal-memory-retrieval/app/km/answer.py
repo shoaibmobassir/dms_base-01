@@ -21,12 +21,13 @@ import time
 from collections.abc import Iterator
 from app.db.firm_context import ContextThreadPoolExecutor as ThreadPoolExecutor
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 import httpx
 
 from app.citation_ids import EVIDENCE_ID
-from app.documents.exact_search import find_exact_documents
+from app.documents.exact_search import described_documents, find_exact_documents, lookup_only, split_named_file
 from app.km import ask_answers, decision_quotes, decisions, directory, document_lookup, executed_fields, passages as passage_mod
 from app.km.panel import build_panel, linked_matters, mark_cited
 from app.km.evidence import DECISION_CONTEXT_CHARS, evidence_ids, matter_block, pack, person_block
@@ -235,6 +236,10 @@ class _Gathered:
             note = self.docket_note
         elif self.sc.matters:
             note = f"The user scoped this question to: {self.sc.label} ({', '.join(self.sc.matter_ids[:12])}).\n"
+        if _RELATIVE_TO_TODAY.search(self.q):
+            today = date.today()
+            note += (f"Today is {today.day} {today:%B %Y}. Upcoming or next means dated today or later; "
+                     "earlier dates are past and must be described as past.\n")
         if self.check_fact:
             note += _DIRECT_FACT_NOTE
         if self.check_holding:
@@ -299,29 +304,79 @@ def gather_evidence(
         timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         return _Gathered(base, timings, t0, q, sc, intent, done=True)
 
+    if _SMALL_TALK.fullmatch(raw_question):
+        thanks = bool(re.search(r"\b(?:thanks|thank\s+you|thx|ty|cheers)\b", raw_question, re.I))
+        base.update(answer=("You're welcome. " if thanks else "Hello. ") + _SMALL_TALK_REPLY, abstained=False,
+                    reason="small_talk", status="answered", provider="records")
+        timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        return _Gathered(base, timings, t0, q, sc, intent, done=True)
+
+    if sc.kind == "none" and (counted := _MATTER_COUNT.search(raw_question)):
+        answer, panel = _matter_counts(conn, member_id, (counted.group("status") or counted.group("status2") or "").lower())
+        base.update(answer=answer, abstained=False, reason="matter_counts", status="answered", provider="records",
+                    panel=panel)
+        timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel)
+
     started = time.perf_counter()
-    exact = find_exact_documents(
-        conn, sc.question or raw_question, member_id,
-        matter_ids=sc.matter_ids if sc.kind in {"matter", "client"} else None,
-        allow_lookup_phrase=True,
-    )
+    asked = sc.question or raw_question
+    named, wanted = split_named_file(asked)
+    scope_ids = sc.matter_ids if sc.kind in {"matter", "client"} else None
+    exact = find_exact_documents(conn, named or asked, member_id, matter_ids=scope_ids,
+                                 allow_lookup_phrase=named is None)
+    if not exact and named is None:
+        exact = described_documents(conn, asked, member_id)
     timings["exact_document_ms"] = round((time.perf_counter() - started) * 1000, 1)
+    if exact and named and not lookup_only(wanted) and len(exact) == 1:
+        # The question names one file and asks something of it: answer from that file's own text.
+        doc = exact[0]
+        sc = ScopeResolution(question=q, kind="matter", method="named_file", label=str(doc.get("matter_title") or doc["matter_label"]),
+                             matters=[MatterRef(matter_id=doc["matter_id"], matter_code=str(doc.get("matter_code") or ""),
+                                                title=str(doc.get("matter_title") or ""))])
+        q = normalize_legal_spelling(f"{wanted} (about the document “{doc['title']}”)")
+        started = time.perf_counter()
+        passages = passage_mod.document_passages(conn, wanted, doc["document_id"], member_id)
+        timings["named_file_ms"] = round((time.perf_counter() - started) * 1000, 1)
+        if passages:
+            base["named_document"] = {k: doc.get(k) for k in ("document_id", "title", "matter_id", "matter_title")}
+            cards = directory.matter_cards(conn, [doc["matter_id"]], member_id)
+            panel = build_panel(conn, member_id=member_id, scope_ids=[doc["matter_id"]], cards=cards,
+                                passages=passages, candidates=[], experts=[], people_first=False)
+            timings["panel_ms"] = panel.pop("ms", None)
+            base.update(resolved_scope=sc.to_dict(), matter_cards=[_card_summary(c) for c in cards], hits=passages,
+                        panel=panel, people=[])
+            return _Gathered(base, timings, t0, q, sc, intent, cards=cards, passages=passages, panel=panel)
     if exact:
-        # A complete title or document number is a lookup. Return the actual
+        # A complete title, document id or number is a lookup. Return the actual
         # file records even when extracted text is still unavailable.
         ambiguous = len(exact) > 1
         panel = {"matters": [], "people": [], "documents": [
-            {**row, "cited": False, "why": "Exact document number" if row["match_kind"] == "number" else "Exact title"}
+            {**row, "cited": False,
+             "why": {"number": "Exact document number", "id": "Exact document id",
+                     "described": "Title matches your description"}.get(row["match_kind"], "Exact title")}
             for row in exact
         ]}
         timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        if ambiguous and len({row["title"] for row in exact}) > 1:
+            files = "\n".join(f"- {row['title']} ({row.get('matter_title') or row['matter_label']})" for row in exact)
+            answer = f"{len(exact)} files match:\n{files}\n\nOpen the one you mean below."
+        elif ambiguous:
+            copies = "\n".join(f"- {row.get('matter_title') or row['matter_label']} ({row['matter_label']})" for row in exact)
+            answer = (f"“{exact[0]['title']}” is filed on {len(exact)} matters:\n{copies}\n\n"
+                      "Open the copy you mean below, or name the matter in your question.")
+        else:
+            answer = (f"Found “{exact[0]['title']}” on {exact[0].get('matter_title') or exact[0]['matter_label']}. "
+                      "Open it below, or ask a question about it.")
         base.update(
-            answer="Several documents share this title. Use the document number or matter to choose a file."
-            if ambiguous else "Found the matching document. Open it below.",
-            abstained=False, reason="exact_document", status="answered", provider="records",
+            answer=answer, abstained=False, reason="exact_document", status="answered", provider="records",
             resolved_scope=sc.to_dict() if sc.matters else None, hits=exact, panel=panel,
         )
         return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel)
+    if named and _DOCUMENT_ID_ONLY.fullmatch(named):
+        base.update(reason="document_not_found", abstained=True, status="not_found",
+                    answer=f"No document {named} is available in the records you can open.")
+        timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+        return _Gathered(base, timings, t0, q, sc, intent, done=True)
 
     if settings.ask_document_navigation_enabled and sc.kind == "matter" and len(sc.matter_ids) == 1:
         started = time.perf_counter()
@@ -410,7 +465,8 @@ def gather_evidence(
         else:
             resolution = resolve_matter(conn, q, member_id)
             timings["resolver_ms"] = round((time.perf_counter() - t) * 1000, 1)
-            if resolution.resolved and not (intent.people and not _mentions_matter(q)):
+            about_record = _mentions_matter(q) or bool(_SECOND_QUESTION.search(q))
+            if resolution.resolved and not (intent.people and not about_record):
                 ids = [c["matter_id"] for c in resolution.resolved]
                 sc = ScopeResolution(question=q, kind="matter", method=f"resolver_{resolution.method}",
                                      matters=_refs_from_candidates(resolution.resolved),
@@ -423,7 +479,7 @@ def gather_evidence(
                     if strong:
                         compact = True
                         cards = directory.matter_cards(conn, [c["matter_id"] for c in strong], member_id, max_docs=3)
-                if not intent.people or _mentions_matter(q):
+                if not intent.people or about_record:
                     passages, engine_latency = _unscoped_passages(conn, q, member_id)
                     eng_scope = engine_latency.get("matter_scope") if isinstance(engine_latency.get("matter_scope"), dict) else {}
                     eng_ids = list(eng_scope.get("matter_ids") or [])
@@ -435,6 +491,14 @@ def gather_evidence(
                     cards = directory.matter_cards(conn, [c["matter_id"] for c in close], member_id, max_docs=3)
                 if not cards:
                     candidates = [c for c in resolution.candidates if c["score"] >= 0.2][:5]
+    if sc.matters and _LISTS_DOCUMENTS.search(q) and not _ASKS_CONTENT.search(q):
+        listing = _document_listing(conn, sc, cards, member_id)
+        if listing is not None:
+            answer, panel = listing
+            base.update(answer=answer, abstained=False, reason="matter_documents", status="answered", provider="records",
+                        resolved_scope=sc.to_dict(), panel=panel)
+            timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+            return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel, cards=cards)
     purpose = document_lookup.requested_purpose(q) if settings.ask_document_navigation_enabled else None
     if purpose:
         started = time.perf_counter()
@@ -500,7 +564,9 @@ def gather_evidence(
         panel=panel, docket_note=docket_note, check_holding=check_holding, pages=judgment_pages,
     )
     if not (cards or people or passages or candidates or panel["matters"] or panel["people"]):
-        base.update(reason="no_evidence", abstained=True)
+        # Said in words: an empty answer showed as a blank card with no status.
+        base.update(reason="no_evidence", abstained=True, status="not_found",
+                    answer="Nothing in the records you can open matches this. Try naming a matter, client, person or document.")
         timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         g.done = True
     return g
@@ -639,6 +705,8 @@ _DIRECT_FACT_NOTE = (
     "stated, use not_found and omit citations. If only some are stated, use insufficient, give those values "
     "with citations and name the missing fields.\n"
 )
+# "Upcoming", "next", "overdue": the writer must know today's date to answer these.
+_RELATIVE_TO_TODAY = re.compile(r"\b(?:upcoming|next|overdue|coming|soon|today|this (?:week|month|year)|still open)\b", re.I)
 _DIRECT_RULING_NOTE = (
     "Answer the specific issue and use the opinion labels to attribute it. Anchor the key finding in a short "
     "verbatim passage that states the requested disposition or reasoning. Distinguish the present decision "
@@ -655,6 +723,111 @@ _RELATED_LOOKUP = re.compile(
     r"(?:matters?\s+|(?:which|what)\s+(?:matters?|cases?)\s+(?:is|are)\s+)related\s+to\s+"
     r"(?P<anchor>[^?!]+?)\s+(?P<relation>with\s+(?:the\s+)?same\s+client|on\s+similar\s+facts)[?!.]?",
     re.I,
+)
+# "Who led X, and what did we advise?": the second part asks about the record, not only about people.
+# A greeting or thanks on its own asks nothing of the records: searching them for "hi" quoted an engagement letter.
+_SMALL_TALK = re.compile(
+    r"(?:(?:hi|hii+|hello|hey|hiya|yo|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you|thx|ty|ok(?:ay)?|cool|great|"
+    r"bye|goodbye|cheers)(?:\s+(?:there|all|team|so\s+much|a\s+lot))?[\s!.,?]*)+",
+    re.I,
+)
+_SMALL_TALK_REPLY = ("Ask me anything about the firm's matters, documents and people, for example "
+                     "“Who leads the Fjordwind matter?” or paste a file name and ask what it says.")
+_DOCUMENT_ID_ONLY = re.compile(r"DOC-[0-9A-F]{6,16}", re.I)
+
+# "list all documents on the side letter matter", "build a table of all the docs related to Quartz": the answer is the
+# matter's file list from its records, not the two or three documents whose passages ranked highest.
+_LISTS_DOCUMENTS = re.compile(
+    r"\b(?:list|show|table|tabulate|enumerate|index|inventory|what\s+are|which\s+are|give\s+me|all)\b[^?.]{0,60}?"
+    r"\b(?:documents?|docs|files|papers|filings)\b",
+    re.I,
+)
+_ASKS_CONTENT = re.compile(r"\b(?:say|says|said|mention|mentions|state|states|discuss|about\s+(?:the\s+)?(?!this|that|it\b))\b", re.I)
+_LISTED_DOCUMENTS = 60
+
+# "how many matters do we have open?", "number of active matters": a count over the matter records.
+_MATTER_COUNT = re.compile(
+    r"\b(?:how\s+many|number\s+of|count(?:\s+of)?|total)\s+(?:(?P<status>open|active|closed|pending|live|current)\s+)?"
+    r"(?:matters|cases|files)\b(?:[^?]{0,40}?\b(?P<status2>open|active|closed|pending|live))?",
+    re.I,
+)
+_OPEN_STATUSES = {"open", "active", "live", "current", "pending"}
+
+
+def _matter_counts(conn, member_id: str | None, status: str) -> tuple[str, dict]:
+    """How many matters the member can open, by status; the asked status first, with its matters listed."""
+    from app.km.scope import ACL_SQL, _fetch
+
+    rows = _fetch(conn, f"""
+        SELECT m.matter_id, m.matter_code, m.title, m.status, m.practice_area, cl.name AS client_name, m.opened_date
+        FROM matters m JOIN clients cl ON cl.client_id = m.client_id JOIN permissions p ON p.matter_id = m.matter_id
+        WHERE {ACL_SQL} ORDER BY m.opened_date DESC NULLS LAST, m.matter_id""", {"member_id": member_id})
+    by_status: dict[str, int] = {}
+    for r in rows:
+        key = str(r.get("status") or "Unknown")
+        by_status[key] = by_status.get(key, 0) + 1
+    wanted_open = status in _OPEN_STATUSES
+    if status == "closed":
+        picked = [r for r in rows if str(r.get("status") or "").lower() == "closed"]
+    elif wanted_open:
+        picked = [r for r in rows if str(r.get("status") or "").lower() not in {"closed", "archived"}]
+    else:
+        picked = rows
+    label = "closed" if status == "closed" else "open" if wanted_open else ""
+    lines = [f"You can open {len(rows)} matter{'s' if len(rows) != 1 else ''}"
+             + (f"; {len(picked)} of them {'are' if len(picked) != 1 else 'is'} {label}." if label else ".")]
+    lines.append("By status: " + ", ".join(f"{k} {v}" for k, v in sorted(by_status.items(), key=lambda kv: -kv[1])) + ".")
+    shown = picked[:25]
+    if shown:
+        lines += ["", "| Matter | Client | Practice area | Status |", "|---|---|---|---|"]
+        lines += [f"| {str(r['title']).replace('|', '/')} | {str(r.get('client_name') or '').replace('|', '/')} | "
+                  f"{r.get('practice_area') or ''} | {r.get('status') or ''} |" for r in shown]
+        if len(picked) > len(shown):
+            lines.append(f"\n{len(picked) - len(shown)} more are on the Matters page.")
+    panel = {"matters": [{k: r.get(k) for k in ("matter_id", "matter_code", "title", "client_name", "status")}
+                         for r in shown], "people": [], "documents": []}
+    return "\n".join(lines), panel
+
+
+def _document_listing(conn, sc: ScopeResolution, cards: list[dict], member_id: str | None) -> tuple[str, dict] | None:
+    """Every document the member can open on the scoped matters (at most five matters), as a table."""
+    ids = sc.matter_ids[:5]
+    if len(sc.matter_ids) > 5:
+        return None
+    cards = [c for c in cards if c["matter_id"] in ids] or []
+    if {c["matter_id"] for c in cards} != set(ids):
+        cards = directory.matter_cards(conn, ids, member_id, max_docs=_LISTED_DOCUMENTS)
+    elif any(c.get("document_count", 0) > len(c.get("documents") or []) for c in cards):
+        cards = directory.matter_cards(conn, ids, member_id, max_docs=_LISTED_DOCUMENTS)
+    if not cards:
+        return None
+    several = len(cards) > 1
+    head = "| # |" + (" Matter |" if several else "") + " Document | Type | Date |"
+    lines = [head, "|---|" + ("---|" if several else "") + "---|---|---|"]
+    panel_docs: list[dict] = []
+    total = shown = 0
+    for card in cards:
+        total += int(card.get("document_count") or 0)
+        for d in card.get("documents") or []:
+            shown += 1
+            title = str(d.get("title") or "").replace("|", "/")
+            matter = f" {str(card.get('title') or '').replace('|', '/')} |" if several else ""
+            lines.append(f"| {shown} |{matter} {title} | {d.get('document_type') or ''} | {d.get('doc_date') or ''} |")
+            panel_docs.append({**d, "matter_id": card["matter_id"], "matter_code": card.get("matter_code"),
+                               "matter_title": card.get("title"), "cited": False, "why": "Filed on the matter"})
+    if not shown:
+        return None
+    where = "these matters" if several else f"{cards[0].get('title')}"
+    intro = f"{total} document{'s' if total != 1 else ''} you can open {'are' if total != 1 else 'is'} filed on {where}."
+    if shown < total:
+        intro += f" The first {shown} are listed; open the matter to see the rest."
+    panel = {"matters": [{k: c.get(k) for k in ("matter_id", "matter_code", "title", "client_name", "status")} for c in cards],
+             "people": [], "documents": panel_docs[:_LISTED_DOCUMENTS]}
+    return intro + "\n\n" + "\n".join(lines), panel
+
+
+_SECOND_QUESTION = re.compile(
+    r"(?:\band\b|\balso\b|[,;?])\s+(?:also\s+)?(?:what|when|why|how|where|whether|summari[sz]e|explain)\b", re.I,
 )
 _TYPED_LINKS = (("precedent", "precedent_for"), ("follow", "follow_up_to"),
                 ("with", "same_client"), ("on", "similar_facts"))
@@ -678,6 +851,27 @@ def _claim_core(text: str) -> str:
     return re.sub(r"\W+", " ", t).lower().strip()
 
 
+# Words that end in a full stop without ending the sentence ("File No. HO-2026-0042", "Quartz Chip Inc. and").
+_ABBREVIATIONS = frozenset("""
+no nos inc ltd co corp plc llp llc pty bv nv ag sa gmbh v vs mr mrs ms dr prof sr jr st art arts s ss sec para paras
+cl cls p pp r rr ch vol fig e.g i.e etc cf approx dept govt est ibid op cit al viz
+""".split())
+
+
+def _first_sentence(text: str) -> list[str]:
+    """[first sentence, rest]. A full stop after an abbreviation or initial, or inside brackets, does not end it."""
+    for m in re.finditer(r"[.!?](?=\s+)", text):
+        head = text[: m.start()]
+        word = re.search(r"([\w.]+)$", head)
+        token = (word.group(1) if word else "").lower()
+        if m.group(0) == "." and (token in _ABBREVIATIONS or len(token) == 1 or token.endswith(".")):
+            continue
+        if head.count("(") > head.count(")") or head.count("[") > head.count("]"):
+            continue
+        return [text[: m.end()], text[m.end():].lstrip()]
+    return [text]
+
+
 def _dedupe_key_finding(key: str, answer: str) -> tuple[str, str]:
     """Keep the key finding once: drop it from the body when the first paragraph repeats it."""
     key = (key or "").strip()
@@ -690,12 +884,14 @@ def _dedupe_key_finding(key: str, answer: str) -> tuple[str, str]:
     parts = re.split(r"\n\s*\n", answer, maxsplit=1)
     first = parts[0].strip()
     first_core = _claim_core(first)
-    if first_core == core or first_core.startswith(core) or core.startswith(first_core):
+    # The whole first paragraph goes only when it says no more than the key finding; one that goes on keeps the rest.
+    if first_core == core or (core.startswith(first_core) and len(first_core) >= 0.6 * len(core)):
         rest = parts[1].strip() if len(parts) > 1 else ""
         return key, rest
     # Also drop when the body's first sentence is the key finding.
-    sentence = re.split(r"(?<=[.!?])\s+", first, maxsplit=1)
-    if sentence and (_claim_core(sentence[0]) == core or core.startswith(_claim_core(sentence[0]))):
+    sentence = _first_sentence(first)
+    sentence_core = _claim_core(sentence[0])
+    if sentence_core == core or (core.startswith(sentence_core) and len(sentence_core) >= 0.6 * len(core)):
         remainder = (sentence[1] if len(sentence) > 1 else "").strip()
         if len(parts) > 1:
             remainder = (remainder + "\n\n" + parts[1]).strip() if remainder else parts[1].strip()

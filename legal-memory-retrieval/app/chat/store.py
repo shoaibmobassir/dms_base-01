@@ -281,7 +281,17 @@ def get_message(conn, session_id: str, message_id: str) -> ChatMessage | None:
         "SELECT * FROM chat_messages WHERE id = %s AND session_id = %s",
         (message_id, session_id),
     ).fetchone()
-    return _row_to_message(row) if row else None
+    return _as_readable(conn, session_id, [_row_to_message(row)])[0] if row else None
+
+
+def _as_readable(conn, session_id: str, messages: list[ChatMessage]) -> list[ChatMessage]:
+    """Search answers whose sources the conversation's owner can no longer open are withheld (app/chat/search_turns)."""
+    from app.chat import search_turns
+
+    if not any(e.get("type") == search_turns.RESULT_EVENT for m in messages for e in m.events or []):
+        return messages
+    session = get_session(conn, session_id)
+    return search_turns.visible(conn, session.member_id if session else None, messages)
 
 
 def set_message_events(conn, message_id: str, events: list[dict[str, Any]]) -> None:
@@ -303,7 +313,7 @@ def get_messages(conn, session_id: str) -> list[ChatMessage]:
         """,
         (session_id,),
     ).fetchall()
-    return [_row_to_message(r) for r in rows]
+    return _as_readable(conn, session_id, [_row_to_message(r) for r in rows])
 
 
 # ---------------------------------------------------------------------------

@@ -374,7 +374,11 @@ export function answerAsText(result: AskResult): string {
 }
 
 /** Copy the answer, copy a link to it, or carry on in the Assistant. */
-export function AnswerActions({ result, question }: { result: AskResult; question: string }) {
+export function AnswerActions({ result, question, inConversation = false }: {
+  result: AskResult; question: string;
+  /** Already in a conversation, where the mode toggle is how to carry on in the Assistant. */
+  inConversation?: boolean;
+}) {
   const { toast } = useApp();
   const copy = async (text: string, done: string) => {
     try {
@@ -392,14 +396,18 @@ export function AnswerActions({ result, question }: { result: AskResult; questio
       <button type="button" className={btn} onClick={() => void copy(answerAsText(result), "Answer copied with its sources")} data-testid="answer-copy">
         <Icon name="content_copy" style={{ fontSize: 16 }} /> Copy answer
       </button>
-      <button type="button" className={btn} onClick={() => void copy(window.location.href, "Link copied")} data-testid="answer-copy-link">
-        <Icon name="link" style={{ fontSize: 16 }} /> Copy link
-      </button>
-      <IfFeature feature="assistant">
-        <Link to={assistant} className={btn} data-testid="answer-assistant">
-          <Icon name="edit_note" style={{ fontSize: 16 }} /> Continue in the Assistant
-        </Link>
-      </IfFeature>
+      {!inConversation && (
+        <>
+          <button type="button" className={btn} onClick={() => void copy(window.location.href, "Link copied")} data-testid="answer-copy-link">
+            <Icon name="link" style={{ fontSize: 16 }} /> Copy link
+          </button>
+          <IfFeature feature="assistant">
+            <Link to={assistant} className={btn} data-testid="answer-assistant">
+              <Icon name="edit_note" style={{ fontSize: 16 }} /> Continue in the Assistant
+            </Link>
+          </IfFeature>
+        </>
+      )}
     </div>
   );
 }

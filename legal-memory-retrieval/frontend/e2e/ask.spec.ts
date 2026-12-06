@@ -23,31 +23,32 @@ async function firstOpenMatter(request: APIRequestContext): Promise<Matter> {
   return items[0];
 }
 
-test("sidebar lists Ask the Firm and Assistant", async ({ page }) => {
+test("one Assistant entry holds Search and Assistant; Ask the Firm has no entry of its own", async ({ page }) => {
   await page.goto("/ui/");
   const nav = page.getByTestId("sidebar");
-  await nav.getByRole("link", { name: "Ask the Firm", exact: true }).click();
-  await expect(page).toHaveURL(/\/ui\/ask$/);
-  await expect(page.getByTestId("ask-composer")).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Ask the Firm", exact: true })).toHaveCount(0);
   await nav.getByRole("link", { name: "Assistant", exact: true }).click();
   await expect(page).toHaveURL(/\/ui\/chat/);
+  await expect(page.getByTestId("mode-search")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("mode-assistant").click();
+  await expect(page.getByTestId("chat-starter")).toHaveCount(4);
 });
 
-test("matter page asks with a structured matter scope", async ({ page, request }) => {
+test("matter page opens a search limited to that matter", async ({ page, request }) => {
   const matter = await firstOpenMatter(request);
-  await page.route("**/api/answers/stream", (route) =>
-    route.fulfill(sse({ answer: "Stubbed.", key_finding: "Stubbed.", abstained: false, provider: "azure", sources: [] })),
+  await page.route("**/api/chat/sessions/*/search", (route) =>
+    route.fulfill({ contentType: "text/event-stream", body: `data: ${JSON.stringify({ type: "search_result",
+      result: { answer: "Stubbed answer.", status: "answered", abstained: false, provider: "azure" } })}\n\ndata: [DONE]\n\n` }),
   );
   await page.goto(`/ui/matters/${matter.matter_id}`);
   await page.getByTestId("matter-ask").click();
-  await expect(page).toHaveURL(/scopeType=matter/);
-  await page.getByTestId("ask-input").fill("who is working on this matter?");
-  const sent = page.waitForRequest((r) => r.url().endsWith("/api/answers/stream") && r.method() === "POST");
-  await page.getByTestId("ask-submit").click();
-  const body = JSON.parse((await sent).postData() ?? "{}");
-  expect(body.query).toBe("who is working on this matter?");
-  // The matter page names the matter by the number the firm quotes, else its code.
-  expect(body.scope).toEqual({ type: "matter", value: matter.matter_number || matter.matter_code });
+  await expect(page.getByTestId("mode-search")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("composer-scope")).toBeVisible();
+  const created = page.waitForRequest((r) => r.url().endsWith("/api/chat/sessions") && r.method() === "POST");
+  await page.getByTestId("chat-input").fill("who is working on this matter?");
+  await page.getByTestId("chat-send").click();
+  expect(JSON.parse((await created).postData() ?? "{}").matter_id).toBe(matter.matter_id);
+  await expect(page.getByTestId("search-answer")).toContainText("Stubbed answer.");
 });
 
 test("exact title finds a live file and reopens the saved result", async ({ page, request }) => {

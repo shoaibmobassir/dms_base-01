@@ -44,7 +44,7 @@ test("shell shows the firm from the database and only wired sections", async ({ 
   await expect(page.getByTestId("firm-identity")).toContainText(firm.name);
 
   const nav = page.getByTestId("sidebar");
-  for (const label of ["Home", "Assistant", "Ask the Firm", "Matters", "Projects", "Documents", "My library", "Calendar", "Arguments", "Clients", "People", "Settings"]) {
+  for (const label of ["Home", "Assistant", "Matters", "Projects", "Documents", "My library", "Calendar", "Arguments", "Clients", "People", "Settings"]) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
   await expect(nav).toContainText("Precentis");
@@ -149,11 +149,11 @@ test("command palette searches the API", async ({ page, request }) => {
   await expect(page).toHaveURL(new RegExp(`/ui/matters/${m.matter_id}$`));
 });
 
-test("chat opens on four starting tasks (the firm's questions live in Ask the Firm)", async ({ page, request }) => {
+test("chat in Assistant mode opens on four starting tasks (the firm's questions live in Search)", async ({ page, request }) => {
   const { insider } = await wall(request);
   await viewAs(page, insider);
 
-  await page.goto("/ui/chat");
+  await page.goto("/ui/chat?mode=assistant");
   await expect(page.getByTestId("chat-title")).toHaveText("New conversation");
   await expect(page.getByTestId("chat-starter")).toHaveCount(4);
   await expect(page.getByTestId("chat-input")).toBeVisible();
@@ -225,12 +225,12 @@ test("history docks beside the thread, is searchable, pins, renames and deletes"
 });
 
 test("starter cards fill the message box and \"+\" offers skills (the answer style is worked out)", async ({ page }) => {
-  await page.goto("/ui/chat");
+  await page.goto("/ui/chat?mode=assistant");
   const card = page.getByTestId("chat-starter").first();
   const prompt = (await card.getAttribute("title"))!; // the starter chip carries its prompt as its title
   await card.click();
   await expect(page.getByTestId("chat-input")).toHaveValue(prompt);
-  await expect(page).toHaveURL(/\/ui\/chat$/); // nothing was sent
+  await expect(page).toHaveURL(/\/ui\/chat(\?mode=assistant)?$/); // nothing was sent
 
   await page.getByTestId("composer-add").click();
   await expect(page.getByTestId("composer-add-style")).toHaveCount(0);
@@ -260,7 +260,7 @@ test("a multi-document review renders as a table whose cells open the quote", as
     });
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/ui/chat");
+  await page.goto("/ui/chat?mode=assistant");
   await page.getByTestId("chat-input").fill("What is the governing law of each agreement?");
   await page.getByTestId("chat-send").click();
   await expect(page.getByTestId("review-table")).toContainText("Reviewed 2 documents");
@@ -285,7 +285,7 @@ test("document-wide edits page through and offer accept / reject all", async ({ 
     return route.fulfill({ contentType: "text/event-stream",
       body: events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("") + "data: [DONE]\n\n" });
   });
-  await page.goto("/ui/chat");
+  await page.goto("/ui/chat?mode=assistant");
   await page.getByTestId("chat-input").fill("Rename Supplier to Vendor everywhere");
   await page.getByTestId("chat-send").click();
   await expect(page.getByTestId("edit-proposals")).toContainText("(45)");
@@ -310,7 +310,7 @@ test("attached PDF opens beside the chat with page and zoom controls", async ({ 
   }
   test.skip(!pdf, "no PDF original in the seeded corpus");
 
-  await page.goto("/ui/chat");
+  await page.goto("/ui/chat?mode=assistant");
   await page.getByTestId("composer-add").click();
   await page.getByTestId("composer-add-documents").click();
   await page.getByTestId("context-search").fill(pdf!.document_id);
@@ -350,7 +350,7 @@ test.describe("chat with the language model", () => {
     const { matter, insider } = await wall(request);
     await viewAs(page, insider);
 
-    await page.goto("/ui/chat");
+    await page.goto("/ui/chat?mode=assistant");
     await page.getByTestId("chat-input").fill(`What relief was sought in ${matter.title}?`);
     await page.getByTestId("chat-send").click();
     await expect(page).toHaveURL(/\/ui\/chat\/[0-9a-f-]+$/);
@@ -406,7 +406,7 @@ test.describe("chat with the language model", () => {
     const { matter, insider } = await wall(request);
     await viewAs(page, insider);
 
-    await page.goto("/ui/chat");
+    await page.goto("/ui/chat?mode=assistant");
     await page.getByTestId("chat-input").fill(`Summarise every filing in ${matter.title}.`);
     await page.getByTestId("chat-send").click();
     await page.getByTestId("chat-stop").click();

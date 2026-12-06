@@ -85,13 +85,13 @@ function useSidebarWidth() {
   return { width, startDrag, reset };
 }
 
-const BOTTOM_NAV: { to: string; icon: string; label: string; end?: boolean; feature?: Feature }[] = [
+const BOTTOM_NAV: { to: string; icon: string; label: string; end?: boolean; feature?: Feature; unless?: Feature }[] = [
   // On a phone people check matters, court dates and documents; drafting is a desk job (PRODUCT.md).
   { to: "/", icon: "home", label: "Home", end: true },
   { to: "/matters", icon: "gavel", label: "Matters" },
   { to: "/documents", icon: "description", label: "Documents" },
   { to: "/calendar", icon: "event", label: "Calendar" },
-  { to: "/ask", icon: "manage_search", label: "Ask", feature: "ask" },
+  { to: "/ask", icon: "manage_search", label: "Ask", feature: "ask", unless: "assistant" },
   { to: "/chat", icon: "edit_note", label: "Assistant", feature: "assistant" },
 ];
 

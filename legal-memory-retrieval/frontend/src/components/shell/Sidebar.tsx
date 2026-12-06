@@ -13,7 +13,7 @@ import type { Captions } from "@/api/types";
 // Admin shows only for people who administer something (plan §5).
 const ADMIN_PERMISSIONS = ["users.manage", "teams.manage", "roles.manage", "walls.manage", "audit.read", "settings.manage"];
 
-type NavItemConfig = { to: string; icon: string; label: string; end?: boolean; hint?: string; feature?: Feature; caption?: keyof Captions };
+type NavItemConfig = { to: string; icon: string; label: string; end?: boolean; hint?: string; feature?: Feature; unless?: Feature; caption?: keyof Captions };
 
 // Navigation decided in docs/ui-roadmap/00_ROADMAP.md §5 (Q7). Research joins "Work"
 // when its page ships (P7) — the sidebar only lists sections that exist.
@@ -23,9 +23,9 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
     items: [
       { to: "/", icon: "home", label: "Home", end: true },
       { to: "/updates", icon: "notifications", label: "Updates", hint: "Waiting on you, and what you follow" },
-      { to: "/chat", icon: "edit_note", label: "Assistant", hint: "Draft and review documents", feature: "assistant" },
+      { to: "/chat", icon: "edit_note", label: "Assistant", hint: "Search the firm's records, draft and review", feature: "assistant" },
       { to: "/skills", icon: "auto_stories", label: "Prompts & skills", hint: "Reusable prompts, skills and workflows", feature: "assistant" },
-      { to: "/ask", icon: "manage_search", label: "Ask the Firm", hint: "Find what the firm already knows", feature: "ask" },
+      { to: "/ask", icon: "manage_search", label: "Ask the Firm", hint: "Find what the firm already knows", feature: "ask", unless: "assistant" },
       { to: "/approvals", icon: "fact_check", label: "Approvals", hint: "What AI agents propose on your matters, for you to decide", feature: "agent_protocol" },
       { to: "/matters", icon: "gavel", label: "Matters", caption: "matters" },
       { to: "/calendar", icon: "event", label: "Calendar" },

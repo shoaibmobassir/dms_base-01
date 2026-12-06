@@ -3,7 +3,9 @@ import type { Attachment, Citation, PlanChoices } from "@/api/types";
 import { AssistantMessage } from "@/components/chat/AssistantMessage";
 import type { PanelSource } from "@/components/chat/CitationDocumentPanel";
 import type { EditGroup } from "@/components/chat/MessageParts";
-import type { UiMessage } from "@/components/chat/chatTypes";
+import { askedAsSearch, searchResultOf, type UiMessage } from "@/components/chat/chatTypes";
+import type { ChatMode } from "@/components/chat/ModeToggle";
+import { SearchAnswer } from "@/components/chat/SearchAnswer";
 import { Icon } from "@/components/common/primitives";
 import { attachmentLabel } from "@/lib/pageDrag";
 import { cn } from "@/lib/utils";
@@ -41,7 +43,23 @@ export function useThreadScroll(messages: unknown[]) {
     stuck.current = true;
   };
   useLayoutEffect(() => {
-    if (stuck.current) ref.current?.scrollTo({ top: ref.current.scrollHeight });
+    const el = ref.current;
+    if (!stuck.current || !el) return;
+    // A checked Search answer arrives whole: show its question and its beginning, not its end, and stay there while
+    // suggestions arrive underneath.
+    const last = messages[messages.length - 1] as UiMessage | undefined;
+    if (last && !last.search && searchResultOf(last)) {
+      const asked = el.querySelectorAll('[data-testid="thread-user-message"]');
+      const question = asked[asked.length - 1];
+      if (question) {
+        stuck.current = false;
+        // Only the thread moves (scrollIntoView would also shift the clipped page around it).
+        el.scrollTop += question.getBoundingClientRect().top - el.getBoundingClientRect().top - 8;
+        setShowJump(el.scrollHeight - el.scrollTop - el.clientHeight >= 80);
+        return;
+      }
+    }
+    el.scrollTo({ top: el.scrollHeight });
   }, [messages]);
   return { ref, onScroll, showJump, jump, stick };
 }
@@ -82,7 +100,7 @@ export function ThreadMessages({
   streaming: boolean;
   density?: ThreadDensity;
   /** Ask (again): a new question, an edited or retried one, or the same one with a chosen scope. */
-  onSend: (text: string, files: Attachment[], choose?: PlanChoices) => void;
+  onSend: (text: string, files: Attachment[], choose?: PlanChoices, mode?: ChatMode) => void;
   /** Continue an answer that paused on questions. */
   onContinue: (messageId: string, answers: Record<string, string | string[]>, asText: string, files: Attachment[]) => void;
   onUpload?: (file: File) => Promise<Attachment | null>;
@@ -95,10 +113,13 @@ export function ThreadMessages({
   // Editing the last question: the answer to it is dropped and the new wording is sent.
   const [editingAt, setEditingAt] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
+  // An edited or retried question is sent the way it was first asked.
+  const lastMode = (): ChatMode => (askedAsSearch(messages[messages.length - 2]) ? "search" : "assistant");
   const again = (text: string, files: Attachment[]) => {
+    const mode = lastMode();
     setEditingAt(null);
     setMessages((prev) => prev.slice(0, -2));
-    onSend(text, files);
+    onSend(text, files, undefined, mode);
   };
   const openAttached = (f: Attachment) =>
     f.document_id && onOpenSource({ documentId: f.document_id, title: f.filename, label: "Attached document", quotes: [] });
@@ -186,6 +207,17 @@ export function ThreadMessages({
                 </button>
               )}
             </div>
+          </div>
+        ) : searchResultOf(m) || m.search || askedAsSearch(messages[i - 1]) ? (
+          <div key={m.id ?? i} className={cn(pane && "text-[13px]")} data-testid="thread-answer">
+            <SearchAnswer
+              message={m}
+              question={messages[i - 1]?.content ?? ""}
+              isLast={i === messages.length - 1}
+              streaming={streaming}
+              onOpenSource={onOpenSource}
+              onAsk={(text) => onSend(text, [], undefined, "search")}
+            />
           </div>
         ) : (
           <div key={m.id ?? i} className={cn(pane && "text-[13px]")} data-testid="thread-answer">

@@ -22,6 +22,11 @@ export function useDocumentPanel() {
   return useContext(DocumentPanelContext);
 }
 
+/** For a page with its own document panel (the conversation): answers inside it open their sources there. */
+export function DocumentPanelBridge({ value, children }: { value: DocumentPanelValue; children: ReactNode }) {
+  return <DocumentPanelContext.Provider value={value}>{children}</DocumentPanelContext.Provider>;
+}
+
 const WIDTH_KEY = "ask.panelWidth";
 const MIN_WIDTH = 380;
 // Room the page keeps beside the panel.

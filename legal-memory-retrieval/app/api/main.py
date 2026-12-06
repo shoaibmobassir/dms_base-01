@@ -36,6 +36,35 @@ if _problems and settings.auth_enabled:
 
 
 
+# Tables every search reads. Row security on, with no policy for the request login, hides every row from it.
+_SEARCHED_TABLES = ("matters", "documents", "chunks", "permissions", "members")
+
+
+def _check_row_policies(rolname: str) -> list[str]:
+    """Tables the request login can read no row of: row security is on but no policy names that login.
+
+    A database copied without its policies looks healthy, but every firm-wide search returns nothing
+    and Ask answers "no matching record" (found 6 Dec 2026 on two local copies)."""
+    from app.db.connection import connect
+
+    try:
+        with connect("system") as conn:
+            rows = conn.execute(
+                """SELECT c.relname FROM pg_class c
+                   WHERE c.relnamespace = 'public'::regnamespace AND c.relname = ANY(%s) AND c.relrowsecurity
+                     AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = c.relname
+                                     AND (p.roles && ARRAY[%s::name, 'public'::name]))
+                   ORDER BY 1""", (list(_SEARCHED_TABLES), rolname)).fetchall()
+    except Exception:  # noqa: BLE001
+        return []
+    blind = [r["relname"] for r in rows]
+    if blind:
+        logger.error("Requests run as '%s', but these tables have row security and no policy for it, so it reads none of "
+                     "their rows and every search comes back empty: %s. Apply the migrations' CREATE POLICY statements "
+                     "(scripts/migrate.py on a fresh database) before using this database.", rolname, ", ".join(blind))
+    return blind
+
+
 def _check_firm_isolation() -> None:
     """Fail closed (plan 29 W1): when several firms share the database, requests must run on a login that row-level
     security binds. A superuser, a BYPASSRLS role or the tables' owner is not bound, and one firm would see another's
@@ -55,6 +84,7 @@ def _check_firm_isolation() -> None:
     except Exception:  # noqa: BLE001 - before migrations, or no database yet
         return
     if not (role["bypass"] or role["owner"]):
+        _check_row_policies(role["rolname"])
         return
     message = (f"{n} firms share this database, but requests run as '{role['rolname']}', which row-level security does not "
                "bind: one firm's lists, matters and documents can show to another. Run scripts/provision_roles.py and set "

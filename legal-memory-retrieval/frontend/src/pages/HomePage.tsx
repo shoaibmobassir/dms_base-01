@@ -1,3 +1,4 @@
+import { searchHref } from "@/lib/searchLinks";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useSurface } from "@/api/surface";
 import { Link } from "react-router-dom";
@@ -50,7 +51,10 @@ export function HomePage() {
       />
 
       {/* On a phone the sample questions would push what needs you below the first screen. */}
-      <AskComposer examples={isMd ? ideas : undefined} placeholder="Ask anything about the firm's work…" />
+      {surface.ask && (
+        <AskComposer examples={isMd ? ideas : undefined} placeholder="Ask anything about the firm's work…"
+          hrefFor={(q) => searchHref(surface, { q })} />
+      )}
 
       {counts && counts.matters === 0 && (
         <EmptyState
@@ -70,7 +74,8 @@ export function HomePage() {
       <PickUp />
 
       <section className="grid grid-cols-[minmax(0,1fr)] gap-10 md:grid-cols-2">
-        <RecentList
+        {/* With the Assistant on, questions are conversations: they are listed there. */}
+        {!surface.assistant && <RecentList
           label="Your recent questions"
           testId="home-recent-questions"
           more={{ to: "/ask", text: "Ask the Firm" }}
@@ -81,7 +86,7 @@ export function HomePage() {
             title: h.query,
             meta: [formatDate(h.asked_at), h.scope].filter(Boolean).join(" · "),
           }))}
-        />
+        />}
         {surface.assistant && (
           <RecentList
             label="Your recent conversations"

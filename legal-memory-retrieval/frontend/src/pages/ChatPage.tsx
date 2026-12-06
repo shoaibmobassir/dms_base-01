@@ -33,6 +33,9 @@ import { JumpToLatest, ThreadMessages, useThreadScroll } from "@/components/chat
 import { useAssistantTurns } from "@/components/chat/useAssistantTurns";
 import { Composer } from "@/components/chat/Composer";
 import { RunPromptDialog, type RunnablePrompt } from "@/components/library/RunDialogs";
+import { ModeToggle, type ChatMode } from "@/components/chat/ModeToggle";
+import { askedAsSearch } from "@/components/chat/chatTypes";
+import { useQuestionIdeas } from "@/api/ask";
 import { apiFetch } from "@/api/client";
 import type { Playbook } from "@/api/playbooks";
 import { MatterForUpload } from "@/components/chat/MatterForUpload";
@@ -67,6 +70,42 @@ export function ChatPage() {
   const scroll = useThreadScroll(messages);
   const skipLoadRef = useRef<string | null>(null);
 
+  // Search (the firm's records, with sources) or Assistant (drafting and review). The choice is remembered; a
+  // reopened conversation carries on the way its last question was asked.
+  const surfaceFlags = useSurface();
+  const canSearch = surfaceFlags.ask;
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Something handed over from elsewhere in the product (documents, a page, a skill, a matter, a request) is work
+  // for the Assistant unless the address says it is a search.
+  const here = useLocation();
+  const arrived = here.state as { handoff?: unknown } | null;
+  const handsOverWork = !!arrived?.handoff || ["doc", "skill", "matter", "q"].some((k) => searchParams.has(k));
+  const askedMode = searchParams.get("mode");
+  const [chosenModeOfWork, setModeOfWork] = useState<ChatMode>(() => {
+    if (askedMode === "search" || askedMode === "assistant") return askedMode;
+    if (handsOverWork) return "assistant";
+    try {
+      return window.localStorage.getItem("chat.mode") === "assistant" ? "assistant" : "search";
+    } catch {
+      return "search";
+    }
+  });
+  const workMode: ChatMode = canSearch ? chosenModeOfWork : "assistant";
+  const searching = workMode === "search";
+  const changeWorkMode = useCallback((next: ChatMode) => {
+    setModeOfWork(next);
+    try {
+      window.localStorage.setItem("chat.mode", next);
+    } catch {
+      // storage unavailable
+    }
+  }, []);
+  const ideas = useQuestionIdeas(4);
+  useEffect(() => {
+    if (askedMode === "assistant") changeWorkMode("assistant");
+    else if (!askedMode && handsOverWork) setModeOfWork("assistant");
+  }, [askedMode, handsOverWork, changeWorkMode]);
+
   useEffect(() => {
     const def = models.data?.models.find((m) => m.default) ?? models.data?.models[0];
     if (def && !model) setModel(def.id);
@@ -95,6 +134,8 @@ export function ChatPage() {
             status: m.events?.some((e) => e.type === "stopped") ? "stopped" : undefined,
           })),
         );
+        const asked = [...d.messages].reverse().find((m) => m.role === "user");
+        if (asked) setModeOfWork(askedAsSearch(asked) ? "search" : "assistant");
       })
       .catch(() => {
         if (!cancelled) {
@@ -113,11 +154,14 @@ export function ChatPage() {
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
 
-  const send = async (text: string, files: Attachment[] = attachments, choose: PlanChoices = {}) => {
-    const content = text.trim() || (chosenPlaybook ? `Follow the playbook “${chosenPlaybook.title}”.` : "");
+  const send = async (text: string, files: Attachment[] = attachments, choose: PlanChoices = {}, as: ChatMode = workMode) => {
+    const asSearch = as === "search" && canSearch;
+    const content = text.trim() || (!asSearch && chosenPlaybook ? `Follow the playbook “${chosenPlaybook.title}”.` : "");
     if (!content || streaming) return;
     const plan = { ...pendingPlan, ...choose };
-    if (files === attachments) setAttachments([]);
+    if (as !== workMode) changeWorkMode(as);
+    // A search takes no attachments: any waiting for the Assistant stay in the box.
+    if (!asSearch && files === attachments) setAttachments([]);
     scroll.stick();
 
     let id = sessionId;
@@ -134,6 +178,11 @@ export function ChatPage() {
         appToast(err instanceof Error ? err.message : "Could not start a conversation");
         return;
       }
+    }
+    if (asSearch) {
+      const scope = plan.scope && plan.scope.kind !== "attachments" ? { scope: plan.scope } : undefined;
+      if ((await turns.search(id, content, scope)) === "done") setPendingPlan(({ scope: _sent, ...rest }) => rest);
+      return;
     }
     const playbook = chosenPlaybook ?? undefined;
     setChosenPlaybook(null);
@@ -172,7 +221,7 @@ export function ChatPage() {
 
   useEffect(() => {
     const text = typed.trim();
-    if (text.length < 8 || streaming) {
+    if (searching || text.length < 8 || streaming) {
       setPreview(null);
       return;
     }
@@ -186,7 +235,7 @@ export function ChatPage() {
       live = false;
       clearTimeout(t);
     };
-  }, [typed, sessionId, pendingPlan, attachments, streaming]);
+  }, [typed, sessionId, pendingPlan, attachments, streaming, searching]);
 
   // Every document cited in this thread, with the citations that point at it.
   const threadDocs: { documentId: string; title: string; citations: Citation[] }[] = [];
@@ -231,7 +280,7 @@ export function ChatPage() {
 
   // "All conversations" links here with ?history=open; matter pages with ?matter=<id>
   // (a new conversation limited to that matter, created when the first message is sent).
-  const [searchParams, setSearchParams] = useSearchParams();
+  const modeParam = searchParams.get("mode");
   const matterParam = searchParams.get("matter");
   const linkedMatter = useMatter(matterParam ?? "");
   useEffect(() => {
@@ -242,7 +291,7 @@ export function ChatPage() {
   }, [searchParams]);
   useEffect(() => {
     const m = linkedMatter.data?.matter;
-    if (!matterParam || !m) return;
+    if (modeParam === "search" || !matterParam || !m) return;
     setPendingMatter({ matter_id: m.matter_id, matter_code: m.matter_code, title: m.title });
     setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -288,24 +337,63 @@ export function ChatPage() {
   // conversation limited to its matter. The values are read once: opening the matter clears the URL.
   const handed = useRef({
     q: searchParams.get("q"),
-    send: searchParams.get("send") === "1",
+    // A search that arrives by link is sent by the search hand-off below, never also as an Assistant request.
+    send: searchParams.get("send") === "1" && searchParams.get("mode") !== "search",
     matter: searchParams.get("matter"),
     files: handedPages.length
       ? handedPages
       : searchParams.getAll("doc").map((id, i) => ({ document_id: id, filename: searchParams.getAll("docTitle")[i] || id })),
   });
   const sentHanded = useRef(false);
+  // "Ask the firm" elsewhere in the product arrives as ?mode=search, with the matter or client and perhaps a
+  // question, which starts a new conversation. The page may already be open, so this follows the address.
+  const searchedFor = useRef("");
+  useEffect(() => {
+    if (modeParam !== "search" || !canSearch) return;
+    const matterId = searchParams.get("matter");
+    const m = linkedMatter.data?.matter;
+    if (matterId && !m && !linkedMatter.isError) return; // wait for the matter to load
+    // Once per arrival: an effect can run again before the address is cleared, and the question must not be sent twice.
+    const arrival = `${here.key}${here.search}`;
+    if (sessionId || searchedFor.current === arrival) return;
+    searchedFor.current = arrival;
+    changeWorkMode("search");
+    const client = searchParams.get("client");
+    const q = searchParams.get("q");
+    const matter = matterId && m ? { matter_id: m.matter_id, matter_code: m.matter_code, title: m.title } : null;
+    const scope: PlanChoices = client ? { scope: { kind: "client", value: client } } : {};
+    setPendingMatter(matter);
+    setPendingPlan(scope);
+    setSearchParams({}, { replace: true });
+    if (q && searchParams.get("send") === "1") void startSearch(q, matter?.matter_id, scope);
+    else if (q) setDraft({ text: q, nonce: Date.now() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modeParam, searchParams, linkedMatter.data, linkedMatter.isError, sessionId, canSearch]);
+  const startSearch = async (question: string, matterId: string | undefined, plan: PlanChoices) => {
+    if (streaming) return;
+    try {
+      const created = await createSession(undefined, matterId);
+      skipLoadRef.current = created.id;
+      setMessages([]);
+      navigate(`/chat/${created.id}`, { replace: true });
+      setPendingMatter(null);
+      scroll.stick();
+      if ((await turns.search(created.id, question, plan)) === "done") setPendingPlan({});
+    } catch (err) {
+      appToast(err instanceof Error ? err.message : "Could not start a conversation");
+    }
+  };
   useEffect(() => {
     const h = handed.current;
-    if (!h.send || !h.q || sentHanded.current || sessionId) return;
+    if (modeParam === "search" || !h.send || !h.q || sentHanded.current || sessionId) return;
     if (h.matter && !pendingMatter) return; // wait for the matter to load
     sentHanded.current = true;
-    void send(h.q, h.files);
+    void send(h.q, h.files, {}, "assistant");
     setAttachments([]); // they travel with the message; the box starts empty
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingMatter, sessionId]);
   useEffect(() => {
-    if (!handedQuestion || handedSend) return;
+    if (modeParam === "search" || !handedQuestion || handedSend) return;
     setDraft({ text: handedQuestion, nonce: Date.now() });
     if (!matterParam) setSearchParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -592,11 +680,41 @@ export function ChatPage() {
   const contextChips = scopeChip || styleChip ? <>{scopeChip}{styleChip}</> : null;
 
   const empty = !loadingThread && messages.length === 0;
-  const composerEl = (
+  const searchItems = (
+    <>
+      {menuTab("matters")}
+      {menuTab("clients")}
+      <DropdownMenuItem data-testid="composer-add-all-matters" onSelect={() => void changeScope(null)}>
+        <Globe2 className="mr-2 h-3.5 w-3.5" />
+        All matters
+      </DropdownMenuItem>
+    </>
+  );
+  const modeToggle = canSearch ? <ModeToggle mode={workMode} onChange={changeWorkMode} disabled={streaming} /> : null;
+  const composerEl = searching ? (
+    <Composer
+      hero={empty}
+      leading={modeToggle}
+      addItems={searchItems}
+      context={scopeChip}
+      placeholder={empty ? "Ask what the firm knows… (+ to choose a matter or client)" : "Ask a follow-up…"}
+      streaming={streaming}
+      // Like Ask the Firm, a search still answers from the records when no language model is set up.
+      disabled={false}
+      uploading={false}
+      attachments={[]}
+      draft={draft}
+      onRemoveAttachment={() => {}}
+      onOpenAttachment={() => {}}
+      onSend={(t) => void send(t)}
+      onStop={turns.stop}
+    />
+  ) : (
     <Composer
           hero={empty}
           leading={
             <>
+              {modeToggle}
               <ForumChip
                 chosen={chosenForum}
                 plan={shownPlan}
@@ -778,6 +896,7 @@ export function ChatPage() {
             {empty && (
               <EmptyThread
                 composer={composerEl}
+                search={searching ? { ideas, onAsk: (q) => void send(q) } : undefined}
                 suggestions={suggestions.data ?? []}
                 matterId={active?.matter_id ?? pendingMatter?.matter_id}
                 onPick={(s) => void send(s)}
@@ -798,7 +917,7 @@ export function ChatPage() {
               setMessages={setMessages}
               sessionId={sessionId}
               streaming={streaming}
-              onSend={(text, files, choose) => void send(text, files, choose)}
+              onSend={(text, files, choose, mode) => void send(text, files, choose, mode)}
               onContinue={(id, answers, text, files) => void continueAnswer(id, answers, text, files)}
               onUpload={uploadDocument}
               onOpenCitation={openCitation}
@@ -893,6 +1012,7 @@ export function ChatPage() {
         onTabChange={setContextTab}
         onOpenChange={(open) => setPickerOpen(open, contextTab)}
         attached={attachments.map((a) => a.document_id)}
+        only={searching ? ["matters", "clients"] : undefined}
         onAttach={(doc) => attach({ document_id: doc.document_id, filename: doc.title })}
         onScope={scopePick}
       />

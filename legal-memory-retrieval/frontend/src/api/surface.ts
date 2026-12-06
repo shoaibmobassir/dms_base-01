@@ -55,6 +55,6 @@ export function useSurfaceReady(): boolean {
 }
 
 /** Keep the entries whose feature (if any) is switched on. */
-export function onSurface<T extends { feature?: Feature }>(items: T[], surface: Surface): T[] {
-  return items.filter((it) => !it.feature || surface[it.feature])
+export function onSurface<T extends { feature?: Feature; unless?: Feature }>(items: T[], surface: Surface): T[] {
+  return items.filter((it) => (!it.feature || surface[it.feature]) && !(it.unless && surface[it.unless]))
 }

@@ -25,6 +25,16 @@ export const CHAT_EVENT_TYPES = [
   'stopped',
   /** Saved only: the documents the turn worked on, carried into later turns. */
   'working_set',
+  /** Saved only, on a question: it was asked in Search mode. */
+  'search_turn',
+  /** The question being searched, rewritten from the conversation when it was a follow-up. */
+  'search_standalone',
+  /** The records found, before the answer is written. */
+  'search_evidence',
+  /** Where a search answer has got to: writing, then checking. */
+  'search_progress',
+  /** The checked answer from the firm's records, with its sources; saved with the message. */
+  'search_result',
   /** A step began (with a plain label). */
   'tool_started',
   /** A step ended, with whether it worked. */

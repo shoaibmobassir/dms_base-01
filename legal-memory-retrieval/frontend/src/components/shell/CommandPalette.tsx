@@ -1,3 +1,4 @@
+import { searchHref } from "@/lib/searchLinks";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -23,9 +24,9 @@ import { cn } from "@/lib/utils";
 
 type Entry = { id: string; label: string; icon: string; words?: string; testId?: string; accent?: boolean; run: () => void };
 
-const QUICK_LINKS: { label: string; to: string; icon: string; feature?: Feature }[] = [
+const QUICK_LINKS: { label: string; to: string; icon: string; feature?: Feature; unless?: Feature }[] = [
   { label: "Home", to: "/", icon: "home" },
-  { label: "Ask the Firm", to: "/ask", icon: "manage_search", feature: "ask" },
+  { label: "Ask the Firm", to: "/ask", icon: "manage_search", feature: "ask", unless: "assistant" },
   { label: "Assistant", to: "/chat", icon: "edit_note", feature: "assistant" },
   { label: "Matters", to: "/matters", icon: "gavel" },
   { label: "Clients", to: "/clients", icon: "apartment" },
@@ -264,7 +265,7 @@ export function CommandPalette({
               See all results for “{input.trim()}”
             </CommandItem>
             {surface.ask && (
-              <CommandItem value={`ask ${input}`} onSelect={() => go(`/ask?q=${encodeURIComponent(input.trim())}`)}>
+              <CommandItem value={`ask ${input}`} onSelect={() => go(searchHref(surface, { q: input.trim() }))}>
                 <Icon name="manage_search" className="mr-2 text-wine" style={{ fontSize: 18 }} />
                 Ask the Firm: “{input.trim()}”
               </CommandItem>
@@ -273,7 +274,7 @@ export function CommandPalette({
         )}
         {input.trim().length === 1 && surface.ask && (
           <CommandGroup heading="More">
-            <CommandItem value={`ask ${input}`} onSelect={() => go(`/ask?q=${encodeURIComponent(input.trim())}`)}>
+            <CommandItem value={`ask ${input}`} onSelect={() => go(searchHref(surface, { q: input.trim() }))}>
               <Icon name="manage_search" className="mr-2 text-wine" style={{ fontSize: 18 }} />
               Ask the Firm: “{input.trim()}”
             </CommandItem>

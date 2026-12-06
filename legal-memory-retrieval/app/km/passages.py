@@ -212,6 +212,35 @@ def rank_passages(
     return [_public(r) for r in out[:limit]]
 
 
+def document_passages(
+    conn, question: str, document_id: str, member_id: str | None, *, limit: int = 16,
+) -> list[dict]:
+    """Passages of one named document, in file order: all of it when it is short, else the parts the question
+    is about. Used when a question names the file ("<file>.xlsx explain this sheet", "summarise DOC-…")."""
+    rows = _fetch(
+        conn,
+        f"""
+        SELECT {_SELECT}
+        {_FROM}
+        WHERE {ACL_SQL} AND {DOC_SQL} AND c.document_id = %(doc)s AND NOT coalesce(c.is_parent, false)
+        ORDER BY c.chunk_index
+        """,
+        {"member_id": member_id, "doc": document_id},
+    )
+    seen: set[str] = set()
+    kept = []
+    for r in rows:
+        text = " ".join(str(r.get("text") or "").split())
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        kept.append(r)
+    if len(kept) > limit:
+        kept = rank_passages(question, kept, limit=limit, per_doc=limit)
+        kept.sort(key=lambda r: r.get("chunk_index") or 0)
+    return [_public(r) for r in kept]
+
+
 def _public(r: dict) -> dict[str, Any]:
     keep = (
         "chunk_id", "chunk_index", "document_id", "matter_id", "text", "page_number", "section_title", "version_id",

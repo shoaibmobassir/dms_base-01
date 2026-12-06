@@ -1,3 +1,5 @@
+import { useSurface } from "@/api/surface";
+import { searchHref } from "@/lib/searchLinks";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FileText, GripVertical, Plus, X } from "lucide-react";
@@ -20,6 +22,7 @@ export function AssistantDrop({
   matterId?: string | null;
   matterCode?: string | null;
 }) {
+  const surface = useSurface();
   const navigate = useNavigate();
   const [pages, setPages] = useState<Attachment[]>([]);
   const [prompt, setPrompt] = useState("");
@@ -98,7 +101,7 @@ export function AssistantDrop({
         </Button>
         {matterCode && (
           <Button asChild variant="outline" size="sm">
-            <Link to={`/ask?scope=${encodeURIComponent(matterCode)}&scopeType=matter`}>Ask the Firm</Link>
+            <Link to={searchHref(surface, { matterId, matterRef: matterCode })}>Ask the Firm</Link>
           </Button>
         )}
       </div>

@@ -169,6 +169,25 @@ export async function streamMessage(
 }
 
 /**
+ * Ask in Search mode: Ask the Firm inside the conversation. The `search_*` events arrive on `onEvent`; the answer is
+ * complete with `search_result`.
+ */
+export async function streamSearch(sessionId: string, content: string, handlers: StreamHandlers, signal: AbortSignal,
+  plan?: PlanChoices): Promise<void> {
+  const res = await fetch(`/api/chat/sessions/${enc(sessionId)}/search`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ content, plan: plan && Object.keys(plan).length ? plan : undefined }),
+    signal,
+  })
+  await readStream(res, handlers)
+}
+
+/** Next questions to offer under a Search answer. */
+export const searchFollowups = (sessionId: string, messageId: string) =>
+  apiFetch<{ items: string[] }>(`/api/chat/sessions/${enc(sessionId)}/messages/${enc(messageId)}/followups`, { method: 'POST' })
+
+/**
  * Answer the questions an answer paused on: the same answer continues, streamed like a new one. Rejects with
  * ApiError 409 when it can no longer continue (send the answers as a message instead).
  */

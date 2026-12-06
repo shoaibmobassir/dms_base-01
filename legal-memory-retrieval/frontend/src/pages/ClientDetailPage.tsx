@@ -1,3 +1,5 @@
+import { useSurface } from "@/api/surface";
+import { searchHref } from "@/lib/searchLinks";
 import { ClientContacts, ClientGroup, MergeClientDialog, MergedBanner } from "@/components/clients/ClientExtras";
 import { ProfileCard, ProfileDialog } from "@/components/profile/ProfileFields";
 import { useState } from "react";
@@ -23,6 +25,7 @@ const NOTE_GROUPS: { kind: ClientNote["kind"]; label: string }[] = [
 ];
 
 export function ClientDetailPage() {
+  const surface = useSurface();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const client = useClient(id);
@@ -55,7 +58,7 @@ export function ClientDetailPage() {
             subtitle="What the firm has observed working with this client — each note traceable to the matter it came from."
             actions={
               <>
-                <Action to={`/ask?scope=${encodeURIComponent(c.name)}&scopeType=client`} primary icon="manage_search">
+                <Action to={searchHref(surface, { client: c.name })} primary icon="manage_search">
                   Ask about this client
                 </Action>
                 {can(access.data, "matters.create") && c.status !== "inactive" && c.status !== "declined" && (

@@ -618,6 +618,7 @@ export function AskResults({
   narrow,
   pending,
   rail = false,
+  compact = false,
 }: {
   result: AskResult;
   question: string;
@@ -627,7 +628,10 @@ export function AskResults({
   rail?: boolean;
   /** While the answer is written and checked: shown in its place; the records found so far are shown around it. */
   pending?: ReactNode;
+  /** Inside a conversation: one column, with the matter, people and dates folded away until asked for. */
+  compact?: boolean;
 }) {
+  const [more, setMore] = useState(false);
   const result = useMemo(() => focusOnCited(given), [given]);
   // A no-match answer: the records found on the way are not evidence, so nothing is listed beside it.
   const nothingMatched = result.status === "not_found" || result.reason === "no_matching_matter" || result.reason === "scope_not_found";
@@ -642,7 +646,7 @@ export function AskResults({
       {pending ?? <AIAnswer result={result} onRetry={onRetry} />}
       {!pending && !result.abstained && (
         <div className="mt-6">
-          <AnswerActions result={result} question={question} />
+          <AnswerActions result={result} question={question} inConversation={compact} />
         </div>
       )}
     </section>
@@ -652,6 +656,26 @@ export function AskResults({
     <div className="space-y-5" data-testid="ask-results">
       {answer}
       <DocumentsSection result={result} matterId={null} preliminary />
+    </div>
+  );
+  if (compact) return (
+    <div className="space-y-3" data-testid="ask-results">
+      {answer}
+      <DocumentsSection result={result} matterId={primary?.id ?? null} />
+      <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} data-testid="search-more"
+        className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground">
+        <Icon name={more ? "expand_less" : "expand_more"} style={{ fontSize: 16 }} aria-hidden />
+        {more ? "Hide" : "Show"} the matter, people and dates
+      </button>
+      {more && (
+        <div className="space-y-3">
+          <MatterSection result={result} matterId={primary?.id ?? null} card={primary?.card ?? null} />
+          <PeopleSection result={result} card={primary?.card ?? null} matterId={primary?.id ?? null} />
+          <DatesSection result={result} matterId={primary?.id ?? null} card={primary?.card ?? null} />
+          {primary && <RelatedSection result={result} matterId={primary.id} />}
+          {primary && <ActivitySection result={result} matterId={primary.id} />}
+        </div>
+      )}
     </div>
   );
   // Left: the answer, then what it rests on (documents, people). Right: the matter and what surrounds it. Each

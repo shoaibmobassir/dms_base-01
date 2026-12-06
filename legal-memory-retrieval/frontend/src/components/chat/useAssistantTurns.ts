@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/api/client";
-import { answerInputs, streamMessage, type OpenDocument, type PlaybookChoice, type StreamHandlers } from "@/api/chat";
-import type { Attachment, PlanChoices } from "@/api/types";
-import type { UiMessage } from "@/components/chat/chatTypes";
+import { answerInputs, searchFollowups, streamMessage, streamSearch, type OpenDocument, type PlaybookChoice, type StreamHandlers } from "@/api/chat";
+import type { AskResult, Attachment, PlanChoices } from "@/api/types";
+import type { SearchLive, UiMessage } from "@/components/chat/chatTypes";
 
 /** The answer's last question step has not been answered yet. */
 function pausedOnQuestions(m: UiMessage): boolean {
@@ -85,6 +85,61 @@ export function useAssistantTurns({ onTitle, onSettled }: { onTitle?: () => void
   };
 
   /**
+   * Ask in Search mode in conversation ``sessionId``. The answer arrives whole, once checked; suggested follow-ups
+   * are fetched after it is on screen so they never delay it.
+   */
+  const search = async (sessionId: string, content: string, plan?: PlanChoices) => {
+    const now = new Date().toISOString();
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", content, events: [{ type: "search_turn" }], created_at: now },
+      { role: "assistant", content: "", events: [], citations: [], status: "streaming", search: { phase: "gathering" }, created_at: now },
+    ]);
+    let messageId = "";
+    let answer: AskResult | null = null;
+    const live = (change: Partial<SearchLive>) =>
+      patchLast((m) => (m.search ? { ...m, search: { ...m.search, ...change } } : m));
+    const outcome = await run((signal) => streamSearch(sessionId, content, {
+      ...handlers(),
+      onStart: (id) => {
+        messageId = id;
+        patchLast((m) => ({ ...m, id }));
+      },
+      onError: (message) => patchLast((m) => ({ ...m, status: "error", error: message, search: undefined })),
+      onEvent: (ev) => {
+        const data = ev as unknown as Record<string, unknown>;
+        if (ev.type === "search_standalone") live({ standalone: String(data.question ?? "") });
+        else if (ev.type === "search_evidence") live({ evidence: data as unknown as AskResult });
+        else if (ev.type === "search_progress") live({ phase: data.phase === "verifying" ? "verifying" : "writing" });
+        else if (ev.type === "search_result") {
+          const result = data.result as AskResult;
+          answer = result;
+          patchLast((m) => ({
+            ...m,
+            search: undefined,
+            status: undefined,
+            content: [result.key_finding, result.answer].filter(Boolean).join("\n\n"),
+            citations: result.abstained ? [] : result.span_citations ?? [],
+            events: [{ type: "search_result", result, standalone: data.standalone, followups: [] }],
+          }));
+        }
+      },
+    }, signal, plan));
+    // Stopped or failed before the answer: nothing is left "searching".
+    patchLast((m) => (m.search ? { ...m, search: undefined } : m));
+    const found = answer as AskResult | null;
+    if (outcome === "done" && messageId && found && !found.abstained) {
+      searchFollowups(sessionId, messageId)
+        .then(({ items }) =>
+          setMessages((prev) => prev.map((m) => (m.id === messageId
+            ? { ...m, events: (m.events ?? []).map((e) => (e.type === "search_result" ? { ...e, followups: items } : e)) }
+            : m))))
+        .catch(() => {}); // suggestions are optional
+    }
+    return outcome;
+  };
+
+  /**
    * Continue the answer that paused on questions, with the lawyer's answers. "conflict": it can no longer continue
    * (a newer message, or answered elsewhere); the caller sends the answers as a new message instead.
    */
@@ -95,5 +150,5 @@ export function useAssistantTurns({ onTitle, onSettled }: { onTitle?: () => void
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
 
-  return { messages, setMessages, streaming, ask, continueAnswer, stop };
+  return { messages, setMessages, streaming, ask, search, continueAnswer, stop };
 }
