@@ -1,3 +1,4 @@
+import { searchHref } from "@/lib/searchLinks";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { apiFetch } from "@/api/client";
@@ -109,7 +110,7 @@ export function SearchPage() {
               <Icon name="tune" style={{ fontSize: 16 }} /> {q.split(/\s+/).length >= 3 ? "Read as filters in Documents" : "Filter documents"}
             </Link>
             {surface.ask && (
-              <Link to={`/ask?q=${encodeURIComponent(q)}`} className="inline-flex items-center gap-1 font-medium text-wine hover:underline" data-testid="search-ask">
+              <Link to={searchHref(surface, { q })} className="inline-flex items-center gap-1 font-medium text-wine hover:underline" data-testid="search-ask">
                 <Icon name="manage_search" style={{ fontSize: 16 }} /> Ask the Firm instead
               </Link>
             )}

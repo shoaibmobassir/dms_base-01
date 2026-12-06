@@ -21,6 +21,12 @@ EVENT_TYPES: dict[str, str] = {
     "done": "End of the stream.",
     "stopped": "Saved only: the lawyer stopped the answer.",
     "working_set": "Saved only: the documents the turn worked on, carried into later turns.",
+    # Search turns: Ask the Firm inside a conversation
+    "search_turn": "Saved only, on a question: it was asked in Search mode.",
+    "search_standalone": "The question being searched, rewritten from the conversation when it was a follow-up.",
+    "search_evidence": "The records found, before the answer is written.",
+    "search_progress": "Where a search answer has got to: writing, then checking.",
+    "search_result": "The checked answer from the firm's records, with its sources; saved with the message.",
     # Steps
     "tool_started": "A step began (with a plain label).",
     "tool_finished": "A step ended, with whether it worked.",

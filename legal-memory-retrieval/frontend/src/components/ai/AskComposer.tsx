@@ -12,6 +12,7 @@ export function AskComposer({
   followUpOf,
   initialQuestion = "",
   autoFocus = false,
+  hrefFor,
 }: {
   examples?: string[];
   /** A matter code / client name the question is about; sent along with the question. */
@@ -24,6 +25,8 @@ export function AskComposer({
   followUpOf?: string | null;
   initialQuestion?: string;
   autoFocus?: boolean;
+  /** Where a question goes; by default the stand-alone Ask page. */
+  hrefFor?: (question: string) => string;
 }) {
   const [q, setQ] = useState(initialQuestion);
   const navigate = useNavigate();
@@ -35,6 +38,10 @@ export function AskComposer({
       ? `&scope=${encodeURIComponent(scopeLabel)}${scopeType && scopeType !== "auto" ? `&scopeType=${scopeType}` : ""}`
       : "";
     const follow = followUpOf ? `&follow=${encodeURIComponent(followUpOf)}` : "";
+    if (hrefFor) {
+      navigate(hrefFor(query));
+      return;
+    }
     navigate(`/ask?q=${encodeURIComponent(query)}${scoped}${follow}`);
   };
 

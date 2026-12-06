@@ -277,8 +277,10 @@ def _store(result: dict, query: str, scope: dict | None, member_id: str | None) 
         return None
 
 
-def _publish(result: dict, body: AskRequest, scope: dict | None, member_id: str | None, elapsed: float) -> dict:
-    """Metrics, DMS envelope fields and audit for one Ask answer."""
+def _publish(result: dict, body: AskRequest, scope: dict | None, member_id: str | None, elapsed: float,
+             *, store: bool = True) -> dict:
+    """Metrics, DMS envelope fields and audit for one Ask answer. ``store`` keeps it in Ask the Firm's recent
+    questions; a Search turn in a conversation is kept with the conversation instead."""
     RETRIEVAL_LATENCY.labels(endpoint="ask").observe(elapsed)
     latency = result.get("latency_ms", {})
     record_latency_breakdown(
@@ -310,7 +312,7 @@ def _publish(result: dict, body: AskRequest, scope: dict | None, member_id: str 
         "prompt": body.query, "scope": scope, "abstained": bool(result.get("abstained")),
         "cited_documents": cited, "provider": result.get("provider"),
     })
-    saved_id = _store(result, body.query, scope, member_id)
+    saved_id = _store(result, body.query, scope, member_id) if store else None
     if saved_id:
         result["saved_id"] = saved_id
     return result

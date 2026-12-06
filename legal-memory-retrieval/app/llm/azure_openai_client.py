@@ -18,6 +18,19 @@ import httpx
 
 from app.config import settings
 
+
+class ContentFiltered(httpx.HTTPStatusError):
+    """The provider's safety filter refused the request or its reply (Azure ``content_filter``). Another model
+    may answer the same turn: Azure's filters misread ordinary legal text (a spreadsheet question was labelled
+    'Jailbreak' on DeepSeek-V4-Flash, 6 Dec 2026)."""
+
+
+def _raise_for(resp: httpx.Response) -> None:
+    if resp.status_code == 400 and "content_filter" in resp.text:
+        raise ContentFiltered(f"content filter refused the request ({resp.status_code})", request=resp.request,
+                              response=resp)
+    resp.raise_for_status()
+
 logger = logging.getLogger(__name__)
 
 _BUSY = (429, 503)
@@ -142,7 +155,7 @@ def chat_complete(
                 resp.status_code,
                 resp.text[:500],
             )
-        resp.raise_for_status()
+        _raise_for(resp)
         data = resp.json()
 
     choice = (data.get("choices") or [{}])[0]
@@ -259,7 +272,7 @@ async def achat_complete(
                 resp.status_code,
                 resp.text[:500],
             )
-        resp.raise_for_status()
+        _raise_for(resp)
         data = resp.json()
 
     choice = (data.get("choices") or [{}])[0]

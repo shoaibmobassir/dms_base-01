@@ -35,6 +35,7 @@ export function EmptyThread({
   matterId,
   onInsert,
   onQuickAction,
+  search,
 }: {
   /** The message box, shown under the greeting. */
   composer: ReactNode;
@@ -45,6 +46,8 @@ export function EmptyThread({
   onInsert: (text: string, file?: Attachment) => void;
   /** A quick action: the firm's or a pinned playbook, with what it asks (plan 38). */
   onQuickAction?: (q: QuickAction) => void;
+  /** Search mode: questions to try from the member's own matters. */
+  search?: { ideas: string[]; onAsk: (question: string) => void };
 }) {
   const quick = useQuickActions();
   const matter = useMatter(matterId ?? "");
@@ -68,6 +71,33 @@ export function EmptyThread({
     : [];
   const access = useMyAccess();
   const cards = scoped ?? [...generic.slice(0, 3), ...practice, generic[3]];
+  if (search) return (
+    <div className="flex w-full flex-col items-center py-6 animate-in fade-in-50 duration-300">
+      <div className="mb-6 max-w-lg text-center">
+        <h2 className="text-[26px] font-semibold tracking-[-0.015em] text-ink">
+          {matter.data && matterId ? matter.data.matter.title : "What would you like to know?"}
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Search the matters and documents you can open, then ask follow-ups. Check the cited passages before relying on an answer.
+        </p>
+      </div>
+      {composer}
+      {!matterId && search.ideas.length > 0 && (
+        <div className="mt-6 w-full max-w-3xl px-4">
+          <div className="mb-2 text-xs font-medium text-muted-foreground">Try asking</div>
+          <div className="flex flex-col gap-px">
+            {search.ideas.map((q) => (
+              <button key={q} type="button" onClick={() => search.onAsk(q)} data-testid="ask-example"
+                className="group flex items-center gap-3 rounded-md px-3 py-2 text-left text-[14px] text-foreground transition-colors hover:bg-secondary">
+                <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-wine" />
+                <span className="group-hover:text-wine">{q}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
   return (
     <div className="flex w-full flex-col items-center py-6 animate-in fade-in-50 duration-300">
       <div className="mb-6 max-w-lg text-center">
@@ -75,7 +105,7 @@ export function EmptyThread({
           {scoped && matter.data ? matter.data.matter.title : "What would you like to work on?"}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {scoped && matter.data ? "Draft, review and compare this matter's documents." : (surface.matter_ops ? "Draft and review documents, or ask about your matters, dates, time and bills. Answers can include live cards you can act on." : "Draft, review and compare documents. To ask what the firm knows, use Ask the Firm.")}
+          {scoped && matter.data ? "Draft, review and compare this matter's documents." : (surface.matter_ops ? "Draft and review documents, or ask about your matters, dates, time and bills. Answers can include live cards you can act on." : "Draft, review and compare documents. To ask what the firm knows, switch to Search.")}
         </p>
         {access.data && !can(access.data, "content.edit") && (
           <p className="mt-2 text-xs text-muted-foreground" data-testid="chat-read-access">

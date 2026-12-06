@@ -70,6 +70,7 @@ from app.config import settings
 from app.chat.outside_text import flag as flag_outside_text, guard_answer
 from app.grounding import Source, ground_answer, verifier_llms
 from app.db.connection import connect
+from app.llm.azure_openai_client import ContentFiltered
 from app.llm.chat_gateway import chat_complete, chat_configured, preferred_provider, writer_model
 from app.observability.metrics import (
     CHAT_CITATION_RESULTS,
@@ -490,6 +491,30 @@ def _record_text(value: Any, indent: str = "") -> str:
     if isinstance(value, list):
         return "\n".join(_record_text(v, indent) for v in value)
     return f"{indent}{value}"
+
+
+def _preload_search_sources(history, doc_index: DocIndex, doc_store: DocStore, conn: Any, member_id: str | None) -> None:
+    """After a Search answer, load the documents it cited into this turn's sources.
+
+    "Draft a note on those commitments" is written from the answer just shown; the source check then needs the
+    documents behind it, or every sentence is removed as unsupported (6 Dec 2026: both lines of a two-line note).
+    The answer's documents were access-checked when the conversation was read; ``resolve_document_text`` checks
+    again for this member.
+    """
+    last = next((m for m in reversed(history or []) if getattr(getattr(m, "role", None), "value", None) == "assistant"), None)
+    events = getattr(last, "events", None) or []
+    if not any(e.get("type") == "search_result" for e in events):
+        return
+    cited = [d["document_id"] for e in events if e.get("type") == "working_set" for d in e.get("documents") or []]
+    by_document = {entry.document_id: slug for slug, entry in doc_index.items()}
+    for document_id in cited[:6]:
+        slug = by_document.get(document_id)
+        if not slug or slug in doc_store:
+            continue
+        try:
+            resolve_document_text(doc_index[slug], doc_store, conn, member_id)
+        except Exception as exc:  # noqa: BLE001 - the turn still runs; the check simply has less to go on
+            logger.warning("[chat/agent] could not preload %s for the source check: %s", document_id, exc)
 
 
 def grounding_sources(doc_index: DocIndex, doc_store: DocStore, records: list[str]) -> list[Source]:
@@ -1001,6 +1026,15 @@ def _http_post(url: str, **kwargs: Any) -> httpx.Response:
     return resp
 
 
+def _filter_fallback(model: str | None) -> str | None:
+    """The model to retry on when a provider filter refuses ``model``: the overflow model, else the default."""
+    current = model or settings.azure_openai_deployment
+    for candidate in (settings.llm_overflow_to, settings.azure_openai_deployment, settings.chat_composer_writer_model):
+        if candidate and candidate != current:
+            return candidate
+    return None
+
+
 def _call_llm(
     messages: list[dict[str, Any]],
     tools: list[dict[str, Any]],
@@ -1453,6 +1487,7 @@ def run_chat_agent(
     else:
         nonce = generate_nonce()
         doc_store = {}
+        _preload_search_sources(history, doc_index, doc_store, conn, member_id)
         document_count = hit_count if hit_count is not None else len(doc_index)
         opening = {
             "type": "reasoning",
@@ -1555,7 +1590,18 @@ def run_chat_agent(
             break
         try:
             t = time.perf_counter()
-            response = run_with_deadline(_call_llm, remaining, messages, tools, model)
+            try:
+                response = run_with_deadline(_call_llm, remaining, messages, tools, model)
+            except ContentFiltered:
+                # The provider's filter refused this turn; another approved model usually answers it.
+                fallback = _filter_fallback(model)
+                if not fallback:
+                    raise
+                logger.warning("[chat/agent] content filter refused model=%s; retrying on %s, request_id=%s",
+                               model or settings.azure_openai_deployment, fallback, request_id)
+                all_events.append({"type": "model_used", "model": fallback, "chosen": False, "reason": "content_filter"})
+                model = fallback
+                response = run_with_deadline(_call_llm, max(5.0, turn_deadline - time.perf_counter()), messages, tools, model)
             timings["llm_ms"].append(round((time.perf_counter() - t) * 1000, 1))
             if response is DEADLINE_EXCEEDED:
                 timings["deadline_hit"] = True
@@ -1594,6 +1640,20 @@ def run_chat_agent(
             if clean_text and not (grounding and not tool_calls):
                 yield sse_event("text_delta", {"text": clean_text})
 
+        # An empty reply with nothing to do is a failed call, not an answer: ask once more (6 Dec 2026: a note saved
+        # empty). A second empty reply ends the turn and the caller says no answer was produced.
+        # A reply that is only a citation list has no answer in it either.
+        if not tool_calls and not extract_citations_text(str(response.get("content") or "")).strip() \
+                and not extract_citations_text(full_text).strip() and not timings.get("empty_retry"):
+            timings["empty_retry"] = True
+            # The same model tends to repeat an empty reply; the other approved model is asked instead.
+            fallback = _filter_fallback(model)
+            logger.warning("[chat/agent] empty reply from %s; asking %s, request_id=%s",
+                           model or settings.azure_openai_deployment, fallback or "it again", request_id)
+            if fallback:
+                all_events.append({"type": "model_used", "model": fallback, "chosen": False, "reason": "empty_reply"})
+                model = fallback
+            continue
         # If no tool calls, we're done
         if not tool_calls:
             answered = True
@@ -1726,6 +1786,14 @@ def run_chat_agent(
         full_text = (full_text + "\n\n" if full_text and not full_text.endswith("\n") else full_text) + content
         if not grounding:
             yield sse_event("text_delta", {"text": name_documents(extract_citations_text(content), doc_index)})
+
+    if answered and not extract_citations_text(full_text).strip():
+        # Two empty replies: say so, instead of saving a blank answer.
+        CHAT_TURNS.labels(outcome="empty_reply").inc()
+        content = "No answer was produced this time. Please send your message again."
+        all_events.append({"type": "error", "message": content, "code": "empty_reply"})
+        yield sse_event("text_delta", {"text": content})
+        return {"full_text": content, "events": all_events, "citations": [], "timings": finish_timings()}
 
     if grounding and full_text.strip():
         step = {"type": "reasoning", "text": "Checking each statement against its source", "mode": mode or "answer"}

@@ -9,6 +9,7 @@ Clean-room independent implementation for FirmOS legal assistant chatbot.
 from __future__ import annotations
 
 import re
+import time
 
 import json
 import logging
@@ -18,8 +19,12 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from app.api.hits import hit_payload_highlighted
+from app.api.routers import answers as ask_routes
+from app.api.schemas import AskRequest
 from app.audit import events as audit
 from app.auth.deps import resolve_member
+from app.chat import search_turns
 from app.chat.agent import run_chat_agent, sse_done, sse_event
 from app.chat.models import (
     ChatMessage,
@@ -31,6 +36,7 @@ from app.chat.models import (
     InputAnswers,
     MessageRole,
     PlanChoices,
+    SearchTurnCreate,
     SessionStatus,
 )
 from app.chat.store import (
@@ -64,6 +70,8 @@ from app.chat.tools.review_tools import EDIT_STATUSES, apply_accepted_edits, str
 from pydantic import BaseModel
 from app.config import settings
 from app.db.connection import connect
+from app.km import conversation
+from app.km.answer import ask_the_firm_stream
 from app.llm.chat_gateway import chat_configured, preferred_provider, writer_model
 from app.observability.request_id import current_request_id
 from app.resilience.rate_limit import check_rate_limit
@@ -237,6 +245,20 @@ def _plan(conn, session: ChatSession, req: ChatMessageCreate, history: list[Chat
     except Exception as exc:  # a failed plan must not stop the answer: fall back to the conversation's settings
         logger.warning("[chat] turn plan failed: %s, request_id=%s", exc, current_request_id() or "-")
         return None
+
+
+def _for_retrieval(req: ChatMessageCreate, history: list[ChatMessage]) -> ChatMessageCreate:
+    """Right after a Search turn, the Assistant plans and searches with a question that stands on its own ("the matter
+    we just discussed" names nothing to look for). The model still reads the lawyer's own words. A message with
+    attachments is left alone: "this" then means the attached document."""
+    if req.files:
+        return req
+    earlier = history[:-1] if history and history[-1].role == MessageRole.user else history
+    last = next((m for m in reversed(earlier) if m.role == MessageRole.assistant), None)
+    if not last or not any(e.get("type") == search_turns.RESULT_EVENT for e in last.events or []):
+        return req
+    rewritten = conversation.rewrite(req.content, conversation.turns_from(earlier))
+    return req.model_copy(update={"content": rewritten.question}) if rewritten.used_context else req
 
 
 def _search_planned(conn, session: ChatSession, plan: TurnPlan | None, query: str) -> list[dict]:
@@ -437,6 +459,32 @@ def delete_chat_session(session_id: str, member_id: str | None = Depends(resolve
 # SSE streaming message endpoint
 # ---------------------------------------------------------------------------
 
+def _named_file_note(conn, content: str, member_id: str | None) -> str:
+    """When the message names a file ("<title>.xlsx explain this sheet", "summarise DOC-…"), tell the model which
+    document that is, or every copy when the same title is filed on several matters, so it reads the right one
+    instead of searching for it (or opening one copy without saying there are others)."""
+    from app.documents.exact_search import find_exact_documents, split_named_file
+
+    named, _rest = split_named_file(content or "")
+    if not named:
+        return ""
+    try:
+        rows = find_exact_documents(conn, named, member_id)
+    except Exception:  # noqa: BLE001 - the note is a help, never a reason to fail the turn
+        return ""
+    if not rows:
+        return ""
+    def line(r: dict) -> str:
+        return f"{r['document_id']} on matter {r.get('matter_code') or r.get('matter_label')}"
+    # Titles come from uploads, so they stay out of the system prompt: ids and matter codes only.
+    if len(rows) == 1:
+        return f"\n\nFile named in this message: {line(rows[0])}."
+    copies = "; ".join(line(r) for r in rows)
+    return (f"\n\nFile named in this message: one title, filed on {len(rows)} matters ({copies}). "
+            "When the message does not say which matter, mention that there are several copies and say which one "
+            "the answer comes from.")
+
+
 def _page_note(conn, files, member_id: str | None, history: list[ChatMessage] | None = None,
                *, attachments_only: bool = False) -> str | None:
     """For the system prompt: the text of any page the lawyer dragged in, and the current headings of the documents
@@ -535,7 +583,8 @@ def send_message(
         # Load conversation history
         history = get_messages(conn, session_id)
         with timing.stage("planning"):
-            plan = _plan(conn, session, req, history)
+            asked = _for_retrieval(req, history)
+            plan = _plan(conn, session, asked, history)
             skill = select_skill(plan.mode.value, plan.deliverable.value) if plan else None
         if auto_pick is not None:
             try:
@@ -547,7 +596,7 @@ def send_message(
         if not (plan and plan.ask):
             with timing.stage("retrieval"):
                 try:
-                    hits = _search_planned(conn, session, plan, req.content)
+                    hits = _search_planned(conn, session, plan, asked.content)
                 except Exception as exc:
                     logger.warning("[chat] retrieval failed: %s, request_id=%s", exc, timing.request_id)
 
@@ -559,6 +608,7 @@ def send_message(
         workspace = _workspace_scope(conn, session)
         page_note = ((_page_note(conn, req.files, session.member_id, history, attachments_only=attachments_only) or "")
                      + (turn_note(plan) if plan else "")
+                     + _named_file_note(conn, req.content, session.member_id)
                      or None)
 
         # Reserve assistant message ID
@@ -720,6 +770,134 @@ def send_message(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Search mode: Ask the Firm inside a conversation, with the conversation's memory
+# ---------------------------------------------------------------------------
+
+def _require_ask() -> None:
+    if not settings.feature_ask:
+        raise HTTPException(status_code=404, detail="Search is not switched on")
+
+
+def _search_scope(session: ChatSession) -> tuple[dict[str, str] | None, bool]:
+    """What the conversation's search is limited to, and whether the lawyer chose it (else it may follow the topic)."""
+    choice = (session.plan_choices or {}).get("scope") or {}
+    if choice.get("kind") == "client" and choice.get("value"):
+        return {"type": "client", "value": str(choice["value"])}, True
+    if choice.get("kind") == "firm":
+        return None, True
+    if session.matter_id:
+        return {"type": "matter", "value": session.matter_id}, True
+    if session.workspace_kind == "matter" and session.workspace_id:
+        return {"type": "matter", "value": session.workspace_id}, True
+    return None, False
+
+
+@router.post("/sessions/{session_id}/search")
+def search_turn(session_id: str, req: SearchTurnCreate, member_id: str | None = Depends(resolve_member)):
+    """Ask the firm's records inside a conversation, streamed: ``search_standalone``, ``search_evidence``,
+    ``search_progress``, then ``search_result``. A follow-up is searched as a question that stands on its own."""
+    _require_ask()
+    with connect() as conn:
+        _owned_session(conn, session_id, member_id)
+    ask_routes._limit(member_id)
+    with connect() as conn:
+        session = _apply_choices(conn, _owned_session(conn, session_id, member_id), req.plan)
+        audit.record("chat.prompt", member_id=member_id, object_type="chat_session", object_id=session_id,
+                     matter_id=session.matter_id, detail={"prompt": req.content, "mode": "search"})
+        earlier = get_messages(conn, session_id)
+        append_message(conn, session_id, role=MessageRole.user, content=req.content,
+                       events=[{"type": search_turns.QUESTION_EVENT}])
+        answer_msg = append_message(conn, session_id, role=MessageRole.assistant, content="")
+    turns = conversation.turns_from(earlier)
+
+    def save(content: str, events: list[dict[str, Any]], citations: list[dict[str, Any]] | None = None) -> None:
+        try:
+            with connect() as conn:
+                update_assistant_message(conn, answer_msg.id, content=content, events=events, citations=citations)
+        except Exception as exc:
+            logger.error("[chat] failed to save search answer: %s", exc)
+
+    def stream():
+        started = time.perf_counter()
+        saved = failed = False
+        try:
+            yield sse_event("session_id", {"session_id": session_id, "assistant_message_id": answer_msg.id})
+            rewritten = conversation.rewrite(req.content, turns)
+            scope, chosen = _search_scope(session)
+            if not chosen and rewritten.matter:
+                scope = {"type": "matter", "value": rewritten.matter["matter_id"]}
+            # "Searched for" is shown only when the words searched differ from the words typed.
+            standalone = (rewritten.question if rewritten.used_context
+                          and rewritten.question.casefold() != " ".join(req.content.split()).casefold() else "")
+            yield sse_event("search_standalone", {"question": standalone})
+            result: dict[str, Any] | None = None
+            writing = False
+            with connect() as search_conn:
+                for step in ask_the_firm_stream(search_conn, rewritten.question, session.member_id, scope):
+                    kind = step.get("type")
+                    if kind == "evidence":
+                        hits = step.get("hits") or []
+                        found = {k: step.get(k) for k in ("resolved_scope", "people", "matter_cards", "panel")}
+                        found["sources"] = [hit_payload_highlighted(h, rewritten.question, max_chars=380) for h in hits[:8]]
+                        yield sse_event("search_evidence", found)
+                    elif kind in ("key_finding", "delta") and not writing:
+                        writing = True
+                        yield sse_event("search_progress", {"phase": "writing"})
+                    elif kind == "verifying":
+                        yield sse_event("search_progress", {"phase": "verifying"})
+                    elif kind == "final":
+                        result = step["result"]
+            if result is None:
+                raise RuntimeError("search ended without an answer")
+            result = ask_routes._publish(result, AskRequest(query=req.content), scope, session.member_id,
+                                         time.perf_counter() - started, store=False)
+            result["query"] = req.content
+            if standalone:
+                result["follow_up_query"] = turns[-1].question
+                result["retrieval_query"] = standalone
+            events = search_turns.events_for(result, standalone, [])
+            save(search_turns.content_for(result), events, search_turns.citations_for(result) or None)
+            saved = True
+            yield sse_event("search_result", {"result": events[0]["result"], "standalone": standalone})
+        except Exception as exc:  # the stream must end with a parseable event
+            failed = True
+            logger.warning("[chat] search turn failed: %s", type(exc).__name__)
+            yield sse_event("error", {"message": "The firm's search did not finish. Try again in a few minutes."})
+        finally:
+            if not saved:
+                save("", [{"type": "error", "message": "The firm's search did not finish."} if failed
+                          else {"type": "stopped"}])
+        yield sse_done()
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"})
+
+
+@router.post("/sessions/{session_id}/messages/{message_id}/followups")
+def search_followups(session_id: str, message_id: str, member_id: str | None = Depends(resolve_member)) -> dict:
+    """Next questions to offer under a search answer; worked out once, after the answer is on screen."""
+    _require_ask()
+    with connect() as conn:
+        _owned_session(conn, session_id, member_id)
+        message = get_message(conn, session_id, message_id)
+    if message is None:
+        raise HTTPException(status_code=404, detail="Message not found")
+    events = [dict(e) for e in message.events or []]
+    found = next((e for e in events if e.get("type") == search_turns.RESULT_EVENT), None)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Not a search answer")
+    if found.get("followups"):
+        return {"items": found["followups"]}
+    result = found.get("result") or {}
+    ideas = conversation.follow_up_ideas(found.get("standalone") or str(result.get("query") or ""), result)
+    if ideas:
+        found["followups"] = ideas
+        with connect() as conn:
+            set_message_events(conn, message_id, events)
+    return {"items": ideas}
 
 
 # ---------------------------------------------------------------------------
@@ -904,7 +1082,8 @@ def ask_sync(
         if model_problem:
             raise HTTPException(status_code=409, detail=model_problem)
         with timing.stage("planning"):
-            plan = _plan(conn, session, req, history)
+            asked = _for_retrieval(req, history)
+            plan = _plan(conn, session, asked, history)
             skill = select_skill(plan.mode.value, plan.deliverable.value) if plan else None
         if plan and plan.ask:
             timing.answer()
@@ -916,7 +1095,7 @@ def ask_sync(
 
         with timing.stage("retrieval"):
             try:
-                hits = _search_planned(conn, session, plan, req.content)
+                hits = _search_planned(conn, session, plan, asked.content)
             except Exception:
                 hits = []
 
@@ -925,6 +1104,7 @@ def ask_sync(
                                       attachments_only=attachments_only)
         note = ((_page_note(conn, req.files, session.member_id, history, attachments_only=attachments_only) or "")
                 + (turn_note(plan) if plan else "")
+                + _named_file_note(conn, req.content, session.member_id)
                 or None)
 
         # Run agent synchronously

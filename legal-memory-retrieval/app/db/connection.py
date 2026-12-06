@@ -74,14 +74,26 @@ def _forget_firm(conn) -> None:
 _SMALL_POOL = (1, 4)
 
 
+def session_options(url: str) -> str:
+    """The URL's own server options (a role set there, say) plus the firm's time zone.
+
+    A separate ``options`` argument replaces the URL's, so a login given as owner + ``-c role=precentis_app``
+    silently ran as the owner here and bypassed row security, while the async pool honoured the role.
+    """
+    from psycopg.conninfo import conninfo_to_dict
+
+    own = str(conninfo_to_dict(url).get("options") or "").strip()
+    # Each session keeps the firm's time: current_date and timestamps read as dates are the firm's day.
+    return f"{own} -c timezone={zone().key}".strip()
+
+
 def _open(url: str, *, small: bool = False) -> ConnectionPool:
     pool = ConnectionPool(
         conninfo=url,
         min_size=_SMALL_POOL[0] if small else settings.db_pool_min_size,
         max_size=_SMALL_POOL[1] if small else settings.db_pool_max_size,
         max_idle=settings.db_pool_max_idle,
-        # Each session keeps the firm's time: current_date and timestamps read as dates are the firm's day.
-        kwargs={"row_factory": dict_row, "options": f"-c timezone={zone().key}"},
+        kwargs={"row_factory": dict_row, "options": session_options(url)},
         configure=_configure,
         reset=_forget_firm,
         open=False,

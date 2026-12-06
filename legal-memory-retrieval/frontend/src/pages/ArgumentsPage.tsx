@@ -1,3 +1,5 @@
+import { useSurface } from "@/api/surface";
+import { searchHref } from "@/lib/searchLinks";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PAGE_SIZE, useArguments, useMatter, useMatterArguments } from "@/api/resources";
@@ -37,6 +39,7 @@ function positionLabel(a: ArgumentItem) {
 }
 
 function ArgumentDetail({ a }: { a: ArgumentItem }) {
+  const surface = useSurface();
   const proposition = positionLabel(a);
   const docs = a.supporting_documents ?? [];
   return (
@@ -113,7 +116,7 @@ function ArgumentDetail({ a }: { a: ArgumentItem }) {
       {a.kind === "disputes" && <ArgumentActions a={a} />}
 
       <Link
-        to={`/ask?q=${encodeURIComponent(`What did we argue on ${a.issue}?`)}&scope=${encodeURIComponent(a.matter_number || a.matter_code)}&scopeType=matter`}
+        to={searchHref(surface, { q: `What did we argue on ${a.issue}?`, matterId: a.matter_id, matterRef: a.matter_number || a.matter_code })}
         className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium hover:bg-secondary"
       >
         <Icon name="manage_search" style={{ fontSize: 16 }} /> Ask the Firm about this argument

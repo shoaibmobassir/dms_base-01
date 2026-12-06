@@ -45,6 +45,7 @@ export function ContextPicker({
   attached,
   onAttach,
   onScope,
+  only,
 }: {
   open: boolean;
   tab: ContextTab;
@@ -54,9 +55,11 @@ export function ContextPicker({
   attached: string[];
   onAttach: (doc: Doc) => void;
   onScope: (scope: ScopePick) => void;
+  /** Show these lists only (a search can be limited to a matter or client, but takes no attachments). */
+  only?: ContextTab[];
 }) {
   const surface = useSurface() as unknown as Record<string, boolean>;
-  const tabs = visibleContextTabs(surface);
+  const tabs = visibleContextTabs(surface).filter((t) => !only || only.includes(t.id));
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
   const [drill, setDrill] = useState<{ kind: "project" | "person"; id: string; label: string } | null>(null);

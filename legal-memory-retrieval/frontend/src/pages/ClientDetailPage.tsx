@@ -1,3 +1,4 @@
+import { searchHref } from "@/lib/searchLinks";
 import { ClientContacts, ClientGroup, MergeClientDialog, MergedBanner } from "@/components/clients/ClientExtras";
 import { ProfileCard, ProfileDialog } from "@/components/profile/ProfileFields";
 import { useState } from "react";
@@ -59,7 +60,7 @@ export function ClientDetailPage() {
             subtitle={`${c.matters.length} matter${c.matters.length === 1 ? "" : "s"} you can open${c.matters.some((m) => (m.status ?? "Open") === "Open") ? `, ${c.matters.filter((m) => (m.status ?? "Open") === "Open").length} open` : ""}`}
             actions={
               <>
-                <Action to={`/ask?scope=${encodeURIComponent(c.name)}&scopeType=client`} primary icon="manage_search">
+                <Action to={searchHref(surface, { client: c.name })} primary icon="manage_search">
                   Ask about this client
                 </Action>
                 {can(access.data, "matters.create") && c.status !== "inactive" && c.status !== "declined" && (

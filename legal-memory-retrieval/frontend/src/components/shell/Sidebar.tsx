@@ -35,6 +35,7 @@ import { useWaiting } from "@/pages/TodayPage";
 import { useApp } from "@/context/AppContext";
 import { can, useMyAccess } from "@/api/access";
 import { onSurface, useSurface, type Feature } from "@/api/surface";
+import { searchHref } from "@/lib/searchLinks";
 import type { Captions } from "@/api/types";
 
 const BILLING_PERMISSIONS = ["billing.manage", "finance.manage", "ops.firm_view"];
@@ -47,6 +48,8 @@ export type NavItemConfig = {
   label: string;
   end?: boolean;
   feature?: Feature;
+  /** Hidden when this feature is on (Ask the Firm lives inside the Assistant as Search). */
+  unless?: Feature;
   caption?: keyof Captions;
   permissions?: string[];
   /** Other paths that belong to this item (it shows as current on them). */
@@ -64,7 +67,7 @@ export const NAV_GROUPS: { label: string; items: NavItemConfig[] }[] = [
       { to: "/", icon: House as IconType, label: "Home", end: true },
       { to: "/inbox", icon: Inbox as IconType, label: "Inbox", also: ["/updates", "/approvals"] },
       { to: "/chat", icon: Sparkles as IconType, label: "Assistant", feature: "assistant" },
-      { to: "/ask", icon: MessageSquareQuote as IconType, label: "Ask the Firm", feature: "ask" },
+      { to: "/ask", icon: MessageSquareQuote as IconType, label: "Ask the Firm", feature: "ask", unless: "assistant" },
     ],
   },
   {
@@ -136,7 +139,7 @@ function NewMenu() {
     ...(surface.matter_ops ? [{ label: "Record time", description: "Against any matter", onClick: () => navigate("/time?new=1") }] : []),
     { label: "Upload documents", description: "Into a matter or your library", onClick: () => navigate("/documents?add=1") },
     ...(surface.assistant ? [{ label: "Start a draft", description: "With the Assistant", onClick: () => navigate("/chat") }] : []),
-    ...(surface.ask ? [{ label: "Ask the firm", description: "Find what the firm already knows", onClick: () => navigate("/ask") }] : []),
+    ...(surface.ask ? [{ label: "Ask the firm", description: "Find what the firm already knows", onClick: () => navigate(searchHref(surface, {})) }] : []),
   ];
   return (
     <div className="px-2 pb-1" data-testid="new-menu">

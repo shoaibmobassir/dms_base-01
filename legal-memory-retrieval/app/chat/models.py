@@ -154,6 +154,13 @@ class ChatMessageCreate(BaseModel):
 
 
 
+class SearchTurnCreate(BaseModel):
+    """A question asked in Search mode: answered by Ask the Firm from the records, with the conversation's memory."""
+    content: str = Field(min_length=1, max_length=2000)
+    # Only the scope chip applies to a search; it is kept for the conversation like the Assistant's chips.
+    plan: Optional[PlanChoices] = None
+
+
 class ChatMessage(BaseModel):
     id: str
     session_id: str

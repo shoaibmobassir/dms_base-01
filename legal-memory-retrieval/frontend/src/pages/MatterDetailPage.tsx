@@ -1,3 +1,4 @@
+import { searchHref } from "@/lib/searchLinks";
 import { Button } from "@/components/ui/button";
 import { can, useMyAccess } from "@/api/access";
 import { MatterNotes, downloadZip } from "@/components/matter/MatterNotes";
@@ -115,6 +116,7 @@ function AssistantMenuItem({ matterId }: { matterId: string }) {
 }
 
 function MatterView({ detail }: { detail: MatterDetail }) {
+  const surface = useSurface();
   const { matter: m, team } = detail;
   // The open tab lives in the URL: it survives a reload, the back button and a shared link.
   const [params, setParams] = useSearchParams();
@@ -177,7 +179,7 @@ function MatterView({ detail }: { detail: MatterDetail }) {
             )}
             <IfFeature feature="ask">
               {/* On a phone Ask is in the bottom bar; the header keeps one row. */}
-              <Action to={`/ask?scope=${encodeURIComponent(m.matter_number || m.matter_code)}&scopeType=matter`} primary={!canEdit} icon="manage_search" testId="matter-ask"
+              <Action to={searchHref(surface, { matterId: m.matter_id, matterRef: m.matter_number || m.matter_code })} primary={!canEdit} icon="manage_search" testId="matter-ask"
                 className={canEdit ? "max-sm:hidden" : undefined}>
                 Ask about this matter
               </Action>
