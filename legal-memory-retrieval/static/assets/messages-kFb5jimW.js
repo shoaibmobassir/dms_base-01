@@ -1,0 +1,1 @@
+var e=`No original file is stored for this document.`;export{e as t};

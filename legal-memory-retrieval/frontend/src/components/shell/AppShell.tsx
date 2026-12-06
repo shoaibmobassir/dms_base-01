@@ -1,15 +1,15 @@
-import { onSurface, useSurface, type Feature } from "@/api/surface";
-import { useCallback, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
+import { AppShell as AstryxAppShell } from "@astryxdesign/core/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
+import { Shortcuts } from "@/components/shell/Shortcuts";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { UploadTray } from "@/components/shell/UploadTray";
 import { ConfirmProvider } from "@/components/common/Confirm";
 import { InspectorProvider } from "@/components/common/Inspector";
-import { ErrorState, Icon } from "@/components/common/primitives";
+import { ErrorState } from "@/components/common/primitives";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/context/AppContext";
 import { Centered, SetPassword, SignIn } from "@/components/shell/SignIn";
@@ -34,187 +34,47 @@ function LiveUpdates() {
   return null;
 }
 
-const SIDEBAR_KEY = "precentis.sidebarWidth";
-const COLLAPSED_KEY = "precentis.sidebarCollapsed";
-const SIDEBAR_MIN = 220;
-const SIDEBAR_MAX = 320;
-const SIDEBAR_DEFAULT = 256;
-
-function readWidth() {
-  try {
-    const w = Number(localStorage.getItem(SIDEBAR_KEY));
-    return w >= SIDEBAR_MIN && w <= SIDEBAR_MAX ? w : SIDEBAR_DEFAULT;
-  } catch {
-    return SIDEBAR_DEFAULT;
-  }
-}
-
-/** Sidebar width, resizable by dragging its edge; remembered per browser. */
-function useSidebarWidth() {
-  const [width, setWidth] = useState(readWidth);
-  const save = (w: number) => {
-    try {
-      localStorage.setItem(SIDEBAR_KEY, String(w));
-    } catch {
-      // not persisted
-    }
-  };
-  const startDrag = useCallback((e: ReactPointerEvent) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = readWidth();
-    let current = startW;
-    const move = (ev: PointerEvent) => {
-      current = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, startW + ev.clientX - startX));
-      setWidth(current);
-    };
-    const up = () => {
-      save(current);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      document.body.style.cursor = "";
-    };
-    document.body.style.cursor = "col-resize";
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  }, []);
-  const reset = useCallback(() => {
-    setWidth(SIDEBAR_DEFAULT);
-    save(SIDEBAR_DEFAULT);
-  }, []);
-  return { width, startDrag, reset };
-}
-
-const BOTTOM_NAV: { to: string; icon: string; label: string; end?: boolean; feature?: Feature }[] = [
-  // On a phone people check matters, court dates and documents; drafting is a desk job (PRODUCT.md).
-  { to: "/", icon: "home", label: "Home", end: true },
-  { to: "/matters", icon: "gavel", label: "Matters" },
-  { to: "/documents", icon: "description", label: "Documents" },
-  { to: "/calendar", icon: "event", label: "Calendar" },
-  { to: "/ask", icon: "manage_search", label: "Ask", feature: "ask" },
-  { to: "/chat", icon: "edit_note", label: "Assistant", feature: "assistant" },
-];
-
-function BottomNav() {
-  const surface = useSurface();
+/** Pages that own the full height (their own panes scroll): document viewer, workbench, Assistant, Ask the Firm. */
+function isFillFrame(pathname: string) {
   return (
-    <nav
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-paper pb-[env(safe-area-inset-bottom)] md:hidden"
-      aria-label="Primary (mobile)"
-      data-testid="bottom-nav"
-    >
-      {onSurface(BOTTOM_NAV, surface).slice(0, 5).map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={item.end}
-          className={({ isActive }) =>
-            cn("flex flex-col items-center gap-0.5 py-2 text-xs font-medium", isActive ? "text-wine" : "text-muted-foreground")
-          }
-        >
-          <Icon name={item.icon} style={{ fontSize: 22 }} />
-          {item.label}
-        </NavLink>
-      ))}
-    </nav>
+    /^\/documents\/[^/]+/.test(pathname) ||
+    pathname.startsWith("/work/") ||
+    pathname === "/chat" ||
+    pathname.startsWith("/chat/") ||
+    pathname === "/ask" ||
+    pathname.startsWith("/ask/")
   );
 }
 
 function Shell({ children }: { children: ReactNode }) {
   const [cmdOpen, setCmdOpen] = useState(false);
-  const [mobileNav, setMobileNav] = useState(false);
-  const [collapsed, setCollapsedState] = useState(() => {
-    try {
-      return localStorage.getItem(COLLAPSED_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const setCollapsed = (next: boolean | ((c: boolean) => boolean)) =>
-    setCollapsedState((prev) => {
-      const value = typeof next === "function" ? next(prev) : next;
-      try {
-        localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
-      } catch {
-        // not persisted
-      }
-      return value;
-    });
-  const sidebar = useSidebarWidth();
-
   const { pathname } = useLocation();
-  // Remount (and fade) per section, not per URL: moving within a section keeps state.
+  // Remount per section, not per URL: moving within a section keeps state.
   const section = pathname.split("/")[1] ?? "";
-  // Full-bleed workspaces: document viewer and chat (history + thread need the width).
-  // Ask the Firm too: its document panel sits beside the answer and needs the full height.
-  // The person's own choice of a collapsed or open sidebar holds everywhere, the workbench included.
-  const sidebarCollapsed = collapsed;
-  const fillFrame =
-    /^\/documents\/[^/]+/.test(pathname) || pathname.startsWith("/work/") || pathname === "/chat" || pathname.startsWith("/chat/") || pathname === "/ask" || pathname.startsWith("/ask/");
+  const fillFrame = isFillFrame(pathname);
 
   return (
     <InspectorProvider>
       <ConfirmProvider>
-      <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
-        <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-sm focus:text-paper"
-          data-testid="skip-link">
-          Skip to content
-        </a>
-        <aside
-          aria-label="Navigation"
-          className="relative hidden shrink-0 border-r border-border lg:block"
-          style={{ width: sidebarCollapsed ? 68 : sidebar.width }}
+        <AstryxAppShell
+          variant="surface"
+          sideNav={<Sidebar />}
         >
-          <Sidebar collapsed={sidebarCollapsed} />
-          {!sidebarCollapsed && (
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="Resize sidebar (double-click to reset)"
-              onPointerDown={sidebar.startDrag}
-              onDoubleClick={sidebar.reset}
-              className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize transition-colors hover:bg-wine/20"
-              data-testid="sidebar-resize"
-            />
-          )}
-        </aside>
-
-        <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-          <SheetContent side="left" className="w-[256px] p-0">
-            <Sidebar onNavigate={() => setMobileNav(false)} />
-          </SheetContent>
-        </Sheet>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar
-            onOpenCommand={() => setCmdOpen(true)}
-            onOpenSidebar={() => setMobileNav(true)}
-            collapsed={sidebarCollapsed}
-            onToggleCollapse={() => setCollapsed((c) => !c)}
-          />
-          <main
-            id="main"
-            tabIndex={-1}
-            key={section}
-            className={cn(
-              "flex min-h-0 flex-1 animate-fade outline-none",
-              fillFrame ? "overflow-hidden pb-16 md:pb-0" : "overflow-y-auto pb-16 md:pb-0",
-            )}
-          >
-            {fillFrame ? (
-              <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">{children}</div>
-            ) : (
-              <div className="mx-auto w-full max-w-[1180px] px-6 py-8 lg:px-10 lg:py-10">{children}</div>
-            )}
-          </main>
-        </div>
-      </div>
-
-      <BottomNav />
-      <LiveUpdates />
-      <CommandPalette open={cmdOpen} setOpen={setCmdOpen} />
-      <UploadTray />
-      <Toaster position="bottom-right" offset={{ bottom: "calc(var(--upload-tray-h, 0px) + 24px)" }} mobileOffset={{ bottom: "calc(var(--upload-tray-h, 0px) + 80px)" }} />
+          <div className="flex h-full min-h-0 flex-col">
+            <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center border-b border-border bg-[var(--color-background-body)] px-4 md:px-6">
+              <Topbar onOpenCommand={() => setCmdOpen(true)} />
+            </header>
+            <div id="main" tabIndex={-1} key={section}
+              className={cn("min-h-0 flex-1 outline-none", fillFrame ? "flex flex-col overflow-hidden" : "overflow-y-auto")}>
+              {fillFrame ? children : <div className="mx-auto w-full max-w-[1240px] px-4 py-5 md:px-8 md:py-7">{children}</div>}
+            </div>
+          </div>
+        </AstryxAppShell>
+        <LiveUpdates />
+        <Shortcuts />
+        <CommandPalette open={cmdOpen} setOpen={setCmdOpen} />
+        <UploadTray />
+        <Toaster position="bottom-right" offset={{ bottom: "calc(var(--upload-tray-h, 0px) + 24px)" }} mobileOffset={{ bottom: "calc(var(--upload-tray-h, 0px) + 80px)" }} />
       </ConfirmProvider>
     </InspectorProvider>
   );

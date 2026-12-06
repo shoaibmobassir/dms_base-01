@@ -74,6 +74,22 @@ def metrics() -> Response:
     return Response(content=data, media_type=content_type)
 
 
+def _published_surface() -> dict[str, bool]:
+    """The switches as the SPA should see them: agent screens are off where the agent routes refuse to serve (a server
+    connected as the database owner answers them 503), so no screen asks for what it cannot get."""
+    published = surface(settings)
+    if published.get("agent_protocol"):
+        from app.agents.runtime import request_login_isolated
+
+        try:
+            isolated = request_login_isolated()
+        except Exception:  # the database is unreachable: the agent routes could not serve either
+            isolated = False
+        if not isolated:
+            published.update(agent_protocol=False, agent_oauth=False, agent_oauth_desktop=False)
+    return published
+
+
 @router.get("/info")
 def system_info() -> dict:
     return {
@@ -85,7 +101,7 @@ def system_info() -> dict:
         "use_engine_v2": settings.use_engine_v2,
         "features": FEATURES,
         # Product surface (plan 21): the SPA hides screens whose switch is off.
-        "surface": surface(settings),
+        "surface": _published_surface(),
         "endpoints": {
             "retrieve": "POST /api/retrieval",
             "retrieve_debug": "POST /api/retrieval/debug",

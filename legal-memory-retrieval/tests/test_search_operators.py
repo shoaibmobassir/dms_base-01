@@ -99,8 +99,8 @@ def space(seeded, client):
     wait_for_indexing()
     docs = {}
     plan = (
-        ("lease", lead, {"document_type": "Agreement", "status": "Final", "doc_date": "2026-02-10"}, f"zq{tag} lease with a break clause"),
-        ("notice", member, {"document_type": "Letter", "status": "Draft", "doc_date": "2026-03-05"}, f"zq{tag} notice to quit"),
+        ("lease", lead, {"document_type": "Contract", "status": "Final", "doc_date": "2026-02-10"}, f"zq{tag} lease with a break clause"),
+        ("notice", member, {"document_type": "Correspondence", "status": "Draft", "doc_date": "2026-03-05"}, f"zq{tag} notice to quit"),
         ("order", lead, {"document_type": "Order", "status": "Final", "doc_date": "2025-11-20"}, f"zq{tag} interim order on costs"),
         ("memo", member, {"document_type": "Note", "status": "Draft", "doc_date": "2026-03-28"}, f"zq{tag} memo on the lease and licence"),
     )
@@ -141,9 +141,9 @@ def _found(client, space, q, who="lead") -> set[str]:
 def test_filters_narrow_the_documents_list(client, space):
     tag = f"zq{space['tag']}"
     assert _found(client, space, tag) == {"lease", "notice", "order", "memo"}
-    assert _found(client, space, f"{tag} type:agreement") == {"lease"}
+    assert _found(client, space, f"{tag} type:contract") == {"lease"}
     assert _found(client, space, f"{tag} status:final") == {"lease", "order"}
-    assert _found(client, space, f"{tag} status:final type:order type:agreement") == {"lease", "order"}     # two values of one filter widen
+    assert _found(client, space, f"{tag} status:final type:order type:contract") == {"lease", "order"}     # two values of one filter widen
     assert _found(client, space, f"{tag} -status:final") == {"notice", "memo"}
     assert _found(client, space, f"{tag} after:2026-03-01") == {"notice", "memo"}
     assert _found(client, space, f"{tag} before:2026-01-01") == {"order"}
@@ -172,9 +172,9 @@ def test_is_filters_follow_the_person_asking(client, space):
 
 
 def test_the_list_says_how_it_read_the_search(client, space):
-    r = client.get("/api/documents", params={"q": f"zq{space['tag']} type:agreement date:soon is:purple", "matter_id": space["matter"]},
+    r = client.get("/api/documents", params={"q": f"zq{space['tag']} type:contract date:soon is:purple", "matter_id": space["matter"]},
                    headers=as_member(space["lead"])).json()
-    assert r["search"]["text"] == f"zq{space['tag']}" and r["search"]["filters"] == [{"operator": "type", "value": "agreement", "negated": False}]
+    assert r["search"]["text"] == f"zq{space['tag']}" and r["search"]["filters"] == [{"operator": "type", "value": "contract", "negated": False}]
     assert len(r["search"]["problems"]) == 2 and r["total"] == 1
     plain = client.get("/api/documents", params={"matter_id": space["matter"]}, headers=as_member(space["lead"])).json()
     assert plain["search"] == {"text": "", "filters": [], "problems": []} and plain["total"] == 4

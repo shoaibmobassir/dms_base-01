@@ -32,11 +32,17 @@ def main() -> None:
         signal.signal(sig, lambda *_: stop.set())
     refresher.start()
     webhooks.start()
+    from app.config import settings
+    from app.ops import jobs as ops_jobs
+
     integrity.start()
-    log.info("background jobs running: access refresher, webhooks, version file check")
+    if settings.feature_matter_ops:
+        ops_jobs.start()  # payment reminders and escalation (plan 48)
+    log.info("background jobs running: access refresher, webhooks, version file check, ops reminders")
     stop.wait()
     webhooks.stop()
     integrity.stop()
+    ops_jobs.stop()
     log.info("background jobs stopped")
 
 

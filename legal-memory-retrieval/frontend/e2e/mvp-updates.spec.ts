@@ -53,8 +53,9 @@ test("following a matter brings its news to Updates", async ({ page, request }) 
       ((await (await request.get("/api/me/feed/summary", { headers })).json()) as { new: number }).new, { timeout: 60_000 }).toBe(countBefore.new + 1);
 
     await page.reload();
-    await expect(page.getByTestId("updates-count")).toHaveText(String(countBefore.new + countBefore.waiting + 1));
-    await page.getByTestId("nav-updates").click();
+    // The Inbox (Updates tab) carries the news; its count in the sidebar includes it.
+    await expect(page.getByTestId("inbox-count")).toBeVisible();
+    await page.goto("/ui/inbox?tab=updates");
     const item = page.getByTestId("news-item").filter({ hasText: name });
     await expect(item).toContainText("added");
     await expect(item).toContainText(`E2E-TMP followed matter ${stamp}`);

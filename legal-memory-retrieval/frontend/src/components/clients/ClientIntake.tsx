@@ -186,7 +186,7 @@ export function ConflictQueue() {
   };
   if (!checks.data?.length) return null;
   return (
-    <section className="space-y-3 rounded-lg border border-warning/60 bg-warning-soft p-4" data-testid="conflict-queue">
+    <section id="conflict-queue" className="space-y-3 rounded-lg border border-warning/60 bg-warning-soft p-4" data-testid="conflict-queue">
       <SectionLabel>Conflict checks waiting for Risk ({checks.data.length})</SectionLabel>
       {checks.data.map((c) => (
         <div key={c.check_id} className="space-y-2 rounded-md border border-border bg-card p-3" data-testid="conflict-queue-item">

@@ -40,6 +40,7 @@ import { FindInDocument } from "@/components/document-workspace/FindInDocument";
 import { CommentsPanel, SelectionComment, useDocComments } from "@/components/comments/DocComments";
 import { askAssistant, comparePrompt } from "@/lib/assistantRequest";
 import type { ViewerTarget } from "@/components/viewer/DocumentViewer";
+import { NO_ORIGINAL } from "@/components/viewer/messages";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { DocumentPlacesPanel } from "@/components/workbench/DocumentPlacesPanel";
 import { formatDate, formatDateTime, versionStateText, versionText } from "@/lib/format";
@@ -625,7 +626,7 @@ function WorkspaceFrame({
                   if (p !== address.part) setAddress({ part: p }, true);
                 }}
                 onDocument={(n) => setRenderedPages(n)}
-                onUnavailable={() => { if (!pageFidelityRequired) setPagesOff(true); }}
+                onUnavailable={(reason?: string) => { if (!pageFidelityRequired || reason === NO_ORIGINAL) setPagesOff(true); }}
               />
             </Suspense>
           </section>

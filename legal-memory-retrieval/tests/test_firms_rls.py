@@ -278,7 +278,9 @@ def test_each_firm_numbers_its_own_clients_and_documents(other_firm):
         with use_firm(other_firm["firm_id"]):
             c = take(name)
         assert b == a + 1 and c == b + 1  # ours, in between, did not use up one of theirs
-        assert ours > 100  # the first firm carries on from the numbers it already had
+        with connect("system") as conn:  # the first firm carries on from the numbers it already had
+            had = conn.execute(f"SELECT count(*) AS n FROM {name}s WHERE firm_id = 'FIRM-00001'").fetchone()["n"]
+        assert ours > had
 
 
 def test_a_client_made_in_each_firm_gets_that_firms_next_number(client, other_firm):

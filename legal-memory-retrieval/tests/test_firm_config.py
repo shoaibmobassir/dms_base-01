@@ -164,7 +164,10 @@ def test_system_lists_are_seeded(client, lawyer):
 
 def test_values_in_use_before_the_lists_existed_are_pickable(client, lawyer):
     with connect() as conn:
-        areas = {r["practice_area"] for r in conn.execute("SELECT DISTINCT practice_area FROM matters").fetchall()}
+        # This firm's matters only: the owner login used here also sees other firms' matters.
+        areas = {r["practice_area"] for r in conn.execute(
+            "SELECT DISTINCT practice_area FROM matters WHERE firm_id = (SELECT firm_id FROM members WHERE member_id = %s)",
+            (lawyer["X-Member-Id"],)).fetchall()}
     labels = {v["label"] for v in client.get("/api/lookups/practice_area", headers=lawyer).json()["values"]}
     assert areas <= labels
 

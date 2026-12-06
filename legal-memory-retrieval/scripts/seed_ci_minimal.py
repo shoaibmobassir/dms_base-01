@@ -209,6 +209,19 @@ def main() -> int:
     with connect() as conn, conn.transaction(), conn.cursor() as cur:
         _seed_firm(cur)
         _ensure_graph(cur)
+        # Members were given fixed ids here, after the migration that set member_id_seq from the members it found:
+        # move the sequence past them (never back), or the next person made would reuse an id.
+        cur.execute("""SELECT setval('member_id_seq', greatest(
+                           (SELECT last_value FROM member_id_seq),
+                           coalesce((SELECT max(substring(member_id FROM 'MEM-(\\d+)')::int) FROM members), 1)))""")
+        # The numbering migration numbered what existed when it ran; this fixture is added later.
+        from app.firm.numbering import assign_client_number, next_matter_number
+
+        assign_client_number(conn, CLIENT)
+        if not conn.execute("SELECT matter_number FROM matters WHERE matter_id = %s", (OPEN_MATTER,)).fetchone()["matter_number"]:
+            seq, number = next_matter_number(conn, CLIENT, date.today().year)
+            conn.execute("UPDATE matters SET client_matter_seq = %s, matter_number = %s WHERE matter_id = %s",
+                         (seq, number, OPEN_MATTER))
     print(f"CI fixture ready: firm={FIRM['name']} insider={INSIDER} wall={WALL_MATTER}")
     return 0
 

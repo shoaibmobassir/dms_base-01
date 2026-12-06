@@ -54,8 +54,20 @@ REGISTRY: tuple[Setting, ...] = (
        "How a new client's number is written. {seq} is the next client number; {seq:05} pads it to five digits.",
        "Numbering", max_length=40, pattern_tokens=("seq", "year")),
     _s("numbering.matter_format", "text", "{client}-{seq:04}", "Matter number format",
-       "How a new matter's number is written. {client} is the client number, {seq} the matter's running number for that client, {year} the opening year.",
-       "Numbering", max_length=60, pattern_tokens=("client", "seq", "year")),
+       "How a new matter's number is written. {client} is the client number, {seq} the matter's running number for that client, {year} the opening year. "
+       "Also: {firm} the firm code, {client_code} the client's short code (ABC), {practice} the practice code (ENE), {office}, "
+       "{fy} the financial year (2026-27) and {firm_seq} the firm's running number for that financial year. Example: {firm}/{client_code}/{practice}/{year}/{firm_seq:04}",
+       "Numbering", max_length=60, pattern_tokens=("client", "seq", "year", "firm", "client_code", "practice", "office", "fy", "firm_seq")),
+    _s("numbering.matter_code_format", "text", "{practice4}/{office}/{n:05}/{year}", "Matter code format",
+       "The code people record time against, made the moment a matter is opened. Tokens: {firm}, {client_code}, {practice} (3 letters), "
+       "{practice4} (4 letters), {office}, {year}, {fy}, {firm_seq} (the firm's running number for the financial year), {seq} (the client's running number), {n} (the firm's running matter number).",
+       "Numbering", max_length=60, pattern_tokens=("firm", "client_code", "practice", "practice4", "office", "year", "fy", "firm_seq", "seq", "client", "n")),
+    _s("numbering.firm_code", "text", "auto", "Firm code", "Short code used as {firm} in matter and invoice numbers, for example TRI. auto: the firm's initials.",
+       "Numbering", max_length=8),
+    _s("numbering.invoice_format", "text", "INV/{fy}/{seq:05}", "Invoice number format",
+       "{seq} is the firm's running invoice number for the financial year; also {fy}, {year}, {firm}.",
+       "Numbering", max_length=40, pattern_tokens=("seq", "year", "fy", "firm")),
+    _s("numbering.fy_start_month", "int", 4, "Month the financial year starts", "4 = April (India). 1 = January.", "Numbering", minimum=1, maximum=12),
     _s("numbering.client_manual", "bool", False, "Let people type a client number", "Off: numbers are always assigned automatically.", "Numbering"),
     # ── Matters ──────────────────────────────────────────────────────────
     _s("matters.require_conflict_check", "bool", True, "A conflict check must be recorded before a matter opens",
@@ -71,6 +83,18 @@ REGISTRY: tuple[Setting, ...] = (
        choices=(("open", "Everyone in the firm"), ("team", "The matter team only"), ("restricted", "Named people only"))),
     _s("matters.who_can_create", "choice", "permission", "Who can create matters", "", "Matters",
        choices=(("permission", "People whose role allows it"), ("partners", "Partners and administrators only"))),
+    # ── Time and billing (plan 48) ───────────────────────────────────────
+    _s("ops.currency", "text", "INR", "Default billing currency", "Three-letter code, for example INR, USD, GBP.", "Time and billing", max_length=3),
+    _s("ops.tax_bps", "int", 1800, "Default tax on fees (basis points)", "1800 = 18% GST. 0 for none.", "Time and billing", minimum=0, maximum=10000),
+    _s("ops.payment_terms_days", "int", 30, "Days a client has to pay an invoice", "", "Time and billing", minimum=0, maximum=365),
+    _s("ops.unbilled_alert_days", "int", 30, "Flag recorded time not invoiced after (days)",
+       "Unbilled work older than this shows on the partner dashboard as revenue to recover.", "Time and billing", minimum=1, maximum=365),
+    _s("ops.time_increment_minutes", "int", 6, "Time is recorded in steps of (minutes)", "6 = tenths of an hour. 1 = exact minutes.",
+       "Time and billing", minimum=1, maximum=60),
+    _s("ops.kyc_required", "text", "pan,gst,incorporation,signatory,address", "KYC items every client needs",
+       "Comma-separated: pan, gst, incorporation, signatory, address, bank, beneficial_owner.", "Time and billing", max_length=200),
+    _s("ops.partner_review", "bool", True, "Invoices go to the responsible partner before finance", "", "Time and billing"),
+    _s("ops.finance_review", "bool", True, "Invoices go to finance before they are approved", "", "Time and billing"),
     # ── Documents ────────────────────────────────────────────────────────
     _s("documents.force_folder", "bool", True, "Every document must sit in a folder",
        "Off: documents may sit loose at the top of a matter.", "Documents"),
@@ -160,6 +184,8 @@ REGISTRY: tuple[Setting, ...] = (
 )
 
 BY_KEY: dict[str, Setting] = {s.key: s for s in REGISTRY}
+# Matter codes and invoice numbers are references, not file names: firms write them with slashes (TRI/ABC/ENE/2026/0145).
+SLASH_FORMATS = frozenset({"numbering.matter_code_format", "numbering.invoice_format"})
 
 
 def _coerce(setting: Setting, value: Any) -> Any:
@@ -190,11 +216,11 @@ def _coerce(setting: Setting, value: Any) -> Any:
     if len(text) > setting.max_length:
         raise FirmError(422, f"{name}: at most {setting.max_length} characters")
     if setting.pattern_tokens:
-        check_format(text, setting.pattern_tokens, name)
+        check_format(text, setting.pattern_tokens, name, allow_slash=setting.key in SLASH_FORMATS)
     return text
 
 
-def check_format(pattern: str, tokens: tuple[str, ...], name: str = "Format") -> None:
+def check_format(pattern: str, tokens: tuple[str, ...], name: str = "Format", allow_slash: bool = False) -> None:
     """A number format may use only its own {tokens} (optionally {token:05}) and must contain {seq}."""
     import string
 
@@ -207,10 +233,10 @@ def check_format(pattern: str, tokens: tuple[str, ...], name: str = "Format") ->
             raise FirmError(422, f"{name}: {{{f}}} is not available here; use {', '.join('{' + t + '}' for t in tokens)}")
         if spec and not (spec.isdigit() and len(spec) <= 3):
             raise FirmError(422, f"{name}: write padding as {{{f}:05}}")
-    if "seq" not in [f for f, _ in fields]:
+    if not {"seq", "firm_seq", "n"} & {f for f, _ in fields}:
         raise FirmError(422, f"{name}: must contain {{seq}} so every number is different")
     literal = "".join(lit for lit, *_ in string.Formatter().parse(pattern))
-    if any(ch in literal for ch in "/\\\n\t"):
+    if any(ch in literal for ch in ("\\\n\t" if allow_slash else "/\\\n\t")):
         raise FirmError(422, f"{name}: use letters, digits, dashes and dots between the parts")
 
 

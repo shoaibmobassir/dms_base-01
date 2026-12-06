@@ -27,13 +27,13 @@ import httpx
 
 from app.citation_ids import EVIDENCE_ID
 from app.documents.exact_search import find_exact_documents
-from app.km import ask_answers, decision_quotes, decisions, directory, document_lookup, executed_fields, passages as passage_mod
+from app.km import ask_answers, decision_quotes, decisions, directory, document_lookup, executed_fields, language, passages as passage_mod, text_matches
 from app.km.panel import build_panel, linked_matters, mark_cited
 from app.km.evidence import DECISION_CONTEXT_CHARS, evidence_ids, matter_block, pack, person_block
 from app.km.intent import asks_about_reasoning, asks_for_holding, classify, decision_topic, normalize_legal_spelling
 from app.km.docket import docket_scope_note, pin_docket
 from app.km.resolver import resolve_matter
-from app.km.scope import MatterRef, ScopeResolution, client_named_in, resolve_scope
+from app.km.scope import MatterRef, ScopeResolution, client_named_in, matters_by_title, resolve_scope
 
 logger = logging.getLogger(__name__)
 
@@ -162,6 +162,72 @@ def _unscoped_passages(conn, question: str, member_id: str | None) -> tuple[list
     return passage_mod.rank_passages(question, rows, limit=12, per_doc=3), latency
 
 
+def _text_lookup(conn, pasted: str, sc: ScopeResolution, member_id: str | None) -> dict | None:
+    """The documents carrying a pasted piece of text, when the input is one (not a question, not a matter title)."""
+    if any(m.score >= 0.9 for m in matters_by_title(conn, pasted, member_id, limit=1)):
+        return None
+    found = text_matches.find(
+        conn, pasted, member_id, matter_ids=sc.matter_ids if sc.kind in {"matter", "client"} else None,
+    )
+    # A heading or a quotation often differs by a word from file to file ("the Hon'ble Commission"), so all its
+    # words are enough. Any other long sentence counts only when some document has it as written.
+    if found and (found["as_written"] or text_matches.is_marked_text(pasted)):
+        return found
+    return None
+
+
+def _counted(found: dict) -> str:
+    n = found["total"]
+    return f"{n:,} document{'' if n == 1 else 's'}"
+
+
+def _text_lookup_answer(found: dict) -> str:
+    if found["as_written"]:
+        n = found["as_written"]
+        first = f"{n:,} document{'' if n == 1 else 's'} you can open contain{'s' if n == 1 else ''} these words as written."
+        if found["total"] > n:
+            first += f" {_counted(found)} contain all of the words."
+    else:
+        first = f"{_counted(found)} you can open contain{'s' if found['total'] == 1 else ''} all of these words."
+    return first + " Ask a question about one of them to get an answer."
+
+
+# Reasons for which the documents containing the question's words are worth showing in place of an answer.
+_UNANSWERED = frozenset({"no_matching_matter", "not_supported_by_sources", "no_evidence", "lookup_absent"})
+
+
+def _deliver(conn, g: "_Gathered", member_id: str | None, result: dict[str, Any]) -> dict[str, Any]:
+    """The last step before a result leaves Ask: matches for an unanswered question, then the asker's language."""
+    result = _with_text_matches(conn, g, member_id, result)
+    if g.asked:
+        _end_reads(conn)
+        result = language.localise(result, g.asked)
+    return result
+
+
+def _with_text_matches(conn, g: "_Gathered", member_id: str | None, result: dict[str, Any]) -> dict[str, Any]:
+    """An unanswered question still lists the documents that contain its words, labelled as matches only."""
+    if not result.get("abstained") or result.get("reason") not in _UNANSWERED or not g.q:
+        return result
+    # Search inside the matters the person chose; a matter Ask guessed may be the wrong one.
+    chosen = g.sc.kind in {"matter", "client"} and not g.sc.method.startswith("resolver_")
+    try:
+        found = text_matches.find(
+            conn, g.q, member_id, words=text_matches.content_words(g.q),
+            matter_ids=g.sc.matter_ids if chosen else None,
+        )
+    except Exception as exc:  # the answer stands without the list
+        logger.warning("Ask the Firm text matches failed: %s", type(exc).__name__)
+        conn.rollback()
+        return result
+    if found:
+        result["text_matches"] = found
+        if result.get("status") == "not_found":
+            result["answer"] = (f"I couldn’t answer this from the records. {_counted(found)} you can open "
+                                f"contain{'s' if found['total'] == 1 else ''} these words.")
+    return result
+
+
 def _scoped_passages(
     conn, question: str, matter_ids: list[str], member_id: str | None,
     *, limit: int = 14, per_doc: int = 4, overview: bool = False,
@@ -203,6 +269,7 @@ class _Gathered:
     lookup: document_lookup.Purpose | None = None
     lookup_statuses: dict[str, str] = field(default_factory=dict)
     pages: dict = field(default_factory=dict)  # whole judgment pages behind the deciding passages
+    asked: language.Question | None = None  # set when the question was not in English
 
     @property
     def check_fact(self) -> bool:
@@ -272,13 +339,29 @@ def gather_evidence(
     member_id: str | None,
     scope: dict[str, str] | None = None,
 ) -> _Gathered:
-    """Resolve scope and intent, then collect records and passages (no LLM)."""
+    """Put the question into English when it is not, then collect its evidence."""
+    asked = language.understand(question, names=lambda: language.known_names(conn, member_id))
+    g = _gather(conn, asked, member_id, scope)
+    if asked.ms:
+        g.timings["understand_ms"] = asked.ms
+    if asked.language:
+        g.asked = asked
+    return g
+
+
+def _gather(
+    conn,
+    asked: language.Question,
+    member_id: str | None,
+    scope: dict[str, str] | None,
+) -> _Gathered:
+    """Resolve scope and intent, then collect records and passages (no answer model)."""
     from app.config import settings
 
     t0 = time.perf_counter()
     timings: dict[str, Any] = {}
-    raw_question = (question or "").strip()
-    base = _new_base(raw_question, timings)
+    raw_question = asked.english
+    base = _new_base(asked.asked, timings)
     if not raw_question:
         return _Gathered(base, timings, t0, "", ScopeResolution(question=""), classify(""), done=True)
 
@@ -300,8 +383,10 @@ def gather_evidence(
         return _Gathered(base, timings, t0, q, sc, intent, done=True)
 
     started = time.perf_counter()
+    # Titles and pasted text are literal: look for what was typed, not its translation.
+    typed = asked.asked if asked.language else sc.question or raw_question
     exact = find_exact_documents(
-        conn, sc.question or raw_question, member_id,
+        conn, typed, member_id,
         matter_ids=sc.matter_ids if sc.kind in {"matter", "client"} else None,
         allow_lookup_phrase=True,
     )
@@ -322,6 +407,19 @@ def gather_evidence(
             resolved_scope=sc.to_dict() if sc.matters else None, hits=exact, panel=panel,
         )
         return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel)
+
+    pasted = text_matches.pasted_text(typed)
+    if pasted:
+        started = time.perf_counter()
+        found = _text_lookup(conn, pasted, sc, member_id)
+        timings["text_lookup_ms"] = round((time.perf_counter() - started) * 1000, 1)
+        if found:
+            timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+            base.update(
+                answer=_text_lookup_answer(found), abstained=False, reason="text_lookup", status="answered",
+                provider="records", resolved_scope=sc.to_dict() if sc.matters else None, text_matches=found,
+            )
+            return _Gathered(base, timings, t0, q, sc, intent, done=True)
 
     if settings.ask_document_navigation_enabled and sc.kind == "matter" and len(sc.matter_ids) == 1:
         started = time.perf_counter()
@@ -627,7 +725,7 @@ def _ground(g: "_Gathered", base: dict[str, Any], conn: Any = None) -> None:
 # Bumped when a stored answer would show something the current pipeline no longer shows (plan 37: whole-table
 # quotes, citations to removed statements, runners-up in the panel; 38: a writer's "STATUS:" label shown as the
 # answer). Asking an older stored answer's question again runs it afresh instead of replaying it.
-ANSWER_VERSION = 46
+ANSWER_VERSION = 47
 _SIMILAR_RE = re.compile(r"\b(?:similar|comparable|analogous|precedents?|like (?:this|that|it)|other matters)\b", re.I)
 _RECORD_FIELD = re.compile(
     r"\b(?:amount|rate|price|period|deadline|date|threshold|cap|fee|notice|value|percentage|interest|"
@@ -707,7 +805,11 @@ def clean_abstention(base: dict[str, Any]) -> dict[str, Any]:
     """An unverified answer carries no records that could look like support."""
     if not base.get("abstained"):
         return base
-    if base.get("status") == "not_found":
+    if base.get("reason") == "source_access_changed":
+        base.pop("text_matches", None)
+    # A reply that lists text matches, or was written in the asker's language, already says it found no answer.
+    reworded = base.get("text_matches") or (base.get("language") or {}).get("translated")
+    if base.get("status") == "not_found" and not reworded:
         base["answer"] = "I couldn’t find a matching record in the sources you can open."
     base.update(key_finding="", citations=[], span_citations=[], hits=[], sources=[], structured_citations=[],
                 panel=None, matter_cards=[], people=[], matchedMatters=[], resolution=None, grounding=None)
@@ -853,9 +955,9 @@ def ask_the_firm(
 ) -> dict[str, Any]:
     g = gather_evidence(conn, question, member_id, scope)
     if g.done:
-        return clean_abstention(g.base)
+        return _deliver(conn, g, member_id, clean_abstention(g.base))
     if g.lookup:
-        return _finish_lookup(g, conn, member_id, use_llm=use_llm)
+        return _deliver(conn, g, member_id, _finish_lookup(g, conn, member_id, use_llm=use_llm))
     context, allowed, scope_note = g.context()
     _end_reads(conn)
     parsed = None
@@ -876,7 +978,9 @@ def ask_the_firm(
             provider = "error"
     g.timings["llm_ms"] = round((time.perf_counter() - t) * 1000, 1)
     result = _finish(g, parsed, provider, model, conn)
-    return _check_publish_access(conn, member_id, result) if g.check_holding or g.check_fact else result
+    if g.check_holding or g.check_fact:
+        result = _check_publish_access(conn, member_id, result)
+    return _deliver(conn, g, member_id, result)
 
 
 STREAM_FORMAT = """
@@ -955,12 +1059,14 @@ def ask_the_firm_stream(
     g = gather_evidence(conn, question, member_id, scope)
     if g.lookup:
         yield {"type": "verifying"}
-        result = _finish_lookup(g, conn, member_id)
+        result = _deliver(conn, g, member_id, _finish_lookup(g, conn, member_id))
         yield {"type": "final", "result": result, "replaced": False}
         return
     if g.done:
         clean_abstention(g.base)
     guarded = g.check_holding or g.check_fact
+    # A translated answer is shown once, in the asker's language: the English draft is not streamed.
+    held = guarded or g.asked is not None
     evidence = {
         "type": "evidence",
         "resolved_scope": g.base.get("resolved_scope"),
@@ -975,7 +1081,7 @@ def ask_the_firm_stream(
     if not guarded or g.done:
         yield evidence
     if g.done:
-        yield {"type": "final", "result": g.base, "replaced": False}
+        yield {"type": "final", "result": _deliver(conn, g, member_id, g.base), "replaced": False}
         return
     context, allowed, scope_note = g.context()
     _end_reads(conn)
@@ -1001,11 +1107,11 @@ def ask_the_firm_stream(
                 if header is None:
                     continue
                 g.timings["first_token_ms"] = round((time.perf_counter() - t) * 1000, 1)
-                if not guarded:
+                if not held:
                     yield {"type": "key_finding", "status": header.group(1).lower(), "text": header.group(2).strip()}
                 sent = header.end()
             if len(text) > sent:
-                if not guarded:
+                if not held:
                     yield {"type": "delta", "text": text[sent:]}
                 sent = len(text)
     except Exception as exc:  # provider failure mid-stream → deterministic answer in `final`
@@ -1024,6 +1130,7 @@ def ask_the_firm_stream(
     if guarded:
         result = _check_publish_access(conn, member_id, result)
         yield {**evidence, **{key: result.get(key) for key in ("people", "matter_cards", "panel", "hits", "resolution", "resolved_scope")}}
+    result = _deliver(conn, g, member_id, result)
     yield {"type": "final", "result": result, "replaced": result.get("status") == "fallback"}
 
 

@@ -41,9 +41,11 @@ async function wall(request: APIRequestContext) {
 test("shell shows the firm from the database and only wired sections", async ({ page, request }) => {
   const firm = await api<{ name: string }>(request, "/api/system/firm");
   await page.goto("/ui/");
-  await expect(page.getByTestId("firm-identity")).toContainText(firm.name);
+  await expect(page.getByTestId("sidebar")).toContainText(firm.name);
 
   const nav = page.getByTestId("sidebar");
+  // The less-daily places (Projects, My library, Arguments, People) sit folded under "Library" (plan 48 shell).
+  await nav.getByRole("button", { name: "Library", exact: true }).click();
   for (const label of ["Home", "Assistant", "Ask the Firm", "Matters", "Projects", "Documents", "My library", "Calendar", "Arguments", "Clients", "People", "Settings"]) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
@@ -422,13 +424,14 @@ test.describe("chat with the language model", () => {
 
 test("theme: dark mode applies and survives a reload", async ({ page }) => {
   await page.goto("/ui/");
-  await page.getByTestId("theme-menu").click();
-  await page.getByTestId("theme-dark").click();
+  // Appearance lives in the account menu (plan 48 shell).
+  await page.getByTestId("user-menu").click();
+  await page.getByText("Dark", { exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/); // applied before first paint
-  await page.getByTestId("theme-menu").click();
-  await page.getByTestId("theme-light").click();
+  await page.getByTestId("user-menu").click();
+  await page.getByText("Light", { exact: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
 
@@ -464,24 +467,24 @@ test("pinning a matter puts it in the sidebar", async ({ page, request }) => {
 
 test("sidebar can be resized by dragging its edge", async ({ page }) => {
   await page.goto("/ui/");
-  const aside = page.getByTestId("sidebar").locator("xpath=..");
+  const aside = page.getByTestId("sidebar");
   const before = (await aside.boundingBox())!.width;
-  const handle = (await page.getByTestId("sidebar-resize").boundingBox())!;
+  const grip = page.getByRole("separator", { name: "Resize sidebar" });
+  const handle = (await grip.boundingBox())!;
   await page.mouse.move(handle.x + handle.width / 2, handle.y + 200);
   await page.mouse.down();
   await page.mouse.move(handle.x + 60, handle.y + 200, { steps: 5 });
   await page.mouse.up();
   const after = (await aside.boundingBox())!.width;
   expect(after).toBeGreaterThan(before + 30);
-  await page.getByTestId("sidebar-resize").dblclick(); // reset
+  await grip.dblclick(); // reset
 });
 
-test("mobile shows the bottom navigation", async ({ page }) => {
+test("on a phone the navigation opens from the menu button", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/ui/");
-  const bottom = page.getByTestId("bottom-nav");
-  await expect(bottom).toBeVisible();
-  await bottom.getByRole("link", { name: "Matters" }).click();
+  await page.getByRole("button", { name: /navigation|menu/i }).first().click();
+  await page.getByRole("dialog").getByRole("link", { name: "Matters" }).click();
   await expect(page).toHaveURL(/\/ui\/matters$/);
 });
 

@@ -61,8 +61,9 @@ def test_matter_events_follow_the_matter_acl_and_scopes(client, cast, cleanup):
     m = _new_matter(client, cast, cleanup)  # team mode: partner (lead) + associate
     ev = _event(client, cast["partner"], matter_id=m["matter_id"], kind="internal")
     assert ev["id"] not in {i["id"] for i in _items(client, cast["outsider"], "firm")}
-    # The associate did not organise or attend it: not "mine", but it is "my team" and "matter".
-    assert ev["id"] not in {i["id"] for i in _items(client, cast["associate"], "mine")}
+    # The associate did not organise or attend it, but is on the matter: "my dates" include every date on my matters
+    # (the set Home, the bell and the Assistant use, plan 48), and it is also "my team" and "matter".
+    assert ev["id"] in {i["id"] for i in _items(client, cast["associate"], "mine")}
     assert ev["id"] in {i["id"] for i in _items(client, cast["associate"], "team")}
     assert ev["id"] in {i["id"] for i in _items(client, cast["associate"], "matter", matter_id=m["matter_id"])}
     assert client.get("/api/calendar", params={**RANGE, "scope": "matter", "matter_id": m["matter_id"]},
