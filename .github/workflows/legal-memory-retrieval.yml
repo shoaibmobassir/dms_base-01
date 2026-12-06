@@ -13,7 +13,7 @@ defaults:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150  # corpus embedding (~30 min), backend suite (~15) and browser tests (~50) on CPU runners
     services:
       postgres:
         image: pgvector/pgvector:pg16
