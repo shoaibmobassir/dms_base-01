@@ -17,6 +17,10 @@ import type { OpenRequest } from "./Explorer";
 import { WorkflowRuns } from "./WorkflowRuns";
 
 export type OpenDoc = { documentId: string; title: string };
+export type AssistantSeed = { nonce: number } & (
+  { text: string; send?: boolean; playbook?: never } |
+  { playbook: PlaybookChoice; text?: never; send?: never }
+);
 
 /**
  * The Assistant in the workbench (plan 22, W3): one conversation per workspace that knows its documents. The documents
@@ -30,14 +34,15 @@ export function AssistantView({
   openDocs,
   onOpen,
   seed,
+  onSeedConsumed,
 }: {
   kind: Exclude<WorkspaceKind, "firm">;
   id: string;
   label: string;
   openDocs: OpenDoc[];
   onOpen: (r: OpenRequest) => void;
-  /** Text to put in the composer (e.g. "Follow the playbook …"); changes of ``nonce`` re-apply it. */
-  seed?: { text: string; nonce: number; send?: boolean };
+  seed?: AssistantSeed;
+  onSeedConsumed: (nonce: number) => void;
 }) {
   const queryClient = useQueryClient();
   const { identityKey } = useApp();
@@ -125,16 +130,18 @@ export function AssistantView({
 
   // A seed fills the composer; one marked ``send`` is asked straight away, once the conversation has loaded.
   useEffect(() => {
-    if (!seed?.text || sentSeed.current === seed.nonce) return;
-    if (!seed.send) {
-      sentSeed.current = seed.nonce;
-      setDraft({ text: seed.text, nonce: seed.nonce });
-    } else if (loaded && !streaming) {
-      sentSeed.current = seed.nonce;
+    if (!seed || sentSeed.current === seed.nonce || (seed.send && (!loaded || streaming))) return;
+    sentSeed.current = seed.nonce;
+    if (seed.playbook) {
+      setPlaybook(seed.playbook);
+    } else if (seed.send) {
       void send(seed.text);
+    } else {
+      setDraft({ text: seed.text, nonce: seed.nonce });
     }
+    onSeedConsumed(seed.nonce);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- send reads the latest state
-  }, [seed?.nonce, seed?.text, seed?.send, loaded, streaming]);
+  }, [seed, loaded, streaming, onSeedConsumed]);
 
   const openSource = (s: Omit<PanelSource, "nonce"> | null) => {
     if (!s) return;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import type { PlaybookChoice } from "@/api/chat";
 import { firmError } from "@/api/firm";
 import {
   SOURCE_LABEL,
@@ -35,7 +36,7 @@ import { useConfirm } from "@/components/common/Confirm";
 
 /** The playbooks the member can use: built in, the firm's and their own (side view of the workbench). */
 export function PlaybooksView({ onUse, onStartReview }: {
-  onUse: (p: PlaybookSummary) => void;
+  onUse: (p: PlaybookChoice) => void;
   onStartReview: (p: PlaybookSummary) => void;
 }) {
   const [q, setQ] = useState("");
@@ -102,7 +103,7 @@ export function PlaybooksView({ onUse, onStartReview }: {
 
 function PlaybookDialog({ id, onClose, onOpenOther, onUse, onStartReview }: {
   id: string; onClose: () => void; onOpenOther: (id: string) => void
-  onUse: (p: PlaybookSummary) => void; onStartReview: (p: PlaybookSummary) => void
+  onUse: (p: PlaybookChoice) => void; onStartReview: (p: PlaybookSummary) => void
 }) {
   const pb = usePlaybook(id);
   const queryClient = useQueryClient();
@@ -112,7 +113,7 @@ function PlaybookDialog({ id, onClose, onOpenOther, onUse, onStartReview }: {
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [diff, setDiff] = useState<PlaybookUpdateDiff | null>(null);
-  const [history, setHistory] = useState<{ version: number; saved_at: string }[] | null>(null);
+  const [history, setHistory] = useState<{ version: number; title: string; saved_at: string }[] | null>(null);
   const refresh = () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes("playbooks") || q.queryKey.includes("playbook") });
   const act = async (fn: () => Promise<Playbook | unknown>, done: string) => {
     try {
@@ -241,7 +242,17 @@ function PlaybookDialog({ id, onClose, onOpenOther, onUse, onStartReview }: {
               </button>
               {history && (
                 <ul className="mt-1 space-y-0.5">
-                  {history.map((h) => <li key={h.version}>Version {h.version} · saved {new Date(h.saved_at).toLocaleString()}</li>)}
+                  {history.map((h) => (
+                    <li key={h.version} className="flex flex-wrap items-center gap-x-2">
+                      <span>Version {h.version} · saved {new Date(h.saved_at).toLocaleString()}</span>
+                      {p.kind === "instructions" && h.version !== p.version && (
+                        <Button size="sm" variant="ghost"
+                          onClick={() => onUse({ playbook_id: p.playbook_id, version: h.version, title: h.title })}>
+                          Use version {h.version}
+                        </Button>
+                      )}
+                    </li>
+                  ))}
                 </ul>
               )}
             </div>

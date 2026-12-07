@@ -16,7 +16,7 @@ import { EditProjectDialog, ProjectMembersDialog } from "@/components/workbench/
 import { NewReviewDialog, ReviewsView } from "@/components/workbench/ReviewDialogs";
 import { PlaybooksView } from "@/components/workbench/Playbooks";
 import type { PlaybookSummary } from "@/api/playbooks";
-import { AssistantView } from "@/components/workbench/AssistantView";
+import { AssistantView, type AssistantSeed } from "@/components/workbench/AssistantView";
 import { registerAssistantRequests } from "@/lib/assistantRequest";
 import { EMPTY, useGuardedClose, useWorkbench, type SideView } from "@/components/workbench/state";
 import { useWorkspaceUpload } from "@/components/workbench/useWorkspaceUpload";
@@ -88,7 +88,10 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
   const [commands, setCommands] = useState(false);
   const [people, setPeople] = useState(false);
   const [details, setDetails] = useState(false);
-  const [seed, setSeed] = useState<{ text: string; nonce: number; send?: boolean } | undefined>(undefined);
+  const [seed, setSeed] = useState<AssistantSeed>();
+  const consumeSeed = useCallback((nonce: number) => {
+    setSeed((current) => current?.nonce === nonce ? undefined : current);
+  }, []);
   const wide = useMediaQuery("(min-width: 768px)");
   const openAssistant = useCallback(() => dispatch({ type: "assistant", open: true }), [dispatch]);
   // A question raised inside an open document (e.g. "compare with precedent") is asked in the Assistant panel.
@@ -323,8 +326,8 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
             {state.side === "search" && <SearchView kind={kind} id={id} onOpen={open} />}
             {state.side === "playbooks" && surface.assistant && (
               <PlaybooksView
-                onUse={(p) => {
-                  setSeed({ text: `Follow the playbook “${p.title}” (${p.playbook_id}). `, nonce: Date.now() });
+                onUse={(playbook) => {
+                  setSeed({ playbook, nonce: Date.now() });
                   openAssistant();
                 }}
                 onStartReview={(p) => setReviewPlaybook(p)}
@@ -364,7 +367,7 @@ function Workbench({ kind, id }: { kind: WorkspaceKind; id: string }) {
           <SidePanel side="right" title="Assistant" width={state.assistantWidth} wide={wide} onClose={() => dispatch({ type: "assistant", open: false })}
             onResize={(w) => dispatch({ type: "assistantWidth", width: w })}>
             <ErrorBoundary what="The Assistant">
-              <AssistantView kind={kind} id={id} label={info.label} openDocs={openDocs} onOpen={open} seed={seed} />
+              <AssistantView kind={kind} id={id} label={info.label} openDocs={openDocs} onOpen={open} seed={seed} onSeedConsumed={consumeSeed} />
             </ErrorBoundary>
           </SidePanel>
         )}
