@@ -1,0 +1,1 @@
+import{f as e}from"./client-BSEdXeyd.js";import{Rt as t}from"./App-E3eGlz97.js";var n=e();function r({feature:e,children:r,fallback:i=null}){return(0,n.jsx)(n.Fragment,{children:t()[e]?r:i})}export{r as t};
