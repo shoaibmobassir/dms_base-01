@@ -1,0 +1,165 @@
+{
+  "experiment_matters": [
+    {
+      "matter_id": "MTR-2026-10257",
+      "title": "EXP-QA no version overwrite",
+      "status": "Pending",
+      "created_by_member_id": "MEM-00004",
+      "team": [
+        "MEM-00004:Lead",
+        "MEM-00016:Associate"
+      ]
+    },
+    {
+      "matter_id": "MTR-2026-10258",
+      "title": "EXP-QA-20261026 intake",
+      "status": "Pending",
+      "created_by_member_id": "MEM-00004",
+      "team": [
+        "MEM-00004:Lead"
+      ]
+    },
+    {
+      "matter_id": "MTR-2026-10259",
+      "title": "EXP-QA-20261026 two leads",
+      "status": "Pending",
+      "created_by_member_id": "MEM-00004",
+      "team": [
+        "MEM-00004:Lead",
+        "MEM-00016:Lead"
+      ]
+    }
+  ],
+  "creator_roles": [
+    {
+      "role_key": "partner"
+    }
+  ],
+  "audit_events": [
+    {
+      "action": "matter.update",
+      "object_id": "MTR-2026-10257",
+      "outcome": "success"
+    },
+    {
+      "action": "matter.update",
+      "object_id": "MTR-2026-10257",
+      "outcome": "success"
+    },
+    {
+      "action": "matter.create",
+      "object_id": "MTR-2026-10259",
+      "outcome": "success"
+    },
+    {
+      "action": "matter.create",
+      "object_id": "MTR-2026-10258",
+      "outcome": "success"
+    },
+    {
+      "action": "matter.team.set",
+      "object_id": "MTR-2026-10257",
+      "outcome": "success"
+    },
+    {
+      "action": "matter.create",
+      "object_id": "MTR-2026-10257",
+      "outcome": "success"
+    },
+    {
+      "action": "matter.status_changed",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "matter.close",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    },
+    {
+      "action": "workspace.folder.create",
+      "object_id": "MTR-2026-10256",
+      "outcome": "success"
+    }
+  ]
+}

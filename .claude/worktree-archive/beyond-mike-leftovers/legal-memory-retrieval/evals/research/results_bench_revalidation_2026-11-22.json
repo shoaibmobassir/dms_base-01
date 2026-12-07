@@ -1,0 +1,99 @@
+{
+  "validated_at": "2026-11-22",
+  "harbour_db": "postgresql://legal@127.0.0.1:55433/legal_memory",
+  "docs": 3125,
+  "chunks": 36812,
+  "source_live": {
+    "none": {
+      "live_source_failures": 0,
+      "fabricated": 0,
+      "mismatches": 4,
+      "n": 24,
+      "mismatch_ids": [
+        "D07",
+        "T01",
+        "T04",
+        "T05"
+      ]
+    },
+    "before": {
+      "live_source_failures": 0,
+      "fabricated": 0,
+      "mismatches": 1,
+      "n": 24,
+      "mismatch_ids": [
+        "D01"
+      ]
+    },
+    "now": {
+      "live_source_failures": 0,
+      "fabricated": 0,
+      "mismatches": 0,
+      "n": 24,
+      "mismatch_ids": []
+    }
+  },
+  "frozen_summary_matches_doc": true,
+  "paired": {
+    "now vs before": {
+      "only_first": 9,
+      "only_second": 1,
+      "p": 0.0215
+    },
+    "now vs none": {
+      "only_first": 12,
+      "only_second": 0,
+      "p": 0.0005
+    },
+    "before vs none": {
+      "only_first": 7,
+      "only_second": 3,
+      "p": 0.3438
+    }
+  },
+  "now_failures": [
+    "D02",
+    "D04",
+    "D05",
+    "S02",
+    "T01",
+    "T03",
+    "R01"
+  ],
+  "calibration_file_note": "results_bench_calibration.json was overwritten by a later DeepSeek-V4-Pro run (gold 1.0, reverse 0.917); original doc claimed 24/24 with deepseek.v3.2",
+  "later_runs": {
+    "deployed": 0.792,
+    "deployed_gen": "DeepSeek-V4-Flash"
+  },
+  "identical_rerun_blocked": "zai.glm-5 DeploymentNotFound",
+  "smoke_ds": {
+    "tag": "smoke_ds_2026_11_22",
+    "generator": "DeepSeek-V4-Flash",
+    "judge": "DeepSeek-V4-Pro",
+    "ids": [
+      "D01",
+      "R01"
+    ],
+    "all_pass": [
+      true,
+      true
+    ]
+  },
+  "later_deployed_now": {
+    "generator": "DeepSeek-V4-Flash",
+    "judge": "DeepSeek-V4-Pro",
+    "all_pass": 0.792,
+    "ci95": [
+      0.595,
+      0.908
+    ],
+    "fails": [
+      "D02",
+      "S03",
+      "S04",
+      "I01",
+      "I03"
+    ]
+  },
+  "doc_path": "docs/experiments/lrb_style_benchmark_2026-10-02.md"
+}

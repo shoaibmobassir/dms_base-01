@@ -1,0 +1,23 @@
+From: Priya Rao <priya@acme.example>
+To: counsel@firm.example
+Subject: Wrong matter
+Date: Mon, 02 Mar 2026 10:15:00 +0530
+Message-ID: <97bf24d821514b4ca97d04e0f68f849c@undo.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============5797677444892075971=="
+
+--===============5797677444892075971==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Please see the draft.
+
+--===============5797677444892075971==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="note.txt"
+MIME-Version: 1.0
+
+a note only on this message 1473a968c0d5455baccfdc853f7eca84
+
+--===============5797677444892075971==--

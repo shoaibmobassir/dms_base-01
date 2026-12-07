@@ -1,0 +1,287 @@
+[
+  {
+    "experiment": "repeat successful upload same bytes",
+    "status": 200,
+    "response": {
+      "service": "uploads",
+      "batch_id": "BAT-6945B2594D",
+      "ingest_job_id": "JOB-64c7ce863848",
+      "container_kind": "matter",
+      "container_id": "MTR-2026-10000",
+      "folder_prefix": "",
+      "matter_id": "MTR-2026-10000",
+      "client_id": "CLI-00002",
+      "tenant_id": "harbour",
+      "status": "pending",
+      "total_files": 1,
+      "files": [
+        {
+          "relative_path": "QA-clean.txt",
+          "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/6c/4f/6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b.txt",
+          "content_sha256": "6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b",
+          "size_bytes": 218,
+          "mime_type": "text/plain"
+        }
+      ],
+      "left_out": []
+    }
+  },
+  {
+    "experiment": "repeat upload processing",
+    "status": 200,
+    "response": {
+      "service": "uploads",
+      "batch_id": "BAT-6945B2594D",
+      "status": "completed",
+      "indexed": 0,
+      "skipped": 1,
+      "failed": 0,
+      "errors": [],
+      "batch": {
+        "batch_id": "BAT-6945B2594D",
+        "tenant_id": "harbour",
+        "matter_id": "MTR-2026-10000",
+        "client_id": "CLI-00002",
+        "status": "completed",
+        "total_files": 1,
+        "processed_files": 0,
+        "failed_files": 0,
+        "ingest_job_id": "JOB-64c7ce863848",
+        "created_by": "MEM-00004",
+        "created_at": "2026-10-25T20:12:40.190117+00:00",
+        "updated_at": "2026-10-25T20:12:40.314473+00:00",
+        "error_summary": null,
+        "manifest": [
+          {
+            "status": "pending",
+            "filename": "QA-clean.txt",
+            "mime_type": "text/plain",
+            "size_bytes": 218,
+            "storage_key": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/6c/4f/6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b.txt",
+            "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/6c/4f/6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b.txt",
+            "relative_path": "QA-clean.txt",
+            "content_sha256": "6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b",
+            "provisional_document_id": "DOC-86D361A7E3"
+          }
+        ],
+        "container_kind": "matter",
+        "container_id": "MTR-2026-10000",
+        "folder_prefix": "",
+        "profile": {},
+        "firm_id": "FIRM-00002",
+        "attempts": 0,
+        "priority": 0,
+        "files": [
+          {
+            "relative_path": "QA-clean.txt",
+            "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/6c/4f/6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b.txt",
+            "content_sha256": "6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b",
+            "size_bytes": 218,
+            "mime_type": "text/plain",
+            "status": "skipped",
+            "document_id": "DOC-DF018D6475",
+            "version_id": null,
+            "error": "duplicate content_sha256",
+            "processed_at": "2026-10-25T20:12:40.293531+00:00"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "experiment": "malformed OOXML batch",
+    "status": 200,
+    "response": {
+      "service": "uploads",
+      "batch_id": "BAT-A533986E02",
+      "ingest_job_id": "JOB-5a8fad2391ac",
+      "container_kind": "matter",
+      "container_id": "MTR-2026-10000",
+      "folder_prefix": "",
+      "matter_id": "MTR-2026-10000",
+      "client_id": "CLI-00002",
+      "tenant_id": "harbour",
+      "status": "pending",
+      "total_files": 1,
+      "files": [
+        {
+          "relative_path": "QA-invalid-ooxml.docx",
+          "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/2f/4a/2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd.docx",
+          "content_sha256": "2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd",
+          "size_bytes": 393,
+          "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        }
+      ],
+      "left_out": []
+    }
+  },
+  {
+    "experiment": "malformed OOXML processing",
+    "status": 200,
+    "response": {
+      "service": "uploads",
+      "batch_id": "BAT-A533986E02",
+      "status": "failed",
+      "indexed": 0,
+      "skipped": 0,
+      "failed": 1,
+      "errors": [
+        {
+          "relative_path": "QA-invalid-ooxml.docx",
+          "error": "\"no relationship of type 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument' in collection\""
+        }
+      ],
+      "batch": {
+        "batch_id": "BAT-A533986E02",
+        "tenant_id": "harbour",
+        "matter_id": "MTR-2026-10000",
+        "client_id": "CLI-00002",
+        "status": "failed",
+        "total_files": 1,
+        "processed_files": 0,
+        "failed_files": 1,
+        "ingest_job_id": "JOB-5a8fad2391ac",
+        "created_by": "MEM-00004",
+        "created_at": "2026-10-25T20:12:40.399580+00:00",
+        "updated_at": "2026-10-25T20:12:40.508685+00:00",
+        "error_summary": "[{\"relative_path\": \"QA-invalid-ooxml.docx\", \"error\": \"\\\"no relationship of type 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument' in collection\\\"\"}]",
+        "manifest": [
+          {
+            "status": "pending",
+            "filename": "QA-invalid-ooxml.docx",
+            "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "size_bytes": 393,
+            "storage_key": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/2f/4a/2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd.docx",
+            "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/2f/4a/2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd.docx",
+            "relative_path": "QA-invalid-ooxml.docx",
+            "content_sha256": "2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd",
+            "provisional_document_id": "DOC-6BD7F7399D"
+          }
+        ],
+        "container_kind": "matter",
+        "container_id": "MTR-2026-10000",
+        "folder_prefix": "",
+        "profile": {},
+        "firm_id": "FIRM-00002",
+        "attempts": 0,
+        "priority": 0,
+        "files": [
+          {
+            "relative_path": "QA-invalid-ooxml.docx",
+            "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/2f/4a/2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd.docx",
+            "content_sha256": "2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd",
+            "size_bytes": 393,
+            "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "status": "failed",
+            "document_id": null,
+            "version_id": null,
+            "error": "\"no relationship of type 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument' in collection\"",
+            "processed_at": "2026-10-25T20:12:40.500044+00:00"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "experiment": "malformed OOXML final status",
+    "status": 200,
+    "response": {
+      "service": "uploads",
+      "batch": {
+        "batch_id": "BAT-A533986E02",
+        "tenant_id": "harbour",
+        "matter_id": "MTR-2026-10000",
+        "client_id": "CLI-00002",
+        "status": "failed",
+        "total_files": 1,
+        "processed_files": 0,
+        "failed_files": 1,
+        "ingest_job_id": "JOB-5a8fad2391ac",
+        "created_by": "MEM-00004",
+        "created_at": "2026-10-25T20:12:40.399580Z",
+        "updated_at": "2026-10-25T20:12:40.508685Z",
+        "error_summary": "[{\"relative_path\": \"QA-invalid-ooxml.docx\", \"error\": \"\\\"no relationship of type 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument' in collection\\\"\"}]",
+        "manifest": [
+          {
+            "status": "pending",
+            "filename": "QA-invalid-ooxml.docx",
+            "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "size_bytes": 393,
+            "storage_key": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/2f/4a/2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd.docx",
+            "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/2f/4a/2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd.docx",
+            "relative_path": "QA-invalid-ooxml.docx",
+            "content_sha256": "2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd",
+            "provisional_document_id": "DOC-6BD7F7399D"
+          }
+        ],
+        "container_kind": "matter",
+        "container_id": "MTR-2026-10000",
+        "folder_prefix": "",
+        "profile": {},
+        "firm_id": "FIRM-00002",
+        "attempts": 0,
+        "priority": 0,
+        "files": [
+          {
+            "relative_path": "QA-invalid-ooxml.docx",
+            "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/2f/4a/2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd.docx",
+            "content_sha256": "2f4ae8702f5c03b1da3c2696aa433e3ce7295c2c6693bdad49091bf8ee22d8fd",
+            "size_bytes": 393,
+            "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "status": "failed",
+            "document_id": null,
+            "version_id": null,
+            "error": "\"no relationship of type 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument' in collection\"",
+            "processed_at": "2026-10-25T20:12:40.500044Z"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "experiment": "practice value Corporate",
+    "status": 201,
+    "response": {
+      "matter_id": "MTR-2026-10266",
+      "matter_code": "CORP/HQ/10266/2026",
+      "matter_number": "00001-0008",
+      "title": "EXP-QA taxonomy Corporate",
+      "client_id": "CLI-00002",
+      "client_name": "Acme Technologies Private Limited",
+      "practice_area": "Corporate",
+      "matter_type": "General",
+      "status": "Pending",
+      "opened_date": "2026-10-26",
+      "closed_date": null,
+      "outcome": null,
+      "row_version": 1,
+      "access_mode": "team",
+      "conflict_check_id": null,
+      "conflict_decision": null,
+      "template_id": null
+    }
+  },
+  {
+    "experiment": "practice value corporate",
+    "status": 201,
+    "response": {
+      "matter_id": "MTR-2026-10267",
+      "matter_code": "CORP/HQ/10267/2026",
+      "matter_number": "00001-0009",
+      "title": "EXP-QA taxonomy corporate",
+      "client_id": "CLI-00002",
+      "client_name": "Acme Technologies Private Limited",
+      "practice_area": "corporate",
+      "matter_type": "General",
+      "status": "Pending",
+      "opened_date": "2026-10-26",
+      "closed_date": null,
+      "outcome": null,
+      "row_version": 1,
+      "access_mode": "team",
+      "conflict_check_id": null,
+      "conflict_decision": null,
+      "template_id": null
+    }
+  }
+]

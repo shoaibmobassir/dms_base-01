@@ -1,0 +1,2083 @@
+{
+  "firms": [
+    {
+      "firm_id": "FIRM-00001",
+      "name": "Default firm"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "name": "Harbour International Chambers"
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "name": "Aster Rowe Legal LLP"
+    },
+    {
+      "firm_id": "FIRM-SYSTEM",
+      "name": "System"
+    }
+  ],
+  "counts": [
+    {
+      "firm_id": "FIRM-00001",
+      "name": "Default firm",
+      "clients": 0,
+      "matters": 0,
+      "documents": 0
+    },
+    {
+      "firm_id": "FIRM-SYSTEM",
+      "name": "System",
+      "clients": 0,
+      "matters": 0,
+      "documents": 0
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "name": "Harbour International Chambers",
+      "clients": 29,
+      "matters": 70,
+      "documents": 741
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "name": "Aster Rowe Legal LLP",
+      "clients": 45,
+      "matters": 187,
+      "documents": 4064
+    }
+  ],
+  "statuses": [
+    {
+      "firm_id": "FIRM-00002",
+      "status": "Draft",
+      "count": 176
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "status": "Executed",
+      "count": 131
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "status": "Filed",
+      "count": 42
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "status": "Final",
+      "count": 385
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "status": "Superseded",
+      "count": 7
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "status": "Draft",
+      "count": 240
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "status": "Executed",
+      "count": 549
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "status": "Filed",
+      "count": 117
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "status": "Final",
+      "count": 2233
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "status": "Superseded",
+      "count": 925
+    }
+  ],
+  "file_types": [
+    {
+      "firm_id": "FIRM-00002",
+      "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "count": 601
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "mime_type": "application/pdf",
+      "count": 110
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "count": 30
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "count": 3285
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "mime_type": "application/pdf",
+      "count": 313
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "count": 281
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "mime_type": "text/plain",
+      "count": 185
+    }
+  ],
+  "empty_matters": [],
+  "lookup_duplicates": [],
+  "practice_values": [
+    {
+      "firm_id": "FIRM-00002",
+      "practice_area": "Arbitration",
+      "count": 5
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "practice_area": "Corporate",
+      "count": 38
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "practice_area": "Disputes",
+      "count": 10
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "practice_area": "Regulatory",
+      "count": 17
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "practice_area": "Arbitration",
+      "count": 15
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "practice_area": "Corporate",
+      "count": 90
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "practice_area": "Disputes",
+      "count": 52
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "practice_area": "Regulatory",
+      "count": 30
+    }
+  ],
+  "lookup_practices": [],
+  "duplicate_document_titles": [],
+  "role_permissions": [
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "directory",
+      "permissions": [
+        "scim.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "fee_earner",
+      "permissions": [
+        "content.edit"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "firm_admin",
+      "permissions": [
+        "apikeys.manage",
+        "audit.read",
+        "auth.manage",
+        "clients.create",
+        "content.edit",
+        "documents.release_checkout",
+        "integrations.manage",
+        "km.publish",
+        "matters.create",
+        "matters.delete",
+        "roles.manage",
+        "settings.manage",
+        "teams.manage",
+        "users.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "integration",
+      "permissions": [
+        "clients.create",
+        "integrations.sync",
+        "matters.create"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "knowledge_manager",
+      "permissions": [
+        "content.edit",
+        "kb.curate",
+        "km.publish"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "paralegal",
+      "permissions": [
+        "content.edit"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "partner",
+      "permissions": [
+        "clients.create",
+        "content.edit",
+        "km.publish",
+        "matters.create"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "records_manager",
+      "permissions": [
+        "audit.read",
+        "clients.create",
+        "content.edit",
+        "documents.release_checkout",
+        "matters.create",
+        "matters.delete",
+        "records.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "risk_compliance",
+      "permissions": [
+        "access_requests.decide",
+        "audit.read",
+        "clients.create",
+        "conflicts.decide",
+        "content.edit",
+        "matters.create",
+        "matters.delete",
+        "records.manage",
+        "walls.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00001",
+      "role_key": "staff",
+      "permissions": [
+        "content.edit"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "directory",
+      "permissions": [
+        "scim.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "fee_earner",
+      "permissions": [
+        "content.edit"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "firm_admin",
+      "permissions": [
+        "apikeys.manage",
+        "audit.read",
+        "auth.manage",
+        "clients.create",
+        "content.edit",
+        "documents.release_checkout",
+        "integrations.manage",
+        "km.publish",
+        "matters.create",
+        "matters.delete",
+        "roles.manage",
+        "settings.manage",
+        "teams.manage",
+        "users.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "integration",
+      "permissions": [
+        "clients.create",
+        "integrations.sync",
+        "matters.create"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "knowledge_manager",
+      "permissions": [
+        "content.edit",
+        "kb.curate",
+        "km.publish"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "paralegal",
+      "permissions": [
+        "content.edit"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "partner",
+      "permissions": [
+        "clients.create",
+        "content.edit",
+        "km.publish",
+        "matters.create"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "records_manager",
+      "permissions": [
+        "audit.read",
+        "clients.create",
+        "content.edit",
+        "documents.release_checkout",
+        "matters.create",
+        "matters.delete",
+        "records.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "risk_compliance",
+      "permissions": [
+        "access_requests.decide",
+        "audit.read",
+        "clients.create",
+        "conflicts.decide",
+        "content.edit",
+        "matters.create",
+        "matters.delete",
+        "records.manage",
+        "walls.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "role_key": "staff",
+      "permissions": [
+        "content.edit"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "directory",
+      "permissions": [
+        "scim.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "fee_earner",
+      "permissions": [
+        "content.edit"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "firm_admin",
+      "permissions": [
+        "apikeys.manage",
+        "audit.read",
+        "auth.manage",
+        "clients.create",
+        "content.edit",
+        "documents.release_checkout",
+        "integrations.manage",
+        "km.publish",
+        "matters.create",
+        "matters.delete",
+        "roles.manage",
+        "settings.manage",
+        "teams.manage",
+        "users.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "integration",
+      "permissions": [
+        "clients.create",
+        "integrations.sync",
+        "matters.create"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "knowledge_manager",
+      "permissions": [
+        "content.edit",
+        "kb.curate",
+        "km.publish"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "paralegal",
+      "permissions": [
+        "content.edit"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "partner",
+      "permissions": [
+        "clients.create",
+        "content.edit",
+        "km.publish",
+        "matters.create"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "records_manager",
+      "permissions": [
+        "audit.read",
+        "clients.create",
+        "content.edit",
+        "documents.release_checkout",
+        "matters.create",
+        "matters.delete",
+        "records.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "risk_compliance",
+      "permissions": [
+        "access_requests.decide",
+        "audit.read",
+        "clients.create",
+        "conflicts.decide",
+        "content.edit",
+        "matters.create",
+        "matters.delete",
+        "records.manage",
+        "walls.manage"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "role_key": "staff",
+      "permissions": [
+        "content.edit"
+      ]
+    }
+  ],
+  "personas": [
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00002",
+      "name": "Clara Dufour",
+      "role": "Firm administrator",
+      "active": true,
+      "roles": [
+        "firm_admin",
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00003",
+      "name": "Marcus Hale",
+      "role": "Managing partner",
+      "active": true,
+      "roles": [
+        "firm_admin",
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00004",
+      "name": "Helena Voss",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00005",
+      "name": "Rafael Okonkwo",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00006",
+      "name": "Meera Kapoor",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00007",
+      "name": "James Whitfield",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00008",
+      "name": "Sofia Alvarez",
+      "role": "Risk & compliance lead",
+      "active": true,
+      "roles": [
+        "risk_compliance"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00009",
+      "name": "Owen Briggs",
+      "role": "Risk counsel",
+      "active": true,
+      "roles": [
+        "risk_compliance"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00010",
+      "name": "Nina S\u00f8rensen",
+      "role": "Records manager",
+      "active": true,
+      "roles": [
+        "records_manager"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00011",
+      "name": "Tapas Banerjee",
+      "role": "Records manager",
+      "active": true,
+      "roles": [
+        "records_manager"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00012",
+      "name": "Leila Nasser",
+      "role": "Knowledge manager",
+      "active": true,
+      "roles": [
+        "knowledge_manager"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00013",
+      "name": "David Chen",
+      "role": "Knowledge manager",
+      "active": true,
+      "roles": [
+        "knowledge_manager"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00014",
+      "name": "Priya Menon",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00015",
+      "name": "Thomas Beck",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00016",
+      "name": "Amina El-Sayed",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00017",
+      "name": "Arjun Nair",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00018",
+      "name": "Lucas Moreau",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00019",
+      "name": "Yuki Tanaka",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00020",
+      "name": "Fatima Hassan",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00021",
+      "name": "Rohan Desai",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00022",
+      "name": "Elena Petrov",
+      "role": "Read-only observer",
+      "active": true,
+      "roles": [
+        "read_only"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00023",
+      "name": "Noah Williams",
+      "role": "Read-only observer",
+      "active": true,
+      "roles": [
+        "read_only"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00024",
+      "name": "Isabella Rossi",
+      "role": "Read-only observer",
+      "active": true,
+      "roles": [
+        "read_only"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00025",
+      "name": "Practice sync service",
+      "role": "Service account",
+      "active": true,
+      "roles": [
+        "integration"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00026",
+      "name": "Test Manager",
+      "role": "Managing partner (test)",
+      "active": true,
+      "roles": [
+        "firm_admin",
+        "risk_compliance",
+        "records_manager",
+        "knowledge_manager",
+        "partner",
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00027",
+      "name": "Test Employee",
+      "role": "Associate (test)",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "member_id": "MEM-00028",
+      "name": "Test Read-only",
+      "role": "Trainee observer (test)",
+      "active": true,
+      "roles": [
+        "read_only"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00029",
+      "name": "Anya Shah",
+      "role": "Firm administrator",
+      "active": true,
+      "roles": [
+        "firm_admin",
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00030",
+      "name": "Devon Reeves",
+      "role": "Managing partner",
+      "active": true,
+      "roles": [
+        "firm_admin",
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00031",
+      "name": "Kira Malhotra",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00032",
+      "name": "Samir Okafor",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00033",
+      "name": "Priya Iyer",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00034",
+      "name": "Jonas Berg",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00035",
+      "name": "Lena Cho",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00036",
+      "name": "Omar Hassan",
+      "role": "Partner",
+      "active": true,
+      "roles": [
+        "partner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00037",
+      "name": "Rita Fernandes",
+      "role": "Risk & compliance lead",
+      "active": true,
+      "roles": [
+        "risk_compliance"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00038",
+      "name": "Ben Carter",
+      "role": "Risk counsel",
+      "active": true,
+      "roles": [
+        "risk_compliance"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00039",
+      "name": "Mei Tan",
+      "role": "Records manager",
+      "active": true,
+      "roles": [
+        "records_manager"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00040",
+      "name": "Arun Deshmukh",
+      "role": "Records manager",
+      "active": true,
+      "roles": [
+        "records_manager"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00041",
+      "name": "Sofia Novak",
+      "role": "Knowledge manager",
+      "active": true,
+      "roles": [
+        "knowledge_manager"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00042",
+      "name": "Raj Nair",
+      "role": "Knowledge manager",
+      "active": true,
+      "roles": [
+        "knowledge_manager"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00043",
+      "name": "Aditi Kapoor",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00044",
+      "name": "Brian Holt",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00045",
+      "name": "Chitra Nair",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00046",
+      "name": "Daniel Frost",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00047",
+      "name": "Esha Reddy",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00048",
+      "name": "Farid Alami",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00049",
+      "name": "Gita Banerjee",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00050",
+      "name": "Harry Quinn",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00051",
+      "name": "Indira Sen",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00052",
+      "name": "Joel Markus",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00053",
+      "name": "Kavya Iyer",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00054",
+      "name": "Liam Ortega",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00055",
+      "name": "Mira D'Souza",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00056",
+      "name": "Nate Vogel",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00057",
+      "name": "Olivia Cross",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00058",
+      "name": "Parth Agarwal",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00059",
+      "name": "Quinn Adler",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00060",
+      "name": "Riya Chopra",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00061",
+      "name": "Seth Morgan",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00062",
+      "name": "Tanya Bose",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00063",
+      "name": "Uma Krishnan",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00064",
+      "name": "Victor Lang",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00065",
+      "name": "Willa Hart",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00066",
+      "name": "Xavier Dunn",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00067",
+      "name": "Yasmin Ali",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00068",
+      "name": "Zane Brooks",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00069",
+      "name": "Alok Jain",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00070",
+      "name": "Bella Chen",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00071",
+      "name": "Cory Nash",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00072",
+      "name": "Deepa Mohan",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00073",
+      "name": "Anika Bose",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00074",
+      "name": "Tom Walsh",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00075",
+      "name": "Neha Gupta",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00076",
+      "name": "Lucas Fern",
+      "role": "Senior associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00077",
+      "name": "Zara Ahmed",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00078",
+      "name": "Ethan Cole",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00079",
+      "name": "Isha Rao",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00080",
+      "name": "Kai Lim",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00081",
+      "name": "Maya Singh",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00082",
+      "name": "Noah Park",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00083",
+      "name": "Diya Menon",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00084",
+      "name": "Felix Brandt",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00085",
+      "name": "Leila Khan",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00086",
+      "name": "Owen Reid",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00087",
+      "name": "Sara Patel",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00088",
+      "name": "Hugo Martinez",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00089",
+      "name": "Tara Joshi",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00090",
+      "name": "Callum Gray",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00091",
+      "name": "Aisha Farouk",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00092",
+      "name": "Jin Wong",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00093",
+      "name": "Ravi Mehta",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00094",
+      "name": "Claire Dunne",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00095",
+      "name": "Pooja Shah",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00096",
+      "name": "Wei Chen",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00097",
+      "name": "Nina Verma",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00098",
+      "name": "Jack Stone",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00099",
+      "name": "Amrita Das",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00100",
+      "name": "Yuki Sato",
+      "role": "Paralegal",
+      "active": true,
+      "roles": [
+        "paralegal"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00101",
+      "name": "Hannah Blake",
+      "role": "Read-only observer",
+      "active": true,
+      "roles": [
+        "read_only"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00102",
+      "name": "Vikram Pillai",
+      "role": "Read-only observer",
+      "active": true,
+      "roles": [
+        "read_only"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00103",
+      "name": "Elena Rossi",
+      "role": "Read-only observer",
+      "active": true,
+      "roles": [
+        "read_only"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00104",
+      "name": "Practice sync service",
+      "role": "Service account",
+      "active": true,
+      "roles": [
+        "integration"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00105",
+      "name": "Associate Extra 76",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00106",
+      "name": "Associate Extra 77",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00107",
+      "name": "Associate Extra 78",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "member_id": "MEM-00108",
+      "name": "Associate Extra 79",
+      "role": "Associate",
+      "active": true,
+      "roles": [
+        "fee_earner"
+      ]
+    }
+  ],
+  "access_modes": [
+    {
+      "firm_id": "FIRM-00002",
+      "mode": "open",
+      "count": 44
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "mode": "restricted",
+      "count": 2
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "mode": "team",
+      "count": 24
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "mode": "open",
+      "count": 126
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "mode": "restricted",
+      "count": 25
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "mode": "team",
+      "count": 36
+    }
+  ],
+  "restricted": [
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10000",
+      "title": "Acme Technologies \u2014 Series B Financing",
+      "allowed_members": [
+        "MEM-00004",
+        "MEM-00014",
+        "MEM-00015",
+        "MEM-00016",
+        "MEM-00020",
+        "MEM-00022",
+        "MEM-00026",
+        "MEM-00027"
+      ],
+      "document_id": "DOC-9854B6E47C"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10001",
+      "title": "Northbridge Growth Fund II \u2014 fund formation",
+      "allowed_members": [
+        "MEM-00007",
+        "MEM-00017"
+      ],
+      "document_id": "DOC-21A9B45698"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10002",
+      "title": "Acme Technologies \u2014 ESOP pool expansion",
+      "allowed_members": [
+        "MEM-00004",
+        "MEM-00014"
+      ],
+      "document_id": "DOC-86123ECFF1"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10003",
+      "title": "Helios Power Markets \u2014 day-ahead trading licence advice",
+      "allowed_members": [
+        "MEM-00006",
+        "MEM-00019",
+        "MEM-00021"
+      ],
+      "document_id": "DOC-701BEB9B15"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10004",
+      "title": "Oakridge Renewables \u2014 grid connection dispute",
+      "allowed_members": [
+        "MEM-00005",
+        "MEM-00016"
+      ],
+      "document_id": "DOC-040FDA7CD2"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10005",
+      "title": "Pinnacle Data Centres \u2014 Singapore lease portfolio review",
+      "allowed_members": [
+        "MEM-00007",
+        "MEM-00018"
+      ],
+      "document_id": "DOC-1D4ADB6312"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10006",
+      "title": "Greenfield BioTherapeutics \u2014 Series C term sheet",
+      "allowed_members": [
+        "MEM-00004",
+        "MEM-00014"
+      ],
+      "document_id": "DOC-4511040FED"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10007",
+      "title": "Sahara Water Trust \u2014 donor compliance review",
+      "allowed_members": [
+        "MEM-00005",
+        "MEM-00016"
+      ],
+      "document_id": "DOC-6502F35D55"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10008",
+      "title": "Blue Harbor Bank \u2014 sanctions screening engagement",
+      "allowed_members": [
+        "MEM-00005",
+        "MEM-00009",
+        "MEM-00019"
+      ],
+      "document_id": "DOC-082C7D4EFB"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10009",
+      "title": "Crownstone Infrastructure \u2014 bond trustee instructions",
+      "allowed_members": [
+        "MEM-00007",
+        "MEM-00018"
+      ],
+      "document_id": "DOC-FF8F889298"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10010",
+      "title": "Cascade Utilities \u2014 tariff petition before APTEL",
+      "allowed_members": [
+        "MEM-00006",
+        "MEM-00015",
+        "MEM-00019",
+        "MEM-00021",
+        "MEM-00026",
+        "MEM-00028"
+      ],
+      "document_id": "DOC-7671D39383"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10011",
+      "title": "Ridgeway Transmission \u2014 right-of-way injunction",
+      "allowed_members": [
+        "MEM-00006",
+        "MEM-00016",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-A928575116"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10033",
+      "title": "Meridian Grid \u2014 Singapore holding restructure",
+      "allowed_members": [
+        "MEM-00007",
+        "MEM-00014",
+        "MEM-00017",
+        "MEM-00021"
+      ],
+      "document_id": "DOC-FDB8D75425"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10045",
+      "title": "Acme Technologies \u2014 employment handbook refresh",
+      "allowed_members": [
+        "MEM-00014",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-729A8735F4"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10046",
+      "title": "Cascade Utilities \u2014 internal investigation",
+      "allowed_members": [
+        "MEM-00006",
+        "MEM-00008",
+        "MEM-00009"
+      ],
+      "document_id": "DOC-99A7B9431C"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10047",
+      "title": "Blue Harbor Bank \u2014 insider trading inquiry",
+      "allowed_members": [
+        "MEM-00005",
+        "MEM-00008",
+        "MEM-00009"
+      ],
+      "document_id": "DOC-C05E81873C"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10056",
+      "title": "Oakridge \u2014 early-stage NDAs",
+      "allowed_members": [
+        "MEM-00007",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-DA89C4C37F"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10057",
+      "title": "Pinnacle \u2014 Singapore entity set-up",
+      "allowed_members": [
+        "MEM-00014",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-3B7217F807"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10058",
+      "title": "Greenfield \u2014 seed round",
+      "allowed_members": [
+        "MEM-00004",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-7F3A7A0503"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10059",
+      "title": "Sahara \u2014 founding trustees opinion",
+      "allowed_members": [
+        "MEM-00005",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-090A07862D"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10060",
+      "title": "Crownstone \u2014 framework agreement 2024",
+      "allowed_members": [
+        "MEM-00007",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-D1A3FBA9AB"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10061",
+      "title": "Lumen \u2014 roaming MoU",
+      "allowed_members": [
+        "MEM-00018",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-1534B938E9"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10062",
+      "title": "Evergreen \u2014 first close advice",
+      "allowed_members": [
+        "MEM-00007",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-6173450862"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10063",
+      "title": "Helios \u2014 Swiss branch registration",
+      "allowed_members": [
+        "MEM-00014",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-2A8F0965BF"
+    },
+    {
+      "firm_id": "FIRM-00002",
+      "matter_id": "MTR-2026-10064",
+      "title": "Northern Arc \u2014 warehouse facility 2023",
+      "allowed_members": [
+        "MEM-00006",
+        "MEM-00020"
+      ],
+      "document_id": "DOC-7215BFB713"
+    }
+  ],
+  "indexes": [
+    {
+      "indexname": "idx_lookup_values_firm",
+      "indexdef": "CREATE INDEX idx_lookup_values_firm ON public.lookup_values USING btree (firm_id)"
+    },
+    {
+      "indexname": "lookup_values_label_uq",
+      "indexdef": "CREATE UNIQUE INDEX lookup_values_label_uq ON public.lookup_values USING btree (firm_id, list_key, lower(btrim(label)))"
+    },
+    {
+      "indexname": "lookup_values_order_idx",
+      "indexdef": "CREATE INDEX lookup_values_order_idx ON public.lookup_values USING btree (list_key, sort_order, label)"
+    },
+    {
+      "indexname": "lookup_values_pkey",
+      "indexdef": "CREATE UNIQUE INDEX lookup_values_pkey ON public.lookup_values USING btree (firm_id, list_key, value_key)"
+    },
+    {
+      "indexname": "idx_matter_links_firm",
+      "indexdef": "CREATE INDEX idx_matter_links_firm ON public.matter_links USING btree (firm_id)"
+    },
+    {
+      "indexname": "idx_matter_links_related",
+      "indexdef": "CREATE INDEX idx_matter_links_related ON public.matter_links USING btree (related_matter_id)"
+    },
+    {
+      "indexname": "matter_links_pkey",
+      "indexdef": "CREATE UNIQUE INDEX matter_links_pkey ON public.matter_links USING btree (matter_id, related_matter_id)"
+    },
+    {
+      "indexname": "idx_matter_members_firm",
+      "indexdef": "CREATE INDEX idx_matter_members_firm ON public.matter_members USING btree (firm_id)"
+    },
+    {
+      "indexname": "matter_members_pkey",
+      "indexdef": "CREATE UNIQUE INDEX matter_members_pkey ON public.matter_members USING btree (matter_id, member_id)"
+    },
+    {
+      "indexname": "idx_matters_client",
+      "indexdef": "CREATE INDEX idx_matters_client ON public.matters USING btree (client_id)"
+    },
+    {
+      "indexname": "idx_matters_code_trgm",
+      "indexdef": "CREATE INDEX idx_matters_code_trgm ON public.matters USING gin (matter_code gin_trgm_ops)"
+    },
+    {
+      "indexname": "idx_matters_firm",
+      "indexdef": "CREATE INDEX idx_matters_firm ON public.matters USING btree (firm_id)"
+    },
+    {
+      "indexname": "idx_matters_opposing_trgm",
+      "indexdef": "CREATE INDEX idx_matters_opposing_trgm ON public.matters USING gin (lower(COALESCE(opposing_party, ''::text)) gin_trgm_ops)"
+    },
+    {
+      "indexname": "idx_matters_practice",
+      "indexdef": "CREATE INDEX idx_matters_practice ON public.matters USING btree (practice_area)"
+    },
+    {
+      "indexname": "idx_matters_retention_due",
+      "indexdef": "CREATE INDEX idx_matters_retention_due ON public.matters USING btree (retention_due) WHERE (retention_due IS NOT NULL)"
+    },
+    {
+      "indexname": "idx_matters_theme",
+      "indexdef": "CREATE INDEX idx_matters_theme ON public.matters USING btree (theme_key)"
+    },
+    {
+      "indexname": "idx_matters_title_trgm",
+      "indexdef": "CREATE INDEX idx_matters_title_trgm ON public.matters USING gin (title gin_trgm_ops)"
+    },
+    {
+      "indexname": "matters_client_seq_uq",
+      "indexdef": "CREATE UNIQUE INDEX matters_client_seq_uq ON public.matters USING btree (client_id, client_matter_seq) WHERE (client_matter_seq IS NOT NULL)"
+    },
+    {
+      "indexname": "matters_matter_code_uq",
+      "indexdef": "CREATE UNIQUE INDEX matters_matter_code_uq ON public.matters USING btree (firm_id, matter_code)"
+    },
+    {
+      "indexname": "matters_matter_number_uq",
+      "indexdef": "CREATE UNIQUE INDEX matters_matter_number_uq ON public.matters USING btree (firm_id, lower(matter_number)) WHERE (matter_number IS NOT NULL)"
+    },
+    {
+      "indexname": "matters_pkey",
+      "indexdef": "CREATE UNIQUE INDEX matters_pkey ON public.matters USING btree (matter_id)"
+    },
+    {
+      "indexname": "matters_profile_gin",
+      "indexdef": "CREATE INDEX matters_profile_gin ON public.matters USING gin (profile jsonb_path_ops)"
+    },
+    {
+      "indexname": "matters_status_idx",
+      "indexdef": "CREATE INDEX matters_status_idx ON public.matters USING btree (status)"
+    },
+    {
+      "indexname": "uq_matters_source",
+      "indexdef": "CREATE UNIQUE INDEX uq_matters_source ON public.matters USING btree (firm_id, source_system, source_id) WHERE (source_id IS NOT NULL)"
+    }
+  ],
+  "orphans": [
+    {
+      "orphan_documents": 0,
+      "orphan_memberships": 0
+    }
+  ],
+  "store_columns": [
+    {
+      "table_name": "auth_mfa_challenges",
+      "column_name": "next_path"
+    },
+    {
+      "table_name": "blobs",
+      "column_name": "storage_uri"
+    },
+    {
+      "table_name": "chunks",
+      "column_name": "folder_path"
+    },
+    {
+      "table_name": "context_items",
+      "column_name": "folder_path"
+    },
+    {
+      "table_name": "document_docx_drafts",
+      "column_name": "storage_uri"
+    },
+    {
+      "table_name": "document_links",
+      "column_name": "folder_path"
+    },
+    {
+      "table_name": "document_versions",
+      "column_name": "source_storage_uri"
+    },
+    {
+      "table_name": "document_versions",
+      "column_name": "storage_uri"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "folder_path"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "source_uri"
+    },
+    {
+      "table_name": "generated_artifacts",
+      "column_name": "storage_path"
+    },
+    {
+      "table_name": "ingest_items",
+      "column_name": "source_uri"
+    },
+    {
+      "table_name": "matter_template_folders",
+      "column_name": "path"
+    },
+    {
+      "table_name": "matters",
+      "column_name": "jurisdiction"
+    },
+    {
+      "table_name": "oidc_login_requests",
+      "column_name": "next_path"
+    },
+    {
+      "table_name": "playbooks",
+      "column_name": "jurisdiction"
+    },
+    {
+      "table_name": "share_links",
+      "column_name": "folder_path"
+    },
+    {
+      "table_name": "source_files",
+      "column_name": "path"
+    },
+    {
+      "table_name": "tab_rows",
+      "column_name": "folder_path"
+    },
+    {
+      "table_name": "upload_batch_files",
+      "column_name": "relative_path"
+    },
+    {
+      "table_name": "upload_batch_files",
+      "column_name": "storage_uri"
+    },
+    {
+      "table_name": "upload_session_parts",
+      "column_name": "storage_uri"
+    },
+    {
+      "table_name": "upload_sessions",
+      "column_name": "relative_path"
+    },
+    {
+      "table_name": "workspace_folders",
+      "column_name": "path"
+    }
+  ]
+}

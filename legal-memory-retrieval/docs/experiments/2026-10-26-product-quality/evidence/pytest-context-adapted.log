@@ -1,0 +1,42 @@
+.F......F................                                                [100%]
+=================================== FAILURES ===================================
+_____________________ test_only_people_managers_can_invite _____________________
+
+client = <starlette.testclient.TestClient object at 0x13848bcb0>
+person = {'member_id': 'MEM-00003', 'email': 'marcus.hale@harbourchambers.int', 'sent': [('marcus.hale@harbourchambers.int', 'S...works once, for 7 days):\nhttp://localhost:8000/ui/set-password?token=[REDACTED]\n')]}
+
+    def test_only_people_managers_can_invite(client, person):
+        r = client.post(f"/api/auth/members/{person['member_id']}/password-invite", headers={"X-Member-Id": "MEM-00002"})
+>       assert r.status_code == 403
+E       assert 200 == 403
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_password_mfa.py:80: AssertionError
+_____________ test_an_administrator_can_clear_a_lost_authenticator _____________
+
+client = <starlette.testclient.TestClient object at 0x13848bcb0>
+person = {'member_id': 'MEM-00003', 'email': 'marcus.hale@harbourchambers.int', 'sent': [('marcus.hale@harbourchambers.int', 'S...works once, for 7 days):\nhttp://localhost:8000/ui/set-password?token=[REDACTED]\n')]}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1385f2f30>
+
+    def test_an_administrator_can_clear_a_lost_authenticator(client, person, monkeypatch):
+        _set_password(client, person)
+        web = _browser()
+        step = web.post("/api/auth/password", json={"email": person["email"], "password": GOOD}).json()
+        web.post("/api/auth/password/code", json={"challenge": step["challenge"], "code": totp.code_at(step["enroll"]["secret"])})
+>       assert client.delete(f"/api/auth/members/{person['member_id']}/mfa", headers={"X-Member-Id": "MEM-00002"}).status_code == 403
+E       AssertionError: assert 200 == 403
+E        +  where 200 = <Response [200 OK]>.status_code
+E        +    where <Response [200 OK]> = delete('/api/auth/members/MEM-00003/mfa', headers={'X-Member-Id': 'MEM-00002'})
+E        +      where delete = <starlette.testclient.TestClient object at 0x13848bcb0>.delete
+
+tests/test_password_mfa.py:162: AssertionError
+=============================== warnings summary ===============================
+../../../../legal-memory-retrieval/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/shoaibmobassir/Desktop/Experiments/Legal_Maal /DMS knowledge_base/legal-memory-retrieval/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_password_mfa.py::test_only_people_managers_can_invite - ass...
+FAILED tests/test_password_mfa.py::test_an_administrator_can_clear_a_lost_authenticator
+2 failed, 23 passed, 1 warning in 13.32s

@@ -1,0 +1,23 @@
+From: Priya Rao <priya@acme.example>
+To: counsel@firm.example
+Subject: Only me
+Date: Mon, 02 Mar 2026 10:15:00 +0530
+Message-ID: <c5c111da90864a1fab13bbc2c0edbb13@acme.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============2336445213067388034=="
+
+--===============2336445213067388034==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Please see the draft.
+
+--===============2336445213067388034==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="fee note.txt"
+MIME-Version: 1.0
+
+Fees 04bfbf3336104fb9b704f7d65056ce92
+
+--===============2336445213067388034==--

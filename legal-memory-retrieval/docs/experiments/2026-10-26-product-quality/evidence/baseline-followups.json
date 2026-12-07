@@ -1,0 +1,48 @@
+{
+  "matter_types": [
+    {
+      "firm_id": "FIRM-00002",
+      "matter_type": "General",
+      "count": 70
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "matter_type": "General",
+      "count": 187
+    }
+  ],
+  "matter_titles_duplicates": [],
+  "lead_counts": [],
+  "practice_label_unique_constraint": [
+    {
+      "indexname": "lookup_values_order_idx",
+      "indexdef": "CREATE INDEX lookup_values_order_idx ON public.lookup_values USING btree (list_key, sort_order, label)"
+    },
+    {
+      "indexname": "idx_lookup_values_firm",
+      "indexdef": "CREATE INDEX idx_lookup_values_firm ON public.lookup_values USING btree (firm_id)"
+    },
+    {
+      "indexname": "lookup_values_pkey",
+      "indexdef": "CREATE UNIQUE INDEX lookup_values_pkey ON public.lookup_values USING btree (firm_id, list_key, value_key)"
+    },
+    {
+      "indexname": "lookup_values_label_uq",
+      "indexdef": "CREATE UNIQUE INDEX lookup_values_label_uq ON public.lookup_values USING btree (firm_id, list_key, lower(btrim(label)))"
+    }
+  ],
+  "baseline_documents_complete": [
+    {
+      "firm_id": "FIRM-00002",
+      "count": 741,
+      "unclassified": 0,
+      "missing_uri": 0
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "count": 4064,
+      "unclassified": 0,
+      "missing_uri": 0
+    }
+  ]
+}

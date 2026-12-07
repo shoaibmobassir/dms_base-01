@@ -1,0 +1,25 @@
+{
+  "servers": [
+    {
+      "port": 8150,
+      "pid": 78492,
+      "stopped_by_this_run": true
+    },
+    {
+      "port": 8151,
+      "pid": 78518,
+      "stopped_by_this_run": true
+    },
+    {
+      "port": 8153,
+      "pid": 84979,
+      "stopped_by_this_run": true
+    }
+  ],
+  "preexisting_services": "Not stopped or reconfigured",
+  "database": "precentis_quality_exp_20261026 retained for review; no experiment server remains intentionally running",
+  "store": "/tmp/precentis-quality-20261026/object-store retained for snapshot review; temporary path may be removed by OS",
+  "evidence_directory": "/Users/shoaibmobassir/Desktop/Experiments/Legal_Maal /DMS knowledge_base/legal-memory-retrieval/docs/experiments/2026-10-26-product-quality",
+  "application_code_changes": false,
+  "original_demo_row_counts_unchanged": true
+}

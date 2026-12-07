@@ -1,0 +1,24 @@
+{
+  "database": "legal_memory_ctx",
+  "read_only": true,
+  "matter_counts": [
+    {
+      "firm_id": "FIRM-00002",
+      "count": 70
+    },
+    {
+      "firm_id": "FIRM-00003",
+      "count": 187
+    }
+  ],
+  "current_document_counts": {
+    "FIRM-00003": 4064,
+    "FIRM-00002": 741
+  },
+  "missing_current_originals": [],
+  "bytes_by_firm": {
+    "FIRM-00003": 155545742,
+    "FIRM-00002": 32497562
+  },
+  "ordered_document_content_manifest_sha256": "62ce9a12946bd0aebdc5f2f1ce7182af971a1b7e70b530f54f3be5c8f30150cf"
+}

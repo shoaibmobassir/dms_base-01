@@ -1,0 +1,48 @@
+From: Priya Rao <priya@acme.example>
+To: counsel@firm.example
+Subject: Signed agreement
+Date: Mon, 02 Mar 2026 10:15:00 +0530
+Message-ID: <att@acme.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============9093948341202134245=="
+
+--===============9093948341202134245==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Please see the draft.
+
+--===============9093948341202134245==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="agreement.txt"
+MIME-Version: 1.0
+
+The agreement. af8154617f714ad2bab919afb8d21109
+
+--===============9093948341202134245==
+Content-Type: text/csv; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="schedule.csv"
+MIME-Version: 1.0
+
+item,amount
+fees,1200
+
+--===============9093948341202134245==
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="image001.png"
+MIME-Version: 1.0
+
+iVBORw0KGgowMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAw
+
+--===============9093948341202134245==
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="tool.exe"
+MIME-Version: 1.0
+
+TVqQAGJpbmFyeQ==
+
+--===============9093948341202134245==--

@@ -1,0 +1,23 @@
+From: Ada <paper-db7500@elsewhere.example>
+To: paper-db7500@elsewhere.example
+Subject: Returned terms 00901-0018
+Date: Mon, 02 Mar 2026 10:15:00 +0530
+Message-ID: <fd83c71e9ade4376a3d0e87b54d9fd7c@capture.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============3924987724168810644=="
+
+--===============3924987724168810644==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Please see the draft.
+
+--===============3924987724168810644==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="terms-13abd1.txt"
+MIME-Version: 1.0
+
+second draft of the terms
+
+--===============3924987724168810644==--

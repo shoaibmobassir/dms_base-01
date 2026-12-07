@@ -1,0 +1,254 @@
+[
+  {
+    "document_id": "DOC-02B0BBFC58",
+    "title": "Witness statement of Priyanka Rao.docx",
+    "practice_area": "Arbitration",
+    "matter_type": "General",
+    "matter_id": "MTR-2026-10012",
+    "matter_title": "Atlas State \u2014 bilateral investment claim (notice)",
+    "n": 1,
+    "paragraphs": 24,
+    "tables": 0,
+    "body_words": 279,
+    "header_parts": 1,
+    "footer_parts": 1,
+    "footnotes_part": false,
+    "numbered_paragraphs": 0,
+    "explicit_page_breaks": 0,
+    "source_sha256": "13b5f6c9416f1f2be97fc85246aa8443e260fbd8f5c5044595e5a4b715c642ab",
+    "extraction_pages": 1,
+    "source_has_table_before_later_body_text": false,
+    "extractor_appends_tables_after_body": false,
+    "render_status": 200,
+    "rendered_pages": 2,
+    "page_sizes": [
+      {
+        "width": 595.3,
+        "height": 841.9
+      },
+      {
+        "width": 595.3,
+        "height": 841.9
+      }
+    ],
+    "preview_text_words": 307
+  },
+  {
+    "document_id": "DOC-0746B33682",
+    "title": "Letter to client \u2014 advice.docx",
+    "practice_area": "Arbitration",
+    "matter_type": "General",
+    "matter_id": "MTR-2026-10066",
+    "matter_title": "Summit \u2014 2022 teaching materials",
+    "n": 2,
+    "paragraphs": 18,
+    "tables": 0,
+    "body_words": 106,
+    "header_parts": 1,
+    "footer_parts": 1,
+    "footnotes_part": false,
+    "numbered_paragraphs": 0,
+    "explicit_page_breaks": 0,
+    "source_sha256": "bc7af40f2d3ed16e7677a5d9cd717a8ad4e19df8ada6e6eec9b8e5096286078a",
+    "extraction_pages": 1,
+    "source_has_table_before_later_body_text": false,
+    "extractor_appends_tables_after_body": false,
+    "render_status": 200,
+    "rendered_pages": 1,
+    "page_sizes": [
+      {
+        "width": 595.3,
+        "height": 841.9
+      }
+    ],
+    "preview_text_words": 121
+  },
+  {
+    "document_id": "DOC-02E9D806EA",
+    "title": "Signing and closing checklist \u2014 offtake agreement negotiation.docx",
+    "practice_area": "Corporate",
+    "matter_type": "General",
+    "matter_id": "MTR-2026-10028",
+    "matter_title": "Oakridge \u2014 offtake agreement negotiation",
+    "n": 1,
+    "paragraphs": 4,
+    "tables": 1,
+    "body_words": 26,
+    "header_parts": 1,
+    "footer_parts": 1,
+    "footnotes_part": false,
+    "numbered_paragraphs": 0,
+    "explicit_page_breaks": 0,
+    "source_sha256": "4861f9e90051e41b7ab2f91e6444267095f36340269a65d7d7dca880d2e3c261",
+    "extraction_pages": 1,
+    "source_has_table_before_later_body_text": false,
+    "extractor_appends_tables_after_body": true,
+    "render_status": 200,
+    "rendered_pages": 1,
+    "page_sizes": [
+      {
+        "width": 595.3,
+        "height": 841.9
+      }
+    ],
+    "preview_text_words": 118
+  },
+  {
+    "document_id": "DOC-0404906D99",
+    "title": "Attendance note \u2014 instructions \u2014 Horizon Seed.docx",
+    "practice_area": "Corporate",
+    "matter_type": "General",
+    "matter_id": "MTR-2026-10049",
+    "matter_title": "Horizon Seed \u2014 ESOP tax ruling",
+    "n": 2,
+    "paragraphs": 5,
+    "tables": 1,
+    "body_words": 46,
+    "header_parts": 1,
+    "footer_parts": 1,
+    "footnotes_part": false,
+    "numbered_paragraphs": 0,
+    "explicit_page_breaks": 0,
+    "source_sha256": "626d297292a28ed085819def1db7d770917a4cfeafda7a8bd2281f13907eab84",
+    "extraction_pages": 1,
+    "source_has_table_before_later_body_text": true,
+    "extractor_appends_tables_after_body": true,
+    "render_status": 200,
+    "rendered_pages": 1,
+    "page_sizes": [
+      {
+        "width": 595.3,
+        "height": 841.9
+      }
+    ],
+    "preview_text_words": 87
+  },
+  {
+    "document_id": "DOC-03C44BCF89",
+    "title": "Attendance note \u2014 strategy call \u2014 Evergreen Climate.docx",
+    "practice_area": "Disputes",
+    "matter_type": "General",
+    "matter_id": "MTR-2026-10044",
+    "matter_title": "Evergreen \u2014 verification protocol dispute",
+    "n": 1,
+    "paragraphs": 5,
+    "tables": 1,
+    "body_words": 48,
+    "header_parts": 1,
+    "footer_parts": 1,
+    "footnotes_part": false,
+    "numbered_paragraphs": 0,
+    "explicit_page_breaks": 0,
+    "source_sha256": "71ce493ed79ad77f1ef49299ed75a598133b3add1539c928add1205a6b64e1f7",
+    "extraction_pages": 1,
+    "source_has_table_before_later_body_text": true,
+    "extractor_appends_tables_after_body": true,
+    "render_status": 200,
+    "rendered_pages": 1,
+    "page_sizes": [
+      {
+        "width": 595.3,
+        "height": 841.9
+      }
+    ],
+    "preview_text_words": 90
+  },
+  {
+    "document_id": "DOC-0E53796CC8",
+    "title": "Letter before claim \u2014 Crownstone Infrastructure v Halden Construction.docx",
+    "practice_area": "Disputes",
+    "matter_type": "General",
+    "matter_id": "MTR-2026-10032",
+    "matter_title": "Crownstone \u2014 construction adjudication",
+    "n": 2,
+    "paragraphs": 17,
+    "tables": 0,
+    "body_words": 108,
+    "header_parts": 1,
+    "footer_parts": 1,
+    "footnotes_part": false,
+    "numbered_paragraphs": 0,
+    "explicit_page_breaks": 0,
+    "source_sha256": "cb0c109c40c00f14b3d209da9498a661c283c0cad507bfbb7f4ebc73255b89f4",
+    "extraction_pages": 1,
+    "source_has_table_before_later_body_text": false,
+    "extractor_appends_tables_after_body": false,
+    "render_status": 200,
+    "rendered_pages": 1,
+    "page_sizes": [
+      {
+        "width": 595.3,
+        "height": 841.9
+      }
+    ],
+    "preview_text_words": 121
+  },
+  {
+    "document_id": "DOC-028FC9AB85",
+    "title": "Engagement letter \u2014 Indigo Ports.docx",
+    "practice_area": "Regulatory",
+    "matter_type": "General",
+    "matter_id": "MTR-2026-10018",
+    "matter_title": "Indigo Ports \u2014 concession amendment",
+    "n": 1,
+    "paragraphs": 31,
+    "tables": 1,
+    "body_words": 330,
+    "header_parts": 1,
+    "footer_parts": 1,
+    "footnotes_part": false,
+    "numbered_paragraphs": 0,
+    "explicit_page_breaks": 1,
+    "source_sha256": "354e9cbd8ba8ad1e1430f13afed6b162dc86356b604e0b3634fe14e5db510ed6",
+    "extraction_pages": 1,
+    "source_has_table_before_later_body_text": true,
+    "extractor_appends_tables_after_body": true,
+    "render_status": 200,
+    "rendered_pages": 3,
+    "page_sizes": [
+      {
+        "width": 595.3,
+        "height": 841.9
+      },
+      {
+        "width": 595.3,
+        "height": 841.9
+      },
+      {
+        "width": 595.3,
+        "height": 841.9
+      }
+    ],
+    "preview_text_words": 406
+  },
+  {
+    "document_id": "DOC-042574C1C4",
+    "title": "Application to the regulator \u2014 imbalance settlement challenge.docx",
+    "practice_area": "Regulatory",
+    "matter_type": "General",
+    "matter_id": "MTR-2026-10027",
+    "matter_title": "Helios Power \u2014 imbalance settlement challenge",
+    "n": 2,
+    "paragraphs": 16,
+    "tables": 1,
+    "body_words": 109,
+    "header_parts": 1,
+    "footer_parts": 1,
+    "footnotes_part": false,
+    "numbered_paragraphs": 0,
+    "explicit_page_breaks": 0,
+    "source_sha256": "c0cb300242ed7389f8fdbe2d56c41199ac5c3c37b3ddaeded31f5bdea7d76457",
+    "extraction_pages": 1,
+    "source_has_table_before_later_body_text": true,
+    "extractor_appends_tables_after_body": true,
+    "render_status": 200,
+    "rendered_pages": 1,
+    "page_sizes": [
+      {
+        "width": 595.3,
+        "height": 841.9
+      }
+    ],
+    "preview_text_words": 141
+  }
+]

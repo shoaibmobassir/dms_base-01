@@ -1,0 +1,147 @@
+[
+  {
+    "experiment": "clean text plus corrupt Word batch",
+    "status": 400,
+    "response": {
+      "detail": "QA-corrupt.docx: content does not match its .docx extension"
+    }
+  },
+  {
+    "experiment": "duplicate same content upload",
+    "status": 200,
+    "response": {
+      "service": "uploads",
+      "batch_id": "BAT-BC37181A54",
+      "ingest_job_id": "JOB-1eaed498af35",
+      "container_kind": "matter",
+      "container_id": "MTR-2026-10000",
+      "folder_prefix": "",
+      "matter_id": "MTR-2026-10000",
+      "client_id": "CLI-00002",
+      "tenant_id": "harbour",
+      "status": "pending",
+      "total_files": 1,
+      "files": [
+        {
+          "relative_path": "QA-clean.txt",
+          "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/6c/4f/6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b.txt",
+          "content_sha256": "6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b",
+          "size_bytes": 218,
+          "mime_type": "text/plain"
+        }
+      ],
+      "left_out": []
+    }
+  },
+  {
+    "experiment": "duplicate processing",
+    "status": 200,
+    "response": {
+      "service": "uploads",
+      "batch_id": "BAT-BC37181A54",
+      "status": "completed",
+      "indexed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "errors": [],
+      "batch": {
+        "batch_id": "BAT-BC37181A54",
+        "tenant_id": "harbour",
+        "matter_id": "MTR-2026-10000",
+        "client_id": "CLI-00002",
+        "status": "completed",
+        "total_files": 1,
+        "processed_files": 1,
+        "failed_files": 0,
+        "ingest_job_id": "JOB-1eaed498af35",
+        "created_by": "MEM-00004",
+        "created_at": "2026-10-25T20:08:26.676906+00:00",
+        "updated_at": "2026-10-25T20:08:26.968348+00:00",
+        "error_summary": null,
+        "manifest": [
+          {
+            "status": "pending",
+            "filename": "QA-clean.txt",
+            "mime_type": "text/plain",
+            "size_bytes": 218,
+            "storage_key": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/6c/4f/6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b.txt",
+            "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/6c/4f/6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b.txt",
+            "relative_path": "QA-clean.txt",
+            "content_sha256": "6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b",
+            "provisional_document_id": "DOC-DF018D6475"
+          }
+        ],
+        "container_kind": "matter",
+        "container_id": "MTR-2026-10000",
+        "folder_prefix": "",
+        "profile": {},
+        "firm_id": "FIRM-00002",
+        "attempts": 0,
+        "priority": 0,
+        "files": [
+          {
+            "relative_path": "QA-clean.txt",
+            "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/6c/4f/6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b.txt",
+            "content_sha256": "6c4f94671b1216efb9a0162b216f1b13953041e3249157cf6a1b7d741709b67b",
+            "size_bytes": 218,
+            "mime_type": "text/plain",
+            "status": "indexed",
+            "document_id": "DOC-DF018D6475",
+            "version_id": "VER-8ABE983C45",
+            "error": null,
+            "processed_at": "2026-10-25T20:08:26.785222+00:00"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "experiment": "unsupported executable upload",
+    "status": 400,
+    "response": {
+      "detail": "QA-test.exe: file type .exe is not accepted"
+    }
+  },
+  {
+    "experiment": "zero byte upload",
+    "status": 400,
+    "response": {
+      "detail": "QA-empty.txt: file is empty"
+    }
+  },
+  {
+    "experiment": "read-only user upload",
+    "status": 403,
+    "response": {
+      "detail": "You can read this matter but not add documents to it. Ask its lead to add you to the team."
+    }
+  },
+  {
+    "experiment": "zip parent path upload",
+    "status": 400,
+    "response": {
+      "detail": "The zip holds no files that can be uploaded"
+    }
+  },
+  {
+    "experiment": "indexed identifier search",
+    "status": 200,
+    "response": {
+      "service": "search",
+      "query": "QA-20261026-EXACT-7319",
+      "results": [
+        {
+          "kind": "document",
+          "id": "DOC-DF018D6475",
+          "code": "742",
+          "title": "QA-clean.txt",
+          "subtitle": "Uploaded",
+          "meta": "CORP/HQ/10000/2026",
+          "status": "Draft",
+          "match_kind": "content",
+          "snippet": "party may disclose the pricing terms without written consent.\nIdentifier: <<QA>><<-20261026>>-<<EXACT>><<-7319>>"
+        }
+      ]
+    }
+  }
+]

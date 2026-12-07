@@ -1,0 +1,121 @@
+{
+  "experiment": "Injected embedding-stage outage",
+  "injection": "patched only embed_pending_chunks in experiment process; application source unchanged",
+  "batch_status_code": 200,
+  "run_status_code": 200,
+  "embedding_stage_calls": 1,
+  "run_result": {
+    "service": "uploads",
+    "batch_id": "BAT-29326C8BF9",
+    "status": "completed",
+    "indexed": 1,
+    "skipped": 0,
+    "failed": 0,
+    "errors": [],
+    "batch": {
+      "batch_id": "BAT-29326C8BF9",
+      "tenant_id": "harbour",
+      "matter_id": "MTR-2026-10000",
+      "client_id": "CLI-00002",
+      "status": "completed",
+      "total_files": 1,
+      "processed_files": 1,
+      "failed_files": 0,
+      "ingest_job_id": "JOB-33cd200f4c78",
+      "created_by": "MEM-00004",
+      "created_at": "2026-10-25T20:20:10.091236+00:00",
+      "updated_at": "2026-10-25T20:20:10.203547+00:00",
+      "error_summary": null,
+      "manifest": [
+        {
+          "status": "pending",
+          "filename": "QA-embedding-failure.txt",
+          "mime_type": "text/plain",
+          "size_bytes": 2680,
+          "storage_key": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/8d/39/8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993.txt",
+          "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/8d/39/8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993.txt",
+          "relative_path": "QA-embedding-failure.txt",
+          "content_sha256": "8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993",
+          "provisional_document_id": "DOC-D058A8C6B5"
+        }
+      ],
+      "container_kind": "matter",
+      "container_id": "MTR-2026-10000",
+      "folder_prefix": "",
+      "profile": {},
+      "firm_id": "FIRM-00002",
+      "attempts": 0,
+      "priority": 0,
+      "files": [
+        {
+          "relative_path": "QA-embedding-failure.txt",
+          "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/8d/39/8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993.txt",
+          "content_sha256": "8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993",
+          "size_bytes": 2680,
+          "mime_type": "text/plain",
+          "status": "indexed",
+          "document_id": "DOC-D058A8C6B5",
+          "version_id": "VER-1E1B7CDC3A",
+          "error": null,
+          "processed_at": "2026-10-25T20:20:10.196786+00:00"
+        }
+      ]
+    }
+  },
+  "persisted_status": {
+    "service": "uploads",
+    "batch": {
+      "batch_id": "BAT-29326C8BF9",
+      "tenant_id": "harbour",
+      "matter_id": "MTR-2026-10000",
+      "client_id": "CLI-00002",
+      "status": "completed",
+      "total_files": 1,
+      "processed_files": 1,
+      "failed_files": 0,
+      "ingest_job_id": "JOB-33cd200f4c78",
+      "created_by": "MEM-00004",
+      "created_at": "2026-10-25T20:20:10.091236Z",
+      "updated_at": "2026-10-25T20:20:10.203547Z",
+      "error_summary": null,
+      "manifest": [
+        {
+          "status": "pending",
+          "filename": "QA-embedding-failure.txt",
+          "mime_type": "text/plain",
+          "size_bytes": 2680,
+          "storage_key": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/8d/39/8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993.txt",
+          "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/8d/39/8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993.txt",
+          "relative_path": "QA-embedding-failure.txt",
+          "content_sha256": "8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993",
+          "provisional_document_id": "DOC-D058A8C6B5"
+        }
+      ],
+      "container_kind": "matter",
+      "container_id": "MTR-2026-10000",
+      "folder_prefix": "",
+      "profile": {},
+      "firm_id": "FIRM-00002",
+      "attempts": 0,
+      "priority": 0,
+      "files": [
+        {
+          "relative_path": "QA-embedding-failure.txt",
+          "storage_uri": "file:///private/tmp/precentis-quality-20261026/object-store/harbour/blobs/sha256/8d/39/8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993.txt",
+          "content_sha256": "8d3923f291d1986319c43039b8a6992134237153bf7a2a700bdd7dc801dec993",
+          "size_bytes": 2680,
+          "mime_type": "text/plain",
+          "status": "indexed",
+          "document_id": "DOC-D058A8C6B5",
+          "version_id": "VER-1E1B7CDC3A",
+          "error": null,
+          "processed_at": "2026-10-25T20:20:10.196786Z"
+        }
+      ]
+    }
+  },
+  "persisted_chunks": {
+    "chunks": 2,
+    "missing_embeddings": 2
+  }
+}

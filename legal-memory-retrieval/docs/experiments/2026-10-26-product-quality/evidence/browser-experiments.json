@@ -1,0 +1,256 @@
+{
+  "records": [
+    {
+      "name": "new matter rendered controls",
+      "fields": [
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "label": null,
+          "testid": "new-matter-title"
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "label": null,
+          "testid": "new-matter-practice"
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "label": null,
+          "testid": "new-matter-type"
+        },
+        {
+          "tag": "SELECT",
+          "type": "select-one",
+          "label": null,
+          "testid": "new-matter-access"
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "label": "Find a person for the team",
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "checkbox",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "INPUT",
+          "type": "text",
+          "label": null,
+          "testid": null
+        },
+        {
+          "tag": "SELECT",
+          "type": "select-one",
+          "label": null,
+          "testid": "new-matter-template"
+        },
+        {
+          "tag": "TEXTAREA",
+          "type": "textarea",
+          "label": null,
+          "testid": null
+        }
+      ]
+    },
+    {
+      "name": "partner new matter form and datalists",
+      "result": "PASS"
+    },
+    {
+      "name": "question mark opens contextual help",
+      "result": "PASS"
+    },
+    {
+      "name": "Meta K opens global search",
+      "result": "PASS"
+    },
+    {
+      "name": "Control K opens global search",
+      "result": "PASS"
+    },
+    {
+      "name": "typing question mark does not open help",
+      "result": "PASS"
+    },
+    {
+      "name": "all matter tabs render",
+      "result": "PASS"
+    },
+    {
+      "name": "document canvas count",
+      "count": 4
+    },
+    {
+      "name": "document original pages render",
+      "result": "PASS"
+    },
+    {
+      "name": "network failure shows recoverable matter state",
+      "result": "PASS"
+    },
+    {
+      "name": "mobile width measurements",
+      "viewport": 390,
+      "body": 390,
+      "root": 390
+    },
+    {
+      "name": "mobile matter overview fits viewport",
+      "result": "PASS"
+    },
+    {
+      "name": "associate has no new-matter action",
+      "result": "PASS"
+    },
+    {
+      "name": "outsider restricted matter renders denied state",
+      "result": "PASS"
+    }
+  ],
+  "errors": []
+}

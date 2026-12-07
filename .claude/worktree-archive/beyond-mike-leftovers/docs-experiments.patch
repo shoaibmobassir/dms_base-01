@@ -1,0 +1,105 @@
+diff --git a/legal-memory-retrieval/docs/experiments/lrb_style_benchmark_2026-10-02.md b/legal-memory-retrieval/docs/experiments/lrb_style_benchmark_2026-10-02.md
+index 4facadc4..8f837234 100644
+--- a/legal-memory-retrieval/docs/experiments/lrb_style_benchmark_2026-10-02.md
++++ b/legal-memory-retrieval/docs/experiments/lrb_style_benchmark_2026-10-02.md
+@@ -1,11 +1,17 @@
+ # Legal Research Bench-style benchmark of the Assistant (2026-10-02)
+ 
++**Revalidated 2026-11-22.** The headline table below still matches the frozen
++`r1_local` / `r1_local_tools` artifacts exactly. A full identical re-run is not
++possible today: Azure deployment `zai.glm-5` returns `DeploymentNotFound`. Live
++checks that did run are in [Revalidation (2026-11-22)](#revalidation-2026-11-22).
++
+ Source: *Legal Research Bench: Measuring End-to-End Reliability in Long-Horizon Legal Research Agents*
+ (Drozdov, Chen, Nashold, Krishnan; Vals AI; COLM 2026 workshop; arXiv:2610.00609). The paper benchmarks
+ 13 frontier models on 413 U.S. questions. Its best model is fully correct on 42.9% under **all-pass** grading.
+-Harness: `evals/research/lrb_bench.py`. Questions: `evals/research/bench_questions.py`.
++Harness: `evals/research/lrb_bench.py`. Questions: `evals/research/bench_questions.py` (24 questions, 81 rubric items).
+ Results: `results_bench_summary.json`, `results_bench_r1_local.json` (no-tools arm),
+-`results_bench_r1_local_tools.json` (before and now arms).
++`results_bench_r1_local_tools.json` (before and now arms). Revalidation artifact:
++`results_bench_revalidation_2026-11-22.json`.
+ 
+ ## What was taken from the paper
+ 
+@@ -29,9 +35,12 @@ Results: `results_bench_summary.json`, `results_bench_r1_local.json` (no-tools a
+ - Arms: **none** one model call with no tools; **before** the assistant at `bf4eb59` (firm tools only, old prompt,
+   kept in `evals/research/baseline_system_prompt_bf4eb59.py`); **now** authority tools, research method, dated prompt.
+   Arms `before` and `now` run the real `run_chat_agent` in research mode, with grounding.
+-- **Judge validation:** on all 24 questions the judge accepted 24/24 gold answers and rejected 24/24 answers the
+-  generator wrote to reach the opposite conclusion (`results_bench_calibration.json`). One validation run first
+-  rejected 3 gold answers; the judge was right, my gold text omitted a rubric point, and the gold was fixed.
++- **Judge validation (original run):** on all 24 questions the judge accepted 24/24 gold answers and rejected 24/24
++  answers the generator wrote to reach the opposite conclusion. One validation run first rejected 3 gold answers; the
++  judge was right, the gold text omitted a rubric point, and the gold was fixed.
++  Note: `results_bench_calibration.json` on disk was later overwritten by a DeepSeek-V4-Pro calibration
++  (gold accepted 1.00; reversed rejected 0.917 — misses D04, R01). Treat that file as a later check, not the
++  original 24/24 record.
+ 
+ ## Results
+ 
+@@ -41,8 +50,10 @@ Results: `results_bench_summary.json`, `results_bench_r1_local.json` (no-tools a
+ | before | 0.38 (0.21–0.57) | 0.75 | 0.46 | 1 | 1 | 42 | 7.3 |
+ | **now** | **0.71 (0.51–0.85)** | **0.94** | **0.08** | **0** | **0** | 58 | 7.2 |
+ 
+-Paired, per question (exact McNemar): now vs before **9 vs 1, p = 0.022**; now vs none 12 vs 0, p = 0.0005;
+-before vs none 7 vs 3, p = 0.34 (not significant: firm tools alone did not help).
++Exact frozen values: none 0.208 / before 0.375 / now 0.708; CIs [0.092, 0.405], [0.212, 0.573], [0.508, 0.851].
++
++Paired, per question (exact McNemar): now vs before **9 vs 1, p = 0.0215** (doc previously rounded to 0.022);
++now vs none 12 vs 0, p = 0.0005; before vs none 7 vs 3, p = 0.3438 (not significant: firm tools alone did not help).
+ 
+ By scenario, all-pass (none / before / now):
+ 
+@@ -85,7 +96,30 @@ questions on open U.S. law). They show direction and size of effect, not a leade
+ | R01 | cites *Customs Regime* instead of *Wimbledon* for "treaties are an attribute of sovereignty" | +3 | **real miss** (retrieval) |
+ 
+ Five of seven are lower-tier omissions. R01 is the one substantive failure and it is a reconciliation question,
+-which is also where the paper finds agents weakest.
++which is also where the paper finds agents weakest. Recomputed from frozen rows: fail set is exactly
++`{D02, D04, D05, S02, T01, T03, R01}`.
++
++## Revalidation (2026-11-22)
++
++| Check | Result |
++|---|---|
++| Frozen summaries vs this write-up | **Match** (all-pass, CIs, weighted, central-wrong, source fails, McNemar, scenario table, 7 `now` misses) |
++| Lenient cite-form all-pass (only `cites` rubric misses forgiven) | none 0.33 / before 0.58 / now 0.75 — same as original note |
++| Harbour corpus for live checks | Restored volume `legal-memory-retrieval_legal_pg` on `127.0.0.1:55433` (PG16): 3,125 documents / 36,812 chunks, `FIRM-00001` |
++| Live source re-check of frozen answers | **`now`: 0 failures, 0 mismatches.** `none`/`before`: live verifier now clears 4 + 1 answers that the frozen run marked invalid (source-checker drift); do not rewrite the historical table from this |
++| Identical full re-run (`zai.glm-5`) | **Blocked** — Azure `DeploymentNotFound` |
++| Live smoke (`now`, DeepSeek-V4-Flash / DeepSeek-V4-Pro, D01+R01) | Both all-pass; R01 recovered under the current model (9 and 21 tool calls). Tag: `results_bench_smoke_ds_2026_11_22.json` |
++| Later full `now` run (not the three-arm ablation) | `results_bench_deployed.json`: DeepSeek-V4-Flash → DeepSeek-V4-Pro judge, all-pass **0.792** (0.60–0.91), weighted 0.87, central-wrong 0.17, 1 source-check failure / 3 invalid citations. Fails: D02, S03, S04, I01, I03. Not a replacement for the none/before/now table |
++
++Commands used:
++
++```bash
++# Harbor DB must be the original legal_memory volume (PG16), not legal-memory-golden-pg.
++# Frozen integrity + live source check → results_bench_revalidation_2026-11-22.json
++# Smoke (current Azure deployments):
++BENCH_MODEL=DeepSeek-V4-Flash BENCH_JUDGE_MODEL=DeepSeek-V4-Pro \
++  python evals/research/lrb_bench.py --arms now --only D01,R01 --tag smoke_ds_2026_11_22 --workers 1
++```
+ 
+ ## Limits (read before quoting any number)
+ 
+@@ -103,11 +137,18 @@ which is also where the paper finds agents weakest.
+   from the generator, HTTP 400) occurred and were retried; no question ended in an error.
+ - Scope is PCIJ and UN Security Council only. The Indian-law scenarios test abstention, not Indian research.
+ - The `none` arm has no tools, so its "citations" are checked only where they match a held collection.
++- **Generator availability (2026-11-22):** the original three-arm study used `zai.glm-5`, which is no longer
++  deployed on the Azure resource. Later numbers with DeepSeek-V4-Flash are a different experiment; quote them
++  separately and do not mix them into the none/before/now ablation.
+ 
+ ## Next
+ 
+ 1. R01-type misses: retrieval for a principle stated in a case the question does not name (*Wimbledon*).
++   (Smoke under DeepSeek-V4-Flash passed R01 once; still worth a dedicated retrieval fix and a full 24-q re-run.)
+ 2. Parse citation chips in the scorer; add 20+ questions across scenarios, ideally reviewed by a lawyer.
+ 3. The 38% latency increase: authority search p50 is 2.9 s and research-mode answers take 30–110 s.
+ 4. Provider robustness: the generator sometimes emits invalid tool-call JSON and the provider then returns 400
+-   (3 occurrences in this session). The agent should repair or drop the malformed call instead of failing the turn.
++   (3 occurrences in the original session). The agent should repair or drop the malformed call instead of failing the turn.
++5. Pin the bench generator/judge deployment names in the harness defaults to currently available Azure models, and
++   keep a dated `results_bench_summary.json` whenever the three-arm ablation is re-run so older write-ups stay
++   traceable.

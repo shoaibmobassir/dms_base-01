@@ -1,0 +1,136 @@
+{
+  "data": {
+    "fonts": [
+      {
+        "family": "Manrope Variable",
+        "status": "unloaded"
+      },
+      {
+        "family": "Manrope Variable",
+        "status": "unloaded"
+      },
+      {
+        "family": "Manrope Variable",
+        "status": "unloaded"
+      },
+      {
+        "family": "Manrope Variable",
+        "status": "unloaded"
+      },
+      {
+        "family": "Manrope Variable",
+        "status": "unloaded"
+      },
+      {
+        "family": "Manrope Variable",
+        "status": "error"
+      },
+      {
+        "family": "DM Serif Display",
+        "status": "unloaded"
+      },
+      {
+        "family": "DM Serif Display",
+        "status": "error"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "error"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "IBM Plex Mono",
+        "status": "unloaded"
+      },
+      {
+        "family": "Material Symbols Outlined Variable",
+        "status": "error"
+      }
+    ],
+    "class": "icons-ready",
+    "icon": {
+      "font": "\"Material Symbols Outlined Variable\", \"Material Symbols Outlined\"",
+      "ligatures": "\"liga\"",
+      "fontVariant": "normal",
+      "text": "home"
+    },
+    "check": false
+  },
+  "net": [
+    {
+      "url": "http://127.0.0.1:8151/ui/@fs/Users/shoaibmobassir/Desktop/Experiments/Legal_Maal%20/DMS%20knowledge_base/legal-memory-retrieval/frontend/node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2",
+      "status": 403
+    },
+    {
+      "url": "http://127.0.0.1:8151/ui/@fs/Users/shoaibmobassir/Desktop/Experiments/Legal_Maal%20/DMS%20knowledge_base/legal-memory-retrieval/frontend/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
+      "status": 403
+    },
+    {
+      "url": "http://127.0.0.1:8151/ui/@fs/Users/shoaibmobassir/Desktop/Experiments/Legal_Maal%20/DMS%20knowledge_base/legal-memory-retrieval/frontend/node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2",
+      "status": 403
+    },
+    {
+      "url": "http://127.0.0.1:8151/ui/@fs/Users/shoaibmobassir/Desktop/Experiments/Legal_Maal%20/DMS%20knowledge_base/legal-memory-retrieval/frontend/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
+      "status": 403
+    },
+    {
+      "url": "http://127.0.0.1:8151/ui/@fs/Users/shoaibmobassir/Desktop/Experiments/Legal_Maal%20/DMS%20knowledge_base/legal-memory-retrieval/frontend/node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff",
+      "status": 403
+    },
+    {
+      "url": "http://127.0.0.1:8151/ui/@fs/Users/shoaibmobassir/Desktop/Experiments/Legal_Maal%20/DMS%20knowledge_base/legal-memory-retrieval/frontend/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff",
+      "status": 403
+    }
+  ]
+}

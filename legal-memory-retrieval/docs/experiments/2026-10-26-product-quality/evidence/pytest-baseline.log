@@ -1,0 +1,673 @@
+.....................F.........F.F.FFFFFFEEEEEEEEEE.EEEEEE..F.           [100%]
+==================================== ERRORS ====================================
+__________ ERROR at setup of test_an_invite_link_sets_a_password_once __________
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2c280>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+____________ ERROR at setup of test_only_people_managers_can_invite ____________
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2c210>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+_ ERROR at setup of test_first_sign_in_sets_up_the_authenticator_and_gives_recovery_codes _
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2e970>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+__ ERROR at setup of test_a_wrong_password_says_the_same_as_an_unknown_email ___
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2e890>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+_______ ERROR at setup of test_repeated_wrong_passwords_lock_the_account _______
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2eba0>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+__ ERROR at setup of test_passwords_are_off_unless_the_firm_switches_them_on ___
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2edd0>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+_ ERROR at setup of test_without_a_required_code_a_password_signs_in_directly __
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2f000>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+___ ERROR at setup of test_forgot_password_answers_the_same_and_resets_once ____
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2f3f0>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+____ ERROR at setup of test_an_administrator_can_clear_a_lost_authenticator ____
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2f4d0>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+________ ERROR at setup of test_sign_in_config_reports_the_firm_methods ________
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2f690>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+________________ ERROR at setup of test_guessing_is_slowed_down ________________
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2fee0>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+_____ ERROR at setup of test_a_sign_in_posted_from_another_site_is_refused _____
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2fe70>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+______ ERROR at setup of test_changing_a_password_ends_the_other_sessions ______
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2fd20>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+____ ERROR at setup of test_the_firm_chooses_how_long_an_idle_session_lasts ____
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2fe00>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+_ ERROR at setup of test_an_administrator_cannot_set_a_password_on_an_account_that_has_one _
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2e0b0>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+_ ERROR at setup of test_without_mail_the_administrator_is_given_the_link_to_pass_on _
+
+seeded = None, client = <starlette.testclient.TestClient object at 0x13b00c590>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13bf2f8c0>
+
+    @pytest.fixture
+    def person(seeded, client, monkeypatch):
+        """Someone in the seeded firm, invited to set a password; passwords switched on for the firm."""
+        sent: list[tuple[str, str, str]] = []
+        monkeypatch.setattr(settings, "session_cookie_secure", False)  # the test client speaks plain http
+        monkeypatch.setattr(mailer, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
+        monkeypatch.setattr(throttle, "_client", lambda: None)  # count in this process, starting from nothing
+        throttle._local.clear()
+        with connect() as conn:
+            row = conn.execute("SELECT member_id, email FROM members WHERE active AND email IS NOT NULL AND NOT is_service"
+                               " AND member_id <> %s ORDER BY member_id LIMIT 1", (ADMIN,)).fetchone()
+        _clear(row["member_id"])  # whatever an earlier run (or the browser tests) left
+        for key, value in (("auth.password_enabled", True), ("auth.require_mfa", True)):
+>           assert client.put(f"/api/settings/{key}", json={"value": value}, headers={"X-Member-Id": ADMIN}).status_code == 200
+E           AssertionError: assert 403 == 200
+E            +  where 403 = <Response [403 Forbidden]>.status_code
+E            +    where <Response [403 Forbidden]> = put('/api/settings/auth.password_enabled', json={'value': True}, headers={'X-Member-Id': 'MEM-00011'})
+E            +      where put = <starlette.testclient.TestClient object at 0x13b00c590>.put
+
+tests/test_password_mfa.py:32: AssertionError
+=================================== FAILURES ===================================
+___________ test_values_in_use_before_the_lists_existed_are_pickable ___________
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+lawyer = {'X-Member-Id': 'MEM-00004'}
+
+    def test_values_in_use_before_the_lists_existed_are_pickable(client, lawyer):
+        with connect() as conn:
+            areas = {r["practice_area"] for r in conn.execute("SELECT DISTINCT practice_area FROM matters").fetchall()}
+        labels = {v["label"] for v in client.get("/api/lookups/practice_area", headers=lawyer).json()["values"]}
+>       assert areas <= labels
+E       AssertionError: assert {'Arbitration... 'Regulatory'} <= {'Litigation'}
+E         
+E         Extra items in the left set:
+E         'Disputes'
+E         'Regulatory'
+E         'Arbitration'
+E         'Corporate'
+
+tests/test_firm_config.py:169: AssertionError
+____________ test_a_firms_own_role_can_be_made_changed_and_deleted _____________
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+world = {'boss': 'MEM-00002', 'lead': 'MEM-00004', 'reader': 'MEM-00109', 'risk': 'MEM-00110', ...}
+
+    def test_a_firms_own_role_can_be_made_changed_and_deleted(client, world):
+        boss = as_member(world["boss"])
+        name = f"T11 Docketing {uuid.uuid4().hex[:5]}"
+        assert client.post("/api/admin/roles", json={"name": name}, headers=as_member(world["lead"])).status_code == 403
+        made = client.post("/api/admin/roles", json={"name": name, "description": "Court diary"}, headers=boss)
+        assert made.status_code == 201, made.text
+        key = made.json()["role_key"]
+        world["roles"].append(key)
+        assert made.json()["permissions"] == ["content.edit"] and made.json()["is_system"] is False
+        assert client.post("/api/admin/roles", json={"name": name.upper()}, headers=boss).status_code == 409
+    
+        clerk = world["clerk"]
+        assert client.post("/api/matters", json={"title": "x", "client_id": CLIENT, "practice_area": "Corporate"}, headers=as_member(clerk)).status_code == 403
+        assert client.put(f"/api/admin/roles/{key}/permissions", json={"permissions": ["content.edit", "matters.create"]}, headers=as_member(world["lead"])).status_code == 403
+        assert client.put(f"/api/admin/roles/{key}/permissions", json={"permissions": ["content.edit", "fly"]}, headers=boss).status_code == 422
+        assert client.put("/api/admin/roles/no_such_role/permissions", json={"permissions": []}, headers=boss).status_code == 404
+        ok = client.put(f"/api/admin/roles/{key}/permissions", json={"permissions": ["content.edit", "matters.create"]}, headers=boss)
+        assert ok.status_code == 200 and ok.json()["permissions"] == ["content.edit", "matters.create"]
+        assert client.put(f"/api/admin/users/{clerk}/roles", json={"roles": ["staff", key]}, headers=boss).status_code == 200
+        opened = client.post("/api/matters", headers=as_member(clerk),
+                             json={"title": f"Roles test {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate", "lead_member_id": world["lead"]})
+>       assert opened.status_code == 201, opened.text
+E       AssertionError: {"detail":{"message":"Choose an existing client (new clients go through intake and a conflict check)"}}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_roles_and_access.py:132: AssertionError
+________ test_a_read_only_person_on_a_team_can_open_and_change_nothing _________
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+world = {'boss': 'MEM-00002', 'lead': 'MEM-00004', 'reader': 'MEM-00109', 'risk': 'MEM-00110', ...}
+
+    def test_a_read_only_person_on_a_team_can_open_and_change_nothing(client, world):
+        reader = world["reader"]
+>       mid = _matter(client, world, mode="team", team=[reader])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_roles_and_access.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+world = {'boss': 'MEM-00002', 'lead': 'MEM-00004', 'reader': 'MEM-00109', 'risk': 'MEM-00110', ...}
+mode = 'team', team = ['MEM-00109']
+
+    def _matter(client, world, mode="open", team=()) -> str:
+        r = client.post("/api/matters", headers=as_member(world["lead"]), json={
+            "title": f"Roles test {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate", "access_mode": mode,
+            "lead_member_id": world["lead"], "team": [{"member_id": m, "role": "Associate"} for m in team]})
+>       assert r.status_code == 201, r.text
+E       AssertionError: {"detail":{"message":"Choose an existing client (new clients go through intake and a conflict check)"}}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_roles_and_access.py:76: AssertionError
+____________ test_risk_changes_who_can_see_a_matter_it_cannot_read _____________
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+world = {'boss': 'MEM-00002', 'lead': 'MEM-00004', 'reader': 'MEM-00109', 'risk': 'MEM-00110', ...}
+
+    def test_risk_changes_who_can_see_a_matter_it_cannot_read(client, world):
+>       risk, mid = as_member(world["risk"]), _matter(client, world, mode="team")
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_roles_and_access.py:209: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+world = {'boss': 'MEM-00002', 'lead': 'MEM-00004', 'reader': 'MEM-00109', 'risk': 'MEM-00110', ...}
+mode = 'team', team = ()
+
+    def _matter(client, world, mode="open", team=()) -> str:
+        r = client.post("/api/matters", headers=as_member(world["lead"]), json={
+            "title": f"Roles test {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate", "access_mode": mode,
+            "lead_member_id": world["lead"], "team": [{"member_id": m, "role": "Associate"} for m in team]})
+>       assert r.status_code == 201, r.text
+E       AssertionError: {"detail":{"message":"Choose an existing client (new clients go through intake and a conflict check)"}}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_roles_and_access.py:76: AssertionError
+________ test_a_colleague_without_standing_cannot_touch_the_access_list ________
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+world = {'boss': 'MEM-00002', 'lead': 'MEM-00004', 'reader': 'MEM-00109', 'risk': 'MEM-00110', ...}
+
+    def test_a_colleague_without_standing_cannot_touch_the_access_list(client, world):
+>       mid = _matter(client, world, mode="open", team=[world["clerk"]])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_roles_and_access.py:238: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+world = {'boss': 'MEM-00002', 'lead': 'MEM-00004', 'reader': 'MEM-00109', 'risk': 'MEM-00110', ...}
+mode = 'open', team = ['MEM-00111']
+
+    def _matter(client, world, mode="open", team=()) -> str:
+        r = client.post("/api/matters", headers=as_member(world["lead"]), json={
+            "title": f"Roles test {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate", "access_mode": mode,
+            "lead_member_id": world["lead"], "team": [{"member_id": m, "role": "Associate"} for m in team]})
+>       assert r.status_code == 201, r.text
+E       AssertionError: {"detail":{"message":"Choose an existing client (new clients go through intake and a conflict check)"}}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_roles_and_access.py:76: AssertionError
+_________ test_the_access_list_stays_manageable_after_a_matter_closes __________
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+world = {'boss': 'MEM-00002', 'lead': 'MEM-00004', 'reader': 'MEM-00109', 'risk': 'MEM-00110', ...}
+
+    def test_the_access_list_stays_manageable_after_a_matter_closes(client, world):
+>       mid, lead = _matter(client, world, mode="open"), as_member(world["lead"])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_roles_and_access.py:248: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+world = {'boss': 'MEM-00002', 'lead': 'MEM-00004', 'reader': 'MEM-00109', 'risk': 'MEM-00110', ...}
+mode = 'open', team = ()
+
+    def _matter(client, world, mode="open", team=()) -> str:
+        r = client.post("/api/matters", headers=as_member(world["lead"]), json={
+            "title": f"Roles test {uuid.uuid4().hex[:6]}", "client_id": CLIENT, "practice_area": "Corporate", "access_mode": mode,
+            "lead_member_id": world["lead"], "team": [{"member_id": m, "role": "Associate"} for m in team]})
+>       assert r.status_code == 201, r.text
+E       AssertionError: {"detail":{"message":"Choose an existing client (new clients go through intake and a conflict check)"}}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_roles_and_access.py:76: AssertionError
+___________ test_close_needs_an_outcome_and_handles_open_court_dates ___________
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>, seeded = None
+
+    def test_close_needs_an_outcome_and_handles_open_court_dates(client, seeded):
+>       mid = _new_matter(client, f"Lifecycle {uuid.uuid4()}")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_matter_lifecycle.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+title = 'Lifecycle 6fe3a2d9-5339-4778-a500-5b9d66844580'
+
+    def _new_matter(client, title: str) -> str:
+        clients = client.get("/api/clients?limit=5", headers=as_member(LEAD)).json()["items"]
+>       res = client.post("/api/matters", json={"title": title, "client_id": clients[0]["client_id"], "practice_area": "Corporate",
+                                                                             ^^^^^^^^^^
+                                                 "access_mode": "team"}, headers=as_member(LEAD))
+E       IndexError: list index out of range
+
+tests/test_matter_lifecycle.py:14: IndexError
+_________ test_reopen_needs_a_reason_and_only_works_on_a_closed_matter _________
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>, seeded = None
+
+    def test_reopen_needs_a_reason_and_only_works_on_a_closed_matter(client, seeded):
+>       mid = _new_matter(client, f"Lifecycle {uuid.uuid4()}")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_matter_lifecycle.py:53: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+title = 'Lifecycle 7e71a281-96d2-4d93-88ff-a41d1ea22cf8'
+
+    def _new_matter(client, title: str) -> str:
+        clients = client.get("/api/clients?limit=5", headers=as_member(LEAD)).json()["items"]
+>       res = client.post("/api/matters", json={"title": title, "client_id": clients[0]["client_id"], "practice_area": "Corporate",
+                                                                             ^^^^^^^^^^
+                                                 "access_mode": "team"}, headers=as_member(LEAD))
+E       IndexError: list index out of range
+
+tests/test_matter_lifecycle.py:14: IndexError
+_______________ test_a_member_without_manage_level_cannot_close ________________
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>, seeded = None
+
+    def test_a_member_without_manage_level_cannot_close(client, seeded):
+>       mid = _new_matter(client, f"Lifecycle {uuid.uuid4()}")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_matter_lifecycle.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+client = <starlette.testclient.TestClient object at 0x13b00c590>
+title = 'Lifecycle cc795f96-c173-4427-89a9-ee24978a1a52'
+
+    def _new_matter(client, title: str) -> str:
+        clients = client.get("/api/clients?limit=5", headers=as_member(LEAD)).json()["items"]
+>       res = client.post("/api/matters", json={"title": title, "client_id": clients[0]["client_id"], "practice_area": "Corporate",
+                                                                             ^^^^^^^^^^
+                                                 "access_mode": "team"}, headers=as_member(LEAD))
+E       IndexError: list index out of range
+
+tests/test_matter_lifecycle.py:14: IndexError
+______________________ test_the_address_can_name_the_firm ______________________
+
+seeded = None
+
+    def test_the_address_can_name_the_firm(seeded):
+>       assert public_firm.firm_for_sign_in(None, "harbour") == "FIRM-00001"
+E       AssertionError: assert 'FIRM-00002' == 'FIRM-00001'
+E         
+E         - FIRM-00001
+E         ?          ^
+E         + FIRM-00002
+E         ?          ^
+
+tests/test_org_signin.py:40: AssertionError
+=============================== warnings summary ===============================
+../../../../legal-memory-retrieval/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/shoaibmobassir/Desktop/Experiments/Legal_Maal /DMS knowledge_base/legal-memory-retrieval/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_firm_config.py::test_values_in_use_before_the_lists_existed_are_pickable
+FAILED tests/test_roles_and_access.py::test_a_firms_own_role_can_be_made_changed_and_deleted
+FAILED tests/test_roles_and_access.py::test_a_read_only_person_on_a_team_can_open_and_change_nothing
+FAILED tests/test_roles_and_access.py::test_risk_changes_who_can_see_a_matter_it_cannot_read
+FAILED tests/test_roles_and_access.py::test_a_colleague_without_standing_cannot_touch_the_access_list
+FAILED tests/test_roles_and_access.py::test_the_access_list_stays_manageable_after_a_matter_closes
+FAILED tests/test_matter_lifecycle.py::test_close_needs_an_outcome_and_handles_open_court_dates
+FAILED tests/test_matter_lifecycle.py::test_reopen_needs_a_reason_and_only_works_on_a_closed_matter
+FAILED tests/test_matter_lifecycle.py::test_a_member_without_manage_level_cannot_close
+FAILED tests/test_org_signin.py::test_the_address_can_name_the_firm - Asserti...
+ERROR tests/test_password_mfa.py::test_an_invite_link_sets_a_password_once - ...
+ERROR tests/test_password_mfa.py::test_only_people_managers_can_invite - Asse...
+ERROR tests/test_password_mfa.py::test_first_sign_in_sets_up_the_authenticator_and_gives_recovery_codes
+ERROR tests/test_password_mfa.py::test_a_wrong_password_says_the_same_as_an_unknown_email
+ERROR tests/test_password_mfa.py::test_repeated_wrong_passwords_lock_the_account
+ERROR tests/test_password_mfa.py::test_passwords_are_off_unless_the_firm_switches_them_on
+ERROR tests/test_password_mfa.py::test_without_a_required_code_a_password_signs_in_directly
+ERROR tests/test_password_mfa.py::test_forgot_password_answers_the_same_and_resets_once
+ERROR tests/test_password_mfa.py::test_an_administrator_can_clear_a_lost_authenticator
+ERROR tests/test_password_mfa.py::test_sign_in_config_reports_the_firm_methods
+ERROR tests/test_password_mfa.py::test_guessing_is_slowed_down - AssertionErr...
+ERROR tests/test_password_mfa.py::test_a_sign_in_posted_from_another_site_is_refused
+ERROR tests/test_password_mfa.py::test_changing_a_password_ends_the_other_sessions
+ERROR tests/test_password_mfa.py::test_the_firm_chooses_how_long_an_idle_session_lasts
+ERROR tests/test_password_mfa.py::test_an_administrator_cannot_set_a_password_on_an_account_that_has_one
+ERROR tests/test_password_mfa.py::test_without_mail_the_administrator_is_given_the_link_to_pass_on
+10 failed, 36 passed, 1 warning, 16 errors in 4.36s

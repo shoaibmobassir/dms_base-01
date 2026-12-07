@@ -1,0 +1,4756 @@
+[
+  {
+    "experiment": "anonymous matters",
+    "method": "GET",
+    "path": "/api/matters",
+    "actor": null,
+    "status": 401,
+    "elapsed_ms": 45,
+    "response": {
+      "detail": "Name a member with the X-Member-Id header (development sign-in)"
+    }
+  },
+  {
+    "experiment": "controlled vocabularies",
+    "method": "GET",
+    "path": "/api/lookups",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 30,
+    "response": {
+      "items": [
+        {
+          "list_key": "client_type",
+          "name": "Client types",
+          "description": "What kind of client this is.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "company",
+              "label": "Company",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "individual",
+              "label": "Individual",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "government",
+              "label": "Government",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "other",
+              "label": "Other",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "confidentiality",
+          "name": "Confidentiality",
+          "description": "How sensitive a document or matter is.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "normal",
+              "label": "Normal",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "confidential",
+              "label": "Confidential",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "privileged",
+              "label": "Privileged",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "restricted",
+              "label": "Restricted",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "court",
+          "name": "Courts and forums",
+          "description": "Courts, tribunals and arbitral institutions.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "supreme_court_of_india",
+              "label": "Supreme Court of India",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "delhi_high_court",
+              "label": "Delhi High Court",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "bombay_high_court",
+              "label": "Bombay High Court",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "madras_high_court",
+              "label": "Madras High Court",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "calcutta_high_court",
+              "label": "Calcutta High Court",
+              "parent_value_key": null,
+              "sort_order": 50,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "karnataka_high_court",
+              "label": "Karnataka High Court",
+              "parent_value_key": null,
+              "sort_order": 60,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "telangana_high_court",
+              "label": "Telangana High Court",
+              "parent_value_key": null,
+              "sort_order": 70,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "gujarat_high_court",
+              "label": "Gujarat High Court",
+              "parent_value_key": null,
+              "sort_order": 80,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "nclt",
+              "label": "National Company Law Tribunal",
+              "parent_value_key": null,
+              "sort_order": 200,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "nclat",
+              "label": "National Company Law Appellate Tribunal",
+              "parent_value_key": null,
+              "sort_order": 210,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "ncdrc",
+              "label": "National Consumer Disputes Redressal Commission",
+              "parent_value_key": null,
+              "sort_order": 220,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "aptel",
+              "label": "Appellate Tribunal for Electricity",
+              "parent_value_key": null,
+              "sort_order": 230,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "sat",
+              "label": "Securities Appellate Tribunal",
+              "parent_value_key": null,
+              "sort_order": 240,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "itat",
+              "label": "Income Tax Appellate Tribunal",
+              "parent_value_key": null,
+              "sort_order": 250,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "cci",
+              "label": "Competition Commission of India",
+              "parent_value_key": null,
+              "sort_order": 260,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "district_court",
+              "label": "District court",
+              "parent_value_key": null,
+              "sort_order": 400,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "arbitral_tribunal_ad_hoc",
+              "label": "Arbitral tribunal (ad hoc)",
+              "parent_value_key": null,
+              "sort_order": 500,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "diac",
+              "label": "Delhi International Arbitration Centre",
+              "parent_value_key": null,
+              "sort_order": 510,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "mcia",
+              "label": "Mumbai Centre for International Arbitration",
+              "parent_value_key": null,
+              "sort_order": 520,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "siac",
+              "label": "Singapore International Arbitration Centre",
+              "parent_value_key": null,
+              "sort_order": 530,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "icc",
+              "label": "ICC International Court of Arbitration",
+              "parent_value_key": null,
+              "sort_order": 540,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "lcia",
+              "label": "London Court of International Arbitration",
+              "parent_value_key": null,
+              "sort_order": 550,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "currency",
+          "name": "Currencies",
+          "description": "Currencies used for claim and deal values.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "inr",
+              "label": "INR",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "usd",
+              "label": "USD",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "eur",
+              "label": "EUR",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "gbp",
+              "label": "GBP",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "sgd",
+              "label": "SGD",
+              "parent_value_key": null,
+              "sort_order": 50,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "aed",
+              "label": "AED",
+              "parent_value_key": null,
+              "sort_order": 60,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "document_class",
+          "name": "Document classes",
+          "description": "What kind of document this is. Drives retention and default status.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "pleading",
+              "label": "Pleading",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "written_submission",
+              "label": "Written submission",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "order_judgment",
+              "label": "Order / judgment",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "evidence",
+              "label": "Evidence / exhibit",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "contract",
+              "label": "Contract",
+              "parent_value_key": null,
+              "sort_order": 50,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "opinion",
+              "label": "Opinion",
+              "parent_value_key": null,
+              "sort_order": 60,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "research_memo",
+              "label": "Research memo",
+              "parent_value_key": null,
+              "sort_order": 70,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "correspondence",
+              "label": "Correspondence",
+              "parent_value_key": null,
+              "sort_order": 80,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "email",
+              "label": "Email",
+              "parent_value_key": null,
+              "sort_order": 90,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "note",
+              "label": "Note",
+              "parent_value_key": null,
+              "sort_order": 100,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "invoice",
+              "label": "Invoice",
+              "parent_value_key": null,
+              "sort_order": 110,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "internal",
+              "label": "Internal",
+              "parent_value_key": null,
+              "sort_order": 120,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "document_status",
+          "name": "Document statuses",
+          "description": "Where a document is in its life.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "draft",
+              "label": "Draft",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "final",
+              "label": "Final",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "executed",
+              "label": "Executed",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "filed",
+              "label": "Filed",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "superseded",
+              "label": "Superseded",
+              "parent_value_key": null,
+              "sort_order": 50,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "language",
+          "name": "Languages",
+          "description": "The language a document is written in.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "en",
+              "label": "English",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "hi",
+              "label": "Hindi",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "mr",
+              "label": "Marathi",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "gu",
+              "label": "Gujarati",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "ta",
+              "label": "Tamil",
+              "parent_value_key": null,
+              "sort_order": 50,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "te",
+              "label": "Telugu",
+              "parent_value_key": null,
+              "sort_order": 60,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "kn",
+              "label": "Kannada",
+              "parent_value_key": null,
+              "sort_order": 70,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "bn",
+              "label": "Bengali",
+              "parent_value_key": null,
+              "sort_order": 80,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "ml",
+              "label": "Malayalam",
+              "parent_value_key": null,
+              "sort_order": 90,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "pa",
+              "label": "Punjabi",
+              "parent_value_key": null,
+              "sort_order": 100,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "other",
+              "label": "Other",
+              "parent_value_key": null,
+              "sort_order": 900,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "matter_stage",
+          "name": "Matter stages",
+          "description": "How far a dispute or transaction has progressed.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "pre_action",
+              "label": "Pre-action",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "pleadings",
+              "label": "Pleadings",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "evidence",
+              "label": "Evidence",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "arguments",
+              "label": "Arguments",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "reserved",
+              "label": "Reserved for orders",
+              "parent_value_key": null,
+              "sort_order": 50,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "decided",
+              "label": "Decided",
+              "parent_value_key": null,
+              "sort_order": 60,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "appeal",
+              "label": "On appeal",
+              "parent_value_key": null,
+              "sort_order": 70,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "execution",
+              "label": "Execution",
+              "parent_value_key": null,
+              "sort_order": 80,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "due_diligence",
+              "label": "Due diligence",
+              "parent_value_key": null,
+              "sort_order": 110,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "negotiation",
+              "label": "Negotiation",
+              "parent_value_key": null,
+              "sort_order": 120,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "signing",
+              "label": "Signing",
+              "parent_value_key": null,
+              "sort_order": 130,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "closing",
+              "label": "Closing",
+              "parent_value_key": null,
+              "sort_order": 140,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "post_closing",
+              "label": "Post-closing",
+              "parent_value_key": null,
+              "sort_order": 150,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "matter_status",
+          "name": "Matter statuses",
+          "description": "A matter's lifecycle. The steps are fixed; the wording can change.",
+          "is_system": true,
+          "is_locked": true,
+          "values": [
+            {
+              "value_key": "pending",
+              "label": "Pending",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "open",
+              "label": "Open",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "on_hold",
+              "label": "On hold",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "closed",
+              "label": "Closed",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "archived",
+              "label": "Archived",
+              "parent_value_key": null,
+              "sort_order": 50,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "matter_type",
+          "name": "Matter types",
+          "description": "The kind of work a matter is.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "litigation",
+              "label": "Litigation",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "arbitration",
+              "label": "Arbitration",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "advisory",
+              "label": "Advisory",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "transaction",
+              "label": "Transaction",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "regulatory",
+              "label": "Regulatory",
+              "parent_value_key": null,
+              "sort_order": 50,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "intellectual_property",
+              "label": "Intellectual property",
+              "parent_value_key": null,
+              "sort_order": 60,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "employment",
+              "label": "Employment",
+              "parent_value_key": null,
+              "sort_order": 70,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "client_role",
+          "name": "Our client's role",
+          "description": "Which side of the matter the firm's client is on.",
+          "is_system": true,
+          "is_locked": false,
+          "values": [
+            {
+              "value_key": "claimant",
+              "label": "Claimant / plaintiff",
+              "parent_value_key": null,
+              "sort_order": 10,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "respondent",
+              "label": "Respondent / defendant",
+              "parent_value_key": null,
+              "sort_order": 20,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "petitioner",
+              "label": "Petitioner",
+              "parent_value_key": null,
+              "sort_order": 30,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "appellant",
+              "label": "Appellant",
+              "parent_value_key": null,
+              "sort_order": 40,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "intervener",
+              "label": "Intervener",
+              "parent_value_key": null,
+              "sort_order": 50,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "buyer",
+              "label": "Buyer / acquirer",
+              "parent_value_key": null,
+              "sort_order": 60,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "seller",
+              "label": "Seller / target",
+              "parent_value_key": null,
+              "sort_order": 70,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "lender",
+              "label": "Lender",
+              "parent_value_key": null,
+              "sort_order": 80,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "borrower",
+              "label": "Borrower",
+              "parent_value_key": null,
+              "sort_order": 90,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "investor",
+              "label": "Investor",
+              "parent_value_key": null,
+              "sort_order": 100,
+              "active": true,
+              "attrs": {}
+            },
+            {
+              "value_key": "adviser",
+              "label": "Advised party",
+              "parent_value_key": null,
+              "sort_order": 110,
+              "active": true,
+              "attrs": {}
+            }
+          ]
+        },
+        {
+          "list_key": "practice_area",
+          "name": "Practice areas",
+          "description": "The practice group a matter belongs to.",
+          "is_system": true,
+          "is_locked": false,
+          "values": []
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "accessible clients",
+    "method": "GET",
+    "path": "/api/clients?limit=100",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 42,
+    "response": {
+      "service": "clients",
+      "total": 29,
+      "items": [
+        {
+          "client_id": "CLI-00002",
+          "client_number": "00001",
+          "name": "Acme Technologies Private Limited",
+          "industry": "Technology",
+          "size": null,
+          "headquarters": "Bengaluru",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 3,
+          "relationship_lead": "Helena Voss",
+          "relationship_lead_id": "MEM-00004"
+        },
+        {
+          "client_id": "CLI-00009",
+          "client_number": "00008",
+          "name": "Atlas Maritime Ventures LLC",
+          "industry": "Shipping",
+          "size": null,
+          "headquarters": "Dubai",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 2,
+          "relationship_lead": "Helena Voss",
+          "relationship_lead_id": "MEM-00004"
+        },
+        {
+          "client_id": "CLI-00008",
+          "client_number": "00007",
+          "name": "Atlas State Investment Authority",
+          "industry": "Sovereign investor",
+          "size": null,
+          "headquarters": "Abu Dhabi",
+          "status": "active",
+          "open_matters": 2,
+          "total_matters": 2,
+          "relationship_lead": "Helena Voss",
+          "relationship_lead_id": "MEM-00004"
+        },
+        {
+          "client_id": "CLI-00011",
+          "client_number": "00010",
+          "name": "Blue Harbor Bank N.V.",
+          "industry": "Banking",
+          "size": null,
+          "headquarters": "Amsterdam",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 2,
+          "relationship_lead": "Rafael Okonkwo",
+          "relationship_lead_id": "MEM-00005"
+        },
+        {
+          "client_id": "CLI-00012",
+          "client_number": "00011",
+          "name": "Blue Harbor Capital Markets Ltd",
+          "industry": "Capital markets",
+          "size": null,
+          "headquarters": "London",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 1,
+          "relationship_lead": "James Whitfield",
+          "relationship_lead_id": "MEM-00007"
+        },
+        {
+          "client_id": "CLI-00006",
+          "client_number": "00005",
+          "name": "Cascade Utilities Ltd",
+          "industry": "Energy utility",
+          "size": null,
+          "headquarters": "Hyderabad",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 2,
+          "relationship_lead": "Meera Kapoor",
+          "relationship_lead_id": "MEM-00006"
+        },
+        {
+          "client_id": "CLI-00013",
+          "client_number": "00012",
+          "name": "Cedar Point Shipping LLC",
+          "industry": "Shipping",
+          "size": null,
+          "headquarters": "Monrovia",
+          "status": "inactive",
+          "open_matters": 0,
+          "total_matters": 0,
+          "relationship_lead": null,
+          "relationship_lead_id": null
+        },
+        {
+          "client_id": "CLI-00021",
+          "client_number": "00020",
+          "name": "Crownstone Infrastructure PLC",
+          "industry": "Infrastructure",
+          "size": null,
+          "headquarters": "London",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 1,
+          "relationship_lead": "James Whitfield",
+          "relationship_lead_id": "MEM-00007"
+        },
+        {
+          "client_id": "CLI-00030",
+          "client_number": "00029",
+          "name": "Evergreen Climate Fund",
+          "industry": "Climate finance",
+          "size": null,
+          "headquarters": "Stockholm",
+          "status": "active",
+          "open_matters": 2,
+          "total_matters": 2,
+          "relationship_lead": "Helena Voss",
+          "relationship_lead_id": "MEM-00004"
+        },
+        {
+          "client_id": "CLI-00023",
+          "client_number": "00022",
+          "name": "Fjordline Energy AS",
+          "industry": "Energy",
+          "size": null,
+          "headquarters": "Oslo",
+          "status": "active",
+          "open_matters": 2,
+          "total_matters": 3,
+          "relationship_lead": "Helena Voss",
+          "relationship_lead_id": "MEM-00004"
+        },
+        {
+          "client_id": "CLI-00017",
+          "client_number": "00016",
+          "name": "Greenfield BioTherapeutics Inc.",
+          "industry": "Life sciences",
+          "size": null,
+          "headquarters": "Boston",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 3,
+          "relationship_lead": "Helena Voss",
+          "relationship_lead_id": "MEM-00004"
+        },
+        {
+          "client_id": "CLI-00010",
+          "client_number": "00009",
+          "name": "Helios Power Markets AG",
+          "industry": "Energy trading",
+          "size": null,
+          "headquarters": "Zurich",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 1,
+          "relationship_lead": "Meera Kapoor",
+          "relationship_lead_id": "MEM-00006"
+        },
+        {
+          "client_id": "CLI-00016",
+          "client_number": "00015",
+          "name": "Horizon Seed Partners LLP",
+          "industry": "Venture capital",
+          "size": null,
+          "headquarters": "Mumbai",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 2,
+          "relationship_lead": "Helena Voss",
+          "relationship_lead_id": "MEM-00004"
+        },
+        {
+          "client_id": "CLI-00022",
+          "client_number": "00021",
+          "name": "Indigo Ports Authority",
+          "industry": "Ports",
+          "size": null,
+          "headquarters": "Colombo",
+          "status": "active",
+          "open_matters": 2,
+          "total_matters": 3,
+          "relationship_lead": "Meera Kapoor",
+          "relationship_lead_id": "MEM-00006"
+        },
+        {
+          "client_id": "CLI-00029",
+          "client_number": "00028",
+          "name": "Lumen Telecom Holdings B.V.",
+          "industry": "Telecom",
+          "size": null,
+          "headquarters": "Rotterdam",
+          "status": "active",
+          "open_matters": 2,
+          "total_matters": 2,
+          "relationship_lead": "Rafael Okonkwo",
+          "relationship_lead_id": "MEM-00005"
+        },
+        {
+          "client_id": "CLI-00024",
+          "client_number": "00023",
+          "name": "Maple Leaf Pensions Corp.",
+          "industry": "Pensions",
+          "size": null,
+          "headquarters": "Toronto",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 2,
+          "relationship_lead": "James Whitfield",
+          "relationship_lead_id": "MEM-00007"
+        },
+        {
+          "client_id": "CLI-00005",
+          "client_number": "00004",
+          "name": "Meridian Grid Holdings Pte Ltd",
+          "industry": "Energy holding",
+          "size": null,
+          "headquarters": "Singapore",
+          "status": "active",
+          "open_matters": 0,
+          "total_matters": 0,
+          "relationship_lead": null,
+          "relationship_lead_id": null
+        },
+        {
+          "client_id": "CLI-00004",
+          "client_number": "00003",
+          "name": "Meridian Grid Holdings Pte. Ltd.",
+          "industry": "Energy holding",
+          "size": null,
+          "headquarters": "Singapore",
+          "status": "active",
+          "open_matters": 0,
+          "total_matters": 0,
+          "relationship_lead": null,
+          "relationship_lead_id": null
+        },
+        {
+          "client_id": "CLI-00003",
+          "client_number": "00002",
+          "name": "Northbridge Growth Fund II",
+          "industry": "Private equity",
+          "size": null,
+          "headquarters": "Mumbai",
+          "status": "active",
+          "open_matters": 0,
+          "total_matters": 0,
+          "relationship_lead": null,
+          "relationship_lead_id": null
+        },
+        {
+          "client_id": "CLI-00018",
+          "client_number": "00017",
+          "name": "Northern Arc Microfinance Ltd",
+          "industry": "Financial services",
+          "size": null,
+          "headquarters": "Chennai",
+          "status": "active",
+          "open_matters": 2,
+          "total_matters": 2,
+          "relationship_lead": "Meera Kapoor",
+          "relationship_lead_id": "MEM-00006"
+        },
+        {
+          "client_id": "CLI-00014",
+          "client_number": "00013",
+          "name": "Oakridge Renewables GmbH",
+          "industry": "Renewables",
+          "size": null,
+          "headquarters": "Berlin",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 1,
+          "relationship_lead": "James Whitfield",
+          "relationship_lead_id": "MEM-00007"
+        },
+        {
+          "client_id": "CLI-00020",
+          "client_number": "00019",
+          "name": "Pacific Rim Reinsurance Ltd",
+          "industry": "Insurance",
+          "size": null,
+          "headquarters": "Bermuda",
+          "status": "active",
+          "open_matters": 2,
+          "total_matters": 3,
+          "relationship_lead": "Rafael Okonkwo",
+          "relationship_lead_id": "MEM-00005"
+        },
+        {
+          "client_id": "CLI-00015",
+          "client_number": "00014",
+          "name": "Pinnacle Data Centres Pte. Ltd.",
+          "industry": "Data centres",
+          "size": null,
+          "headquarters": "Singapore",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 1,
+          "relationship_lead": "Rafael Okonkwo",
+          "relationship_lead_id": "MEM-00005"
+        },
+        {
+          "client_id": "CLI-00026",
+          "client_number": "00025",
+          "name": "Quartz Semiconductor GmbH",
+          "industry": "Semiconductors",
+          "size": null,
+          "headquarters": "Dresden",
+          "status": "active",
+          "open_matters": 2,
+          "total_matters": 3,
+          "relationship_lead": "Helena Voss",
+          "relationship_lead_id": "MEM-00004"
+        },
+        {
+          "client_id": "CLI-00007",
+          "client_number": "00006",
+          "name": "Ridgeway Transmission Co.",
+          "industry": "Energy utility",
+          "size": null,
+          "headquarters": "Pune",
+          "status": "active",
+          "open_matters": 0,
+          "total_matters": 0,
+          "relationship_lead": null,
+          "relationship_lead_id": null
+        },
+        {
+          "client_id": "CLI-00027",
+          "client_number": "00026",
+          "name": "Riverbank Housing Cooperative",
+          "industry": "Housing",
+          "size": null,
+          "headquarters": "Delhi",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 1,
+          "relationship_lead": "Meera Kapoor",
+          "relationship_lead_id": "MEM-00006"
+        },
+        {
+          "client_id": "CLI-00025",
+          "client_number": "00024",
+          "name": "Saffron Pharma Exports Ltd",
+          "industry": "Pharmaceuticals",
+          "size": null,
+          "headquarters": "Ahmedabad",
+          "status": "active",
+          "open_matters": 2,
+          "total_matters": 3,
+          "relationship_lead": "Rafael Okonkwo",
+          "relationship_lead_id": "MEM-00005"
+        },
+        {
+          "client_id": "CLI-00019",
+          "client_number": "00018",
+          "name": "Sahara Water Trust",
+          "industry": "NGO",
+          "size": null,
+          "headquarters": "Nairobi",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 1,
+          "relationship_lead": "Rafael Okonkwo",
+          "relationship_lead_id": "MEM-00005"
+        },
+        {
+          "client_id": "CLI-00028",
+          "client_number": "00027",
+          "name": "Summit Arbitration Advisors SA",
+          "industry": "Professional services",
+          "size": null,
+          "headquarters": "Geneva",
+          "status": "active",
+          "open_matters": 1,
+          "total_matters": 2,
+          "relationship_lead": "Helena Voss",
+          "relationship_lead_id": "MEM-00004"
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "matter creation MEM-00014",
+    "method": "POST",
+    "path": "/api/matters",
+    "actor": "MEM-00014",
+    "status": 403,
+    "elapsed_ms": 32,
+    "response": {
+      "detail": {
+        "message": "Requires the 'matters.create' permission"
+      }
+    }
+  },
+  {
+    "experiment": "matter creation MEM-00016",
+    "method": "POST",
+    "path": "/api/matters",
+    "actor": "MEM-00016",
+    "status": 403,
+    "elapsed_ms": 27,
+    "response": {
+      "detail": {
+        "message": "Requires the 'matters.create' permission"
+      }
+    }
+  },
+  {
+    "experiment": "matter creation MEM-00020",
+    "method": "POST",
+    "path": "/api/matters",
+    "actor": "MEM-00020",
+    "status": 403,
+    "elapsed_ms": 18,
+    "response": {
+      "detail": {
+        "message": "Requires the 'matters.create' permission"
+      }
+    }
+  },
+  {
+    "experiment": "matter creation MEM-00022",
+    "method": "POST",
+    "path": "/api/matters",
+    "actor": "MEM-00022",
+    "status": 403,
+    "elapsed_ms": 17,
+    "response": {
+      "detail": {
+        "message": "Requires the 'matters.create' permission"
+      }
+    }
+  },
+  {
+    "experiment": "partner creates default-lead matter",
+    "method": "POST",
+    "path": "/api/matters",
+    "actor": "MEM-00004",
+    "status": 201,
+    "elapsed_ms": 115,
+    "response": {
+      "matter_id": "MTR-2026-10257",
+      "matter_code": "CORP/HQ/10257/2026",
+      "matter_number": "00001-0005",
+      "title": "EXP-QA-20261026 intake",
+      "client_id": "CLI-00002",
+      "client_name": "Acme Technologies Private Limited",
+      "practice_area": "Corporate",
+      "matter_type": "General",
+      "status": "Pending",
+      "opened_date": "2026-10-26",
+      "closed_date": null,
+      "outcome": null,
+      "row_version": 1,
+      "access_mode": "team",
+      "conflict_check_id": null,
+      "conflict_decision": null,
+      "template_id": null
+    }
+  },
+  {
+    "experiment": "created matter persisted default lead",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10257",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 130,
+    "response": {
+      "service": "matters",
+      "matter": {
+        "matter_id": "MTR-2026-10257",
+        "matter_code": "CORP/HQ/10257/2026",
+        "title": "EXP-QA-20261026 intake",
+        "client_id": "CLI-00002",
+        "client_name": "Acme Technologies Private Limited",
+        "opposing_party": null,
+        "practice_area": "Corporate",
+        "matter_type": "General",
+        "theme_key": null,
+        "jurisdiction": null,
+        "court": null,
+        "opened_date": "2026-10-26",
+        "closed_date": null,
+        "status": "Pending",
+        "office": null,
+        "claim_amount": null,
+        "outcome": null,
+        "legal_issues": [],
+        "facts": [],
+        "created_by_member_id": "MEM-00004",
+        "created_at": "2026-10-25T20:07:38.119839Z",
+        "updated_at": "2026-10-25T20:07:38.119839Z",
+        "row_version": 1,
+        "client_matter_seq": 5,
+        "matter_number": "00001-0005",
+        "conflict_check_id": null,
+        "conflict_recorded_by": null,
+        "conflict_recorded_at": null,
+        "archived_at": null,
+        "profile": {},
+        "template_id": null,
+        "retention_schedule_id": null,
+        "retention_due": null,
+        "retention_fixed": false,
+        "disposition_status": "none",
+        "source_system": null,
+        "source_id": null,
+        "source_synced_at": null,
+        "firm_id": "FIRM-00002",
+        "restricted": true,
+        "access_mode": "team",
+        "classification": null,
+        "acl_members": [
+          "MEM-00004"
+        ],
+        "client_number": "00001",
+        "conflict_decision": null,
+        "record": {
+          "matter_id": "MTR-2026-10257",
+          "status": "Pending",
+          "closed_date": null,
+          "retention_due": null,
+          "retention_fixed": false,
+          "disposition_status": "none",
+          "schedule_id": null,
+          "schedule_name": null,
+          "years": null,
+          "action": null,
+          "on_hold": false,
+          "holds": [],
+          "pending_disposition": null,
+          "is_due": false,
+          "can_manage": false
+        },
+        "following": false,
+        "filing_block": null
+      },
+      "team": [
+        {
+          "member_id": "MEM-00004",
+          "role_on_matter": "Lead",
+          "name": "Helena Voss",
+          "role": "Partner",
+          "office": "The Hague",
+          "started_at": "2026-10-26",
+          "ended_at": null,
+          "active": true
+        }
+      ],
+      "documents": [],
+      "my_level": "manage",
+      "abilities": {
+        "level": "manage",
+        "edit": true,
+        "manage": true,
+        "lifecycle": true,
+        "read_only": false,
+        "access": true,
+        "delete": true
+      },
+      "profile_sections": [
+        {
+          "section": "Parties",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "client_role",
+              "label": "Our client's role",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "client_role",
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 10,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "opposing_counsel",
+              "label": "Opposing counsel",
+              "help": "The firm or advocate acting for the other side.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 20,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "related_parties",
+              "label": "Related parties",
+              "help": "Others with an interest: guarantors, group companies, co-defendants.",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 30,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "co_counsel",
+              "label": "Co-counsel",
+              "help": "Other counsel working with us.",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 40,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Forum",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "case_number",
+              "label": "Case number",
+              "help": "As the court or tribunal writes it, e.g. CS(COMM) 123/2024.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 110,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "bench",
+              "label": "Bench / judge / tribunal",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 120,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "stage",
+              "label": "Stage",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "matter_stage",
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 130,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "filing_date",
+              "label": "Filed on",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 140,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "next_hearing_date",
+              "label": "Next hearing",
+              "help": "Kept here for quick reference; court dates and reminders live in the calendar.",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 150,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Commercial",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "counterparty",
+              "label": "Counterparty",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 210,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "deal_value",
+              "label": "Deal value",
+              "help": "",
+              "kind": "money",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 220,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "currency",
+              "label": "Currency",
+              "help": "For the claim amount and deal value.",
+              "kind": "choice",
+              "lookup_list_key": "currency",
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 230,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "signing_date",
+              "label": "Signing date",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 240,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "completion_date",
+              "label": "Completion date",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 250,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Engagement",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "originating_partner",
+              "label": "Originating partner",
+              "help": "Who brought the work in.",
+              "kind": "person",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 310,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "engagement_ref",
+              "label": "Engagement letter reference",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 320,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "billing_code",
+              "label": "Billing code",
+              "help": "The code this matter has in the billing system.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 330,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "client_reference",
+              "label": "Client's reference",
+              "help": "The client's own file or purchase-order number.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 340,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "previous_system_ref",
+              "label": "Number in the previous system",
+              "help": "Carried over when the file was migrated.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 350,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "confidentiality",
+              "label": "Confidentiality",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "confidentiality",
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 360,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "tags",
+              "label": "Tags",
+              "help": "",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 370,
+              "value": null,
+              "display": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "outsider cannot manage team",
+    "method": "PUT",
+    "path": "/api/matters/MTR-2026-10257/team/MEM-00020",
+    "actor": "MEM-00016",
+    "status": 404,
+    "elapsed_ms": 78,
+    "response": {
+      "detail": {
+        "message": "Matter not found or access denied"
+      }
+    }
+  },
+  {
+    "experiment": "lead adds member",
+    "method": "PUT",
+    "path": "/api/matters/MTR-2026-10257/team/MEM-00016",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 185,
+    "response": {
+      "matter_id": "MTR-2026-10257",
+      "team": [
+        {
+          "member_id": "MEM-00004",
+          "name": "Helena Voss",
+          "role": "Partner",
+          "role_on_matter": "Lead",
+          "started_at": "2026-10-26",
+          "ended_at": null,
+          "active": true
+        },
+        {
+          "member_id": "MEM-00016",
+          "name": "Amina El-Sayed",
+          "role": "Associate",
+          "role_on_matter": "Associate",
+          "started_at": null,
+          "ended_at": null,
+          "active": true
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "new member cannot promote self",
+    "method": "PUT",
+    "path": "/api/matters/MTR-2026-10257/team/MEM-00016",
+    "actor": "MEM-00016",
+    "status": 403,
+    "elapsed_ms": 62,
+    "response": {
+      "detail": {
+        "message": "Requires manage access to this matter"
+      }
+    }
+  },
+  {
+    "experiment": "self relation rejected",
+    "method": "POST",
+    "path": "/api/matters/MTR-2026-10257/related",
+    "actor": "MEM-00004",
+    "status": 422,
+    "elapsed_ms": 17,
+    "response": {
+      "detail": {
+        "message": "A matter cannot be related to itself"
+      }
+    }
+  },
+  {
+    "experiment": "identical create retry",
+    "method": "POST",
+    "path": "/api/matters",
+    "actor": "MEM-00004",
+    "status": 201,
+    "elapsed_ms": 219,
+    "response": {
+      "matter_id": "MTR-2026-10258",
+      "matter_code": "CORP/HQ/10258/2026",
+      "matter_number": "00001-0006",
+      "title": "EXP-QA-20261026 intake",
+      "client_id": "CLI-00002",
+      "client_name": "Acme Technologies Private Limited",
+      "practice_area": "Corporate",
+      "matter_type": "General",
+      "status": "Pending",
+      "opened_date": "2026-10-26",
+      "closed_date": null,
+      "outcome": null,
+      "row_version": 1,
+      "access_mode": "team",
+      "conflict_check_id": null,
+      "conflict_decision": null,
+      "template_id": null
+    }
+  },
+  {
+    "experiment": "team entry can introduce second lead",
+    "method": "POST",
+    "path": "/api/matters",
+    "actor": "MEM-00004",
+    "status": 201,
+    "elapsed_ms": 51,
+    "response": {
+      "matter_id": "MTR-2026-10259",
+      "matter_code": "CORP/HQ/10259/2026",
+      "matter_number": "00001-0007",
+      "title": "EXP-QA-20261026 two leads",
+      "client_id": "CLI-00002",
+      "client_name": "Acme Technologies Private Limited",
+      "practice_area": "Corporate",
+      "matter_type": "General",
+      "status": "Pending",
+      "opened_date": "2026-10-26",
+      "closed_date": null,
+      "outcome": null,
+      "row_version": 1,
+      "access_mode": "team",
+      "conflict_check_id": null,
+      "conflict_decision": null,
+      "template_id": null
+    }
+  },
+  {
+    "experiment": "persisted two-lead team",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10259",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 45,
+    "response": {
+      "service": "matters",
+      "matter": {
+        "matter_id": "MTR-2026-10259",
+        "matter_code": "CORP/HQ/10259/2026",
+        "title": "EXP-QA-20261026 two leads",
+        "client_id": "CLI-00002",
+        "client_name": "Acme Technologies Private Limited",
+        "opposing_party": null,
+        "practice_area": "Corporate",
+        "matter_type": "General",
+        "theme_key": null,
+        "jurisdiction": null,
+        "court": null,
+        "opened_date": "2026-10-26",
+        "closed_date": null,
+        "status": "Pending",
+        "office": null,
+        "claim_amount": null,
+        "outcome": null,
+        "legal_issues": [],
+        "facts": [],
+        "created_by_member_id": "MEM-00004",
+        "created_at": "2026-10-25T20:07:38.935027Z",
+        "updated_at": "2026-10-25T20:07:38.935027Z",
+        "row_version": 1,
+        "client_matter_seq": 7,
+        "matter_number": "00001-0007",
+        "conflict_check_id": null,
+        "conflict_recorded_by": null,
+        "conflict_recorded_at": null,
+        "archived_at": null,
+        "profile": {},
+        "template_id": null,
+        "retention_schedule_id": null,
+        "retention_due": null,
+        "retention_fixed": false,
+        "disposition_status": "none",
+        "source_system": null,
+        "source_id": null,
+        "source_synced_at": null,
+        "firm_id": "FIRM-00002",
+        "restricted": true,
+        "access_mode": "team",
+        "classification": null,
+        "acl_members": [
+          "MEM-00004",
+          "MEM-00016"
+        ],
+        "client_number": "00001",
+        "conflict_decision": null,
+        "record": {
+          "matter_id": "MTR-2026-10259",
+          "status": "Pending",
+          "closed_date": null,
+          "retention_due": null,
+          "retention_fixed": false,
+          "disposition_status": "none",
+          "schedule_id": null,
+          "schedule_name": null,
+          "years": null,
+          "action": null,
+          "on_hold": false,
+          "holds": [],
+          "pending_disposition": null,
+          "is_due": false,
+          "can_manage": false
+        },
+        "following": false,
+        "filing_block": null
+      },
+      "team": [
+        {
+          "member_id": "MEM-00004",
+          "role_on_matter": "Lead",
+          "name": "Helena Voss",
+          "role": "Partner",
+          "office": "The Hague",
+          "started_at": "2026-10-26",
+          "ended_at": null,
+          "active": true
+        },
+        {
+          "member_id": "MEM-00016",
+          "role_on_matter": "Lead",
+          "name": "Amina El-Sayed",
+          "role": "Associate",
+          "office": "Geneva",
+          "started_at": "2026-10-26",
+          "ended_at": null,
+          "active": true
+        }
+      ],
+      "documents": [],
+      "my_level": "manage",
+      "abilities": {
+        "level": "manage",
+        "edit": true,
+        "manage": true,
+        "lifecycle": true,
+        "read_only": false,
+        "access": true,
+        "delete": true
+      },
+      "profile_sections": [
+        {
+          "section": "Parties",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "client_role",
+              "label": "Our client's role",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "client_role",
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 10,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "opposing_counsel",
+              "label": "Opposing counsel",
+              "help": "The firm or advocate acting for the other side.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 20,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "related_parties",
+              "label": "Related parties",
+              "help": "Others with an interest: guarantors, group companies, co-defendants.",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 30,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "co_counsel",
+              "label": "Co-counsel",
+              "help": "Other counsel working with us.",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 40,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Forum",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "case_number",
+              "label": "Case number",
+              "help": "As the court or tribunal writes it, e.g. CS(COMM) 123/2024.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 110,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "bench",
+              "label": "Bench / judge / tribunal",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 120,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "stage",
+              "label": "Stage",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "matter_stage",
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 130,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "filing_date",
+              "label": "Filed on",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 140,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "next_hearing_date",
+              "label": "Next hearing",
+              "help": "Kept here for quick reference; court dates and reminders live in the calendar.",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 150,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Commercial",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "counterparty",
+              "label": "Counterparty",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 210,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "deal_value",
+              "label": "Deal value",
+              "help": "",
+              "kind": "money",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 220,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "currency",
+              "label": "Currency",
+              "help": "For the claim amount and deal value.",
+              "kind": "choice",
+              "lookup_list_key": "currency",
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 230,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "signing_date",
+              "label": "Signing date",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 240,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "completion_date",
+              "label": "Completion date",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 250,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Engagement",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "originating_partner",
+              "label": "Originating partner",
+              "help": "Who brought the work in.",
+              "kind": "person",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 310,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "engagement_ref",
+              "label": "Engagement letter reference",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 320,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "billing_code",
+              "label": "Billing code",
+              "help": "The code this matter has in the billing system.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 330,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "client_reference",
+              "label": "Client's reference",
+              "help": "The client's own file or purchase-order number.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 340,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "previous_system_ref",
+              "label": "Number in the previous system",
+              "help": "Carried over when the file was migrated.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 350,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "confidentiality",
+              "label": "Confidentiality",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "confidentiality",
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 360,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "tags",
+              "label": "Tags",
+              "help": "",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 370,
+              "value": null,
+              "display": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "get row version",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10257",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 81,
+    "response": {
+      "service": "matters",
+      "matter": {
+        "matter_id": "MTR-2026-10257",
+        "matter_code": "CORP/HQ/10257/2026",
+        "title": "EXP-QA-20261026 intake",
+        "client_id": "CLI-00002",
+        "client_name": "Acme Technologies Private Limited",
+        "opposing_party": null,
+        "practice_area": "Corporate",
+        "matter_type": "General",
+        "theme_key": null,
+        "jurisdiction": null,
+        "court": null,
+        "opened_date": "2026-10-26",
+        "closed_date": null,
+        "status": "Pending",
+        "office": null,
+        "claim_amount": null,
+        "outcome": null,
+        "legal_issues": [],
+        "facts": [],
+        "created_by_member_id": "MEM-00004",
+        "created_at": "2026-10-25T20:07:38.119839Z",
+        "updated_at": "2026-10-25T20:07:38.119839Z",
+        "row_version": 1,
+        "client_matter_seq": 5,
+        "matter_number": "00001-0005",
+        "conflict_check_id": null,
+        "conflict_recorded_by": null,
+        "conflict_recorded_at": null,
+        "archived_at": null,
+        "profile": {},
+        "template_id": null,
+        "retention_schedule_id": null,
+        "retention_due": null,
+        "retention_fixed": false,
+        "disposition_status": "none",
+        "source_system": null,
+        "source_id": null,
+        "source_synced_at": null,
+        "firm_id": "FIRM-00002",
+        "restricted": true,
+        "access_mode": "team",
+        "classification": null,
+        "acl_members": [
+          "MEM-00004",
+          "MEM-00016"
+        ],
+        "client_number": "00001",
+        "conflict_decision": null,
+        "record": {
+          "matter_id": "MTR-2026-10257",
+          "status": "Pending",
+          "closed_date": null,
+          "retention_due": null,
+          "retention_fixed": false,
+          "disposition_status": "none",
+          "schedule_id": null,
+          "schedule_name": null,
+          "years": null,
+          "action": null,
+          "on_hold": false,
+          "holds": [],
+          "pending_disposition": null,
+          "is_due": false,
+          "can_manage": false
+        },
+        "following": false,
+        "filing_block": null
+      },
+      "team": [
+        {
+          "member_id": "MEM-00004",
+          "role_on_matter": "Lead",
+          "name": "Helena Voss",
+          "role": "Partner",
+          "office": "The Hague",
+          "started_at": "2026-10-26",
+          "ended_at": null,
+          "active": true
+        },
+        {
+          "member_id": "MEM-00016",
+          "role_on_matter": "Associate",
+          "name": "Amina El-Sayed",
+          "role": "Associate",
+          "office": "Geneva",
+          "started_at": null,
+          "ended_at": null,
+          "active": true
+        }
+      ],
+      "documents": [],
+      "my_level": "manage",
+      "abilities": {
+        "level": "manage",
+        "edit": true,
+        "manage": true,
+        "lifecycle": true,
+        "read_only": false,
+        "access": true,
+        "delete": true
+      },
+      "profile_sections": [
+        {
+          "section": "Parties",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "client_role",
+              "label": "Our client's role",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "client_role",
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 10,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "opposing_counsel",
+              "label": "Opposing counsel",
+              "help": "The firm or advocate acting for the other side.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 20,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "related_parties",
+              "label": "Related parties",
+              "help": "Others with an interest: guarantors, group companies, co-defendants.",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 30,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "co_counsel",
+              "label": "Co-counsel",
+              "help": "Other counsel working with us.",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 40,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Forum",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "case_number",
+              "label": "Case number",
+              "help": "As the court or tribunal writes it, e.g. CS(COMM) 123/2024.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 110,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "bench",
+              "label": "Bench / judge / tribunal",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 120,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "stage",
+              "label": "Stage",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "matter_stage",
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 130,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "filing_date",
+              "label": "Filed on",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 140,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "next_hearing_date",
+              "label": "Next hearing",
+              "help": "Kept here for quick reference; court dates and reminders live in the calendar.",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 150,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Commercial",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "counterparty",
+              "label": "Counterparty",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 210,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "deal_value",
+              "label": "Deal value",
+              "help": "",
+              "kind": "money",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 220,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "currency",
+              "label": "Currency",
+              "help": "For the claim amount and deal value.",
+              "kind": "choice",
+              "lookup_list_key": "currency",
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 230,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "signing_date",
+              "label": "Signing date",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 240,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "completion_date",
+              "label": "Completion date",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 250,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Engagement",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "originating_partner",
+              "label": "Originating partner",
+              "help": "Who brought the work in.",
+              "kind": "person",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 310,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "engagement_ref",
+              "label": "Engagement letter reference",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 320,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "billing_code",
+              "label": "Billing code",
+              "help": "The code this matter has in the billing system.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 330,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "client_reference",
+              "label": "Client's reference",
+              "help": "The client's own file or purchase-order number.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 340,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "previous_system_ref",
+              "label": "Number in the previous system",
+              "help": "Carried over when the file was migrated.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 350,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "confidentiality",
+              "label": "Confidentiality",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "confidentiality",
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 360,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "tags",
+              "label": "Tags",
+              "help": "",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 370,
+              "value": null,
+              "display": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "first concurrent edit",
+    "method": "PATCH",
+    "path": "/api/matters/MTR-2026-10257",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 19,
+    "response": {
+      "matter_id": "MTR-2026-10257",
+      "matter_code": "CORP/HQ/10257/2026",
+      "matter_number": "00001-0005",
+      "title": "EXP-QA-20261026 intake revised",
+      "client_id": "CLI-00002",
+      "client_name": "Acme Technologies Private Limited",
+      "practice_area": "Corporate",
+      "matter_type": "General",
+      "status": "Pending",
+      "opened_date": "2026-10-26",
+      "closed_date": null,
+      "outcome": null,
+      "row_version": 2,
+      "access_mode": "team",
+      "conflict_check_id": null,
+      "conflict_decision": null,
+      "template_id": null
+    }
+  },
+  {
+    "experiment": "stale edit rejected",
+    "method": "PATCH",
+    "path": "/api/matters/MTR-2026-10257",
+    "actor": "MEM-00004",
+    "status": 409,
+    "elapsed_ms": 20,
+    "response": {
+      "detail": {
+        "message": "The matter changed since you loaded it; reload and try again",
+        "row_version": 2
+      }
+    }
+  },
+  {
+    "experiment": "missing version edit",
+    "method": "PATCH",
+    "path": "/api/matters/MTR-2026-10257",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 21,
+    "response": {
+      "matter_id": "MTR-2026-10257",
+      "matter_code": "CORP/HQ/10257/2026",
+      "matter_number": "00001-0005",
+      "title": "EXP-QA no version overwrite",
+      "client_id": "CLI-00002",
+      "client_name": "Acme Technologies Private Limited",
+      "practice_area": "Corporate",
+      "matter_type": "General",
+      "status": "Pending",
+      "opened_date": "2026-10-26",
+      "closed_date": null,
+      "outcome": null,
+      "row_version": 3,
+      "access_mode": "team",
+      "conflict_check_id": null,
+      "conflict_decision": null,
+      "template_id": null
+    }
+  },
+  {
+    "experiment": "restricted matter MEM-00004",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10000",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 47,
+    "response": {
+      "service": "matters",
+      "matter": {
+        "matter_id": "MTR-2026-10000",
+        "matter_code": "CORP/HQ/10000/2026",
+        "title": "Acme Technologies \u2014 Series B Financing",
+        "client_id": "CLI-00002",
+        "client_name": "Acme Technologies Private Limited",
+        "opposing_party": "Horizon Seed Partners LLP",
+        "practice_area": "Corporate",
+        "matter_type": "General",
+        "theme_key": null,
+        "jurisdiction": null,
+        "court": "NCLT Bengaluru (if invoked)",
+        "opened_date": "2026-10-24",
+        "closed_date": null,
+        "status": "Open",
+        "office": null,
+        "claim_amount": "185000000",
+        "outcome": null,
+        "legal_issues": [
+          "Indemnity cap under clause 7.2",
+          "Disclosure of GST demand of INR 18.4 lakh",
+          "ESOP pool expansion from 8% to 12%"
+        ],
+        "facts": [
+          "Series B preferred share subscription of INR 185 crore.",
+          "Closing targeted for 31 October 2026.",
+          "FC-TRS to be filed with the AD bank within 60 days of consideration.",
+          "Our role: Counsel for the Company. Currency: INR."
+        ],
+        "created_by_member_id": "MEM-00004",
+        "created_at": "2026-10-24T17:34:53.450937Z",
+        "updated_at": "2026-10-24T17:34:53.450937Z",
+        "row_version": 1,
+        "client_matter_seq": 1,
+        "matter_number": "00001-0001",
+        "conflict_check_id": "CHK-F0ED020172",
+        "conflict_recorded_by": "MEM-00004",
+        "conflict_recorded_at": "2026-10-24T17:34:53.450937Z",
+        "archived_at": null,
+        "profile": {},
+        "template_id": "TPL-TRANSACTION-00002",
+        "retention_schedule_id": null,
+        "retention_due": null,
+        "retention_fixed": false,
+        "disposition_status": "none",
+        "source_system": null,
+        "source_id": null,
+        "source_synced_at": null,
+        "firm_id": "FIRM-00002",
+        "restricted": true,
+        "access_mode": "team",
+        "classification": null,
+        "acl_members": [
+          "MEM-00004",
+          "MEM-00014",
+          "MEM-00015",
+          "MEM-00016",
+          "MEM-00020",
+          "MEM-00022",
+          "MEM-00026",
+          "MEM-00027"
+        ],
+        "client_number": "00001",
+        "conflict_decision": "clear",
+        "record": {
+          "matter_id": "MTR-2026-10000",
+          "status": "Open",
+          "closed_date": null,
+          "retention_due": null,
+          "retention_fixed": false,
+          "disposition_status": "none",
+          "schedule_id": null,
+          "schedule_name": null,
+          "years": null,
+          "action": null,
+          "on_hold": false,
+          "holds": [],
+          "pending_disposition": null,
+          "is_due": false,
+          "can_manage": false
+        },
+        "following": true,
+        "filing_block": null
+      },
+      "team": [
+        {
+          "member_id": "MEM-00004",
+          "role_on_matter": "Lead",
+          "name": "Helena Voss",
+          "role": "Partner",
+          "office": "The Hague",
+          "started_at": "2026-10-24",
+          "ended_at": null,
+          "active": true
+        },
+        {
+          "member_id": "MEM-00014",
+          "role_on_matter": "Associate",
+          "name": "Priya Menon",
+          "role": "Senior associate",
+          "office": "Delhi",
+          "started_at": "2026-10-24",
+          "ended_at": null,
+          "active": true
+        },
+        {
+          "member_id": "MEM-00016",
+          "role_on_matter": "Counsel",
+          "name": "Amina El-Sayed",
+          "role": "Associate",
+          "office": "Geneva",
+          "started_at": "2026-10-24",
+          "ended_at": null,
+          "active": true
+        },
+        {
+          "member_id": "MEM-00020",
+          "role_on_matter": "Junior",
+          "name": "Fatima Hassan",
+          "role": "Paralegal",
+          "office": "The Hague",
+          "started_at": "2026-10-24",
+          "ended_at": null,
+          "active": true
+        },
+        {
+          "member_id": "MEM-00015",
+          "role_on_matter": "Paralegal",
+          "name": "Thomas Beck",
+          "role": "Senior associate",
+          "office": "The Hague",
+          "started_at": "2026-10-24",
+          "ended_at": null,
+          "active": true
+        }
+      ],
+      "documents": [
+        {
+          "document_id": "DOC-D3519EFB11",
+          "title": "Signing and closing checklist \u2014 Series B Financing.docx",
+          "document_type": "Note",
+          "author_name": "Fatima Hassan",
+          "doc_date": "2026-10-19",
+          "status": "Draft",
+          "version": "v1.0",
+          "privacy": null
+        },
+        {
+          "document_id": "DOC-75B4CF92C3",
+          "title": "Letter to client \u2014 transaction update.docx",
+          "document_type": "Correspondence",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-10-04",
+          "status": "Final",
+          "version": "v1.0",
+          "privacy": null
+        },
+        {
+          "document_id": "DOC-F3C88B24F5",
+          "title": "Board minutes \u2014 approval of Series B Financing.docx",
+          "document_type": "Internal",
+          "author_name": "Fatima Hassan",
+          "doc_date": "2026-09-29",
+          "status": "Final",
+          "version": "v1.0",
+          "privacy": null
+        },
+        {
+          "document_id": "DOC-180582CD86",
+          "title": "Disclosure letter \u2014 Series B Financing.docx",
+          "document_type": "Contract",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-09-24",
+          "status": "Final",
+          "version": "v1.0",
+          "privacy": "private"
+        },
+        {
+          "document_id": "DOC-6D20E750B2",
+          "title": "Board resolution \u2014 Series B.docx",
+          "document_type": "Uploaded",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-09-16",
+          "status": "Draft",
+          "version": "v1.0",
+          "privacy": "private"
+        },
+        {
+          "document_id": "DOC-454831A85D",
+          "title": "Disclosure Schedule.docx",
+          "document_type": "Uploaded",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-09-14",
+          "status": "Draft",
+          "version": "v1.0",
+          "privacy": "private"
+        },
+        {
+          "document_id": "DOC-38394EEE77",
+          "title": "Share Purchase Agreement.docx",
+          "document_type": "Uploaded",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-09-09",
+          "status": "Draft",
+          "version": "v7.0",
+          "privacy": "restricted"
+        },
+        {
+          "document_id": "DOC-EF703D6363",
+          "title": "Due diligence report \u2014 Series B Financing.docx",
+          "document_type": "Opinion",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-08-15",
+          "status": "Final",
+          "version": "v1.0",
+          "privacy": "restricted"
+        },
+        {
+          "document_id": "DOC-9975092BBD",
+          "title": "Share subscription agreement \u2014 Series B Financing.docx",
+          "document_type": "Contract",
+          "author_name": "Fatima Hassan",
+          "doc_date": "2026-08-10",
+          "status": "Draft",
+          "version": "v3.0",
+          "privacy": "restricted"
+        },
+        {
+          "document_id": "DOC-8EF5E2515B",
+          "title": "Capitalisation table \u2014 Series B Financing.xlsx",
+          "document_type": "Note",
+          "author_name": "Fatima Hassan",
+          "doc_date": "2026-07-21",
+          "status": "Final",
+          "version": "v1.0",
+          "privacy": "restricted"
+        },
+        {
+          "document_id": "DOC-1FD70798A9",
+          "title": "Term sheet \u2014 Series B Financing.docx",
+          "document_type": "Contract",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-07-16",
+          "status": "Final",
+          "version": "v1.0",
+          "privacy": null
+        },
+        {
+          "document_id": "DOC-631268A3A6",
+          "title": "Attendance note \u2014 kick-off call \u2014 Acme Technologies.docx",
+          "document_type": "Note",
+          "author_name": "Fatima Hassan",
+          "doc_date": "2026-07-06",
+          "status": "Final",
+          "version": "v1.0",
+          "privacy": null
+        },
+        {
+          "document_id": "DOC-90766E85FF",
+          "title": "Engagement letter \u2014 Acme Technologies (countersigned).pdf",
+          "document_type": "Correspondence",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-06-28",
+          "status": "Executed",
+          "version": "v1.0",
+          "privacy": null
+        },
+        {
+          "document_id": "DOC-9854B6E47C",
+          "title": "Engagement letter \u2014 Acme Technologies.docx",
+          "document_type": "Correspondence",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-06-26",
+          "status": "Executed",
+          "version": "v1.0",
+          "privacy": null
+        },
+        {
+          "document_id": "DOC-853F5F2A60",
+          "title": "Conflict clearance memo \u2014 Acme Technologies.docx",
+          "document_type": "Internal",
+          "author_name": "Helena Voss",
+          "doc_date": "2026-06-21",
+          "status": "Final",
+          "version": "v1.0",
+          "privacy": null
+        }
+      ],
+      "my_level": "manage",
+      "abilities": {
+        "level": "manage",
+        "edit": true,
+        "manage": true,
+        "lifecycle": true,
+        "read_only": false,
+        "access": true,
+        "delete": false
+      },
+      "profile_sections": [
+        {
+          "section": "Parties",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "client_role",
+              "label": "Our client's role",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "client_role",
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 10,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "opposing_counsel",
+              "label": "Opposing counsel",
+              "help": "The firm or advocate acting for the other side.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 20,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "related_parties",
+              "label": "Related parties",
+              "help": "Others with an interest: guarantors, group companies, co-defendants.",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 30,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "co_counsel",
+              "label": "Co-counsel",
+              "help": "Other counsel working with us.",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Parties",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 40,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Forum",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "case_number",
+              "label": "Case number",
+              "help": "As the court or tribunal writes it, e.g. CS(COMM) 123/2024.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 110,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "bench",
+              "label": "Bench / judge / tribunal",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 120,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "stage",
+              "label": "Stage",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "matter_stage",
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 130,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "filing_date",
+              "label": "Filed on",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 140,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "next_hearing_date",
+              "label": "Next hearing",
+              "help": "Kept here for quick reference; court dates and reminders live in the calendar.",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Forum",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 150,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Commercial",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "counterparty",
+              "label": "Counterparty",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 210,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "deal_value",
+              "label": "Deal value",
+              "help": "",
+              "kind": "money",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 220,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "currency",
+              "label": "Currency",
+              "help": "For the claim amount and deal value.",
+              "kind": "choice",
+              "lookup_list_key": "currency",
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 230,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "signing_date",
+              "label": "Signing date",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 240,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "completion_date",
+              "label": "Completion date",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Commercial",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 250,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Engagement",
+          "fields": [
+            {
+              "scope": "matter",
+              "field_key": "originating_partner",
+              "label": "Originating partner",
+              "help": "Who brought the work in.",
+              "kind": "person",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 310,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "engagement_ref",
+              "label": "Engagement letter reference",
+              "help": "",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 320,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "billing_code",
+              "label": "Billing code",
+              "help": "The code this matter has in the billing system.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 330,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "client_reference",
+              "label": "Client's reference",
+              "help": "The client's own file or purchase-order number.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 340,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "previous_system_ref",
+              "label": "Number in the previous system",
+              "help": "Carried over when the file was migrated.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 350,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "confidentiality",
+              "label": "Confidentiality",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "confidentiality",
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 360,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "matter",
+              "field_key": "tags",
+              "label": "Tags",
+              "help": "",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "Engagement",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 370,
+              "value": null,
+              "display": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "restricted document MEM-00004",
+    "method": "GET",
+    "path": "/api/documents/DOC-9854B6E47C",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 46,
+    "response": {
+      "document_id": "DOC-9854B6E47C",
+      "matter_id": "MTR-2026-10000",
+      "matter_code": "CORP/HQ/10000/2026",
+      "client_id": "CLI-00002",
+      "title": "Engagement letter \u2014 Acme Technologies.docx",
+      "document_type": "Correspondence",
+      "author_name": "Helena Voss",
+      "doc_date": "2026-06-26",
+      "status": "Executed",
+      "version": "v1.0",
+      "parent_document_id": null,
+      "version_group": null,
+      "current_version_id": "VER-7589C6D68B",
+      "doc_number": 4,
+      "profile": {},
+      "body": "Harbour International Chambers\n\nThe Hague\n\nThe Board of Directors\n\nAcme Technologies Private Limited\n\nOur ref: CORP/HQ/10000/2026/HV\n\nRe: Acme Technologies \u2014 Series B Financing \u2014 terms of engagement\n\n26 June 2026\n\nBy email\n\nDear Sirs,\n\nACME TECHNOLOGIES \u2014 SERIES B FINANCING\n\n1.\tIntroduction. Thank you for instructing Harbour International Chambers (the \"Firm\") in connection with Series B Financing (the \"Matter\"). This letter and the enclosed Standard Terms of Business set out the basis on which we will act. Please read them carefully.\n\n2.\tClient. Our client is Acme Technologies Private Limited (the \"Client\"). We will act for no other person in the Matter. We have conducted conflict checks and have identified no conflict of interest.\n\n3.\tScope. The scope of our engagement is:\n\n(a)\tadvising the Client on Indemnity cap under clause 7.2;\n\n(b)\treviewing and negotiating the principal documents and correspondence;\n\n(c)\tattending meetings and calls with the Client and its other advisers as required; and\n\n(d)\tsuch other work as the Client may request and we agree to undertake in writing.\n\n4.\tExclusions. Our engagement does not extend to tax, accounting or the laws of any jurisdiction other than India, save as expressly agreed.\n\n5.\tStaffing. Helena Voss will be the partner responsible for the Matter, assisted by Priya Menon. We may involve other lawyers of the Firm where appropriate.\n\n6.\tFees. Our fees will be charged on the basis of time spent at the hourly rates in the Schedule. We will provide an estimate before any significant phase of work and will tell you promptly if it is likely to be exceeded.\n\n7.\tConfidentiality. Communications between us are confidential and, where the law allows, privileged. We will hold documents in accordance with our records policy and any legal hold you ask us to observe.\n\n8.\tAcceptance. Please countersign and return a copy of this letter to confirm your agreement.\n\nYours sincerely,\n\nHelena Voss\n\nPartner, Harbour International Chambers\n\nSCHEDULE \u2014 HOURLY RATES\n\nCountersigned for and on behalf of the Client:\n\n\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026  Name:                      Date:\n\nGrade | Hourly rate | Notes\nPartner | INR 950 | Lead and strategy\nCounsel | INR 780 | Specialist input\nSenior associate | INR 620 | Day-to-day conduct\nAssociate | INR 450 | Drafting and research\nParalegal | INR 210 | Bundles, filings and records",
+      "current_version": {
+        "version_id": "VER-7589C6D68B",
+        "version_number": 1,
+        "version_status": "executed",
+        "version_label": "v1.0",
+        "author_name": "Helena Voss",
+        "created_at": "2026-10-24T17:34:56.956713Z",
+        "change_summary": "Uploaded from Engagement letter \u2014 Acme Technologies.docx",
+        "page_count": 1
+      },
+      "display_number": "4.1",
+      "profile_sections": [
+        {
+          "section": "About",
+          "fields": [
+            {
+              "scope": "document",
+              "field_key": "description",
+              "label": "Description",
+              "help": "A sentence on what this document is, for people who find it later.",
+              "kind": "long_text",
+              "lookup_list_key": null,
+              "section": "About",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 10,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "document",
+              "field_key": "confidentiality",
+              "label": "Confidentiality",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "confidentiality",
+              "section": "About",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": true,
+              "is_system": true,
+              "active": true,
+              "sort_order": 20,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "document",
+              "field_key": "privileged",
+              "label": "Privileged",
+              "help": "Legally privileged: advice or work product.",
+              "kind": "yes_no",
+              "lookup_list_key": null,
+              "section": "About",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 30,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "document",
+              "field_key": "language",
+              "label": "Language",
+              "help": "",
+              "kind": "choice",
+              "lookup_list_key": "language",
+              "section": "About",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 40,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "document",
+              "field_key": "parties",
+              "label": "Parties",
+              "help": "Who the document is between or about.",
+              "kind": "list",
+              "lookup_list_key": null,
+              "section": "About",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 50,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Dates",
+          "fields": [
+            {
+              "scope": "document",
+              "field_key": "executed_on",
+              "label": "Signed on",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Dates",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 110,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "document",
+              "field_key": "effective_on",
+              "label": "Effective from",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Dates",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 120,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "document",
+              "field_key": "expires_on",
+              "label": "Expires on",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Dates",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 130,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Filing",
+          "fields": [
+            {
+              "scope": "document",
+              "field_key": "filed_on",
+              "label": "Filed in court on",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Filing",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 210,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "document",
+              "field_key": "court_filing_ref",
+              "label": "Court filing number",
+              "help": "Diary, filing or exhibit number.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Filing",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 220,
+              "value": null,
+              "display": null
+            }
+          ]
+        },
+        {
+          "section": "Source",
+          "fields": [
+            {
+              "scope": "document",
+              "field_key": "received_from",
+              "label": "Received from",
+              "help": "Who sent it to the firm.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Source",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 310,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "document",
+              "field_key": "received_on",
+              "label": "Received on",
+              "help": "",
+              "kind": "date",
+              "lookup_list_key": null,
+              "section": "Source",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 320,
+              "value": null,
+              "display": null
+            },
+            {
+              "scope": "document",
+              "field_key": "previous_system_ref",
+              "label": "Number in the previous system",
+              "help": "Carried over when the document was migrated.",
+              "kind": "text",
+              "lookup_list_key": null,
+              "section": "Source",
+              "required": false,
+              "applies_to": [],
+              "show_in_list": false,
+              "is_system": true,
+              "active": true,
+              "sort_order": 330,
+              "value": null,
+              "display": null
+            }
+          ]
+        }
+      ],
+      "checkout": null,
+      "record": {
+        "is_record": true,
+        "record_at": "2026-10-24T17:37:03.237889Z",
+        "record_by_name": "Helena Voss",
+        "record_reason": "Closing set \u2014 declare as record",
+        "on_hold": false,
+        "holds": [],
+        "can_declare": false,
+        "can_undeclare": false
+      },
+      "following": false,
+      "shared_outside": 0,
+      "can_download": true,
+      "is_favourite": false,
+      "chunk_count": 9,
+      "block_count": 29,
+      "page_count": 1,
+      "has_original": true,
+      "matter_info": {
+        "title": "Acme Technologies \u2014 Series B Financing",
+        "client_name": "Acme Technologies Private Limited",
+        "court": "NCLT Bengaluru (if invoked)",
+        "practice_area": "Corporate"
+      },
+      "highlighted_body": "Harbour International Chambers\n\nThe Hague\n\nThe Board of Directors\n\nAcme Technologies Private Limited\n\nOur ref: CORP/HQ/10000/2026/HV\n\nRe: Acme Technologies \u2014 Series B Financing \u2014 terms of engagement\n\n26 June 2026\n\nBy email\n\nDear Sirs,\n\nACME TECHNOLOGIES \u2014 SERIES B FINANCING\n\n1.\tIntroduction. Thank you for instructing Harbour International Chambers (the &quot;Firm&quot;) in connection with Series B Financing (the &quot;Matter&quot;). This letter and the enclosed Standard Terms of Business set out the basis on which we will act. Please read them carefully.\n\n2.\tClient. Our client is Acme Technologies Private Limited (the &quot;Client&quot;). We will act for no other person in the Matter. We have conducted conflict checks and have identified no conflict of interest.\n\n3.\tScope. The scope of our engagement is:\n\n(a)\tadvising the Client on Indemnity cap under clause 7.2;\n\n(b)\treviewing and negotiating the principal documents and correspondence;\n\n(c)\tattending meetings and calls with the Client and its other advisers as required; and\n\n(d)\tsuch other work as the Client may request and we agree to undertake in writing.\n\n4.\tExclusions. Our engagement does not extend to tax, accounting or the laws of any jurisdiction other than India, save as expressly agreed.\n\n5.\tStaffing. Helena Voss will be the partner responsible for the Matter, assisted by Priya Menon. We may involve other lawyers of the Firm where appropriate.\n\n6.\tFees. Our fees will be charged on the basis of time spent at the hourly rates in the Schedule. We will provide an estimate before any significant phase of work and will tell you promptly if it is likely to be exceeded.\n\n7.\tConfidentiality. Communications between us are confidential and, where the law allows, privileged. We will hold documents in accordance with our records policy and any legal hold you ask us to observe.\n\n8.\tAcceptance. Please countersign and return a copy of this letter to confirm your agreement.\n\nYours sincerely,\n\nHelena Voss\n\nPartner, Harbour International Chambers\n\nSCHEDULE \u2014 HOURLY RATES\n\nCountersigned for and on behalf of the Client:\n\n\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026  Name:                      Date:\n\nGrade | Hourly rate | Notes\nPartner | INR 950 | Lead and strategy\nCounsel | INR 780 | Specialist input\nSenior associate | INR 620 | Day-to-day conduct\nAssociate | INR 450 | Drafting and research\nParalegal | INR 210 | Bundles, filings and records",
+      "match_count": 0,
+      "chunks": [
+        {
+          "chunk_id": "CHK-D78342F55C",
+          "chunk_index": 0,
+          "text": "Harbour International Chambers\n\nThe Hague\n\nThe Board of Directors\n\nAcme Technologies Private Limited\n\nOur ref: CORP/HQ/10000/2026/HV\n\nRe: Acme Technologies \u2014 Series B Financing \u2014 terms of engagement"
+        },
+        {
+          "chunk_id": "CHK-2E1BFF88A8",
+          "chunk_index": 1,
+          "text": "Harbour International Chambers\n\nThe Hague\n\nThe Board of Directors\n\nAcme Technologies Private Limited\n\nOur ref: CORP/HQ/10000/2026/HV\n\nRe: Acme Technologies \u2014 Series B Financing \u2014 terms of engagement"
+        },
+        {
+          "chunk_id": "CHK-C5426FB8A5",
+          "chunk_index": 2,
+          "text": "By email\n\nDear Sirs,"
+        },
+        {
+          "chunk_id": "CHK-6F598E0F67",
+          "chunk_index": 3,
+          "text": "By email\n\nDear Sirs,"
+        },
+        {
+          "chunk_id": "CHK-E87E782B29",
+          "chunk_index": 4,
+          "text": "1.\tIntroduction. Thank you for instructing Harbour International Chambers (the \"Firm\") in connection with Series B Financing (the \"Matter\"). This letter and the enclosed Standard Terms of Business set out the basis on which we will act. Please read them carefully.\n\n2.\tClient. Our client is Acme Technologies Private Limited (the \"Client\"). We will act for no other person in the Matter. We have conducted conflict checks and have identified no conflict of interest.\n\n3.\tScope. The scope of our engagement is:\n\n(a)\tadvising the Client on Indemnity cap under clause 7.2;\n\n(b)\treviewing and negotiating the principal documents and correspondence;\n\n(c)\tattending meetings and calls with the Client and its other advisers as required; and\n\n(d)\tsuch other work as the Client may request and we agree to undertake in writing.\n\n4.\tExclusions. Our engagement does not extend to tax, accounting or the laws of any jurisdiction other than India, save as expressly agreed.\n\n5.\tStaffing. Helena Voss will be the partner responsible for the Matter, assisted by Priya Menon. We may involve other lawyers of the Firm where appropriate.\n\n6.\tFees. Our fees will be charged on the basis of time spent at the hourly rates in the Schedule. We will provide an estimate before any significant phase of work and will tell you promptly if it is likely to be exceeded.\n\n7.\tConfidentiality. Communications between us are confidential and, where the law allows, privileged. We will hold documents in accordance with our records policy and any legal hold you ask us to observe.\n\n8.\tAcceptance. Please countersign and return a copy of this letter to confirm your agreement.\n\nYours sincerely,\n\nHelena Voss\n\nPartner, Harbour International Chambers"
+        },
+        {
+          "chunk_id": "CHK-AC10296C1A",
+          "chunk_index": 5,
+          "text": "1.\tIntroduction. Thank you for instructing Harbour International Chambers (the \"Firm\") in connection with Series B Financing (the \"Matter\"). This letter and the enclosed Standard Terms of Business set out the basis on which we will act. Please read them carefully.\n\n2.\tClient. Our client is Acme Technologies Private Limited (the \"Client\"). We will act for no other person in the Matter. We have conducted conflict checks and have identified no conflict of interest.\n\n3.\tScope. The scope of our engagement is:\n\n(a)\tadvising the Client on Indemnity cap under clause 7.2;\n\n(b)\treviewing and negotiating the principal documents and correspondence;\n\n(c)\tattending meetings and calls with the Client and its other advisers as required; and\n\n(d)\tsuch other work as the Client may request and we agree to undertake in writing.\n\n4.\tExclusions. Our engagement does not extend to tax, accounting or the laws of any jurisdiction other than India, save as expressly agreed.\n\n5.\tStaffing. Helena Voss will be the partner responsible for the Matter, assisted by Priya Menon. We may involve other lawyers of the Firm where appropriate."
+        },
+        {
+          "chunk_id": "CHK-9C0D7CFB0F",
+          "chunk_index": 6,
+          "text": "6.\tFees. Our fees will be charged on the basis of time spent at the hourly rates in the Schedule. We will provide an estimate before any significant phase of work and will tell you promptly if it is likely to be exceeded.\n\n7.\tConfidentiality. Communications between us are confidential and, where the law allows, privileged. We will hold documents in accordance with our records policy and any legal hold you ask us to observe.\n\n8.\tAcceptance. Please countersign and return a copy of this letter to confirm your agreement.\n\nYours sincerely,\n\nHelena Voss\n\nPartner, Harbour International Chambers"
+        },
+        {
+          "chunk_id": "CHK-F9D401FD05",
+          "chunk_index": 7,
+          "text": "Countersigned for and on behalf of the Client:\n\n\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026  Name:                      Date:\n\nGrade | Hourly rate | Notes\nPartner | INR 950 | Lead and strategy\nCounsel | INR 780 | Specialist input\nSenior associate | INR 620 | Day-to-day conduct\nAssociate | INR 450 | Drafting and research\nParalegal | INR 210 | Bundles, filings and records"
+        },
+        {
+          "chunk_id": "CHK-5DD256031A",
+          "chunk_index": 8,
+          "text": "Countersigned for and on behalf of the Client:\n\n\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026  Name:                      Date:\n\nGrade | Hourly rate | Notes\nPartner | INR 950 | Lead and strategy\nCounsel | INR 780 | Specialist input\nSenior associate | INR 620 | Day-to-day conduct\nAssociate | INR 450 | Drafting and research\nParalegal | INR 210 | Bundles, filings and records"
+        }
+      ],
+      "highlight_chunk_id": null,
+      "service": "documents"
+    }
+  },
+  {
+    "experiment": "restricted original MEM-00004",
+    "method": "GET",
+    "path": "/api/documents/DOC-9854B6E47C/download",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 28,
+    "response": {
+      "bytes": 39942,
+      "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "sha256": "690de136cb5ab9c613581140962bc51b99a68d1e5dec435dd5d24e1c2e58113b"
+    }
+  },
+  {
+    "experiment": "restricted preview MEM-00004",
+    "method": "GET",
+    "path": "/api/documents/DOC-9854B6E47C/render",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 2333,
+    "response": {
+      "bytes": 82663,
+      "content_type": "application/pdf",
+      "sha256": "0e32ea9266c672c7a74ab0464f7a9f1d88f9b2666e9ef1ee26f683b4237f5556"
+    }
+  },
+  {
+    "experiment": "restricted command search MEM-00004",
+    "method": "GET",
+    "path": "/api/search?q=Acme",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 211,
+    "response": {
+      "service": "search",
+      "query": "Acme",
+      "results": [
+        {
+          "kind": "matter",
+          "id": "MTR-2026-10257",
+          "code": "00001-0005",
+          "reference": "CORP/HQ/10257/2026",
+          "title": "EXP-QA no version overwrite",
+          "subtitle": "Acme Technologies Private Limited",
+          "meta": "Corporate",
+          "status": "Pending"
+        },
+        {
+          "kind": "matter",
+          "id": "MTR-2026-10258",
+          "code": "00001-0006",
+          "reference": "CORP/HQ/10258/2026",
+          "title": "EXP-QA-20261026 intake",
+          "subtitle": "Acme Technologies Private Limited",
+          "meta": "Corporate",
+          "status": "Pending"
+        },
+        {
+          "kind": "matter",
+          "id": "MTR-2026-10259",
+          "code": "00001-0007",
+          "reference": "CORP/HQ/10259/2026",
+          "title": "EXP-QA-20261026 two leads",
+          "subtitle": "Acme Technologies Private Limited",
+          "meta": "Corporate",
+          "status": "Pending"
+        },
+        {
+          "kind": "matter",
+          "id": "MTR-2026-10002",
+          "code": "00001-0002",
+          "reference": "CORP/HQ/10002/2026",
+          "title": "Acme Technologies \u2014 ESOP pool expansion",
+          "subtitle": "Acme Technologies Private Limited",
+          "meta": "Corporate",
+          "status": "Pending"
+        },
+        {
+          "kind": "matter",
+          "id": "MTR-2026-10068",
+          "code": "00001-0004",
+          "reference": "CORP/HQ/10068/2026",
+          "title": "Acme \u2014 Series A closing set",
+          "subtitle": "Acme Technologies Private Limited",
+          "meta": "Corporate",
+          "status": "Archived"
+        },
+        {
+          "kind": "matter",
+          "id": "MTR-2026-10000",
+          "code": "00001-0001",
+          "reference": "CORP/HQ/10000/2026",
+          "title": "Acme Technologies \u2014 Series B Financing",
+          "subtitle": "Acme Technologies Private Limited",
+          "meta": "Corporate",
+          "status": "Open"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-90766E85FF",
+          "code": "6",
+          "title": "Engagement letter \u2014 Acme Technologies (countersigned).pdf",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10000/2026",
+          "status": "Executed",
+          "match_kind": "title",
+          "snippet": "Harbour International Chambers\nThe Hague\nThe Board of Directors\n<<Acme>> Technologies Private Limited\nOur ref: CORP/HQ/10000/2026/HV\nRe: <<Acme>> Technologies \u2014 Series B Financing \u2014 terms of engagement"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-CCBA81201A",
+          "code": "644",
+          "title": "Engagement letter \u2014 Acme Technologies (countersigned).pdf",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Executed",
+          "match_kind": "title",
+          "snippet": "Harbour International Chambers\nThe Hague\nThe Board of Directors\n<<Acme>> Technologies Private Limited\nOur ref: CORP/HQ/10068/2026/HV\nRe: <<Acme>> \u2014 Series A closing set \u2014 terms of engagement"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-631268A3A6",
+          "code": "10",
+          "title": "Attendance note \u2014 kick-off call \u2014 Acme Technologies.docx",
+          "subtitle": "Note",
+          "meta": "CORP/HQ/10000/2026",
+          "status": "Final",
+          "match_kind": "title",
+          "snippet": "client sends the board pack; (c) next call in two weeks.\n\n| \nMatter | <<Acme>> Technologies \u2014 Series B Financing\nDate | 6 July 2026\nAttending | Helena Voss; Priya Menon"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-86123ECFF1",
+          "code": "24",
+          "title": "Engagement letter \u2014 Acme Technologies.docx",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10002/2026",
+          "status": "Draft",
+          "match_kind": "title",
+          "snippet": "Harbour International Chambers\n\nThe Hague\n\nThe Board of Directors\n\n<<Acme>> Technologies Private Limited\n\nOur ref: CORP/HQ/10002/2026/HV\n\nRe: <<Acme>> Technologies \u2014 ESOP pool expansion \u2014 terms of engagement"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-9854B6E47C",
+          "code": "4",
+          "title": "Engagement letter \u2014 Acme Technologies.docx",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10000/2026",
+          "status": "Executed",
+          "match_kind": "title",
+          "snippet": "Harbour International Chambers\n\nThe Hague\n\nThe Board of Directors\n\n<<Acme>> Technologies Private Limited\n\nOur ref: CORP/HQ/10000/2026/HV\n\nRe: <<Acme>> Technologies \u2014 Series B Financing \u2014 terms of engagement"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-C434636AB5",
+          "code": "25",
+          "title": "Conflict clearance memo \u2014 Acme Technologies.docx",
+          "subtitle": "Internal",
+          "meta": "CORP/HQ/10002/2026",
+          "status": "Draft",
+          "match_kind": "title",
+          "snippet": "Risk & Compliance\nFrom | Helena Voss\nDate | 21 June 2026\nProspective client | <<Acme>> Technologies Private Limited\nMatter | <<Acme>> Technologies \u2014 ESOP pool expansion\nAdverse / interested parties | None identified"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-853F5F2A60",
+          "code": "5",
+          "title": "Conflict clearance memo \u2014 Acme Technologies.docx",
+          "subtitle": "Internal",
+          "meta": "CORP/HQ/10000/2026",
+          "status": "Final",
+          "match_kind": "title",
+          "snippet": "Risk & Compliance\nFrom | Helena Voss\nDate | 21 June 2026\nProspective client | <<Acme>> Technologies Private Limited\nMatter | <<Acme>> Technologies \u2014 Series B Financing\nAdverse / interested parties | Horizon Seed"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-5EE19BB7D0",
+          "code": "648",
+          "title": "Attendance note \u2014 kick-off call \u2014 Acme Technologies.docx",
+          "subtitle": "Note",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Final",
+          "match_kind": "title",
+          "snippet": "client sends the board pack; (c) next call in two weeks.\n\n| \nMatter | <<Acme>> \u2014 Series A closing set\nDate | 18 January 2024\nAttending | Helena Voss; Rohan Desai"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-7F369AF7D0",
+          "code": "642",
+          "title": "Engagement letter \u2014 Acme Technologies.docx",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Executed",
+          "match_kind": "title",
+          "snippet": "Harbour International Chambers\n\nThe Hague\n\nThe Board of Directors\n\n<<Acme>> Technologies Private Limited\n\nOur ref: CORP/HQ/10068/2026/HV\n\nRe: <<Acme>> \u2014 Series A closing set \u2014 terms of engagement"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-2711E89C83",
+          "code": "643",
+          "title": "Conflict clearance memo \u2014 Acme Technologies.docx",
+          "subtitle": "Internal",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Final",
+          "match_kind": "title",
+          "snippet": "Risk & Compliance\nFrom | Helena Voss\nDate | 3 January 2024\nProspective client | <<Acme>> Technologies Private Limited\nMatter | <<Acme>> \u2014 Series A closing set\nAdverse / interested parties | None identified"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-75B4CF92C3",
+          "code": "15",
+          "title": "Letter to client \u2014 transaction update.docx",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10000/2026",
+          "status": "Final",
+          "match_kind": "content",
+          "snippet": "Harbour International Chambers\n\nThe Hague\n\nThe General Counsel\n\n<<Acme>> Technologies Private Limited\n\nOur ref: CORP/HQ/10000/2026/HV\n\nRe: <<Acme>> Technologies \u2014 Series B Financing \u2014 Transaction update"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-E3ABB45E93",
+          "code": "653",
+          "title": "Letter to client \u2014 transaction update.docx",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Final",
+          "match_kind": "content",
+          "snippet": "Harbour International Chambers\n\nThe Hague\n\nThe General Counsel\n\n<<Acme>> Technologies Private Limited\n\nOur ref: CORP/HQ/10068/2026/HV\n\nRe: <<Acme>> \u2014 Series A closing set \u2014 Transaction update"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-38394EEE77",
+          "code": "1",
+          "title": "Share Purchase Agreement.docx",
+          "subtitle": "Uploaded",
+          "meta": "CORP/HQ/10000/2026",
+          "status": "Draft",
+          "match_kind": "content",
+          "snippet": "Parties: <<Acme>> Technologies Private Limited (Company) and the Series B Investors.\n\nPurchase consideration: INR 185 crore"
+        },
+        {
+          "kind": "client",
+          "id": "CLI-00002",
+          "code": "00001",
+          "title": "Acme Technologies Private Limited",
+          "subtitle": "Technology",
+          "meta": "Bengaluru",
+          "status": null
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "related matters MEM-00004",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10000/related",
+    "actor": "MEM-00004",
+    "status": 200,
+    "elapsed_ms": 23,
+    "response": {
+      "service": "matters",
+      "matter_id": "MTR-2026-10000",
+      "related": []
+    }
+  },
+  {
+    "experiment": "restricted matter MEM-00017",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10000",
+    "actor": "MEM-00017",
+    "status": 404,
+    "elapsed_ms": 18,
+    "response": {
+      "detail": "Matter not found or access denied"
+    }
+  },
+  {
+    "experiment": "restricted document MEM-00017",
+    "method": "GET",
+    "path": "/api/documents/DOC-9854B6E47C",
+    "actor": "MEM-00017",
+    "status": 404,
+    "elapsed_ms": 10,
+    "response": {
+      "detail": "Document not found or access denied"
+    }
+  },
+  {
+    "experiment": "restricted original MEM-00017",
+    "method": "GET",
+    "path": "/api/documents/DOC-9854B6E47C/download",
+    "actor": "MEM-00017",
+    "status": 404,
+    "elapsed_ms": 13,
+    "response": {
+      "detail": "Document not found or access denied"
+    }
+  },
+  {
+    "experiment": "restricted preview MEM-00017",
+    "method": "GET",
+    "path": "/api/documents/DOC-9854B6E47C/render",
+    "actor": "MEM-00017",
+    "status": 404,
+    "elapsed_ms": 12,
+    "response": {
+      "detail": "Document not found or access denied"
+    }
+  },
+  {
+    "experiment": "restricted command search MEM-00017",
+    "method": "GET",
+    "path": "/api/search?q=Acme",
+    "actor": "MEM-00017",
+    "status": 200,
+    "elapsed_ms": 22,
+    "response": {
+      "service": "search",
+      "query": "Acme",
+      "results": [
+        {
+          "kind": "client",
+          "id": "CLI-00002",
+          "code": "00001",
+          "title": "Acme Technologies Private Limited",
+          "subtitle": "Technology",
+          "meta": "Bengaluru",
+          "status": null
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "related matters MEM-00017",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10000/related",
+    "actor": "MEM-00017",
+    "status": 404,
+    "elapsed_ms": 5,
+    "response": {
+      "detail": "Matter not found or access denied"
+    }
+  },
+  {
+    "experiment": "restricted matter MEM-00002",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10000",
+    "actor": "MEM-00002",
+    "status": 404,
+    "elapsed_ms": 12,
+    "response": {
+      "detail": "Matter not found or access denied"
+    }
+  },
+  {
+    "experiment": "restricted document MEM-00002",
+    "method": "GET",
+    "path": "/api/documents/DOC-9854B6E47C",
+    "actor": "MEM-00002",
+    "status": 404,
+    "elapsed_ms": 9,
+    "response": {
+      "detail": "Document not found or access denied"
+    }
+  },
+  {
+    "experiment": "restricted original MEM-00002",
+    "method": "GET",
+    "path": "/api/documents/DOC-9854B6E47C/download",
+    "actor": "MEM-00002",
+    "status": 404,
+    "elapsed_ms": 10,
+    "response": {
+      "detail": "Document not found or access denied"
+    }
+  },
+  {
+    "experiment": "restricted preview MEM-00002",
+    "method": "GET",
+    "path": "/api/documents/DOC-9854B6E47C/render",
+    "actor": "MEM-00002",
+    "status": 404,
+    "elapsed_ms": 10,
+    "response": {
+      "detail": "Document not found or access denied"
+    }
+  },
+  {
+    "experiment": "restricted command search MEM-00002",
+    "method": "GET",
+    "path": "/api/search?q=Acme",
+    "actor": "MEM-00002",
+    "status": 200,
+    "elapsed_ms": 17,
+    "response": {
+      "service": "search",
+      "query": "Acme",
+      "results": [
+        {
+          "kind": "matter",
+          "id": "MTR-2026-10068",
+          "code": "00001-0004",
+          "reference": "CORP/HQ/10068/2026",
+          "title": "Acme \u2014 Series A closing set",
+          "subtitle": "Acme Technologies Private Limited",
+          "meta": "Corporate",
+          "status": "Archived"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-CCBA81201A",
+          "code": "644",
+          "title": "Engagement letter \u2014 Acme Technologies (countersigned).pdf",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Executed",
+          "match_kind": "title",
+          "snippet": "Harbour International Chambers\nThe Hague\nThe Board of Directors\n<<Acme>> Technologies Private Limited\nOur ref: CORP/HQ/10068/2026/HV\nRe: <<Acme>> \u2014 Series A closing set \u2014 terms of engagement"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-5EE19BB7D0",
+          "code": "648",
+          "title": "Attendance note \u2014 kick-off call \u2014 Acme Technologies.docx",
+          "subtitle": "Note",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Final",
+          "match_kind": "title",
+          "snippet": "client sends the board pack; (c) next call in two weeks.\n\n| \nMatter | <<Acme>> \u2014 Series A closing set\nDate | 18 January 2024\nAttending | Helena Voss; Rohan Desai"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-7F369AF7D0",
+          "code": "642",
+          "title": "Engagement letter \u2014 Acme Technologies.docx",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Executed",
+          "match_kind": "title",
+          "snippet": "Harbour International Chambers\n\nThe Hague\n\nThe Board of Directors\n\n<<Acme>> Technologies Private Limited\n\nOur ref: CORP/HQ/10068/2026/HV\n\nRe: <<Acme>> \u2014 Series A closing set \u2014 terms of engagement"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-2711E89C83",
+          "code": "643",
+          "title": "Conflict clearance memo \u2014 Acme Technologies.docx",
+          "subtitle": "Internal",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Final",
+          "match_kind": "title",
+          "snippet": "Risk & Compliance\nFrom | Helena Voss\nDate | 3 January 2024\nProspective client | <<Acme>> Technologies Private Limited\nMatter | <<Acme>> \u2014 Series A closing set\nAdverse / interested parties | None identified"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-E3ABB45E93",
+          "code": "653",
+          "title": "Letter to client \u2014 transaction update.docx",
+          "subtitle": "Correspondence",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Final",
+          "match_kind": "content",
+          "snippet": "Harbour International Chambers\n\nThe Hague\n\nThe General Counsel\n\n<<Acme>> Technologies Private Limited\n\nOur ref: CORP/HQ/10068/2026/HV\n\nRe: <<Acme>> \u2014 Series A closing set \u2014 Transaction update"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-31BDE01C99",
+          "code": "654",
+          "title": "Share subscription agreement \u2014 Series A closing set (executed).pdf",
+          "subtitle": "Contract",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Executed",
+          "match_kind": "content",
+          "snippet": "CHAMBERS\nCORP/HQ/10068/2026 \u00b7 Subscription agreement Page 1 of 7\nDated 5 May 2024\n<<ACME>> TECHNOLOGIES PRIVATE LIMITED\n(as the Company)\nTHE COUNTERPARTY\n(as the Investor)\n__________________________________________________\nSHARE SUBSCRIPTION"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-6CB1DE0ED1",
+          "code": "647",
+          "title": "Due diligence report \u2014 Series A closing set.docx",
+          "subtitle": "Opinion",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Final",
+          "match_kind": "content",
+          "snippet": "benefit of the addressee.\n\nHelena Voss\n\nPartner, Harbour International Chambers\n\n| \nTo | <<Acme>> Technologies Private Limited\nFrom | Helena Voss, Harbour International Chambers\nDate | 27 February"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-7F058C191B",
+          "code": "649",
+          "title": "Share subscription agreement \u2014 Series A closing set.docx",
+          "subtitle": "Contract",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Final",
+          "match_kind": "content",
+          "snippet": "beginning of it.\n\nSIGNED by Director, Director, for and on behalf of <<Acme>> Technologies Private Limited\n\n\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\n\nDirector\nDirector\n\nSIGNED by Authorised signatory, Authorised signatory"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-0C5FA2912D",
+          "code": "646",
+          "title": "Capitalisation table \u2014 Series A closing set.xlsx",
+          "subtitle": "Note",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Final",
+          "match_kind": "content",
+          "snippet": "table\n<<Acme>> Technologies Private Limited \u2014 capitalisation table (pre and post Series A closing set)\nHolder\tClass\tShares pre\t% pre\tNew shares\tShares post\t% post\nFounders\tOrdinary"
+        },
+        {
+          "kind": "document",
+          "id": "DOC-DB18B23E0E",
+          "code": "645",
+          "title": "Term sheet \u2014 Series A closing set.docx",
+          "subtitle": "Contract",
+          "meta": "CORP/HQ/10068/2026",
+          "status": "Superseded",
+          "match_kind": "content",
+          "snippet": "current intentions:\n\nSIGNED by Authorised signatory, Director, for and on behalf of <<Acme>> Technologies Private Limited\n\n\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\n\nAuthorised signatory\nDirector\n\nSIGNED by Authorised signatory, Partner"
+        },
+        {
+          "kind": "client",
+          "id": "CLI-00002",
+          "code": "00001",
+          "title": "Acme Technologies Private Limited",
+          "subtitle": "Technology",
+          "meta": "Bengaluru",
+          "status": null
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "related matters MEM-00002",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10000/related",
+    "actor": "MEM-00002",
+    "status": 404,
+    "elapsed_ms": 5,
+    "response": {
+      "detail": "Matter not found or access denied"
+    }
+  },
+  {
+    "experiment": "cross-firm matter denied",
+    "method": "GET",
+    "path": "/api/matters/MTR-2026-10070",
+    "actor": "MEM-00004",
+    "status": 404,
+    "elapsed_ms": 6,
+    "response": {
+      "detail": "Matter not found or access denied"
+    }
+  },
+  {
+    "experiment": "cross-firm document denied",
+    "method": "GET",
+    "path": "/api/documents/DOC-00227AE58C",
+    "actor": "MEM-00004",
+    "status": 404,
+    "elapsed_ms": 10,
+    "response": {
+      "detail": "Document not found or access denied"
+    }
+  },
+  {
+    "experiment": "cross-firm download denied",
+    "method": "GET",
+    "path": "/api/documents/DOC-00227AE58C/download",
+    "actor": "MEM-00004",
+    "status": 404,
+    "elapsed_ms": 12,
+    "response": {
+      "detail": "Document not found"
+    }
+  },
+  {
+    "experiment": "cross-firm render denied",
+    "method": "GET",
+    "path": "/api/documents/DOC-00227AE58C/render",
+    "actor": "MEM-00004",
+    "status": 404,
+    "elapsed_ms": 10,
+    "response": {
+      "detail": "Document not found"
+    }
+  },
+  {
+    "experiment": "cross-firm related creation denied",
+    "method": "POST",
+    "path": "/api/matters/MTR-2026-10257/related",
+    "actor": "MEM-00004",
+    "status": 404,
+    "elapsed_ms": 14,
+    "response": {
+      "detail": {
+        "message": "You need edit access to both matters to link them"
+      }
+    }
+  },
+  {
+    "experiment": "lookup normalization qa_litigation",
+    "method": "POST",
+    "path": "/api/lookups/practice_area/values",
+    "actor": "MEM-00002",
+    "status": 201,
+    "elapsed_ms": 19,
+    "response": {
+      "value_key": "qa_litigation",
+      "label": "Litigation",
+      "parent_value_key": null,
+      "sort_order": 10,
+      "active": true,
+      "attrs": {}
+    }
+  },
+  {
+    "experiment": "lookup normalization qa_litigation_duplicate",
+    "method": "POST",
+    "path": "/api/lookups/practice_area/values",
+    "actor": "MEM-00002",
+    "status": 409,
+    "elapsed_ms": 7,
+    "response": {
+      "detail": {
+        "message": "This list already has a value with that name"
+      }
+    }
+  },
+  {
+    "experiment": "lookup normalization qa_litigation_upper",
+    "method": "POST",
+    "path": "/api/lookups/practice_area/values",
+    "actor": "MEM-00002",
+    "status": 409,
+    "elapsed_ms": 6,
+    "response": {
+      "detail": {
+        "message": "This list already has a value with that name"
+      }
+    }
+  },
+  {
+    "experiment": "unauthorized lookup change",
+    "method": "POST",
+    "path": "/api/lookups/practice_area/values",
+    "actor": "MEM-00016",
+    "status": 403,
+    "elapsed_ms": 5,
+    "response": {
+      "detail": {
+        "message": "Requires the 'settings.manage' permission"
+      }
+    }
+  }
+]

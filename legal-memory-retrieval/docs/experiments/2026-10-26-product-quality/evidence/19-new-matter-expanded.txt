@@ -1,0 +1,857 @@
+Skip to content
+P
+Precentis
+Harbour International Chambers
+Work
+home
+Home
+notifications
+13
+Updates
+manage_search
+Ask the Firm
+gavel
+Matters
+event
+Calendar
+Pinned matters
+push_pin
+Atlas State — bilateral investment claim (notice)
+push_pin
+Greenfield BioTherapeutics — Series C term sheet
+push_pin
+Acme Technologies — ESOP pool expansion
+push_pin
+Acme Technologies — Series B Financing
+Files
+description
+Documents
+Knowledge
+apartment
+Clients
+groups
+People
+Manage
+settings
+Settings
+keyboard
+Keyboard shortcuts
+left_panel_close
+Harbour International Chambers
+chevron_right
+Matters
+search
+Search Precentis…
+⌘K
+notifications
+13
+contrast
+HV
+Helena Voss
+Partner · The Hague
+expand_more
+Matters54 matters
+
+Every matter you can open, newest first.
+
+add
+New matter
+search
+help
+My matters
+All
+Pending
+Open
+On hold
+Closed
+Archived
+	Matter
+unfold_more
+	Client
+unfold_more
+	Lead	Next deadline
+unfold_more
+	Status
+unfold_more
+	Documents
+unfold_more
+	Opened
+unfold_more
+
+
+	
+00001-0010
+EXP-QA browser-created matter
+	
+Acme Technologies Private Limited
+Corporate
+	Helena Voss	—	
+Pending	0	26 Oct 2026
+
+	
+00001-0009
+EXP-QA taxonomy corporate
+	
+Acme Technologies Private Limited
+corporate
+	Helena Voss	—	
+Pending	0	26 Oct 2026
+
+	
+00001-0008
+EXP-QA taxonomy Corporate
+	
+Acme Technologies Private Limited
+Corporate
+	Helena Voss	—	
+Pending	0	26 Oct 2026
+
+	
+00001-0007
+EXP-QA-20261026 two leads
+	
+Acme Technologies Private Limited
+Corporate
+	Helena Voss	—	
+Pending	0	26 Oct 2026
+
+	
+00001-0006
+EXP-QA-20261026 intake
+	
+Acme Technologies Private Limited
+Corporate
+	Helena Voss	—	
+Pending	0	26 Oct 2026
+
+	
+00001-0005
+EXP-QA no version overwrite
+	
+Acme Technologies Private Limited
+Corporate
+	Helena Voss	—	
+Pending	0	26 Oct 2026
+
+	
+00005-0004
+Cascade — 2020 tariff petition archive
+	
+Cascade Utilities Ltd
+Regulatory
+	Meera Kapoor	—	
+Archived	9	24 Oct 2026
+
+	
+00001-0004
+Acme — Series A closing set
+	
+Acme Technologies Private Limited
+Corporate
+	Helena Voss	—	
+Archived	13	24 Oct 2026
+
+	
+00010-0004
+Blue Harbor — 2021 KYC pack
+	
+Blue Harbor Bank N.V.
+Regulatory
+	Owen Briggs	—	
+Archived	9	24 Oct 2026
+
+	
+00027-0002
+Summit — 2022 teaching materials
+	
+Summit Arbitration Advisors SA
+Arbitration
+	Helena Voss	—	
+Archived	8	24 Oct 2026
+
+	
+00016-0003
+Greenfield — seed round
+	
+Greenfield BioTherapeutics Inc.
+Corporate
+	Helena Voss	—	
+Closed	13	24 Oct 2026
+
+	
+00025-0003
+Quartz — export licence appeal
+	
+Quartz Semiconductor GmbH
+Regulatory
+	Rafael Okonkwo	—	
+On hold	9	24 Oct 2026
+
+	
+00024-0003
+Saffron — customs show-cause
+	
+Saffron Pharma Exports Ltd
+Regulatory
+	Yuki Tanaka	—	
+On hold	6	24 Oct 2026
+
+	
+00023-0002
+Maple Leaf — surplus allocation
+	
+Maple Leaf Pensions Corp.
+Corporate
+	James Whitfield	—	
+On hold	6	24 Oct 2026
+
+	
+00022-0003
+Fjordline — insurance subrogation
+	
+Fjordline Energy AS
+Disputes
+	Thomas Beck	—	
+On hold	9	24 Oct 2026
+
+	
+00021-0003
+Indigo Ports — labour dispute mediation
+	
+Indigo Ports Authority
+Disputes
+	Meera Kapoor	—	
+On hold	9	24 Oct 2026
+
+	
+00019-0003
+Pacific Rim — Bermuda form endorsement
+	
+Pacific Rim Reinsurance Ltd
+Corporate
+	Rafael Okonkwo	—	
+On hold	6	24 Oct 2026
+
+	
+00015-0002
+Horizon Seed — ESOP tax ruling
+	
+Horizon Seed Partners LLP
+Corporate
+	Priya Menon	—	
+On hold	6	24 Oct 2026
+
+	
+00008-0002
+Atlas Maritime — vessel arrest advice
+	
+Atlas Maritime Ventures LLC
+Disputes
+	Helena Voss	—	
+On hold	6	24 Oct 2026
+
+	
+00029-0002
+Evergreen — verification protocol dispute
+	
+Evergreen Climate Fund
+Disputes
+	Helena Voss	
+error
+6 Oct 2026 · missed
+Case management conference (5)
+	
+Open	13	24 Oct 2026
+
+	
+00028-0002
+Lumen — interconnection agreement
+	
+Lumen Telecom Holdings B.V.
+Corporate
+	James Whitfield	
+error
+4 Oct 2026 · missed
+Regulatory return (5)
+	
+Open	12	24 Oct 2026
+
+	
+00025-0002
+Quartz — IP licence from foundry partner
+	
+Quartz Semiconductor GmbH
+Corporate
+	Helena Voss	
+error
+2 Oct 2026 · missed
+Limitation expiry (5)
+	
+Open	12	24 Oct 2026
+
+	
+00024-0002
+Saffron — WHO prequalification dossier review
+	
+Saffron Pharma Exports Ltd
+Regulatory
+	Meera Kapoor	
+error
+30 Sept 2026 · missed
+Reply to the defence (5)
+	
+Open	9	24 Oct 2026
+
+	
+00022-0002
+Fjordline — warranty claim under SPA
+	
+Fjordline Energy AS
+Corporate
+	James Whitfield	
+error
+28 Sept 2026 · missed
+Hearing of the application (5)
+	
+Open	12	24 Oct 2026
+
+	
+00021-0002
+Indigo Ports — environmental consent challenge
+	
+Indigo Ports Authority
+Regulatory
+	Meera Kapoor	
+error
+26 Sept 2026 · missed
+Disclosure exchange (4)
+	
+Open	14	24 Oct 2026
+
+	
+00019-0002
+Pacific Rim — coverage dispute mediation
+	
+Pacific Rim Reinsurance Ltd
+Disputes
+	Helena Voss	
+error
+24 Sept 2026 · missed
+Witness statements (4)
+	
+Open	14	24 Oct 2026
+
+	
+00017-0002
+Northern Arc — securitisation opinion
+	
+Northern Arc Microfinance Ltd
+Corporate
+	Meera Kapoor	
+error
+22 Sept 2026 · missed
+Skeleton argument (4)
+	
+Open	8	24 Oct 2026
+
+	
+00010-0002
+Blue Harbor Bank — AML policy refresh
+	
+Blue Harbor Bank N.V.
+Regulatory
+	Rafael Okonkwo	
+error
+20 Sept 2026 · missed
+Case management conference (4)
+	
+Open	9	24 Oct 2026
+
+	
+00007-0002
+Atlas State — annulment application support
+	
+Atlas State Investment Authority
+Arbitration
+	Helena Voss	
+error
+18 Sept 2026 · missed
+Regulatory return (4)
+	
+Open	13	24 Oct 2026
+
+	
+00005-0002
+Cascade — power purchase agreement renegotiation
+	
+Cascade Utilities Ltd
+Corporate
+	Meera Kapoor	
+error
+16 Sept 2026 · missed
+Limitation expiry (4)
+	
+Open	12	24 Oct 2026
+
+	
+00020-0002
+Crownstone — construction adjudication
+	
+Crownstone Infrastructure PLC
+Disputes
+	James Whitfield	
+error
+10 Oct 2026 · missed
+Hearing of the application (4)
+	
+Open	14	24 Oct 2026
+
+	
+00018-0002
+Sahara Water — grant agreement with multilaterals
+	
+Sahara Water Trust
+Corporate
+	Rafael Okonkwo	
+error
+11 Oct 2026 · missed
+Disclosure exchange (3)
+	
+Open	8	24 Oct 2026
+
+	
+00016-0002
+Greenfield — clinical trial agreement
+	
+Greenfield BioTherapeutics Inc.
+Corporate
+	Helena Voss	
+error
+12 Oct 2026 · missed
+Witness statements (3)
+	
+Open	12	24 Oct 2026
+
+	
+00014-0002
+Pinnacle — cross-border data transfer opinion
+	
+Pinnacle Data Centres Pte. Ltd.
+Regulatory
+	Rafael Okonkwo	
+error
+13 Oct 2026 · missed
+Skeleton argument (3)
+	
+Open	9	24 Oct 2026
+
+	
+00013-0002
+Oakridge — offtake agreement negotiation
+	
+Oakridge Renewables GmbH
+Corporate
+	James Whitfield	
+error
+14 Oct 2026 · missed
+Case management conference (3)
+	
+Open	12	24 Oct 2026
+
+	
+00009-0002
+Helios Power — imbalance settlement challenge
+	
+Helios Power Markets AG
+Regulatory
+	Meera Kapoor	
+error
+5 Oct 2026 · missed
+Regulatory return (3)
+	
+Open	9	24 Oct 2026
+
+	
+00029-0001
+Evergreen Climate — carbon credit SPA
+	
+Evergreen Climate Fund
+Corporate
+	James Whitfield	
+error
+6 Oct 2026 · missed
+Limitation expiry (3)
+	
+Open	12	24 Oct 2026
+
+	
+00028-0001
+Lumen Telecom — spectrum licence defence
+	
+Lumen Telecom Holdings B.V.
+Regulatory
+	Rafael Okonkwo	
+error
+7 Oct 2026 · missed
+Reply to the defence (3)
+	
+Open	14	24 Oct 2026
+
+	
+00027-0001
+Summit Arbitration — expert retainer
+	
+Summit Arbitration Advisors SA
+Arbitration
+	Helena Voss	
+error
+8 Oct 2026 · missed
+Hearing of the application (3)
+	
+Open	8	24 Oct 2026
+
+	
+00026-0001
+Riverbank Housing — cooperative bye-law reform
+	
+Riverbank Housing Cooperative
+Corporate
+	Meera Kapoor	
+error
+9 Oct 2026 · missed
+Disclosure exchange (2)
+	
+Open	8	24 Oct 2026
+
+	
+00025-0001
+Quartz Semiconductor — supply agreement renegotiation
+	
+Quartz Semiconductor GmbH
+Corporate
+	James Whitfield	
+error
+23 Aug 2026 · missed
+Witness statements (2)
+	
+Open	12	24 Oct 2026
+
+	
+00024-0001
+Saffron Pharma — export control opinion
+	
+Saffron Pharma Exports Ltd
+Regulatory
+	Rafael Okonkwo	
+error
+21 Aug 2026 · missed
+Skeleton argument (2)
+	
+Open	9	24 Oct 2026
+
+	
+00023-0001
+Maple Leaf Pensions — fiduciary opinion
+	
+Maple Leaf Pensions Corp.
+Corporate
+	James Whitfield	
+error
+19 Aug 2026 · missed
+Case management conference (2)
+	
+Open	8	24 Oct 2026
+
+	
+00022-0001
+Fjordline Energy — wind farm EPC dispute
+	
+Fjordline Energy AS
+Disputes
+	Helena Voss	
+error
+17 Aug 2026 · missed
+Regulatory return (2)
+	
+Open	14	24 Oct 2026
+
+	
+00021-0001
+Indigo Ports — concession amendment
+	
+Indigo Ports Authority
+Regulatory
+	Meera Kapoor	
+error
+15 Aug 2026 · missed
+Limitation expiry (2)
+	
+Open	9	24 Oct 2026
+
+	
+00019-0001
+Pacific Rim — reinsurance treaty renewal
+	
+Pacific Rim Reinsurance Ltd
+Corporate
+	Rafael Okonkwo	
+error
+13 Aug 2026 · missed
+Reply to the defence (2)
+	
+Open	8	24 Oct 2026
+
+	
+00017-0001
+Northern Arc — portfolio refinancing
+	
+Northern Arc Microfinance Ltd
+Corporate
+	Meera Kapoor	
+error
+11 Aug 2026 · missed
+Hearing of the application (2)
+	
+Open	12	24 Oct 2026
+
+	
+00015-0001
+Horizon Seed — secondary share purchase
+	
+Horizon Seed Partners LLP
+Corporate
+	Helena Voss	
+error
+9 Aug 2026 · missed
+Disclosure exchange
+	
+Open	12	24 Oct 2026
+
+	
+00011-0001
+Blue Harbor Capital — ECM engagement letter
+	
+Blue Harbor Capital Markets Ltd
+Corporate
+	James Whitfield	
+error
+7 Aug 2026 · missed
+Witness statements
+	
+Open	12	24 Oct 2026
+
+	
+00008-0001
+Atlas Maritime — charterparty arbitration
+	
+Atlas Maritime Ventures LLC
+Arbitration
+	James Whitfield	
+error
+5 Aug 2026 · missed
+Skeleton argument
+	
+Open	13	24 Oct 2026
+1–50 of 54
+Previous
+Next
+New matter
+
+You lead it unless you name another lead. A client that is new to the firm goes through intake first: Risk checks it for conflicts before work starts.
+
+Title (required)
+Client
+Choose a client
+unfold_more
+Practice area (required)
+Matter type
+
+Sets the starting folders.
+
+Who can see it
+The matter team
+Everyone in the firm
+Restricted (named people only)
+Team besides you
+Amina El-Sayed
+Associate
+Arjun Nair
+Associate
+Lucas Moreau
+Associate
+Yuki Tanaka
+Associate
+Clara Dufour
+Firm administrator
+David Chen
+Knowledge manager
+Leila Nasser
+Knowledge manager
+Marcus Hale
+Managing partner
+Fatima Hassan
+Paralegal
+Rohan Desai
+Paralegal
+James Whitfield
+Partner
+Meera Kapoor
+Partner
+Rafael Okonkwo
+Partner
+Elena Petrov
+Read-only observer
+Isabella Rossi
+Read-only observer
+Noah Williams
+Read-only observer
+Nina Sørensen
+Records manager
+Tapas Banerjee
+Records manager
+Sofia Alvarez
+Risk & compliance lead
+Owen Briggs
+Risk counsel
+Priya Menon
+Senior associate
+Thomas Beck
+Senior associate
+More details: office, other side, forum, folders, facts
+Office
+Opposing party
+Forum or court
+Folders
+No template (add folders yourself)
+Litigation
+Arbitration
+Transaction
+Advisory
+General (suggested)
+
+4 folders: Engagement, Documents, Drafts, Correspondence.
+
+Key facts
+
+One per line.
+
+Parties
+Our client's role
+Not set
+Claimant / plaintiff
+Respondent / defendant
+Petitioner
+Appellant
+Intervener
+Buyer / acquirer
+Seller / target
+Lender
+Borrower
+Investor
+Advised party
+Opposing counsel
+
+The firm or advocate acting for the other side.
+
+Related parties
+
+Others with an interest: guarantors, group companies, co-defendants.
+
+Co-counsel
+
+Other counsel working with us.
+
+Forum
+Case number
+
+As the court or tribunal writes it, e.g. CS(COMM) 123/2024.
+
+Bench / judge / tribunal
+Stage
+Not set
+Pre-action
+Pleadings
+Evidence
+Arguments
+Reserved for orders
+Decided
+On appeal
+Execution
+Due diligence
+Negotiation
+Signing
+Closing
+Post-closing
+Filed on
+Next hearing
+
+Kept here for quick reference; court dates and reminders live in the calendar.
+
+Commercial
+Counterparty
+Deal value
+Currency
+Not set
+INR
+USD
+EUR
+GBP
+SGD
+AED
+
+For the claim amount and deal value.
+
+Signing date
+Completion date
+Engagement
+Originating partner
+Not set
+Amina El-Sayed, Associate
+Arjun Nair, Associate
+Lucas Moreau, Associate
+Yuki Tanaka, Associate
+Clara Dufour, Firm administrator
+David Chen, Knowledge manager
+Leila Nasser, Knowledge manager
+Marcus Hale, Managing partner
+Fatima Hassan, Paralegal
+Rohan Desai, Paralegal
+Helena Voss, Partner
+James Whitfield, Partner
+Meera Kapoor, Partner
+Rafael Okonkwo, Partner
+Elena Petrov, Read-only observer
+Isabella Rossi, Read-only observer
+Noah Williams, Read-only observer
+Nina Sørensen, Records manager
+Tapas Banerjee, Records manager
+Sofia Alvarez, Risk & compliance lead
+Owen Briggs, Risk counsel
+Priya Menon, Senior associate
+Thomas Beck, Senior associate
+
+Who brought the work in.
+
+Engagement letter reference
+Billing code
+
+The code this matter has in the billing system.
+
+Client's reference
+
+The client's own file or purchase-order number.
+
+Number in the previous system
+
+Carried over when the file was migrated.
+
+Confidentiality
+Not set
+Normal
+Confidential
+Privileged
+Restricted
+Tags
+Cancel
+Create matter
+Close

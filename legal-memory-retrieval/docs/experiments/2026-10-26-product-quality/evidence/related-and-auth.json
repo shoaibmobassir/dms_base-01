@@ -1,0 +1,91 @@
+[
+  {
+    "experiment": "higher-ID matter is appeal of lower-ID matter",
+    "status": 201,
+    "response": {
+      "matter_id": "MTR-2026-10258",
+      "related_matter_id": "MTR-2026-10257",
+      "relation": "appeal_of"
+    }
+  },
+  {
+    "experiment": "repeat related request",
+    "status": 201,
+    "response": {
+      "matter_id": "MTR-2026-10258",
+      "related_matter_id": "MTR-2026-10257",
+      "relation": "appeal_of"
+    }
+  },
+  {
+    "experiment": "related list original perspective",
+    "status": 200,
+    "response": {
+      "service": "matters",
+      "matter_id": "MTR-2026-10257",
+      "related": [
+        {
+          "matter_id": "MTR-2026-10258",
+          "matter_code": "CORP/HQ/10258/2026",
+          "title": "EXP-QA-20261026 intake",
+          "client_name": "Acme Technologies Private Limited",
+          "practice_area": "Corporate",
+          "status": "Pending",
+          "outcome": null,
+          "restricted": true,
+          "relation": "appeal_of",
+          "note": "",
+          "manual": true
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "related list appeal perspective",
+    "status": 200,
+    "response": {
+      "service": "matters",
+      "matter_id": "MTR-2026-10258",
+      "related": [
+        {
+          "matter_id": "MTR-2026-10257",
+          "matter_code": "CORP/HQ/10257/2026",
+          "title": "EXP-QA no version overwrite",
+          "client_name": "Acme Technologies Private Limited",
+          "practice_area": "Corporate",
+          "status": "Pending",
+          "outcome": null,
+          "restricted": true,
+          "relation": "appeal_of",
+          "note": "",
+          "manual": true
+        }
+      ]
+    }
+  },
+  {
+    "experiment": "associate password invite denied",
+    "status": 403,
+    "response": {
+      "detail": "Requires the 'users.manage' permission"
+    }
+  },
+  {
+    "experiment": "associate MFA reset denied",
+    "status": 403,
+    "response": {
+      "detail": "Requires the 'users.manage' permission"
+    }
+  },
+  {
+    "experiment": "persisted directional edge",
+    "rows": [
+      {
+        "matter_id": "MTR-2026-10257",
+        "related_matter_id": "MTR-2026-10258",
+        "relation": "appeal_of",
+        "note": ""
+      }
+    ]
+  }
+]
