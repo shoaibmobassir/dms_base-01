@@ -62,7 +62,7 @@ export default defineConfig({
   },
   projects: [
     ...(GENOFFICE_URL ? [{ name: "genoffice", testMatch: GENOFFICE_SPEC, use: { baseURL: GENOFFICE_URL } }] : []),
-    { name: "app", testIgnore: [/auth\.spec\.ts/, /signin(-[a-z]+)?\.spec\.ts/, MVP_SPECS, GENOFFICE_SPEC], use: { baseURL: `http://127.0.0.1:${PORT}`, ...LEGACY_CALLER } },
+    { name: "app", testIgnore: [/ask-release-judgment\.spec\.ts/, /auth\.spec\.ts/, /signin(-[a-z]+)?\.spec\.ts/, MVP_SPECS, GENOFFICE_SPEC], use: { baseURL: `http://127.0.0.1:${PORT}`, ...LEGACY_CALLER } },
     { name: "signin", testMatch: /signin(-[a-z]+)?\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${SIGNIN_PORT}`, ...LEGACY_CALLER } },
     { name: "auth", testMatch: /auth\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${AUTH_PORT}`, ...LEGACY_CALLER } },
     { name: "mvp", testMatch: MVP_SPECS, use: { baseURL: MVP_URL ?? `http://127.0.0.1:${MVP_PORT}` } },
