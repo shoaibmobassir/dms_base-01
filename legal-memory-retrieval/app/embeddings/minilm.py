@@ -14,7 +14,7 @@ class MiniLMEmbedder:
 
         self._model = SentenceTransformer(MODEL_NAME, device=settings.model_device)
 
-    def encode(self, texts: list[str]) -> list[list[float]]:
+    def encode(self, texts: list[str], *, input_type: str = "default") -> list[list[float]]:
         if not texts:
             return []
         from app.cache.multi_tier import embedding_cache_get, embedding_cache_set
@@ -23,7 +23,7 @@ class MiniLMEmbedder:
         missing_idx: list[int] = []
         missing_texts: list[str] = []
         for i, text in enumerate(texts):
-            cached = embedding_cache_get(text)
+            cached = embedding_cache_get(text, model="minilm-l6-v2", dim=self.dim, input_type="default")
             if cached is not None:
                 out[i] = cached
             else:
@@ -39,6 +39,6 @@ class MiniLMEmbedder:
             matrix = np.asarray(vectors, dtype=np.float32)
             for idx, row in zip(missing_idx, matrix):
                 vec = row.tolist()
-                embedding_cache_set(texts[idx], vec)
+                embedding_cache_set(texts[idx], vec, model="minilm-l6-v2", dim=self.dim, input_type="default")
                 out[idx] = vec
         return [row or [] for row in out]

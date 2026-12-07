@@ -317,12 +317,19 @@ def search(conn, query: str, member_id: str | None, *, kinds: list[str] | None =
             SELECT {_SELECT}, ts_rank_cd(c.tsv, to_tsquery('english', %(tsq)s)) AS lex
             {_FROM} WHERE {ACL_SQL} AND {DOC_SQL} AND {filt} AND c.tsv @@ to_tsquery('english', %(tsq)s)
             ORDER BY lex DESC LIMIT 80""", {**params, "tsq": tsq})]
-    vec = _embed(q)
+    from app.embeddings.factory import get_embedding_spec
+
+    spec = get_embedding_spec(conn)
+    try:
+        vec = spec.sql_vector(spec.encode_query(q))
+    except Exception:
+        vec = None
     if vec:
+        col = f"c.{spec.column}"
         cands += [{**r, "_vec": float(r["sim"])} for r in _fetch(conn, f"""
-            SELECT {_SELECT}, 1 - (c.embedding <=> %(v)s::vector) AS sim
-            {_FROM} WHERE {ACL_SQL} AND {DOC_SQL} AND {filt} AND c.embedding IS NOT NULL
-            ORDER BY c.embedding <=> %(v)s::vector LIMIT 80""", {**params, "v": vec})]
+            SELECT {_SELECT}, 1 - ({col} <=> %(v)s::{spec.cast}) AS sim
+            {_FROM} WHERE {ACL_SQL} AND {DOC_SQL} AND {filt} AND {col} IS NOT NULL
+            ORDER BY {col} <=> %(v)s::{spec.cast} LIMIT 80""", {**params, "v": vec})]
     ranked = rank_passages(q, _collapse(cands), limit=max(limit * 4, 24), per_doc=1)
     best = {r["document_id"]: r for r in ranked}
     base_score = {did: float(r.get("score") or 0.0) for did, r in best.items()}

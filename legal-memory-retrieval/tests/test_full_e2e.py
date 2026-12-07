@@ -32,7 +32,11 @@ class TestFullEndToEndLawyerJourney:
 
     def test_01_system_discovery_and_health(self, client):
         """Verify service catalog and health discovery endpoints."""
-        resp = client.get("/")
+        apex = client.get("/", follow_redirects=False)
+        assert apex.status_code == 302
+        assert apex.headers["location"] == "/ui/"
+
+        resp = client.get("/api")
         assert resp.status_code == 200
         data = resp.json()
         assert data["service"] == "LEXOS Legal DMS"

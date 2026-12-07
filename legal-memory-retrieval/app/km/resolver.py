@@ -155,16 +155,17 @@ def _vector_scores(conn, question: str, ids: set[str]) -> dict[str, float]:
         exists = _fetch(conn, "SELECT to_regclass('public.matter_profiles') IS NOT NULL AS ok", {})[0]["ok"]
         if not exists:
             return {}
-        from app.retrieval.engine_v2 import _get_embedder
+        from app.embeddings.factory import get_embedding_spec
 
-        vec = _get_embedder().encode([question])[0]
-        literal = "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
+        spec = get_embedding_spec(conn)
+        literal = spec.sql_vector(spec.encode_query(question))
+        col = spec.column
         rows = _fetch(
             conn,
-            """
-            SELECT matter_id, 1 - (embedding <=> %(v)s::vector) AS sim
-            FROM matter_profiles WHERE embedding IS NOT NULL AND matter_id = ANY(%(ids)s)
-            ORDER BY (embedding <=> %(v)s::vector) + 0 LIMIT 25
+            f"""
+            SELECT matter_id, 1 - ({col} <=> %(v)s::{spec.cast}) AS sim
+            FROM matter_profiles WHERE {col} IS NOT NULL AND matter_id = ANY(%(ids)s)
+            ORDER BY ({col} <=> %(v)s::{spec.cast}) + 0 LIMIT 25
             """,
             {"v": literal, "ids": list(ids)},
         )

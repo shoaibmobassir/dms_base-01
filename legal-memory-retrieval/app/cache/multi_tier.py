@@ -109,10 +109,21 @@ _l1_hits = 0
 _l1_misses = 0
 
 
-def embedding_cache_get(text: str) -> list[float] | None:
+def _embedding_cache_key(text: str, model: str, dim: int, input_type: str) -> str:
+    raw = f"{model}:{dim}:{input_type}:{text}"
+    return hashlib.sha256(raw.encode()).hexdigest()[:24]
+
+
+def embedding_cache_get(
+    text: str,
+    *,
+    model: str = "minilm-l6-v2",
+    dim: int = 384,
+    input_type: str = "default",
+) -> list[float] | None:
     """Get cached embedding vector for text (L1 in-process)."""
     global _l1_hits, _l1_misses
-    key = hashlib.sha256(text.encode()).hexdigest()[:16]
+    key = _embedding_cache_key(text, model, dim, input_type)
     result = _embedding_cache.get(key)
     if result is not None:
         _l1_hits += 1
@@ -123,9 +134,16 @@ def embedding_cache_get(text: str) -> list[float] | None:
     return result
 
 
-def embedding_cache_set(text: str, vector: list[float]) -> None:
+def embedding_cache_set(
+    text: str,
+    vector: list[float],
+    *,
+    model: str = "minilm-l6-v2",
+    dim: int = 384,
+    input_type: str = "default",
+) -> None:
     """Store embedding vector in L1 cache."""
-    key = hashlib.sha256(text.encode()).hexdigest()[:16]
+    key = _embedding_cache_key(text, model, dim, input_type)
     _embedding_cache[key] = vector
 
 

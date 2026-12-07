@@ -15,7 +15,10 @@ def test_health_sprint_property() -> None:
     assert body["graph"] is True
     assert body["engine_v2"] is True
     assert body["gateway"] == "lexos"
-    root = client.get("/").json()
+    apex = client.get("/", follow_redirects=False)
+    assert apex.status_code == 302
+    assert apex.headers["location"] == "/ui/"
+    root = client.get("/api").json()
     assert root["sprint"] == 9
     assert "services" in root
     assert root["services"]["answers"]["prefix"] == "/api/answers"

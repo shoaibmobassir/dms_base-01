@@ -176,6 +176,12 @@ class Settings(BaseSettings):
     # Units per verifier call; larger answers are split into parallel calls (0 = one call).
     grounding_verify_batch: int = 6
     embedding_provider: str = "minilm"
+    cohere_embed_url: str = ""
+    cohere_embed_api_key: str = ""
+    cohere_embed_model: str = "Cohere-embed-v5-pro"
+    cohere_embed_dim: int = 2048
+    cohere_embed_batch_size: int = 96
+    cohere_embed_timeout_seconds: float = 60.0
     redis_url: str = "redis://localhost:6380"
     cache_ttl_seconds: int = 300
 

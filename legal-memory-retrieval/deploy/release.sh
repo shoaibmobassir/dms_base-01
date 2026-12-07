@@ -9,7 +9,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$(cd "$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"   # the main checkout, also from a worktree
 SECRETS="${SECRETS:-$(dirname "$REPO")/seceret_pre}"
-HOST="${HOST:-13.206.192.238}"
+HOST="${HOST:-15.252.33.110}"
 BASE="${BASE:-https://app.precentis.com}"
 SUPABASE_URL="${VITE_SUPABASE_URL:-https://rlinmgdscdfcjvamhiyt.supabase.co}"
 KEY="$SECRETS/precentis-prod-mumbai.pem"

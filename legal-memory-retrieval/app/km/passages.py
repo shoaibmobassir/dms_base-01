@@ -115,18 +115,25 @@ def scoped_passages(
                 {**base, "tsq": tsq},
             )
         ]
-    vec = _embed(question)
+    from app.embeddings.factory import get_embedding_spec
+
+    spec = get_embedding_spec(conn)
+    try:
+        vec = spec.sql_vector(spec.encode_query(question))
+    except Exception:
+        vec = None
     if vec:
+        col = f"c.{spec.column}"
         # "+ 0" keeps the planner off the HNSW index so the scan is exact within scope.
         cands += [
             {**r, "_vec": float(r["sim"])}
             for r in _fetch(
                 conn,
                 f"""
-                SELECT {_SELECT}, 1 - (c.embedding <=> %(v)s::vector) AS sim
+                SELECT {_SELECT}, 1 - ({col} <=> %(v)s::{spec.cast}) AS sim
                 {_FROM}
-                WHERE {ACL_SQL} AND {DOC_SQL} AND c.matter_id = ANY(%(ids)s) AND c.embedding IS NOT NULL
-                ORDER BY (c.embedding <=> %(v)s::vector) + 0 LIMIT 60
+                WHERE {ACL_SQL} AND {DOC_SQL} AND c.matter_id = ANY(%(ids)s) AND {col} IS NOT NULL
+                ORDER BY ({col} <=> %(v)s::{spec.cast}) + 0 LIMIT 60
                 """,
                 {**base, "v": vec},
             )

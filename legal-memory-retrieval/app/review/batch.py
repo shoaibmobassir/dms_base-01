@@ -84,22 +84,22 @@ def screen(conn, document_ids: list[str], questions: list[str], per_question: in
     with clause-level chunking chunk 0 is a parent section, and the parties sit in the next few passages.
     """
     from app.config import settings
-    # The retrieval engine's embedder: the one the server warms at start-up (a second
-    # instance would load cold on the first review and cost ~8 s).
-    from app.retrieval.engine_v2 import _get_embedder
+    from app.embeddings.factory import get_embedding_spec
 
-    vectors = _get_embedder().encode(questions)
+    spec = get_embedding_spec(conn)
+    col = f"c.{spec.column}"
+    vectors = [spec.encode_query(q) for q in questions]
     queries = [_distinctive_query(conn, document_ids, q) for q in questions]
     out: dict[str, dict] = {d: {"passages": {}, "score": [0.0] * len(questions)} for d in document_ids}
     for qi, (question, vec) in enumerate(zip(queries, vectors)):
         rows = conn.execute(
-            """
+            f"""
             WITH q AS (
               SELECT NULLIF(%(q)s, '')::tsquery AS tq
             ), scored AS (
               SELECT c.document_id, c.chunk_id, c.chunk_index, c.page_number, c.text,
                      coalesce(ts_rank_cd(coalesce(c.tsv_full, c.tsv), (SELECT tq FROM q)), 0) AS lex,
-                     coalesce(1 - (c.embedding <=> %(vec)s::vector), 0) AS sem
+                     coalesce(1 - ({col} <=> %(vec)s::{spec.cast}), 0) AS sem
               FROM chunks c
               WHERE c.document_id = ANY(%(ids)s) AND NOT c.is_parent
             )
@@ -110,7 +110,7 @@ def screen(conn, document_ids: list[str], questions: list[str], per_question: in
               FROM scored
             ) x WHERE rn <= %(k)s OR from_start <= %(head)s OR (%(last)s AND from_end = 1)
             """,
-            {"q": question, "vec": str(list(vec)), "ids": document_ids, "k": per_question, "head": HEAD_PASSAGES,
+            {"q": question, "vec": spec.sql_vector(vec), "ids": document_ids, "k": per_question, "head": HEAD_PASSAGES,
              "last": settings.review_include_last_chunk},
         ).fetchall()
         for r in rows:

@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.limits import BodySizeLimitMiddleware
@@ -175,8 +175,7 @@ if _static_dir.is_dir():
         return _spa_index()
 
 
-@app.get("/")
-def root() -> dict:
+def _service_catalog() -> dict:
     return {
         "service": "LEXOS Legal DMS",
         "version": "1.0.0",
@@ -185,3 +184,15 @@ def root() -> dict:
         "docs": "/docs",
         "services": SERVICE_CATALOG,
     }
+
+
+@app.get("/")
+def root() -> RedirectResponse:
+    """Browsers hitting the apex URL land on the SPA."""
+    return RedirectResponse(url="/ui/", status_code=302)
+
+
+@app.get("/api")
+def api_catalog() -> dict:
+    """Machine-readable service catalog (formerly served at `/`)."""
+    return _service_catalog()

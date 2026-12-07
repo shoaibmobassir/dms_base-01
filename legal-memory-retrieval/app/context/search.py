@@ -88,13 +88,20 @@ def _channels(conn, words: str, member_id: str | None, ids: list[str] | None) ->
         found += [{**r, "_lex": float(r["lex"])} for r in _fetch(conn, f"""
             SELECT {_SELECT}, ts_rank_cd(c.tsv, to_tsquery('english', %(tsq)s)) AS lex {_FROM}
              WHERE {_READABLE} {scope} AND c.tsv @@ to_tsquery('english', %(tsq)s) ORDER BY lex DESC LIMIT 60""", {**base, "tsq": tsq})]
-    vec = _embed(words)
+    from app.embeddings.factory import get_embedding_spec
+
+    spec = get_embedding_spec(conn)
+    try:
+        vec = spec.sql_vector(spec.encode_query(words))
+    except Exception:
+        vec = None
     if vec:
+        col = f"c.{spec.column}"
         exact = ids is not None and len(ids) <= EXACT_VECTOR_DOCUMENTS
-        order = "(c.embedding <=> %(v)s::vector) + 0" if exact else "c.embedding <=> %(v)s::vector"   # "+ 0" keeps the planner off the index: exact within the ids
+        order = f"({col} <=> %(v)s::{spec.cast}) + 0" if exact else f"{col} <=> %(v)s::{spec.cast}"   # "+ 0" keeps the planner off the index: exact within the ids
         found += [{**r, "_vec": float(r["sim"])} for r in _fetch(conn, f"""
-            SELECT {_SELECT}, 1 - (c.embedding <=> %(v)s::vector) AS sim {_FROM}
-             WHERE {_READABLE} {scope} AND c.embedding IS NOT NULL ORDER BY {order} LIMIT 60""", {**base, "v": vec})]
+            SELECT {_SELECT}, 1 - ({col} <=> %(v)s::{spec.cast}) AS sim {_FROM}
+             WHERE {_READABLE} {scope} AND {col} IS NOT NULL ORDER BY {order} LIMIT 60""", {**base, "v": vec})]
     return found
 
 

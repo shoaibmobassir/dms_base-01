@@ -121,20 +121,22 @@ class PgVectorStore:
         matter_clause = ""
         if matter_ids:
             matter_clause = "AND d.matter_id = ANY(%(matter_ids)s)"
+        col = "c.embedding_cohere" if len(vector) == 2048 else "c.embedding"
+        cast = "halfvec(2048)" if len(vector) == 2048 else "vector"
         sql = f"""
             SELECT d.document_id, d.matter_id, d.matter_code, d.title, d.document_type,
                    d.author_name, d.doc_date,
                    m.client_name, m.court, m.practice_area,
                    c.chunk_id, c.chunk_index, c.text,
-                   1.0 - (c.embedding <=> %(qvec)s::vector) AS score
+                   1.0 - ({col} <=> %(qvec)s::{cast}) AS score
             FROM chunks c
             JOIN documents d ON d.document_id = c.document_id
             JOIN matters m ON m.matter_id = d.matter_id
             JOIN permissions p ON p.matter_id = c.matter_id
-            WHERE c.embedding IS NOT NULL
+            WHERE {col} IS NOT NULL
             AND {_ACL_WHERE} AND {doc_acl('c')}
             {matter_clause}
-            ORDER BY c.embedding <=> %(qvec)s::vector
+            ORDER BY {col} <=> %(qvec)s::{cast}
             LIMIT %(limit)s
         """
         params = {

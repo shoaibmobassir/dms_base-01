@@ -1,0 +1,2 @@
+# elevenlabs is MIT (PyPI). The SDK reads ELEVENLABS_API_KEY; do not put the key in code.
+elevenlabs

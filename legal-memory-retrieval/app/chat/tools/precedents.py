@@ -30,17 +30,21 @@ def _vector_literal(text: str) -> str:
 def find_precedents(conn: Any, member_id: str | None, text: str, exclude_document_id: str | None = None,
                     limit: int = 6) -> list[dict]:
     """The closest firm passages to ``text``, one per document, firm templates and precedent folders first."""
+    from app.embeddings.factory import get_embedding_spec
+
     clause = " ".join((text or "").split())[:2000]
     if len(clause) < 20:
         return []
-    params = {"v": _vector_literal(clause), "ex": (exclude_document_id or "").upper(), "member_id": member_id}
+    spec = get_embedding_spec(conn)
+    col = f"c.{spec.column}"
+    params = {"v": spec.sql_vector(spec.encode_query(clause)), "ex": (exclude_document_id or "").upper(), "member_id": member_id}
     found = conn.execute(
         f"""
         WITH near AS (
-            SELECT c.document_id, c.chunk_id, c.page_number, c.text, c.embedding <=> %(v)s::vector AS dist
+            SELECT c.document_id, c.chunk_id, c.page_number, c.text, {col} <=> %(v)s::{spec.cast} AS dist
             FROM chunks c JOIN documents d ON d.document_id = c.document_id
             LEFT JOIN permissions p ON p.matter_id = d.matter_id
-            WHERE c.embedding IS NOT NULL AND NOT coalesce(c.is_parent, false)
+            WHERE {col} IS NOT NULL AND NOT coalesce(c.is_parent, false)
               AND (c.version_id IS NULL OR c.version_id = d.current_version_id)
               AND d.archived_at IS NULL AND d.home_kind IN ('matter', 'firm') AND d.document_id <> %(ex)s
               AND {doc_read('d')}

@@ -24,6 +24,9 @@ legal-memory-retrieval/docs/
 legal-memory-retrieval/data/
 docs/
 
+# Generated speech
+output.mp3
+
 # Local model / embedding caches (re-download on setup)
 .cache/
 *.pt

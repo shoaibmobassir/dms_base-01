@@ -133,6 +133,9 @@ REGISTRY: tuple[Setting, ...] = (
     _s("agents.other_deadline_review", "choice", "two_lawyers", "Agents' deadlines that are not court dates",
        "Compliance and other non-court deadlines. Court dates (hearings, filings, limitation) always need two lawyers.",
        "AI agents", choices=(("two_lawyers", "Two lawyers"), ("one_lawyer", "One lawyer"))),
+    _s("embedding.model", "choice", "minilm", "Embedding model",
+       "Which embedding model and vector column this firm uses for semantic search and matter resolution.",
+       "Search", choices=(("minilm", "MiniLM (384-d local)"), ("cohere-v5-pro", "Cohere Embed v5 Pro (2048-d Azure)"))),
 )
 
 BY_KEY: dict[str, Setting] = {s.key: s for s in REGISTRY}
