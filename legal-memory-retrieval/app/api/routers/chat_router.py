@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from app.audit import events as audit
 from app.auth.deps import resolve_member
 from app.chat.agent import run_chat_agent, sse_done, sse_event
+from app.documents.exact_search import describe_named_file, file_passages, find_exact_documents, split_named_file
 from app.chat.models import (
     ChatMessage,
     ChatMessageCreate,
@@ -179,6 +180,26 @@ def _workspace_scope(conn, session: ChatSession) -> dict[str, str] | None:
         return None
     return {"kind": session.workspace_kind, "id": session.workspace_id,
             "label": container_label(conn, session.workspace_kind, session.workspace_id)}
+
+
+def _named_file_reply(conn, question: str, member_id: str | None) -> str | None:
+    """Answer a question that starts with a filename from that file, or list the copies."""
+    title, _follow = split_named_file(question)
+    if not title:
+        return None
+    docs = find_exact_documents(conn, title, member_id)
+    if not docs:
+        return None
+    if len(docs) > 1:
+        lines = [f"“{docs[0]['title']}” is filed on {len(docs)} matters:"]
+        lines += [
+            f"- {row.get('matter_title') or row.get('matter_label')} ({row['document_id']})"
+            for row in docs
+        ]
+        lines.append("Name the matter and I can answer from that copy.")
+        return "\n".join(lines)
+    passages = file_passages(conn, docs[0]["document_id"], member_id)
+    return describe_named_file(docs[0], passages)
 
 
 def _search(conn, session: ChatSession, query: str) -> list[dict]:
@@ -557,6 +578,7 @@ def send_message(
                                       attachments_only=attachments_only)
         matter = _planned_matter(conn, session, plan)
         workspace = _workspace_scope(conn, session)
+        named_reply = _named_file_reply(conn, req.content, session.member_id)
         page_note = ((_page_note(conn, req.files, session.member_id, history, attachments_only=attachments_only) or "")
                      + (turn_note(plan) if plan else "")
                      or None)
@@ -610,6 +632,19 @@ def send_message(
                 update_assistant_message(stream_conn, assistant_msg.id, content="",
                                          events=[*all_events, {"type": "error", "message": model_problem,
                                                                "code": "model_not_approved"}, timing.finish("model_unavailable")])
+                return
+            if named_reply:
+                # The question names a file. Read that file. Searching for a matter
+                # and then calling the model left this as "no matching matter" or a hang.
+                full_text = named_reply
+                timing.answer()
+                all_events.append(timing.finish("named_file"))
+                yield sse_event("text_delta", {"text": full_text})
+                yield sse_done()
+                update_assistant_message(stream_conn, assistant_msg.id, content=full_text, events=all_events)
+                audit.record("chat.answer", member_id=member_id, object_type="chat_session", object_id=session_id,
+                             matter_id=session.matter_id, detail={"completed": True, "named_file": True,
+                                                                  "chars": len(full_text)})
                 return
             if plan and plan.ask:
                 # Several matters fit and none is clearly meant: ask rather than answer from the wrong one.

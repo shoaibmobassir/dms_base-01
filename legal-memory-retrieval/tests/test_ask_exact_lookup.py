@@ -1,7 +1,7 @@
 """Exact file navigation and citation checks against authorized source records."""
 from app.api.routers.search import search
 from app.db.connection import connect
-from app.documents.exact_search import find_exact_documents
+from app.documents.exact_search import find_exact_documents, split_named_file
 from app.grounding.compose import split
 from app.km import answer
 from app.km.ask_answers import _documents_still_visible
@@ -35,6 +35,36 @@ def test_exact_title_returns_record_without_writer_and_agrees_with_palette(seede
         assert not find_exact_documents(conn, f'Doc #{doc["doc_number"]}.2', member)
         assert not find_exact_documents(conn, doc["title"], member, matter_ids=["unrelated"])
     assert wanted in {r["id"] for r in search(doc["title"], kind="document", member_id=member, limit=20)["results"]}
+
+
+def test_filename_plus_question_reads_that_file(seeded, monkeypatch):
+    """Pasting a filename and then asking about it is that file, not a matter search."""
+    def unexpected(*args, **kwargs):
+        raise AssertionError("A named file is read from its text, not written by the model")
+
+    monkeypatch.setattr(answer, "_llm", unexpected)
+    member = "MEM-00001"
+    with connect() as conn:
+        doc = conn.execute("""
+            SELECT title FROM (
+                SELECT d.title
+                FROM documents d JOIN permissions p USING (matter_id)
+                WHERE d.home_kind = 'matter' AND d.archived_at IS NULL
+                  AND d.title ~* '\\.(docx|xlsx|pdf)$'
+                  AND NOT p.restricted AND NOT %(member)s = ANY(p.denied_members) AND d.visible_to IS NULL
+                GROUP BY d.title
+                HAVING count(*) = 1
+            ) unique_titles
+            ORDER BY title LIMIT 1
+        """, {"member": member}).fetchone()
+        assert doc
+        question = f"{doc['title']}\n\nexplain the details of this sheet"
+        assert split_named_file(question)[0] == doc["title"]
+        result = answer.ask_the_firm(conn, question, member)
+        assert result["reason"] == "named_file"
+        assert result["abstained"] is False
+        assert doc["title"] in result["answer"]
+        assert result["reason"] != "no_matching_matter"
 
 
 def test_lookup_and_saved_document_reference_respect_matter_wall(walls):

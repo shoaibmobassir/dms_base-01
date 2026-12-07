@@ -26,7 +26,13 @@ from typing import Any
 import httpx
 
 from app.citation_ids import EVIDENCE_ID
-from app.documents.exact_search import find_exact_documents
+from app.documents.exact_search import (
+    describe_named_file,
+    file_passages,
+    find_exact_documents,
+    lookup_only,
+    split_named_file,
+)
 from app.km import ask_answers, decision_quotes, decisions, directory, document_lookup, executed_fields, passages as passage_mod
 from app.km.panel import build_panel, linked_matters, mark_cited
 from app.km.evidence import DECISION_CONTEXT_CHARS, evidence_ids, matter_block, pack, person_block
@@ -300,26 +306,43 @@ def gather_evidence(
         return _Gathered(base, timings, t0, q, sc, intent, done=True)
 
     started = time.perf_counter()
+    asked = sc.question or raw_question
+    named, follow = split_named_file(asked)
+    scope_ids = sc.matter_ids if sc.kind in {"matter", "client"} else None
     exact = find_exact_documents(
-        conn, sc.question or raw_question, member_id,
-        matter_ids=sc.matter_ids if sc.kind in {"matter", "client"} else None,
-        allow_lookup_phrase=True,
+        conn, named or asked, member_id, matter_ids=scope_ids, allow_lookup_phrase=named is None,
     )
     timings["exact_document_ms"] = round((time.perf_counter() - started) * 1000, 1)
     if exact:
-        # A complete title or document number is a lookup. Return the actual
-        # file records even when extracted text is still unavailable.
+        # A filename, a complete title, or a document number is that file.
+        # A question after the filename is answered from the file's text.
         ambiguous = len(exact) > 1
+        explain = bool(named) and not lookup_only(follow) and not ambiguous
+        passages = file_passages(conn, exact[0]["document_id"], member_id) if explain else []
         panel = {"matters": [], "people": [], "documents": [
-            {**row, "cited": False, "why": "Exact document number" if row["match_kind"] == "number" else "Exact title"}
+            {**row, "cited": explain and row["document_id"] == exact[0]["document_id"],
+             "why": "Exact document number" if row["match_kind"] == "number" else "Exact title"}
             for row in exact
         ]}
+        if ambiguous:
+            lines = [f"“{exact[0]['title']}” is filed on {len(exact)} matters:"]
+            lines += [
+                f"- {row.get('matter_title') or row.get('matter_label')} ({row['document_id']})"
+                for row in exact
+            ]
+            lines.append("Name the matter and I can answer from that copy.")
+            answer_text = "\n".join(lines)
+        elif explain:
+            answer_text = describe_named_file(exact[0], passages)
+        else:
+            answer_text = "Found the matching document. Open it below."
         timings["total_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         base.update(
-            answer="Several documents share this title. Use the document number or matter to choose a file."
-            if ambiguous else "Found the matching document. Open it below.",
-            abstained=False, reason="exact_document", status="answered", provider="records",
-            resolved_scope=sc.to_dict() if sc.matters else None, hits=exact, panel=panel,
+            answer=answer_text,
+            abstained=False, reason="named_file" if explain else "exact_document",
+            status="answered", provider="records",
+            citations=[exact[0]["document_id"]] if explain else [],
+            resolved_scope=sc.to_dict() if sc.matters else None, hits=passages or exact, panel=panel,
         )
         return _Gathered(base, timings, t0, q, sc, intent, done=True, panel=panel)
 
