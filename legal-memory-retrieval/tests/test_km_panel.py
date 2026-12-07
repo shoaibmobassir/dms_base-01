@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.config import settings
 from app.db.connection import connect
 from app.km import answer as km_answer
 from app.km.answer import ask_the_firm
@@ -68,6 +69,27 @@ def test_restricted_matter_never_enters_the_panel(walls):
     assert w.matter_id not in {m["matter_id"] for m in panel["matters"]}
     assert w.document_id.upper() not in {d["document_id"] for d in panel["documents"]}
     assert all(m["matter_id"] != w.matter_id for p in panel["people"] for m in p["on_matters"])
+
+
+def test_typed_relationship_routes_only_to_an_accessible_target(led_matter, walls, monkeypatch):
+    wall = walls[0]
+    anchor = led_matter["matter_id"]
+    monkeypatch.setattr(settings, "ask_document_navigation_enabled", True)
+    with connect() as conn:
+        try:
+            conn.execute(
+                "INSERT INTO relationships(source_id, rel_type, target_id) VALUES (%s,'follow_up_to',%s) "
+                "ON CONFLICT DO NOTHING",
+                (anchor, wall.matter_id),
+            )
+            question = f"Which matter is the follow-up to {anchor}?"
+            visible = ask_the_firm(conn, question, wall.insider, use_llm=False)
+            screened = ask_the_firm(conn, question, wall.outsider, use_llm=False)
+        finally:
+            conn.rollback()
+    assert visible["reason"] == "recorded_relationship"
+    assert wall.matter_id in {m["matter_id"] for m in visible["panel"]["matters"]}
+    assert wall.matter_id not in {m["matter_id"] for m in (screened["panel"] or {}).get("matters", [])}
 
 
 def test_cited_documents_are_flagged_and_listed_first():

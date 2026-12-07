@@ -33,6 +33,12 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def ask_implementation_digest():
+    root = EVALS.parent
+    files = [*root.joinpath("app").rglob("*.py"), *root.joinpath("app/db/migrations").glob("*.sql")]
+    return digest({str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in files})
+
+
 def freeze():
     harbour = read(HISTORICAL / "harbour.json")["rows"]["current"]
     aster = read(HISTORICAL / "aster.json")["rows"]

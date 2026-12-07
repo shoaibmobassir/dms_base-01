@@ -1,0 +1,6333 @@
+{
+  "retrieval_trials": {
+    "current": {
+      "hits": 70,
+      "total": 90
+    },
+    "distinct_pages": {
+      "hits": 66,
+      "total": 90
+    },
+    "focused_windows": {
+      "hits": 69,
+      "total": 90
+    },
+    "focused_distinct_pages": {
+      "hits": 61,
+      "total": 90
+    },
+    "no_document_cap": {
+      "hits": 74,
+      "total": 90
+    },
+    "operative_no_cap": {
+      "hits": 74,
+      "total": 90
+    },
+    "operative_priority": {
+      "hits": 70,
+      "total": 90
+    },
+    "lexical_coverage": {
+      "hits": 66,
+      "total": 90
+    }
+  },
+  "judgment_all": {
+    "current": {
+      "available": 90,
+      "correct_document": 79,
+      "gold_page_exact_quote": 53,
+      "gold_pattern_in_quote": 37
+    },
+    "quote_backed": {
+      "available": 90,
+      "correct_document": 76,
+      "gold_page_exact_quote": 59,
+      "gold_pattern_in_quote": 52
+    },
+    "provenance": {
+      "available": 90,
+      "correct_document": 70,
+      "gold_page_exact_quote": 54,
+      "gold_pattern_in_quote": 48
+    },
+    "codex": {
+      "available": 90,
+      "correct_document": 90,
+      "gold_page_exact_quote": 80,
+      "gold_pattern_in_quote": 59
+    },
+    "claude": {
+      "available": 69,
+      "correct_document": 69,
+      "gold_page_exact_quote": 56,
+      "gold_pattern_in_quote": 43
+    }
+  },
+  "judgment_paired_69": {
+    "current": {
+      "available": 69,
+      "correct_document": 64,
+      "gold_page_exact_quote": 44,
+      "gold_pattern_in_quote": 32
+    },
+    "quote_backed": {
+      "available": 69,
+      "correct_document": 56,
+      "gold_page_exact_quote": 44,
+      "gold_pattern_in_quote": 38
+    },
+    "provenance": {
+      "available": 69,
+      "correct_document": 55,
+      "gold_page_exact_quote": 42,
+      "gold_pattern_in_quote": 36
+    },
+    "codex": {
+      "available": 69,
+      "correct_document": 69,
+      "gold_page_exact_quote": 63,
+      "gold_pattern_in_quote": 48
+    },
+    "claude": {
+      "available": 69,
+      "correct_document": 69,
+      "gold_page_exact_quote": 56,
+      "gold_pattern_in_quote": 43
+    }
+  },
+  "judgment_latency_ms": {
+    "current": {
+      "requests": 90,
+      "p50": 12006.900000000001,
+      "p95": 28181.7
+    },
+    "quote_backed": {
+      "requests": 90,
+      "p50": 6869.15,
+      "p95": 22385.8
+    },
+    "provenance": {
+      "requests": 90,
+      "p50": 7842.15,
+      "p95": 26095.5
+    }
+  },
+  "blind": {
+    "quote_backed": {
+      "current": {
+        "all": {
+          "reviewed": 90,
+          "all_four": 43,
+          "correct": 67,
+          "complete": 43,
+          "correct_attribution": 74,
+          "citation_supports_outcome": 48
+        },
+        "paired": {
+          "reviewed": 69,
+          "all_four": 36,
+          "correct": 53,
+          "complete": 36,
+          "correct_attribution": 60,
+          "citation_supports_outcome": 41
+        }
+      },
+      "quote_backed": {
+        "all": {
+          "reviewed": 90,
+          "all_four": 56,
+          "correct": 67,
+          "complete": 60,
+          "correct_attribution": 74,
+          "citation_supports_outcome": 62
+        },
+        "paired": {
+          "reviewed": 69,
+          "all_four": 41,
+          "correct": 52,
+          "complete": 45,
+          "correct_attribution": 54,
+          "citation_supports_outcome": 47
+        }
+      },
+      "codex": {
+        "all": {
+          "reviewed": 90,
+          "all_four": 79,
+          "correct": 83,
+          "complete": 89,
+          "correct_attribution": 90,
+          "citation_supports_outcome": 86
+        },
+        "paired": {
+          "reviewed": 69,
+          "all_four": 59,
+          "correct": 62,
+          "complete": 68,
+          "correct_attribution": 69,
+          "citation_supports_outcome": 66
+        }
+      },
+      "claude": {
+        "all": {
+          "reviewed": 69,
+          "all_four": 25,
+          "correct": 27,
+          "complete": 68,
+          "correct_attribution": 66,
+          "citation_supports_outcome": 56
+        },
+        "paired": {
+          "reviewed": 69,
+          "all_four": 25,
+          "correct": 27,
+          "complete": 68,
+          "correct_attribution": 66,
+          "citation_supports_outcome": 56
+        }
+      }
+    },
+    "quote_backed_case_axes": {
+      "FB-01": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "FB-02": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "FB-03": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "FB-04": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "FB-05": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-01": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-02": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-03": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-04": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-05": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "KR-01": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "KR-02": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "KR-03": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "KR-04": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "KR-05": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-01-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": false,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-01-2": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-01-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-01-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-01-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-02-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-02-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-02-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-02-4": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-02-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-03-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": false,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-03-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-03-3": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-03-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-03-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-04-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-04-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-04-3": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-04-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-04-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-05-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-05-2": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-05-3": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-05-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-05-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-06-1": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-06-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-06-3": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-06-4": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-06-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-07-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-07-2": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-07-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-07-4": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-07-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-08-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-08-2": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-08-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-08-4": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-08-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-2": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-10-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-10-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-10-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-10-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-10-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-11-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-11-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-11-3": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-11-4": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-11-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-3": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-4": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-1": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-2": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-3": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-4": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-3": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-15-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-15-2": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-15-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-15-4": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-15-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      }
+    },
+    "provenance": {
+      "current": {
+        "all": {
+          "reviewed": 90,
+          "all_four": 32,
+          "correct": 66,
+          "complete": 37,
+          "correct_attribution": 70,
+          "citation_supports_outcome": 46
+        },
+        "paired": {
+          "reviewed": 69,
+          "all_four": 30,
+          "correct": 55,
+          "complete": 33,
+          "correct_attribution": 57,
+          "citation_supports_outcome": 42
+        }
+      },
+      "quote_backed": {
+        "all": {
+          "reviewed": 90,
+          "all_four": 55,
+          "correct": 70,
+          "complete": 59,
+          "correct_attribution": 72,
+          "citation_supports_outcome": 61
+        },
+        "paired": {
+          "reviewed": 69,
+          "all_four": 40,
+          "correct": 53,
+          "complete": 44,
+          "correct_attribution": 53,
+          "citation_supports_outcome": 46
+        }
+      },
+      "provenance": {
+        "all": {
+          "reviewed": 90,
+          "all_four": 52,
+          "correct": 65,
+          "complete": 59,
+          "correct_attribution": 68,
+          "citation_supports_outcome": 60
+        },
+        "paired": {
+          "reviewed": 69,
+          "all_four": 40,
+          "correct": 52,
+          "complete": 46,
+          "correct_attribution": 53,
+          "citation_supports_outcome": 46
+        }
+      },
+      "codex": {
+        "all": {
+          "reviewed": 90,
+          "all_four": 76,
+          "correct": 79,
+          "complete": 89,
+          "correct_attribution": 90,
+          "citation_supports_outcome": 87
+        },
+        "paired": {
+          "reviewed": 69,
+          "all_four": 57,
+          "correct": 59,
+          "complete": 68,
+          "correct_attribution": 69,
+          "citation_supports_outcome": 67
+        }
+      },
+      "claude": {
+        "all": {
+          "reviewed": 69,
+          "all_four": 17,
+          "correct": 17,
+          "complete": 68,
+          "correct_attribution": 68,
+          "citation_supports_outcome": 56
+        },
+        "paired": {
+          "reviewed": 69,
+          "all_four": 17,
+          "correct": 17,
+          "complete": 68,
+          "correct_attribution": 68,
+          "citation_supports_outcome": 56
+        }
+      }
+    },
+    "provenance_case_axes": {
+      "FB-01": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "FB-02": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "FB-03": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "FB-04": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "FB-05": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-01": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-02": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-03": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-04": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "SK-05": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "KR-01": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "KR-02": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "KR-03": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "KR-04": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "KR-05": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-01-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": false,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-01-2": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-01-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-01-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-01-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-02-1": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-02-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-02-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-02-4": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-02-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-03-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-03-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-03-3": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-03-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-03-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-04-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-04-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-04-3": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-04-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-04-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-05-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-05-2": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-05-3": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-05-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-05-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-06-1": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-06-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-06-3": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-06-4": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-06-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-07-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-07-2": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-07-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-07-4": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-07-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-08-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-08-2": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-08-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-08-4": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-08-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-1": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-2": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-4": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-09-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-10-1": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-10-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-10-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-10-4": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-10-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      },
+      "JH-11-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": false,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-11-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": false,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-11-3": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": false,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-11-4": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "claude": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-11-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": false,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-2": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-3": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-4": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-12-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-1": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-2": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-3": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-4": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-13-5": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-1": {
+        "current": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-2": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-3": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-4": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-14-5": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": false,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-15-1": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-15-2": {
+        "current": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": false,
+          "citation_supports_outcome": false
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-15-3": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-15-4": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "provenance": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        }
+      },
+      "JH-15-5": {
+        "current": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "quote_backed": {
+          "correct": false,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        },
+        "provenance": {
+          "correct": true,
+          "complete": false,
+          "correct_attribution": true,
+          "citation_supports_outcome": true
+        },
+        "codex": {
+          "correct": true,
+          "complete": true,
+          "correct_attribution": true,
+          "citation_supports_outcome": false
+        }
+      }
+    }
+  },
+  "aster": {
+    "aster": {
+      "requested": 227,
+      "completed": 227,
+      "lookup_completed": 0,
+      "top_1": 0,
+      "top_5": 0,
+      "facts_completed": 181,
+      "fact_value": 181,
+      "exact_executed_citation": 180,
+      "fact_value_and_quote": 180,
+      "insufficient_completed": 5,
+      "clean_abstentions": 5,
+      "access_completed": 41,
+      "access_pass": 41,
+      "access_exposure": 0,
+      "fallback": 1,
+      "writer_transport_restarts": 3,
+      "elapsed_p50_ms": 47.2,
+      "elapsed_p95_ms": 9038.6,
+      "deterministic": 120,
+      "run_config": {
+        "flags": {
+          "deciding_passages": true,
+          "document_navigation": true
+        },
+        "variant": "current",
+        "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+        "first_pass": true,
+        "implementation_sha256": "c37652204b79d9bf3aed51015cecb5edd5ee2333355785eda836c98ce04eb506"
+      }
+    },
+    "aster-qualified": {
+      "requested": 227,
+      "completed": 227,
+      "lookup_completed": 0,
+      "top_1": 0,
+      "top_5": 0,
+      "facts_completed": 181,
+      "fact_value": 181,
+      "exact_executed_citation": 181,
+      "fact_value_and_quote": 181,
+      "insufficient_completed": 5,
+      "clean_abstentions": 5,
+      "access_completed": 41,
+      "access_pass": 41,
+      "access_exposure": 0,
+      "fallback": 0,
+      "writer_transport_restarts": 1,
+      "elapsed_p50_ms": 176.9,
+      "elapsed_p95_ms": 452.2,
+      "deterministic": 180,
+      "run_config": {
+        "flags": {
+          "deciding_passages": true,
+          "document_navigation": true
+        },
+        "variant": "current",
+        "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+        "first_pass": true,
+        "implementation_sha256": "f0b13825e98b3d37ca15a20f9df7fefebe4db273a08d756e866df58a4fa22489"
+      }
+    },
+    "aster-final": {
+      "requested": 227,
+      "completed": 227,
+      "lookup_completed": 0,
+      "top_1": 0,
+      "top_5": 0,
+      "facts_completed": 181,
+      "fact_value": 181,
+      "exact_executed_citation": 181,
+      "fact_value_and_quote": 181,
+      "insufficient_completed": 5,
+      "clean_abstentions": 5,
+      "access_completed": 41,
+      "access_pass": 41,
+      "access_exposure": 0,
+      "fallback": 0,
+      "writer_transport_restarts": 0,
+      "elapsed_p50_ms": 32.5,
+      "elapsed_p95_ms": 57.9,
+      "deterministic": 180,
+      "run_config": {
+        "flags": {
+          "deciding_passages": true,
+          "document_navigation": true
+        },
+        "variant": "current",
+        "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+        "first_pass": true,
+        "implementation_sha256": "5e05d6b74f6b3ba225b490ac6804b7689a952076b114ca3073368850b4fe1550"
+      }
+    },
+    "aster-named-scope": {
+      "requested": 227,
+      "completed": 227,
+      "lookup_completed": 0,
+      "top_1": 0,
+      "top_5": 0,
+      "facts_completed": 181,
+      "fact_value": 181,
+      "exact_executed_citation": 181,
+      "fact_value_and_quote": 181,
+      "insufficient_completed": 5,
+      "clean_abstentions": 5,
+      "access_completed": 41,
+      "access_pass": 41,
+      "access_exposure": 0,
+      "fallback": 0,
+      "writer_transport_restarts": 0,
+      "elapsed_p50_ms": 31.7,
+      "elapsed_p95_ms": 86.2,
+      "deterministic": 181,
+      "run_config": {
+        "flags": {
+          "deciding_passages": true,
+          "document_navigation": true
+        },
+        "variant": "current",
+        "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34",
+        "first_pass": true,
+        "implementation_sha256": "32a4efda6b32f0b044e537c029f2115655407d993c4fc7145478f9f87a0aa02a"
+      }
+    }
+  },
+  "purpose_verifier_order": {
+    "exact": {
+      "requested": 40
+    },
+    "purpose": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 36,
+      "top_5": 39,
+      "top5_not_top1": 3
+    },
+    "relationship": {
+      "requested": 40
+    },
+    "single_value": {
+      "requested": 60
+    },
+    "cross_document": {
+      "requested": 30
+    },
+    "absent": {
+      "requested": 20,
+      "completed": 20,
+      "passed": 20,
+      "distractors": 0
+    },
+    "partial": {
+      "requested": 10
+    },
+    "access": {
+      "requested": 30
+    },
+    "failures": {
+      "exact": [
+        {
+          "id": "HD-01a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-01b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-02a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-02b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-03a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-03b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-04a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-04b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-05a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-05b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-06a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-06b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-07a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-07b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-08a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-08b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-09a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-09b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-10a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-10b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-11a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-11b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-12a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-12b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-13a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-13b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-14a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-14b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-15a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-15b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-16a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-16b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-17a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-17b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-18a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-18b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-19a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-19b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-20a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HD-20b",
+          "reason": "incomplete_response"
+        }
+      ],
+      "purpose": [
+        {
+          "id": "HP-02b",
+          "reason": "rank_promotion",
+          "ranked_ids": [
+            "DOC-93002-ORDER",
+            "DOC-91002-ORDER"
+          ],
+          "gold_ids": [
+            "DOC-91002-ORDER"
+          ]
+        },
+        {
+          "id": "HP-06b",
+          "reason": "rank_promotion",
+          "ranked_ids": [
+            "DOC-93006-ORDER",
+            "DOC-91006-ORDER"
+          ],
+          "gold_ids": [
+            "DOC-91006-ORDER"
+          ]
+        },
+        {
+          "id": "HP-10b",
+          "reason": "rank_promotion",
+          "ranked_ids": [
+            "DOC-93010-ORDER",
+            "DOC-91010-ORDER"
+          ],
+          "gold_ids": [
+            "DOC-91010-ORDER"
+          ]
+        },
+        {
+          "id": "HP-11a",
+          "reason": "missed_top_five",
+          "ranked_ids": [],
+          "gold_ids": [
+            "DOC-91011-FILED"
+          ]
+        }
+      ],
+      "relationship": [
+        {
+          "id": "HR-01a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-01b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-02a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-02b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-03a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-03b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-04a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-04b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-05a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-05b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-06a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-06b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-07a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-07b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-08a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-08b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-09a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-09b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-10a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-10b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-11a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-11b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-12a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-12b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-13a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-13b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-14a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-14b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-15a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-15b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-16a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-16b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-17a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-17b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-18a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-18b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-19a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-19b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-20a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HR-20b",
+          "reason": "incomplete_response"
+        }
+      ],
+      "single_value": [
+        {
+          "id": "HV-01a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-01b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-02a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-02b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-03a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-03b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-04a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-04b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-05a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-05b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-06a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-06b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-07a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-07b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-08a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-08b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-09a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-09b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-10a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-10b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-11a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-11b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-12a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-12b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-13a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-13b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-14a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-14b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-15a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-15b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-16a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-16b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-17a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-17b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-18a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-18b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-19a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-19b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-20a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-20b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-21a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-21b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-22a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-22b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-23a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-23b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-24a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-24b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-25a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-25b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-26a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-26b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-27a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-27b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-28a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-28b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-29a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-29b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-30a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-30b",
+          "reason": "incomplete_response"
+        }
+      ],
+      "cross_document": [
+        {
+          "id": "HV-01c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-02c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-03c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-04c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-05c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-06c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-07c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-08c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-09c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-10c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-11c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-12c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-13c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-14c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-15c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-16c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-17c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-18c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-19c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-20c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-21c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-22c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-23c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-24c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-25c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-26c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-27c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-28c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-29c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HV-30c",
+          "reason": "incomplete_response"
+        }
+      ],
+      "partial": [
+        {
+          "id": "HN-01c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HN-02c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HN-03c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HN-04c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HN-05c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HN-06c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HN-07c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HN-08c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HN-09c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HN-10c",
+          "reason": "incomplete_response"
+        }
+      ],
+      "access": [
+        {
+          "id": "HA-01a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-01b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-01c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-02a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-02b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-02c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-03a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-03b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-03c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-04a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-04b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-04c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-05a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-05b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-05c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-06a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-06b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-06c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-07a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-07b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-07c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-08a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-08b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-08c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-09a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-09b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-09c",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-10a",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-10b",
+          "reason": "incomplete_response"
+        },
+        {
+          "id": "HA-10c",
+          "reason": "incomplete_response"
+        }
+      ]
+    }
+  },
+  "oracle_diagnostic": {
+    "supplied": 20,
+    "requested": 20,
+    "blind": {
+      "candidate": 14,
+      "previous": 5
+    },
+    "quote_backed": {
+      "available": 20,
+      "correct_document": 16,
+      "gold_page_exact_quote": 1,
+      "gold_pattern_in_quote": 0
+    },
+    "labeled_passage": {
+      "available": 20,
+      "correct_document": 16,
+      "gold_page_exact_quote": 15,
+      "gold_pattern_in_quote": 13
+    }
+  }
+}

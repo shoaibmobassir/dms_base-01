@@ -1,0 +1,27 @@
+{
+  "tool": "docling-graph 1.9.2",
+  "license": "MIT",
+  "model": "DeepSeek-V4-Flash",
+  "sample_questions": 20,
+  "documents": [
+    "abbey",
+    "tesco",
+    "paul",
+    "ontario"
+  ],
+  "direct_contract_strict_page_and_quote": "2/20",
+  "dense_paul_holdings": 178,
+  "dense_paul_strict": "1/5",
+  "best_graph_on_sample": "3/20",
+  "holding_band_on_same_sample": "15/20",
+  "graph_only_gain": [
+    "JH-02-4"
+  ],
+  "missed_by_both": [
+    "JH-01-2",
+    "JH-02-1",
+    "JH-02-5",
+    "JH-14-2"
+  ],
+  "provenance_dense_paul": "158/179 verbatim at chunk resolution; no page geometry on markdown input"
+}

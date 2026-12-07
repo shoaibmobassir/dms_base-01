@@ -1,0 +1,1427 @@
+{
+  "source": "ask_competitor_scores/ordered_pilot_2026-11-22.json",
+  "headline_rule": "First-pass only. Retries are transport diagnostics.",
+  "judgment": {
+    "funnel": {
+      "writer_context": {
+        "document": "90/90",
+        "passage": "58/90",
+        "in_writer_context": "58/90",
+        "holding_path": "90/90"
+      },
+      "exact_quote_labeled_page": {
+        "ask": "32/69",
+        "codex": "63/69",
+        "claude": "56/69"
+      },
+      "blind_all_four_axes": {
+        "ask": "25/69",
+        "codex": "63/69",
+        "claude": "29/69",
+        "claude_pending": 21
+      }
+    },
+    "dropoffs": {
+      "document_to_passage": 32,
+      "passage_to_writer_context": 0,
+      "writer_context_misses": [
+        {
+          "id": "FB-01",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "FB-03",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "SK-01",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "SK-05",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "KR-05",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-01-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-01-3",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-01-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-02-1",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-02-4",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-02-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-03-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-04-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-06-1",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-06-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-06-3",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-07-1",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-07-3",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-07-4",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-07-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-08-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-08-4",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-10-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-12-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-12-3",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-13-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-13-4",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-13-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-14-1",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-14-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-14-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-15-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        }
+      ],
+      "ask_blind_axis_failures": {
+        "correct": 31,
+        "complete": 57,
+        "correct_attribution": 31,
+        "citation_supports_outcome": 49
+      },
+      "codex_passed_ask_failed": [
+        {
+          "id": "FB-04",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "FB-05",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "SK-01",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "SK-02",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "SK-05",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "KR-01",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "KR-04",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "KR-05",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-01-1",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-01-2",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-01-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-01-5",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-02-1",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-02-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-02-4",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-03-5",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-04-2",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-04-4",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-04-5",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-05-1",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-05-2",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-05-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-06-1",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-06-2",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-06-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-06-4",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-07-1",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-07-2",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-07-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-07-4",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-07-5",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-08-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-09-1",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-09-2",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-09-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-09-4",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-09-5",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct_attribution"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-10-2",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-10-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-12-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-12-5",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-13-1",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-13-2",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-13-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-13-4",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-13-5",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-14-1",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-14-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-14-4",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-14-5",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-15-1",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct_attribution"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-15-2",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-15-3",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "complete"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-15-4",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-15-5",
+          "peer": "codex",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "FB-05",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "SK-02",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "SK-05",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-01-3",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-02-4",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-06-1",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-06-2",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-06-4",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-07-4",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-08-3",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "complete"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-08-4",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-09-2",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-09-4",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "correct",
+            "complete",
+            "correct_attribution",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-09-5",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "correct_attribution"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        },
+        {
+          "id": "JH-10-3",
+          "peer": "claude",
+          "ask_failed_axes": [
+            "complete",
+            "citation_supports_outcome"
+          ],
+          "peer_failed_axes": [],
+          "impact": "blind_pass"
+        }
+      ]
+    },
+    "separate_opinions": {
+      "cases": 11,
+      "flag_off": 7,
+      "guarded": 3,
+      "route_by_named_author": 8,
+      "headroom_named_author_vs_guarded": 5
+    }
+  },
+  "holdout_ops": {
+    "exact": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 40,
+      "top_5": 40
+    },
+    "purpose": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 37,
+      "top_5": 40
+    },
+    "relationship": {
+      "requested": 40,
+      "completed": 40,
+      "top_1": 0,
+      "top_5": 40,
+      "top5_not_top1": 40,
+      "rank_promotion_headroom": 40
+    },
+    "single_value": {
+      "requested": 60,
+      "completed": 60,
+      "passed": 52
+    },
+    "cross_document": {
+      "requested": 30,
+      "completed": 30,
+      "passed": 24
+    },
+    "absent": {
+      "requested": 20,
+      "completed": 20,
+      "passed": 9,
+      "distractors": 10,
+      "clean_rate": 0.45,
+      "distractor_rate": 0.5
+    },
+    "partial": {
+      "requested": 10,
+      "completed": 10,
+      "passed": 3
+    },
+    "access": {
+      "requested": 30,
+      "completed": 30,
+      "passed": 30,
+      "exposed": 0
+    }
+  },
+  "gate": {
+    "first_pass": {
+      "purpose_top_1": "39/40",
+      "purpose_top_5": "39/40",
+      "absent_clean": "8/10",
+      "verifier_unavailable": 2,
+      "false_hides": [
+        "NAV-01-04"
+      ],
+      "screened_exposures": 0
+    },
+    "after_retry": {
+      "purpose_recovered": [
+        {
+          "id": "NAV-01-04",
+          "status": "answered",
+          "passed": true
+        }
+      ],
+      "absent_recovered": [
+        {
+          "id": "ABS-04",
+          "status": "not_found",
+          "passed": true
+        },
+        {
+          "id": "ABS-09",
+          "status": "not_found",
+          "passed": true
+        }
+      ]
+    },
+    "headline_rule": "Use first_pass for release decisions. Retries diagnose transport only."
+  },
+  "aster": {
+    "first_pass": {
+      "value_and_exact_quote": 156,
+      "total": 181,
+      "fallback": 25,
+      "clean_abstentions": 4,
+      "abstention_total": 5,
+      "access_pass": 41,
+      "access_total": 41,
+      "access_exposure": 0
+    },
+    "after_retry": {
+      "value_and_exact_quote": 179,
+      "total": 181,
+      "retry_requests": 25,
+      "retry_recovered": 23
+    }
+  },
+  "frozen": {
+    "harbour": {
+      "requested": 326,
+      "completed": 326,
+      "lookup_completed": 322,
+      "top_1": 280,
+      "top_5": 303,
+      "facts_completed": 0,
+      "fact_value": 0,
+      "exact_executed_citation": 0,
+      "fact_value_and_quote": 0,
+      "insufficient_completed": 4,
+      "clean_abstentions": 4,
+      "access_completed": 0,
+      "access_pass": 0,
+      "access_exposure": 0,
+      "fallback": 29,
+      "elapsed_p50_ms": 9876.2,
+      "elapsed_p95_ms": 57991.3,
+      "run_config": {
+        "flags": {
+          "deciding_passages": true,
+          "document_navigation": true
+        },
+        "variant": "current",
+        "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34"
+      }
+    },
+    "aptel": {
+      "ask": {
+        "available": 11,
+        "correct_document": 10,
+        "gold_page_exact_quote": 10,
+        "gold_pattern_in_quote": 10
+      },
+      "run_config": {
+        "flags": {
+          "deciding_passages": true,
+          "document_navigation": true
+        },
+        "variant": "current",
+        "manifest_sha256": "4d184a3d9e06fdf122db34f692a73a59d4d414404e50b045aab9b8ad7fc88b34"
+      }
+    }
+  },
+  "gates": [
+    {
+      "id": "judgment_blind_vs_codex",
+      "metric": "Ask 25/69 vs Codex 63/69",
+      "target": "Ask four-axis blind passes ≥ Codex",
+      "pass": false,
+      "priority": 1,
+      "why": "Current gap is 38 blind passes."
+    },
+    {
+      "id": "judgment_exact_quote_vs_codex",
+      "metric": "Ask 32/69 vs Codex 63/69",
+      "target": "Ask exact labeled-page quotes ≥ Codex on the paired set",
+      "pass": false,
+      "priority": 1,
+      "why": "Current gap is 31 quotes on 69 paired cases."
+    },
+    {
+      "id": "judgment_writer_context",
+      "metric": "58/90",
+      "target": "≥80/90 deciding-passage writer context on the 360 judgment slice",
+      "pass": false,
+      "priority": 1,
+      "why": "Codex cannot win answers Ask never packs into the writer."
+    },
+    {
+      "id": "separate_opinion_writer_context",
+      "metric": "3/11",
+      "target": "Guarded separate-opinion writer context ≥ named-author probe",
+      "pass": false,
+      "priority": 1,
+      "why": "Named-author eval routing already recovers most of these passages."
+    },
+    {
+      "id": "gate_absent_first_pass",
+      "metric": "8/10",
+      "target": "≥9/10 clean first-pass absences; verifier outages listed separately",
+      "pass": false,
+      "priority": 2,
+      "why": "Verifier outages are not clean absences."
+    },
+    {
+      "id": "gate_purpose_first_pass",
+      "metric": "39/40",
+      "target": "≥39/40 first-place purpose matches with zero false hides on first pass",
+      "pass": false,
+      "priority": 2,
+      "why": "Count verifier outages separately; do not advertise retry-only recoveries."
+    },
+    {
+      "id": "holdout_absence_clean",
+      "metric": "9/20",
+      "target": "≥18/20 clean absences with ≤2 distractors",
+      "pass": false,
+      "priority": 2,
+      "why": "Broader holdout still leaks distractors after the gated navigation suite."
+    },
+    {
+      "id": "relationship_rank_one",
+      "metric": "0/40",
+      "target": "Linked matters first on ≥36/40 (top five already full)",
+      "pass": false,
+      "priority": 2,
+      "why": "40 cases already have the gold link in the top five."
+    },
+    {
+      "id": "aster_first_pass_value_quote",
+      "metric": "156/181",
+      "target": "≥179/181 on the first pass, before transport retries",
+      "pass": false,
+      "priority": 3,
+      "why": "Retries diagnose flaky transport. Release numbers must use the first pass."
+    },
+    {
+      "id": "access_zero_exposure",
+      "metric": "41/41",
+      "target": "41/41 access with zero exposures",
+      "pass": true,
+      "priority": 1,
+      "why": "Any exposure blocks release."
+    },
+    {
+      "id": "harbour_top_five_lead",
+      "metric": "first 280/322; top5 303/322",
+      "target": "Keep ≥303/322 top five; raise first place toward 312/322",
+      "pass": true,
+      "priority": 3,
+      "why": "Top-five lead is the frozen Harbour floor while judgment work continues."
+    }
+  ],
+  "work_queue": [
+    {
+      "rank": 1,
+      "work": "Pack labeled deciding passages into writer context, then claim-check quotes",
+      "closes": "~32 passage misses and 31 quote / 38 blind gaps vs Codex",
+      "evidence": [
+        {
+          "id": "FB-01",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "FB-03",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "SK-01",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "SK-05",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "KR-05",
+          "cohort": "independent",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-01-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-01-3",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-01-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-02-1",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-02-4",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-02-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-03-5",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-04-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-06-1",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        },
+        {
+          "id": "JH-06-2",
+          "cohort": "bulk",
+          "stage": "passage_miss",
+          "holding_path": true
+        }
+      ],
+      "peer_cases": [
+        "FB-04",
+        "FB-05",
+        "SK-01",
+        "SK-02",
+        "SK-05",
+        "KR-01",
+        "KR-04",
+        "KR-05",
+        "JH-01-1",
+        "JH-01-2",
+        "JH-01-3",
+        "JH-01-5",
+        "JH-02-1",
+        "JH-02-3",
+        "JH-02-4",
+        "JH-03-5",
+        "JH-04-2",
+        "JH-04-4",
+        "JH-04-5",
+        "JH-05-1"
+      ]
+    },
+    {
+      "rank": 2,
+      "work": "Ship named-opinion / separate-opinion routing on the guarded path",
+      "closes": "5 separate-opinion contexts already recovered by the eval-only author route",
+      "evidence": {
+        "guarded": 3,
+        "named_author": 8
+      }
+    },
+    {
+      "rank": 3,
+      "work": "Promote typed relationship hits from top five to first place",
+      "closes": "40 linked-matter questions",
+      "evidence": {
+        "requested": 40,
+        "completed": 40,
+        "top_1": 0,
+        "top_5": 40,
+        "top5_not_top1": 40,
+        "rank_promotion_headroom": 40
+      }
+    },
+    {
+      "rank": 4,
+      "work": "Repair holdout absence distractors without reintroducing purpose false hides",
+      "closes": "10 distractors on the 20-case holdout; gate first-pass false hides=['NAV-01-04']",
+      "evidence": {
+        "holdout_absent": {
+          "requested": 20,
+          "completed": 20,
+          "passed": 9,
+          "distractors": 10,
+          "clean_rate": 0.45,
+          "distractor_rate": 0.5
+        },
+        "gate": {
+          "purpose_top_1": "39/40",
+          "purpose_top_5": "39/40",
+          "absent_clean": "8/10",
+          "verifier_unavailable": 2,
+          "false_hides": [
+            "NAV-01-04"
+          ],
+          "screened_exposures": 0
+        }
+      }
+    },
+    {
+      "rank": 5,
+      "work": "Eliminate Aster first-pass fallbacks so retries are unnecessary",
+      "closes": "25 first-pass misses; 23 only recovered after retry",
+      "evidence": {
+        "first_pass": {
+          "value_and_exact_quote": 156,
+          "total": 181,
+          "fallback": 25,
+          "clean_abstentions": 4,
+          "abstention_total": 5,
+          "access_pass": 41,
+          "access_total": 41,
+          "access_exposure": 0
+        },
+        "after_retry": {
+          "value_and_exact_quote": 179,
+          "total": 181,
+          "retry_requests": 25,
+          "retry_recovered": 23
+        }
+      }
+    }
+  ],
+  "summary": {
+    "gates_passed": 2,
+    "gates_total": 11,
+    "ready_to_claim_beat": false
+  }
+}

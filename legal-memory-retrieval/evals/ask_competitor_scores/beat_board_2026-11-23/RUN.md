@@ -1,0 +1,20 @@
+# Ask the Firm first-pass experiment
+
+Ask completed the frozen 571 requests and the 360-case holdout replay with both pilot flags enabled. The published baseline and this run use the same manifests. A first attempt at parallel judgment replay exhausted the local fixture database’s connection slots. The scored run started in a fresh output directory with fewer workers. The wider shortlist and guarded publishing remain behind the pilot flags.
+
+| Experiment | Result | Decision |
+| --- | --- | --- |
+| Pool lexical, semantic, boundary and authorized hybrid passages, then cross-encode inside the indexed opinion | Writer context rose from 58/90 to 70/90. The correct judgment was present in gathered evidence for all 90. | Keep the bounded shortlist as the current candidate. Eleven of the 20 remaining passages were already shortlisted before reranking. The other nine existed in the index. |
+| Recombine lexical, semantic and cross-encoder ranks at the same shortlist and writer budgets | 71/90 in writer context. | Keep as a diagnostic. Test candidate coverage and rerank quality on unseen opinions. |
+| Widen the per-opinion shortlist from 24 to 40 while holding the writer budget fixed | 68/90 in writer context. | Keep the 24-passage shortlist and test paragraph selection at the same budget. |
+| Search the named author’s indexed reasons and divide slots among the roles that actually have candidates | Separate opinions rose from 3/11 to 10/11. | Keep the request phrasing and attribution checks. |
+| Select a verified excerpt without drafting an answer | 5/15 exact labeled-page quotes, compared with 8/15 for the writer-plus-verifier on the same cases. | Keep the writer-plus-verifier as the candidate. |
+| Route recorded relationships and authorize the target before showing it | 40/40 first on the holdout and on 40 new phrasings against the same archive. The frozen relationship slice also ranked 24/24 first. | Keep the typed route. Verify reciprocal links, direction and denied targets. |
+| Guard publication for scoped field questions | Clean absence rose from 9/20 to 20/20 with zero distractors. Partial answers rose from 3/10 to 10/10. | Preserve access and partial-answer controls. Two purpose questions still ranked an eligible sibling order ahead of the labeled order. |
+| Recover transient writer transport before the first token | Aster recovered to 179/181 on the first API call. Eleven calls used the internal restart. One fallback and one unsupported fund-category answer remained. | Record transport restarts separately from external retries. Test a verified exact-field recovery path in executed records. |
+
+Ask, Codex and Claude Code scored 44/69, 63/69 and 56/69 on labeled-page exact quotes. A fresh blind Codex panel scored 32/69, 62/69 and 27/69 respectively. The previous Ask outputs scored 26/69 when the same panel judged them alongside the candidate. Claude Code’s usage limit blocked 21 fresh judgment replies. Both peers completed the synthetic operations from the same permitted archive. Equivalent spacing in numeric answers was scored consistently across all three systems. Quotes still had to match the designated source.
+
+On the frozen set, Harbour reached 304/322 first and 317/322 top five. Both peers’ top-five reference was 316/322. The 41 frozen and 30 holdout access cases had zero detected exposure. Nine of nine frozen absence controls finished cleanly. The exact APTEL quote reached a labeled page and matched the labeled wording in all 11 cases. The original flood question cited PDF page 79. The fresh APTEL panel passed 7/11 for Ask and 5/11 for each peer. The historical APTEL peer target is 10/11.
+
+The purpose gate retained 39/40 requested files after one verifier connection failure. Its absent controls passed 10/10 with zero distractors. The local run passed 82 focused tests. The release board stays red with seven of the 11 pilot gates passing and nine of 10 operations comparisons at or above the better peer. [Scorecard](SCORECARD.md) · [Case-level report](first_pass_report.json) · [Next experiments and reproduction](../REPRODUCE.md)

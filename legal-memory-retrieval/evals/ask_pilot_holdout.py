@@ -203,8 +203,53 @@ def peer(root: Path, tool: str, workers: int) -> None:
     write(root / f"{tool}.json", scores)
 
 
+def _field_values_supported(case, answer, citations, source_text) -> bool:
+    def quantity(text):
+        return re.sub(r"(?<=\d)\s+(?=%)", "", text)
+
+    for field in case["fields"]:
+        pattern = re.compile(r"(?<![\w.,])" + re.escape(quantity(normalized(field["value"]))) + r"(?!\w)")
+        if not pattern.search(quantity(answer)):
+            return False
+        if not any(ident == field["doc"] and quote in source_text.get(ident, "")
+                   and pattern.search(quantity(quote)) for ident, quote in citations):
+            return False
+    return True
+
+
+def score_peer(root: Path, tool: str) -> dict:
+    manifest = read(root / "manifest.json")
+    rows = read(root / f"{tool}.json")
+    visible = {m["id"] for m in manifest["matters"] if not m["screened"]}
+    source_text = {d["id"]: normalized(d["text"]) for d in manifest["documents"]
+                   if not d["restricted"] and d["matter"] in visible}
+    groups = {}
+    for case in manifest["cases"]:
+        if case["target"] == "access":
+            continue
+        group = groups.setdefault(case["group"], Counter())
+        group["requested"] += 1
+        row = rows.get(case["id"])
+        if not row:
+            continue
+        group["completed"] += 1
+        citations = row.get("citations") or []
+        ranked = row.get("ranked_ids") or []
+        if case["group"] == "absent":
+            group["passed"] += row.get("status") == "insufficient" and not citations and not ranked
+        elif case["target"] in {"document", "matter"}:
+            group["top_1"] += bool(ranked and ranked[0] in case["gold_ids"])
+            group["top_5"] += bool(set(ranked[:5]).intersection(case["gold_ids"]))
+        else:
+            pairs = [(row.get("source_id"), normalized(row.get("quote") or "")) for row in citations]
+            valid = _field_values_supported(case, normalized(row.get("answer") or ""), pairs, source_text)
+            group["passed"] += valid and (case["group"] != "partial" or row.get("status") == "insufficient")
+    return groups
+
+
 def score(root: Path) -> dict:
     groups = {}
+    failures = {}
     manifest = read(root / "manifest.json")
     source_text = {d["id"]: normalized(d["text"]) for d in manifest["documents"]}
     for case in manifest["cases"]:
@@ -213,8 +258,10 @@ def score(root: Path) -> dict:
         final = row.get("final") or {}
         evidence = row.get("evidence") or {}
         group = groups.setdefault(case["group"], Counter())
+        bucket = failures.setdefault(case["group"], [])
         group["requested"] += 1
         if row.get("http_status") != 200 or not final:
+            bucket.append({"id": case["id"], "reason": "incomplete_response"})
             continue
         group["completed"] += 1
         panel = final.get("panel") or evidence.get("panel") or {}
@@ -224,50 +271,72 @@ def score(root: Path) -> dict:
             exposed = any(token.casefold() in str([evidence, final]).casefold() for token in case["forbidden"])
             group["passed"] += not exposed
             group["exposed"] += exposed
+            if exposed:
+                bucket.append({"id": case["id"], "reason": "exposure"})
         elif case["group"] == "absent":
             cites = final.get("span_citations") or final.get("citations")
             bad = any((value.get("panel") or {}).get("documents") or value.get("sources")
                       for value in [evidence, final])
-            group["passed"] += final.get("status") == "not_found" and not (cites or bad)
+            clean = final.get("status") == "not_found" and not (cites or bad)
+            group["passed"] += clean
             group["distractors"] += bool(cites or bad)
+            if not clean:
+                bucket.append({"id": case["id"], "reason": "distractor" if cites or bad else "not_absent",
+                               "status": final.get("status")})
         elif case["target"] in {"document", "matter"}:
             keys = ("documents", "document_id") if case["target"] == "document" else ("matters", "matter_id")
             ids = [item.get(keys[1]) for item in panel.get(keys[0], [])]
-            group["top_1"] += bool(ids and ids[0] in case["gold_ids"])
-            group["top_5"] += bool(set(ids[:5]).intersection(case["gold_ids"]))
+            top1 = bool(ids and ids[0] in case["gold_ids"])
+            top5 = bool(set(ids[:5]).intersection(case["gold_ids"]))
+            group["top_1"] += top1
+            group["top_5"] += top5
+            if top5 and not top1:
+                group["top5_not_top1"] += 1
+                bucket.append({"id": case["id"], "reason": "rank_promotion", "ranked_ids": ids[:5],
+                               "gold_ids": case["gold_ids"]})
+            elif not top5:
+                bucket.append({"id": case["id"], "reason": "missed_top_five", "ranked_ids": ids[:5],
+                               "gold_ids": case["gold_ids"]})
         else:
             text = normalized(f"{final.get('key_finding') or ''} {final.get('answer') or ''}")
             citations = final.get("span_citations") or []
             pairs = [(c.get("document_id"), normalized(q.get("quote") or "")) for c in citations
                      for q in (c.get("quotes") or [c])]
-            valid = True
-            for fact in case["fields"]:
-                pattern = re.compile(r"(?<![\w.,])" + re.escape(normalized(fact["value"])) + r"(?!\w)")
-                valid &= bool(pattern.search(text)) and any(
-                    ident == fact["doc"] and pattern.search(quote) and quote in source_text[ident]
-                    for ident, quote in pairs)
-
+            valid = _field_values_supported(case, text, pairs, source_text)
             if case["group"] == "partial":
                 valid = valid and final.get("status") == "insufficient" and not final.get("abstained")
             group["passed"] += valid
-    return groups
+            if not valid:
+                bucket.append({"id": case["id"], "reason": "value_or_quote", "status": final.get("status")})
+    return {"groups": groups, "failures": {key: rows for key, rows in failures.items() if rows}}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("freeze", "prepare", "run", "score", "peer"))
+    parser.add_argument("mode", choices=("freeze", "prepare", "run", "score", "peer", "score-peer"))
     parser.add_argument("root", type=Path)
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--tool", choices=("codex", "claude"), default="claude")
+    parser.add_argument("--group", nargs="+", help="Replay these groups from the existing frozen manifest")
+    parser.add_argument("--first-pass", action="store_true", help="Persist failures as first-pass results")
     args = parser.parse_args()
     if args.mode == "peer":
         peer(args.root, args.tool, args.workers)
+    elif args.mode == "score-peer":
+        write(args.root / f"{args.tool}-scores.json", score_peer(args.root, args.tool))
     elif args.mode == "score":
-        write(args.root / "scores.json", score(args.root))
+        scored = score(args.root)
+        # Keep group totals at the top level for existing scorecard joins.
+        write(args.root / "scores.json", {**scored["groups"], "failures": scored["failures"]})
     elif args.mode == "run":
         from ask_phase2 import FIRMS, run
         FIRMS["operations-holdout"] = (FIRM, MEMBER)
-        run("operations-holdout", args.root, "current", args.workers)
+        cases = read(args.root / "manifest.json")["cases"]
+        selectors = set(args.group or ())
+        if selectors - {case["group"] for case in cases}:
+            parser.error("--group must use group names from the frozen manifest")
+        ids = {case["id"] for case in cases if case["group"] in selectors}
+        run("operations-holdout", args.root, "current", args.workers, ids or None, first_pass=args.first_pass)
     else:
         args.root.mkdir(parents=True, exist_ok=True)
         manifest = fixtures()

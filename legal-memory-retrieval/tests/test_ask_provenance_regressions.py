@@ -2,8 +2,13 @@
 import json
 import time
 
-from app.km import answer, decision_quotes, decisions, document_lookup
+import httpx
+import pytest
+
+from app.config import settings
+from app.km import answer, decision_quotes, decisions, document_lookup, executed_fields
 from app.km.docket import parse_docket, title_contains_docket
+from app.km.evidence import passage_block
 from app.km.intent import asks_about_reasoning, classify
 from app.km.passages import _public
 from app.km.scope import ScopeResolution
@@ -17,6 +22,40 @@ def test_docket_matches_number_marker_without_matching_another_year():
     assert title_contains_docket("APL No. 54/2021", docket)
     assert not title_contains_docket("Appeal No. 54 of 20210", docket)
     assert not title_contains_docket("Appeal No. 154 of 2021", docket)
+
+
+def test_executed_field_cites_the_actual_table_row_and_version(monkeypatch):
+    text = "Fund category: Draft plan\n\nKey term | Agreed position\n Fund category | Category II AIF\n"
+    hit = {"document_id": "DOC-1", "chunk_id": "C-1", "title": "Agreement", "version_id": "VER-2",
+           "page_number": 12, "text": text}
+    monkeypatch.setattr(executed_fields, "_fetch", lambda *_: [hit])
+    value, citation, _ = executed_fields.lookup(None, "What is the fund category?", "MEM-1", "MTR-1")
+    assert value == "Category II AIF"
+    assert citation["page"] == 12 and citation["version_id"] == "VER-2"
+    offsets = citation["quotes"][0]["verification"]
+    assert text[offsets["start_char"]:offsets["end_char"]] == citation["quote"]
+    qualified = "What fund category appears in the execution set (not the early draft)?"
+    assert executed_fields.lookup(None, qualified, "MEM-1", "MTR-1")[0] == value
+    named = "What is the fund category on 'Fund formation'?"
+    assert executed_fields.lookup(None, named, "MEM-1", "MTR-1", matter_title="Fund formation")[0] == value
+    assert not executed_fields.lookup(None, named, "MEM-1", "MTR-1", matter_title="Another matter")
+    assert not executed_fields.lookup(None, "What is the fund category and fee?", "MEM-1", "MTR-1")
+    assert not executed_fields.lookup(None, "What fund category appears in the draft?", "MEM-1", "MTR-1")
+
+
+def test_executed_field_cannot_choose_between_authoritative_records(monkeypatch):
+    rows = [{"document_id": doc, "text": f"Key term | Agreed position\nFee | {amount}"}
+            for doc, amount in (("DOC-1", "10%"), ("DOC-2", "11%"))]
+    monkeypatch.setattr(executed_fields, "_fetch", lambda *_: rows)
+    assert executed_fields.lookup(None, "What is the fee?", "MEM-1", "MTR-1") is None
+
+
+def test_executed_field_leaves_rulings_to_the_judgment_path(monkeypatch):
+    def should_not_search(*_):
+        pytest.fail("An executed record cannot establish a court's holding.")
+
+    monkeypatch.setattr(executed_fields, "_fetch", should_not_search)
+    assert executed_fields.lookup(None, "What is the holding?", "MEM-1", "MTR-1") is None
 
 
 def test_hybrid_passage_keeps_page_and_section_from_candidate():
@@ -51,6 +90,128 @@ def test_requested_opinion_resolves_possessives_and_leaves_unnamed_authors_open(
     assert decisions.requested_opinions("What did justice côte’s dissent say?") == (["dissent"], "côte")
     assert decisions.requested_opinions("In her concurrence, which justice said this?") == (["concurrence"], None)
     assert decisions.requested_opinions("What did the majority say?") == (["court"], None)
+
+
+def test_named_judge_is_the_requested_speaker_only_when_asked_directly():
+    assert decisions._named_speaker("What standard would Justice Côté apply?") == "côté"
+    assert decisions._named_speaker("What did Lord Lloyd-Jones decide about costs?") == "lloyd-jones"
+    assert not decisions._named_speaker("How did the court respond to Justice Côté's concerns?")
+    assert not decisions._named_speaker("What did Justice Côté say in dissent?")
+
+
+def test_opinion_context_preserves_each_voice_before_adding_an_order(monkeypatch):
+    rows = [
+        {"chunk_id": chunk, "document_id": "DOC-001", "page_number": page, "opinion_role": role,
+         "opinion_author": author, "decision_kind": None, "is_primary": primary, "text": body,
+         "section_title": None}
+        for chunk, page, role, author, primary, body in (
+            ("court-reasoning", 12, "court", None, False, "The general rule covers applications of this type."),
+            ("court-primary", 10, "court", None, True, "The first issue concerns this application."),
+            ("court-order", 17, "court", None, False, "The application is dismissed."),
+            ("dissent-primary", 20, "dissent", "côté", True, "I would permit the application to proceed."),
+        )
+    ]
+    monkeypatch.setattr(decisions, "rank_passages", lambda _, group, **__: group)
+    question = "What was the outcome for the majority and dissent?"
+    hits = decisions._opinion_context(question, rows, ["court", "dissent"])
+    assert [hit["chunk_id"] for hit in hits] == [
+        "court-primary", "dissent-primary", "court-order", "court-reasoning",
+    ]
+    assert "Côté" in hits[1]["deciding_role"]
+
+    budget = sum(len(passage_block(hit)) + 2 for hit in hits[:3])
+    monkeypatch.setattr(decisions, "DECISION_CONTEXT_CHARS", budget)
+    packed = decisions._opinion_context(question, rows, ["court", "dissent"])
+    assert packed == hits[:3]
+
+
+def test_disposition_question_keeps_each_opinions_closing_passage(monkeypatch):
+    def row(index, page, body, primary=True):
+        return {"chunk_id": f"c{index}", "chunk_index": index, "document_id": "DOC-001", "page_number": page,
+                "last_page": 44, "opinion_role": "court", "opinion_author": "lady simler", "decision_kind": None,
+                "is_primary": primary, "text": body, "section_title": None}
+
+    rows = [row(i, 10 + i, "Reasoning about the statutory question.") for i in range(12)]
+    rows.append(row(134, 44, "Issue three is unrelated. I would make a declaration under section 4."))
+    # The reranker puts the closing chunk last.
+    monkeypatch.setattr(decisions, "rank_passages", lambda _, group, **__: group)
+    hits = decisions._opinion_context("What relief did the Supreme Court grant?", rows, ["court"])
+    assert hits[0]["chunk_id"] == "c134"
+    assert len([hit for hit in hits[:10]]) == 10
+
+    # A question about the reasons keeps the reranker's order.
+    hits = decisions._opinion_context("Why did the Supreme Court grant relief?", rows, ["court"])
+    assert hits[0]["chunk_id"] == "c0"
+
+
+def test_passage_selection_moves_chosen_passages_first_and_falls_back_quietly(monkeypatch):
+    from app.config import settings
+    from app.llm import chat_gateway
+
+    rows = [{"chunk_id": f"c{i}", "chunk_index": i, "document_id": "DOC-001", "page_number": i + 1,
+             "opinion_role": "court", "opinion_author": None, "decision_kind": None, "is_primary": True,
+             "text": f"Passage {i} about the issue.", "section_title": None} for i in range(6)]
+    monkeypatch.setattr(decisions, "rank_passages", lambda _, group, **__: group)
+    monkeypatch.setattr(settings, "ask_passage_select_enabled", True)
+
+    replies = iter([{"content": '{"passages": [5, 3, 99, "x", 5]}'}])
+    monkeypatch.setattr(chat_gateway, "chat_complete", lambda *_, **__: next(replies))
+    hits = decisions._opinion_context("What did the court hold?", rows, ["court"])
+    assert [hit["chunk_id"] for hit in hits] == ["c4", "c2", "c0", "c1", "c3", "c5"]
+
+    def unavailable(*_, **__):
+        raise TimeoutError
+    monkeypatch.setattr(chat_gateway, "chat_complete", unavailable)
+    hits = decisions._opinion_context("What did the court hold?", rows, ["court"])
+    assert [hit["chunk_id"] for hit in hits] == [f"c{i}" for i in range(6)]
+
+
+def test_opinion_context_can_use_all_primary_slots_for_one_judgment(monkeypatch):
+    rows = [
+        {"chunk_id": str(index), "document_id": "DOC-001", "page_number": index + 1,
+         "opinion_role": "court", "opinion_author": None, "decision_kind": None,
+         "is_primary": True, "text": "The reasons for the outcome of the case.", "section_title": None}
+        for index in range(10)
+    ]
+    monkeypatch.setattr(decisions, "rank_passages", lambda _, group, **__: group)
+    hits = decisions._opinion_context("What did the court decide?", rows, ["court"])
+    assert len(hits) == 10
+
+
+def test_scoped_fact_stream_withholds_provisional_sources_until_checked(monkeypatch):
+    question = "What bond amount did the parties agree for the inspection?"
+    base = answer._new_base(question, {})
+    base["panel"] = {"documents": [{"document_id": "DOC-001"}]}
+    scope = ScopeResolution(question=question, kind="matter")
+    gathered = answer._Gathered(base, {}, time.perf_counter(), question, scope, classify(question))
+    monkeypatch.setattr(settings, "ask_document_navigation_enabled", True)
+    monkeypatch.setattr(answer, "gather_evidence", lambda *_: gathered)
+    monkeypatch.setattr(answer, "_end_reads", lambda *_: None)
+    monkeypatch.setattr(answer, "_check_publish_access", lambda _, __, result: answer.clean_abstention(result))
+    monkeypatch.setattr(answer, "_stream_llm", lambda *_: (
+        iter(["STATUS: not_found\nKEY FINDING: The requested amount is unavailable.\n---\n"]), "test",
+    ))
+    events = list(answer.ask_the_firm_stream(None, question, "MEM-001"))
+    assert [event["type"] for event in events] == ["verifying", "evidence", "final"]
+    assert events[1]["panel"] is None
+    assert events[-1]["result"]["status"] == "not_found"
+
+
+def test_writer_restarts_only_before_the_first_token(monkeypatch):
+    def fails(before_first: bool):
+        if not before_first:
+            yield "already emitted"
+        raise httpx.ReadTimeout("fixture timeout")
+
+    attempts = iter([fails(True), fails(False)])
+    monkeypatch.setattr(answer, "_stream_llm", lambda *_: (next(attempts), "test"))
+    timings = {}
+    tokens, model = answer._start_writer("question", "context", "", timings)
+    assert model == "test"
+    assert next(tokens) == "already emitted"
+    with pytest.raises(httpx.ReadTimeout):
+        next(tokens)
+    assert timings["writer_transport_restart"] == 1
 
 
 def test_guarded_excerpt_requires_the_requested_disposition_even_on_the_right_page(monkeypatch):

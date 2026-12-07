@@ -19,7 +19,7 @@ from app.db.firm_context import use_firm
 from app.km import document_lookup
 from app.retrieval.engine_v2 import _get_embedder
 from ask_competitor_api import api_call
-from ask_competitor_benchmark import digest, read, write
+from ask_competitor_benchmark import ask_implementation_digest, digest, read, write
 from ask_phase2_fixtures import COURT_URL, JUDGMENTS, SOURCES, absent_fixture, purpose_fixture
 from ask_public_rulings import flat, seed
 import ask_pilot_judgments
@@ -153,11 +153,12 @@ def lookup_before_verification(_question, _purpose, passages, _statuses):
     return list(by_doc.values())[:5]
 
 
-def run(suite: str, root: Path, mode: str, workers: int, ids: set[str] | None = None):
+def run(suite: str, root: Path, mode: str, workers: int, ids: set[str] | None = None, *, first_pass=False):
     verify_fixture_database()
     from ask_phase2_variants import experiment
 
-    cases = read(root / "manifest.json")["cases"]
+    manifest = read(root / "manifest.json")
+    cases = manifest["cases"]
     if ids:
         cases = [case for case in cases if case["id"] in ids]
         if ids != {case["id"] for case in cases}:
@@ -165,12 +166,36 @@ def run(suite: str, root: Path, mode: str, workers: int, ids: set[str] | None = 
     _, member = FIRMS[suite]
     out = root / mode
     out.mkdir(exist_ok=True)
+    config_path = out / "run-config.json"
+    if first_pass:
+        config = {"manifest_sha256": manifest["sha256"], "mode": mode, "first_pass": True,
+                  "implementation_sha256": ask_implementation_digest(),
+                  "flags": {"deciding_passages": settings.ask_deciding_passages_enabled,
+                            "document_navigation": settings.ask_document_navigation_enabled,
+                            "passage_select": settings.ask_passage_select_enabled}}
+        if config_path.exists():
+            if read(config_path) != config:
+                raise SystemExit("The output directory has a different run configuration.")
+        elif any(out.glob("*.json")):
+            raise SystemExit("First-pass runs must start in a fresh output directory.")
+        else:
+            write(config_path, config)
+    elif config_path.exists():
+        raise SystemExit("Resume this output directory with --first-pass.")
 
     def call(case):
         path = out / f"{case['id']}.json"
-        if path.exists() and (row := read(path)).get("final") is not None:
-            return row
-        row = api_call(TestClient(app, raise_server_exceptions=False), case, case.get("reader", member), case.get("scope"))
+        if path.exists():
+            row = read(path)
+            if first_pass or row.get("final") is not None:
+                return row
+        try:
+            row = api_call(TestClient(app, raise_server_exceptions=False), case,
+                           case.get("reader", member), case.get("scope"))
+        except (OSError, RuntimeError, ValueError) as exc:
+            if not first_pass:
+                raise
+            row = {"id": case["id"], "http_status": None, "final": None, "error": type(exc).__name__}
         print(mode, case["id"], (row["final"] or {}).get("status", row["http_status"]), flush=True)
         write(path, row)
         return row
@@ -190,7 +215,8 @@ def run(suite: str, root: Path, mode: str, workers: int, ids: set[str] | None = 
     completed = sum(row["final"] is not None and row["http_status"] == 200 for row in replies)
     write(out / "summary.json", {"completed": completed, "requested": len(cases)})
     if completed != len(cases):
-        raise SystemExit(f"Completed {completed}/{len(cases)} for {mode}. Retry with the same output directory.")
+        message = "First-pass failures were preserved." if first_pass else "Retry with the same output directory."
+        raise SystemExit(f"Completed {completed}/{len(cases)} for {mode}. {message}")
 
 
 if __name__ == "__main__":
@@ -198,10 +224,18 @@ if __name__ == "__main__":
     parser.add_argument("suite", choices=FIRMS)
     parser.add_argument("root", type=Path)
     parser.add_argument("mode", choices=("prepare", "current", "baseline", "purpose-union", "purpose-rerank", "purpose-verified",
-                                         "purpose-selector", "opinion-tail", "role-gate", "lookup-rerank", "lookup-verified"))
+                                         "purpose-selector", "opinion-tail", "role-gate", "lookup-rerank", "lookup-verified",
+                                         "excerpt-first", "quote-backed-claims", "provenance-checked-claims",
+                                         "concise-opinion", "quote-backed-with-excerpt"))
     parser.add_argument("--workers", default=4, type=int)
     parser.add_argument("--ids", nargs="+", help="Replay selected IDs from the frozen manifest")
+    parser.add_argument("--first-pass", action="store_true", help="Persist failures as first-pass results")
     args = parser.parse_args()
+    if args.mode in {"excerpt-first", "quote-backed-claims", "provenance-checked-claims", "concise-opinion",
+                     "quote-backed-with-excerpt"} and (
+        args.suite in {"purpose", "absent"} or not settings.ask_deciding_passages_enabled
+    ):
+        parser.error(f"{args.mode} requires a judgment suite with deciding passages enabled")
     if args.mode == "prepare":
         verify_fixture_database()
         if args.suite in {"fresh-judgment", "independent-judgment", "bulk-judgment"}:
@@ -211,4 +245,4 @@ if __name__ == "__main__":
             seed_suite(args.suite, args.root, manifest)
         print(len(manifest["cases"]), manifest["sha256"])
     else:
-        run(args.suite, args.root, args.mode, args.workers, set(args.ids or []))
+        run(args.suite, args.root, args.mode, args.workers, set(args.ids or []), first_pass=args.first_pass)

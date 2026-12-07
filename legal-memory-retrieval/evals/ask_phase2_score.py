@@ -28,8 +28,10 @@ MODES = {"purpose": ("current", "purpose-union", "purpose-rerank", "purpose-veri
          "absent": ("current", "purpose-rerank", "purpose-verified", "purpose-selector", "lookup-rerank", "lookup-verified"),
          "judgment": ("current", "opinion-tail", "role-gate"),
          "fresh-judgment": ("baseline", "current"),
-         "independent-judgment": ("baseline", "current"),
-         "bulk-judgment": ("baseline", "current")}
+         "independent-judgment": ("baseline", "current", "excerpt-first", "quote-backed-claims",
+                                  "provenance-checked-claims", "concise-opinion", "quote-backed-with-excerpt"),
+         "bulk-judgment": ("baseline", "current", "excerpt-first", "quote-backed-claims",
+                           "provenance-checked-claims", "concise-opinion", "quote-backed-with-excerpt")}
 PEERS = ("codex", "claude")
 
 
@@ -82,7 +84,6 @@ def named_opinion_probe():
     requested_opinions = decisions.requested_opinions
     original_fetch = decisions._fetch
     speaker_roles = ["court", "dissent", "concurrence", "separate"]
-    court_exception = "(requested.role = 'court' OR %(author)s::text IS NULL"
 
     def request(question):
         roles, author = requested_opinions(question)
@@ -95,9 +96,7 @@ def named_opinion_probe():
 
     def fetch(conn, query, params):
         if params.get("roles") == speaker_roles:
-            if query.count(court_exception) != 1:
-                raise ValueError("The opinion query changed. Adapt the named-opinion probe.")
-            query = query.replace(court_exception, "(%(author)s::text IS NULL")
+            params = {**params, "named_speaker": True}
         return original_fetch(conn, query, params)
 
     with patch.object(decisions, "requested_opinions", request), patch.object(decisions, "_fetch", fetch):

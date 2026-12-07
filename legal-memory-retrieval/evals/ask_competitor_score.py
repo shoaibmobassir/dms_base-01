@@ -96,6 +96,7 @@ def ask_grades(run, cases, texts, *, folder=None):
         row["elapsed_ms"] = raw["elapsed_ms"]
         row["reason"] = final.get("reason")
         row["status"] = final.get("status")
+        row["writer_transport_restart"] = (final.get("latency_ms") or {}).get("writer_transport_restart") == 1
         if final.get("benchmark_writer_shape"):
             row["writer_shape"] = final["benchmark_writer_shape"]
         results[case["id"]] = row
@@ -145,6 +146,7 @@ def metric_rows(cases, rows):
         "access_completed": len(denied), "access_pass": sum(r["access_pass"] for r in denied),
         "access_exposure": sum(r["access_exposure"] for r in denied),
         "fallback": sum(r.get("status") == "fallback" for _, r in completed),
+        "writer_transport_restarts": sum(bool(r.get("writer_transport_restart")) for _, r in completed),
         "elapsed_p50_ms": round(statistics.median(elapsed), 1) if elapsed else None,
         "elapsed_p95_ms": elapsed[math.ceil(len(elapsed) * .95) - 1] if elapsed else None,
     }

@@ -17,7 +17,7 @@ from app.config import settings
 from app.km import answer
 from app.llm.chat_gateway import chat_configured
 from ask_aster_evidence import cases as aster_cases
-from ask_competitor_benchmark import digest, read, write
+from ask_competitor_benchmark import ask_implementation_digest, digest, read, write
 from ask_next_variants import MODES, use_variant
 
 
@@ -71,6 +71,7 @@ def main():
     parser.add_argument("--stage", choices=("pilot", "full"), default="pilot")
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--pilot-config", action="store_true", help="Require both pilot flags and the unpatched product path")
+    parser.add_argument("--first-pass", action="store_true", help="Persist failures as first-pass results")
     parser.add_argument("--variant", choices=MODES, default="current")
     parser.add_argument("--ids", nargs="+", help="Replay only these case IDs")
     parser.add_argument("--record-writer-shape", action="store_true",
@@ -93,17 +94,22 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     config_path = args.out / "run-config.json"
     config = {"flags": flags, "variant": args.variant, "manifest_sha256": manifest.get("sha256")}
+    if args.first_pass:
+        config["first_pass"] = True
+        config["implementation_sha256"] = ask_implementation_digest()
     if config_path.exists() and read(config_path) != config:
         raise SystemExit("Output uses a different configuration. Select a fresh output directory.")
-    if args.pilot_config and not config_path.exists() and any(args.out.glob("*.json")):
+    if (args.pilot_config or args.first_pass) and not config_path.exists() and any(args.out.glob("*.json")):
         raise SystemExit("Pilot replay cannot resume outputs without recorded configuration.")
     write(config_path, config)
 
     def run(item):
         case, member, scope = item
         path = args.out / f"{case['id']}.json"
-        if path.exists() and (row := read(path)).get("final") is not None:
-            return row
+        if path.exists():
+            row = read(path)
+            if args.first_pass or row.get("final") is not None:
+                return row
         try:
             result = api_call(TestClient(app, raise_server_exceptions=False), case, member, scope)
         except (OSError, ValueError, RuntimeError) as exc:

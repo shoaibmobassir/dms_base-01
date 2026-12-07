@@ -1,0 +1,35 @@
+{
+  "matcher": "same writer-context check as the 74/90 no-document-cap trial",
+  "confirmed": {
+    "cases": 90,
+    "current": 70,
+    "no_document_cap": 74,
+    "stacked_holding": 80,
+    "separate_stacked": 10,
+    "separate_total": 11,
+    "lost_versus_nocap": [],
+    "gained_versus_nocap": [
+      "JH-01-3",
+      "JH-05-1",
+      "JH-06-1",
+      "JH-10-5",
+      "JH-12-3",
+      "JH-13-4"
+    ]
+  },
+  "replacement_rankers": {
+    "current": 70,
+    "no_document_cap": 74,
+    "whole_ce": 71,
+    "whole_ce_reserve": 71,
+    "whole_operative": 74,
+    "whole_phrase": 48,
+    "whole_trigram": 41,
+    "whole_rrf": 46,
+    "section_ce": 73,
+    "window_ce": 60,
+    "window_mix": 60,
+    "gold_in_shortlist": 81,
+    "gold_in_opinion": 90
+  }
+}

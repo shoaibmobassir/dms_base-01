@@ -183,6 +183,9 @@ class Settings(BaseSettings):
     grounding_enabled: bool = True
     ask_deciding_passages_enabled: bool = False
     ask_document_navigation_enabled: bool = False
+    # A model reads short previews of every candidate passage in the requested opinions and
+    # puts the ones holding the deciding words first. Off until the judgment gates pass.
+    ask_passage_select_enabled: bool = False
     grounding_verifier_model: str = "DeepSeek-V4-Pro"
     # Comma-separated extra verifiers; a sentence counts as supported only if all agree.
     grounding_consensus_models: str = ""

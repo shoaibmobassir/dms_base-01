@@ -269,6 +269,60 @@ def experiment(mode, documents):
     if mode == "current":
         yield
         return
+    if mode == "concise-opinion":
+        original_context = answer._Gathered.context
+        original_finish = answer._finish
+
+        def concise_context(gathered):
+            context, allowed, note = original_context(gathered)
+            if gathered.check_holding:
+                note += (
+                    "Write the precise answer as one independently verifiable sentence in KEY FINDING. "
+                    "Name the deciding court or the requested judge and use only bare inline document IDs "
+                    "like (DOC-EXAMPLE). Leave the body empty when the key finding answers the whole question. "
+                    "If a requested component still needs an answer, give it its own short cited sentence. "
+                    "Do not reproduce a quote or add a pinpoint in prose: the citation checker supplies both. "
+                    "Omit procedural history and other background unless asked for them.\n"
+                )
+            return context, allowed, note
+
+        def concise_finish(gathered, parsed, provider, model, conn=None):
+            if (gathered.check_holding and parsed and not parsed["answer"]
+                    and parsed["key_finding"] and parsed["citations"]):
+                # The existing finish path deduplicates the body before verification.
+                parsed = {**parsed, "answer": parsed["key_finding"]}
+            return original_finish(gathered, parsed, provider, model, conn)
+
+        with patch.object(answer._Gathered, "context", concise_context), patch.object(answer, "_finish", concise_finish):
+            yield
+        return
+    if mode in {"quote-backed-claims", "provenance-checked-claims", "quote-backed-with-excerpt"}:
+        from functools import partial
+
+        from ask_opinion_claims import stream
+
+        trial = partial(stream, provenance=mode == "provenance-checked-claims",
+                        excerpt_fallback=mode == "quote-backed-with-excerpt")
+        with patch.object(router, "ask_the_firm_stream", trial):
+            yield
+        return
+    if mode == "excerpt-first":
+        def stream(conn, question, member, scope=None):
+            gathered = answer.gather_evidence(conn, question, member, scope)
+            if not gathered.check_holding:
+                raise ValueError("The excerpt-only experiment requires the guarded opinion path.")
+            if gathered.done:
+                result = answer.clean_abstention(gathered.base)
+            else:
+                answer._end_reads(conn)
+                yield {"type": "verifying"}
+                result = answer._finish(gathered, None, "records", None, conn)
+                result = answer._check_publish_access(conn, member, result)
+            yield {"type": "final", "result": result, "replaced": False}
+
+        with patch.object(router, "ask_the_firm_stream", stream):
+            yield
+        return
     if mode == "opinion-tail":
         bounds = {doc["id"]: value for doc in documents if (value := court_opinion_bounds(doc["text"].split("\f")))}
         with use_variant("judicial", opinion_bounds=bounds):
