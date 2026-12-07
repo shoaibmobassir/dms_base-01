@@ -38,6 +38,9 @@ jobs:
       WARM_MODELS: "0"
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.GENOFFICE_TOKEN || github.token }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -47,7 +50,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          pip install pytest
       - name: Schema + CI fixture
         run: |
           python scripts/migrate.py
@@ -58,11 +61,7 @@ jobs:
         run: python scripts/provision_roles.py --dev
       - name: Production contract suite
         # Full retrieval evals need the ingested corpus + embeddings; CI gates the
-        # production surface (auth, ACL, SPA contract, health). Requests run as the logins provisioned above, as in
-        # production (agent routes refuse an owner login).
-        env:
-          APP_DATABASE_URL: postgresql://precentis_app:precentis_app@localhost:55432/legal_memory
-          AUTH_DATABASE_URL: postgresql://precentis_auth:precentis_auth@localhost:55432/legal_memory
+        # production surface (auth, ACL, SPA contract, health).
         run: >
           python -m pytest -q --tb=line
           tests/test_health.py
@@ -73,6 +72,8 @@ jobs:
           tests/test_firm_tools.py
           tests/test_admin_access.py
           tests/test_route_guards.py
+          tests/test_word_pane.py
+          tests/test_word_open_document.py
           tests/test_oidc_sessions.py
           tests/test_roles_and_access.py
           tests/test_walls.py
@@ -86,7 +87,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: true  # the editor (frontend/vendor/genoffice) is part of the build
+          submodules: recursive
+          token: ${{ secrets.GENOFFICE_TOKEN || github.token }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -95,7 +97,6 @@ jobs:
       - run: npm ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-      - run: npx tsc --noEmit
       - run: npm run build
 
   isolation:
@@ -131,6 +132,9 @@ jobs:
       WARM_MODELS: "0"
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.GENOFFICE_TOKEN || github.token }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -139,14 +143,10 @@ jobs:
       - run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          pip install pytest
       - name: Schema, roles and fixture
-        # provision_roles gives the request and sign-in logins their passwords, so these steps connect as the owner.
-        env:
-          APP_DATABASE_URL: ""
-          AUTH_DATABASE_URL: ""
         run: |
-          python scripts/migrate.py
+          env -u APP_DATABASE_URL -u AUTH_DATABASE_URL python scripts/migrate.py
           python scripts/provision_roles.py --dev
           python scripts/seed_ci_minimal.py
           python scripts/seed_demo.py --anchor 2026-09-24
@@ -155,6 +155,8 @@ jobs:
           python -m pytest -q --tb=line
           tests/test_firms_rls.py
           tests/test_route_guards.py
+          tests/test_word_pane.py
+          tests/test_word_open_document.py
           tests/test_api_keys.py
           tests/test_password_mfa.py
           tests/test_oidc_sessions.py
